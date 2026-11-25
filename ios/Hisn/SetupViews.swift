@@ -327,6 +327,7 @@ struct BlockingLayersSetupView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .hnListRoom()
         .environment(\.defaultMinListRowHeight, 48)
         .background(HisnSurface.grouped)
         .navigationTitle("setup.detail.layers.title")
@@ -378,6 +379,7 @@ struct CommitmentSetupView: View {
             CommitmentSection(protection: protection, vault: vault)
         }
         .listStyle(.insetGrouped)
+        .hnListRoom()
         .environment(\.defaultMinListRowHeight, 48)
         .background(HisnSurface.grouped)
         .navigationTitle("setup.detail.commitment.title")
@@ -397,6 +399,7 @@ struct VaultSetupView: View {
             LockCenterView(protection: protection, vault: vault, lockDevice: lockDevice)
         }
         .listStyle(.insetGrouped)
+        .hnListRoom()
         .environment(\.defaultMinListRowHeight, 48)
         .background(HisnSurface.grouped)
         .navigationTitle("vault.title")

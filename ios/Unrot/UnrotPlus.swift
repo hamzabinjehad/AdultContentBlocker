@@ -255,3 +255,178 @@ struct UnrotPlusRow: View {
         .buttonStyle(UPressStyle())
     }
 }
+
+// MARK: - Plus, offered once at the end of the first run
+
+/// The offer after the seed is planted (design/unrot-premium-2026-11-25, screens
+/// o_plus and o_free). Protection is already on, so nobody pays to be protected.
+/// It uses the person's own number, puts Free and Plus side by side, says when a
+/// trial would be charged, and "Continue with Free" is a real button. Saying no
+/// leads to one calm screen: Free is theirs for good. Only shown while
+/// `UnrotPlusStore.selling` is on, and it lists only what is really sold.
+struct UnrotPlusOffer: View {
+    let minutesADay: Int
+    let onDone: () -> Void
+    @ObservedObject private var plus = UnrotPlusStore.shared
+    @State private var picked = UnrotPlusStore.yearly
+    @State private var free = false
+
+    private var offer: Product? { plus.products.first { $0.id == picked } ?? plus.products.first }
+
+    var body: some View {
+        ZStack {
+            UBackdrop(mood: .day)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) { if free { freeKept } else { offerBody } }
+                    .padding(.horizontal, 22).padding(.vertical, 18)
+                    .frame(maxWidth: 560).frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .preferredColorScheme(.dark)
+        .task { await plus.load() }
+        .onReceive(plus.$active) { active in if active { onDone() } }
+    }
+
+    private func eyebrow(_ key: LocalizedStringKey) -> some View {
+        Text(key).font(.caption2.weight(.semibold)).tracking(1.4).textCase(.uppercase).foregroundStyle(UPalette.gold)
+    }
+
+    @ViewBuilder private var offerBody: some View {
+        eyebrow("u.offer.eyebrow")
+        Text("u.offer.title").font(.uDisplay(26, weight: .medium)).foregroundStyle(UPalette.ink)
+            .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        let days = max(0, minutesADay) * 365 / 1440
+        if days >= 1 {
+            HStack(spacing: 14) {
+                Text("u.offer.days \(days)").font(.uDisplay(30, weight: .medium)).foregroundStyle(UPalette.goldLight).lineLimit(1)
+                Text("u.offer.daysBody \(UnrotFormat.short(minutes: minutesADay))").font(.caption).foregroundStyle(UPalette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(UPalette.gold.opacity(0.12), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(UPalette.gold.opacity(0.38), lineWidth: 1) }
+            .accessibilityElement(children: .combine)
+        }
+        // Free and Plus, side by side. Protection is ticked in both: it is never for sale.
+        VStack(spacing: 0) {
+            compare(nil, free: Text("u.offer.free"), plus: Text("u.offer.plus"), head: true)
+            compare("u.offer.rowAdult", free: Text(Image(systemName: "checkmark")), plus: Text(Image(systemName: "checkmark")))
+            compare("u.offer.rowBreathe", free: Text(Image(systemName: "checkmark")), plus: Text(Image(systemName: "checkmark")))
+            compare("u.offer.rowLock", free: Text(Image(systemName: "checkmark")), plus: Text(Image(systemName: "checkmark")))
+            compare("u.offer.rowRules", free: Text(verbatim: "3"), plus: Text("u.offer.all"))
+            compare("u.offer.rowTrees", free: Text(verbatim: "–"), plus: Text("u.offer.soon"))
+        }
+        .background(UTones.of(.rest).card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+
+        if plus.products.isEmpty {
+            Text(plus.reachable ? "u.plus.loading" : "u.plus.noStore").font(.footnote).foregroundStyle(UPalette.dim)
+                .frame(maxWidth: .infinity).multilineTextAlignment(.center)
+        } else {
+            HStack(spacing: 8) {
+                ForEach(plus.products, id: \.id) { product in
+                    let on = product.id == offer?.id, days = UnrotPlusStore.trialDays(product)
+                    Button { picked = product.id } label: {
+                        VStack(spacing: 2) {
+                            Text(planName(product.id)).font(.caption.weight(.semibold)).foregroundStyle(on ? UPalette.ink : UPalette.dim)
+                            Text(verbatim: product.displayPrice).font(.uDisplay(19, weight: .medium)).foregroundStyle(on ? UPalette.goldLight : UPalette.ink)
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                            if days > 0 { Text("u.plus.trialDays \(days)").font(.caption2).foregroundStyle(UPalette.dim) }
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 12).padding(.horizontal, 6)
+                        .background(on ? UPalette.gold.opacity(0.14) : UTones.of(.rest).card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(on ? UPalette.gold : Color.white.opacity(0.07), lineWidth: on ? 1.5 : 1) }
+                    }
+                    .buttonStyle(UPressStyle())
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            if let offer {
+                let days = UnrotPlusStore.trialDays(offer)
+                // When a trial would be charged, in the App Store's own price.
+                if days > 0 {
+                    HStack(alignment: .top) {
+                        trialStop("u.offer.today", Text("u.offer.todaySub"), lit: true)
+                        trialStop("u.offer.day \(days)", Text("u.offer.paySub \(offer.displayPrice)"), lit: false)
+                    }
+                }
+                UGoldButton(title: days > 0 ? "u.plus.startTrial \(days)" : "u.plus.start", wide: true) { Task { await plus.buy(offer) } }
+            }
+        }
+        // A real button, the same size as the offer's: saying no is as easy as saying yes.
+        Button { free = true } label: {
+            Text("u.offer.continueFree").font(.headline).foregroundStyle(UPalette.ink)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(Color.white.opacity(0.08), in: Capsule())
+        }
+        .buttonStyle(UPressStyle())
+        Text("u.plus.note").font(.caption).foregroundStyle(UPalette.dim).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var freeKept: some View {
+        eyebrow("u.offer.onFree")
+        Text("u.offer.freeTitle").font(.uDisplay(26, weight: .medium)).foregroundStyle(UPalette.ink)
+            .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        UCard {
+            kept("obj_shield", "u.plus.freeBlock", kept: true)
+            kept("obj_pause", "u.plus.freeBreathe", kept: true)
+            kept("obj_lock", "u.plus.freeLock", kept: true)
+            kept("obj_moon", "u.plus.freeRules", kept: true)
+        }
+        Text("u.offer.waiting").font(.uDisplay(20, weight: .medium)).foregroundStyle(UPalette.ink).padding(.top, 6)
+            .accessibilityAddTraits(.isHeader)
+        UCard {
+            kept("obj_hourglass", "u.plus.rules", kept: false)
+            kept("obj_leaf", "u.plus.soonSub", kept: false)
+        }
+        UGoldButton(title: "u.offer.go", wide: true) { onDone() }
+        Button("u.offer.again") { free = false }
+            .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight).frame(maxWidth: .infinity, minHeight: 44)
+    }
+
+    private func compare(_ label: LocalizedStringKey?, free: Text, plus: Text, head: Bool = false) -> some View {
+        HStack(spacing: 0) {
+            (label.map { Text($0) } ?? Text(verbatim: "")).font(.subheadline).foregroundStyle(UPalette.ink)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 14).padding(.vertical, 11)
+            free.font(head ? .caption2.weight(.semibold) : .subheadline).textCase(head ? .uppercase : nil).foregroundStyle(UPalette.dim)
+                .frame(width: 64)
+            plus.font(head ? .caption2.weight(.semibold) : .subheadline.weight(.semibold)).textCase(head ? .uppercase : nil).foregroundStyle(UPalette.goldLight)
+                .frame(width: 84).frame(maxHeight: .infinity).background(UPalette.gold.opacity(0.09))
+        }
+        .overlay(alignment: .top) { if !head { Color.white.opacity(0.06).frame(height: 1) } }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func trialStop(_ title: LocalizedStringKey, _ sub: Text, lit: Bool) -> some View {
+        VStack(spacing: 3) {
+            Circle().fill(lit ? UPalette.gold : UTones.of(.rest).track).frame(width: 14, height: 14)
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(UPalette.ink)
+            sub.font(.caption2).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func kept(_ art: String, _ text: LocalizedStringKey, kept: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(art).resizable().scaledToFit().frame(width: 38, height: 38)
+            Text(text).font(.subheadline).foregroundStyle(UPalette.ink).frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: kept ? "checkmark" : "lock.fill").font(.footnote.weight(.bold)).foregroundStyle(kept ? UPalette.gold : UPalette.dim)
+        }
+        .padding(.vertical, 5)
+        .opacity(kept ? 1 : 0.62)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func planName(_ id: String) -> LocalizedStringKey {
+        switch id {
+        case UnrotPlusStore.monthly: return "u.plus.monthly"
+        case UnrotPlusStore.lifetime: return "u.plus.lifetime"
+        default: return "u.plus.yearly"
+        }
+    }
+}
+

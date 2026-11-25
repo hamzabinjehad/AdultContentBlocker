@@ -103,7 +103,7 @@ struct HisnOnboardingView: View {
         HStack(spacing: 10) {
             if step != .splash && step != .intro && step != .how && step != .welcome {
                 Button(action: back) {
-                    Image(systemName: "arrow.backward").font(.system(size: 18, weight: .semibold)).foregroundColor(ink)
+                    Image(systemName: "arrow.backward").font(HisnFont.body(18, .semibold)).foregroundColor(ink)
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel(ia("Back", "رجوع"))
@@ -115,7 +115,7 @@ struct HisnOnboardingView: View {
                     }
                 }
                 Text(ia(HisnContent.chapters[step.chapter].0, HisnContent.chapters[step.chapter].1))
-                    .font(.system(size: 12, weight: .bold)).foregroundColor(ink.opacity(0.7))
+                    .font(HisnFont.body(12, .bold)).foregroundColor(ink.opacity(0.7))
             } else {
                 Spacer()
             }
@@ -157,7 +157,7 @@ struct HisnOnboardingView: View {
                 ForEach([ia("Closes zina content on this phone", "يحجب محتوى الزنا على هاتفك"),
                          ia("Help in the hard minute", "عونٌ في اللحظة الصعبة"),
                          ia("Nearer to Allah, every day", "أقرب إلى الله كل يوم")], id: \.self) { line in
-                    Text(line).font(.system(size: 14.5, weight: .medium)).foregroundColor(look.deepInk)
+                    Text(line).font(HisnFont.body(14.5, .medium)).foregroundColor(look.deepInk)
                         .padding(.horizontal, 16).padding(.vertical, 9)
                         .background(Capsule().fill(Color.white.opacity(0.14)))
                 }
@@ -168,7 +168,7 @@ struct HisnOnboardingView: View {
             HisnSub(text: ia("Your first name is enough. You can skip this.", "اسمك الأول يكفي، ويمكنك تخطّي هذا."))
             TextField(ia("Your name", "اسمك"), text: $name)
                 .focused($typing).submitLabel(.done).textInputAutocapitalization(.words).autocorrectionDisabled()
-                .font(.system(size: 18)).foregroundColor(look.ink).padding(16).hisnCard(look, radius: 16)
+                .font(HisnFont.body(18)).foregroundColor(look.ink).padding(16).hisnCard(look, radius: 16)
         case .look:
             HisnTitle(text: ia("Choose your look", "اختر المظهر"))
             HisnSub(text: ia("You can change it any time.", "يمكنك تغييره في أي وقت."))
@@ -177,7 +177,7 @@ struct HisnOnboardingView: View {
                     HStack(spacing: 12) {
                         Image(option.background).resizable().scaledToFill().frame(width: 64, height: 64)
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        Text(option.name).font(.system(size: 17, weight: .semibold)).foregroundColor(look.ink)
+                        Text(option.name).font(HisnFont.body(17, .semibold)).foregroundColor(look.ink)
                         Spacer()
                         Tick(on: option.key == lookKey)
                     }
@@ -226,22 +226,22 @@ struct HisnOnboardingView: View {
             HisnTitle(text: ia("Write one line to yourself for a hard minute", "اكتب سطرًا لنفسك تقرؤه في اللحظة الصعبة"))
             HisnSub(text: ia("You will see it first when you tap Help now.", "ستراه أولًا حين تضغط «ساعدني الآن»."))
             TextField(ia("I leave this out of fear of Allah and love for Him.", "أترك هذا خوفًا من الله وحبًّا له."), text: $reason, axis: .vertical)
-                .focused($typing).lineLimit(2...4).font(.system(size: 17)).foregroundColor(look.ink).padding(16).hisnCard(look, radius: 16)
+                .focused($typing).lineLimit(2...4).font(HisnFont.body(17)).foregroundColor(look.ink).padding(16).hisnCard(look, radius: 16)
             FlowChips(items: HisnContent.reasons.map { ia($0.0, $0.1) }) { reason = $0.replacingOccurrences(of: "\u{200F}", with: "").replacingOccurrences(of: "\u{200E}", with: "") }
         case .told:
             HStack {
                 HisnTitle(text: ia("Analysis done", "اكتمل التحليل"))
-                Image(systemName: "checkmark").font(.system(size: 22, weight: .bold)).foregroundColor(look.kept)
+                Image(systemName: "checkmark").font(HisnFont.body(22, .bold)).foregroundColor(look.kept)
             }
             HisnSub(text: name.isEmpty ? ia("This is what you told us, and what Hisn will do.", "هذا ما أخبرتنا به، وهذا ما سيفعله حصن.")
                     : ia("\(name), this is what you told us, and what Hisn will do.", "يا \(name)، هذا ما أخبرتنا به، وهذا ما سيفعله حصن."))
             ForEach(Array(HisnContent.told(hardest: set(hardest), prayers: prayers, guards: set(guards)).enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 12) {
-                    Image(systemName: row.symbol).font(.system(size: 17)).foregroundColor(look.pri)
+                    Image(systemName: row.symbol).font(HisnFont.body(17)).foregroundColor(look.pri)
                         .frame(width: 38, height: 38).background(Circle().fill(look.soft))
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(row.title).font(.system(size: 15, weight: .bold)).foregroundColor(look.ink)
-                        Text(row.body).font(.system(size: 13)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
+                        Text(row.title).font(HisnFont.body(15, .bold)).foregroundColor(look.ink)
+                        Text(row.body).font(HisnFont.body(13)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }
@@ -256,7 +256,7 @@ struct HisnOnboardingView: View {
         case .pledge:
             let line = HisnContent.pledges[pledge]
             Spacer(minLength: 30)
-            Text(ia("Promise \(pledge + 1) / 5", "العهد \(pledge + 1) من 5")).font(.system(size: 13, weight: .bold)).foregroundColor(look.sub)
+            Text(ia("Promise \(pledge + 1) / 5", "العهد \(pledge + 1) من 5")).font(HisnFont.body(13, .bold)).foregroundColor(look.sub)
                 .frame(maxWidth: .infinity)
             HisnTitle(text: ia(line.en, line.ar), center: true, size: 24)
             HisnVerse(text: line.verse, ref: hisnArabic() ? hisnVerseRef(line.src) : "“\(line.meaning)” (Pickthall) · \(line.src)")
@@ -275,7 +275,7 @@ struct HisnOnboardingView: View {
 
     /// "How Hisn works" in three frames: you open something, Hisn closes it, you turn back and the night still counts.
     @ViewBuilder private var howPage: some View {
-        Text(ia("How Hisn works · \(howFrame + 1)/3", "كيف يعمل حصن · \(howFrame + 1)/3")).font(.system(size: 12, weight: .bold))
+        Text(ia("How Hisn works · \(howFrame + 1)/3", "كيف يعمل حصن · \(howFrame + 1)/3")).font(HisnFont.body(12, .bold))
             .foregroundColor(look.sub).frame(maxWidth: .infinity).padding(.top, 10)
         Spacer(minLength: 60)
         Group {
@@ -283,8 +283,8 @@ struct HisnOnboardingView: View {
             case 0:
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 6) {
-                        Image(systemName: "lock.fill").font(.system(size: 11))
-                        Text("●●●●●●.com").font(.system(size: 13, weight: .medium))
+                        Image(systemName: "lock.fill").font(HisnFont.body(11))
+                        Text("●●●●●●.com").font(HisnFont.body(13, .medium))
                     }
                     .foregroundColor(look.sub).padding(.horizontal, 12).padding(.vertical, 7).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Capsule().fill(look.soft))
@@ -296,8 +296,8 @@ struct HisnOnboardingView: View {
             case 1:
                 VStack(spacing: 6) {
                     HisnIcon("shield", 48)
-                    Text(ia("Hisn closed this page", "أغلق حصن هذه الصفحة")).font(.system(size: 16, weight: .bold)).foregroundColor(look.ink)
-                    Text(ia("Nothing was saved", "لم يُحفظ شيء")).font(.system(size: 13)).foregroundColor(look.sub)
+                    Text(ia("Hisn closed this page", "أغلق حصن هذه الصفحة")).font(HisnFont.body(16, .bold)).foregroundColor(look.ink)
+                    Text(ia("Nothing was saved", "لم يُحفظ شيء")).font(HisnFont.body(13)).foregroundColor(look.sub)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
             default:
@@ -306,8 +306,8 @@ struct HisnOnboardingView: View {
                 HStack(spacing: 6) {
                     ForEach(0..<7, id: \.self) { i in
                         VStack(spacing: 6) {
-                            Text(days[i]).font(.system(size: 11, weight: .semibold)).foregroundColor(look.sub)
-                            Text("\(marks[i].0)").font(.system(size: 12, weight: .semibold))
+                            Text(days[i]).font(HisnFont.body(11, .semibold)).foregroundColor(look.sub)
+                            Text("\(marks[i].0)").font(HisnFont.body(12, .semibold))
                                 .foregroundColor(marks[i].1 ? Color(hex: 0x3A2200) : look.ink)
                                 .frame(width: 32, height: 32)
                                 .background(Circle().fill(marks[i].1 ? Color(hex: 0xD9A441) : Color.clear))
@@ -334,12 +334,12 @@ struct HisnOnboardingView: View {
 
     /// "Zina does not start with zina": the suggestive, then the explicit, with al-Saʿdī on the verse.
     @ViewBuilder private var softPage: some View {
-        Text(ia("Where it starts", "من أين يبدأ")).font(.system(size: 12, weight: .bold)).foregroundColor(look.sub)
+        Text(ia("Where it starts", "من أين يبدأ")).font(HisnFont.body(12, .bold)).foregroundColor(look.sub)
         HisnTitle(text: ia("Zina does not start with zina", "الزنا لا يبدأ بالزنا"))
         part(ia("1 · What finds you", "1 · ما يأتيك دون أن تطلبه"), ia("Suggestive clips", "المقاطع المثيرة"),
              ia("Revealing dress, dancing and hints in short videos, ads and series. It looks ordinary, but it wakes desire and trains the eye to want more.",
                 "لباس فاضح ورقص وإيحاءات في المقاطع القصيرة والإعلانات والمسلسلات. يبدو أمرًا عاديًّا، لكنه يوقظ الشهوة ويعوّد العين أن تطلب المزيد."))
-        Text("↓").font(.system(size: 18)).foregroundColor(look.sub).frame(maxWidth: .infinity)
+        Text("↓").font(HisnFont.body(18)).foregroundColor(look.sub).frame(maxWidth: .infinity)
         part(ia("2 · What you then look for", "2 · ما تبحث عنه بعدها"), ia("Explicit zina content", "مقاطع الزنا الصريحة"),
              ia("The eye that got used to a little asks for more, and a search follows. Almost nobody begins here; they arrive here.",
                 "العين التي اعتادت القليل تطلب الأكثر، فيأتي البحث. قلّ من يبدأ من هنا، وإنما يصل إليه."))
@@ -353,9 +353,9 @@ struct HisnOnboardingView: View {
 
     private func part(_ step: String, _ title: String, _ body: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(step).font(.system(size: 12, weight: .bold)).foregroundColor(look.acc)
-            Text(title).font(.system(size: 16, weight: .bold)).foregroundColor(look.ink)
-            Text(body).font(.system(size: 13.5)).lineSpacing(3).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
+            Text(step).font(HisnFont.body(12, .bold)).foregroundColor(look.acc)
+            Text(title).font(HisnFont.body(16, .bold)).foregroundColor(look.ink)
+            Text(body).font(HisnFont.body(13.5)).lineSpacing(3).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(14).hisnCard(look)
     }
@@ -395,7 +395,7 @@ struct HisnOnboardingView: View {
     }
 
     private func caption(_ text: String) -> some View {
-        Text(text).font(.system(size: 12.5, weight: .bold)).foregroundColor(look.deepInk.opacity(0.75)).frame(maxWidth: .infinity)
+        Text(text).font(HisnFont.body(12.5, .bold)).foregroundColor(look.deepInk.opacity(0.75)).frame(maxWidth: .infinity)
     }
 
     /// Forty nights in four stretches. Counting, not a promise.
@@ -403,11 +403,11 @@ struct HisnOnboardingView: View {
         let end = Calendar.current.date(byAdding: .day, value: 40, to: Date()) ?? Date()
         HisnTitle(text: name.isEmpty ? ia("Here is your plan", "هذه خطّتك") : ia("\(name), here is your plan", "يا \(name)، هذه خطّتك"), center: true)
         VStack(spacing: 4) {
-            Text(ia("If every night is clean", "إن صفت كل ليلة")).font(.system(size: 12, weight: .bold)).foregroundColor(look.sub)
-            Text(HisnDates.hijri(end)).font(.system(size: 22, weight: .bold)).foregroundColor(look.pri)
-            Text(HisnDates.gregorian(end, withYear: true)).font(.system(size: 14, weight: .semibold)).foregroundColor(look.ink)
+            Text(ia("If every night is clean", "إن صفت كل ليلة")).font(HisnFont.body(12, .bold)).foregroundColor(look.sub)
+            Text(HisnDates.hijri(end)).font(HisnFont.body(22, .bold)).foregroundColor(look.pri)
+            Text(HisnDates.gregorian(end, withYear: true)).font(HisnFont.body(14, .semibold)).foregroundColor(look.ink)
             Text(ia("40 nights of light · a slip doesn't reset the plan. This is counting, not a promise.", "أربعون ليلة من النور، والزلّة لا تُعيد الخطة من الصفر. هذا عدٌّ لا وعد."))
-                .font(.system(size: 12.5)).foregroundColor(look.sub).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .font(HisnFont.body(12.5)).foregroundColor(look.sub).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity).padding(16).hisnCard(look, radius: 18)
         ForEach([("1–7", ia("Close the doors", "أغلق الأبواب"), ia("Walls up, quiet nights", "الأسوار قائمة، والليالي هادئة")),
@@ -415,11 +415,11 @@ struct HisnOnboardingView: View {
                  ("15–30", ia("Build the habit", "ابنِ العادة"), HisnContent.goals.filter { set(goals).contains($0.key) }.map(\.label).joined(separator: ia(", ", "، "))),
                  ("31–40", ia("Steady", "الثبات"), ia("Your first milestone: the crescent", "أول محطة لك: الهلال"))], id: \.0) { row in
             HStack(spacing: 12) {
-                Text(row.0).font(.system(size: 13, weight: .bold)).foregroundColor(look.pri).frame(width: 56, height: 34)
+                Text(row.0).font(HisnFont.body(13, .bold)).foregroundColor(look.pri).frame(width: 56, height: 34)
                     .background(Capsule().fill(look.chip))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(row.1).font(.system(size: 15, weight: .bold)).foregroundColor(look.ink)
-                    if !row.2.isEmpty { Text(row.2).font(.system(size: 13)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true) }
+                    Text(row.1).font(HisnFont.body(15, .bold)).foregroundColor(look.ink)
+                    if !row.2.isEmpty { Text(row.2).font(HisnFont.body(13)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 0)
             }
@@ -438,8 +438,8 @@ struct HisnOnboardingView: View {
                 HStack(spacing: 12) {
                     ZStack {
                         Circle().fill(on ? look.pri : look.soft).frame(width: 28, height: 28)
-                        if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundColor(look.priInk) }
-                        else { Text("\(index + 1)").font(.system(size: 12, weight: .bold)).foregroundColor(look.sub) }
+                        if on { Image(systemName: "checkmark").font(HisnFont.body(12, .bold)).foregroundColor(look.priInk) }
+                        else { Text("\(index + 1)").font(HisnFont.body(12, .bold)).foregroundColor(look.sub) }
                     }
                     Text(option.label).font(.system(size: 16, weight: on ? .semibold : .regular)).foregroundColor(look.ink)
                         .multilineTextAlignment(.leading)
@@ -477,16 +477,16 @@ struct HisnOnboardingView: View {
     @ViewBuilder private func actions(deep: Bool) -> some View {
         if step == .splash || step == .intro {
             Button(ia("Tap to continue", "اضغط للمتابعة"), action: next)
-                .font(.system(size: 15, weight: .semibold)).foregroundColor(.white.opacity(0.9)).frame(maxWidth: .infinity, minHeight: 52)
+                .font(HisnFont.body(15, .semibold)).foregroundColor(.white.opacity(0.9)).frame(maxWidth: .infinity, minHeight: 52)
         } else if step == .notify {
             HisnPrimaryButton(label: ia("Yes, remind me", "نعم، ذكّرني")) { Task { _ = await HisnReminders.enable(); advance() } }
             Button(ia("Later", "لاحقًا")) { advance() }
-                .font(.system(size: 14, weight: .semibold)).foregroundColor(.white.opacity(0.9)).frame(minHeight: 44)
+                .font(HisnFont.body(14, .semibold)).foregroundColor(.white.opacity(0.9)).frame(minHeight: 44)
         } else if step != .pledge {
             HisnPrimaryButton(label: nextLabel, white: deep, enabled: canContinue, action: next)
             if [.name, .speech, .age, .prayers, .hours, .tryPause].contains(step) {
                 Button(ia("Skip this question", "تخطَّ هذا السؤال")) { advance() }
-                    .font(.system(size: 14, weight: .semibold)).foregroundColor(step.land ? .white.opacity(0.9) : look.sub).frame(minHeight: 44)
+                    .font(HisnFont.body(14, .semibold)).foregroundColor(step.land ? .white.opacity(0.9) : look.sub).frame(minHeight: 44)
             }
         }
     }
@@ -581,7 +581,7 @@ private struct FlowChips: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(items, id: \.self) { item in
                 Button { pick(item) } label: {
-                    Text(item).font(.system(size: 14)).foregroundColor(look.ink).padding(.horizontal, 14).padding(.vertical, 10)
+                    Text(item).font(HisnFont.body(14)).foregroundColor(look.ink).padding(.horizontal, 14).padding(.vertical, 10)
                         .background(Capsule().fill(look.card)).overlay(Capsule().stroke(look.line, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
@@ -617,7 +617,7 @@ private struct HoldToPromise: View {
             .accessibilityLabel(ia("Hold to promise", "اضغط مطوّلًا لتعاهد"))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { onDone() }
-            Text(ia("Hold to promise", "اضغط مطوّلًا لتعاهد")).font(.system(size: 14, weight: .semibold)).foregroundColor(look.sub)
+            Text(ia("Hold to promise", "اضغط مطوّلًا لتعاهد")).font(HisnFont.body(14, .semibold)).foregroundColor(look.sub)
         }
         .onChange(of: key) { _ in progress = 0 }
         .onDisappear { timer?.invalidate() }

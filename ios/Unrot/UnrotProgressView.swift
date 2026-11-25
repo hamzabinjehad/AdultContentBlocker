@@ -64,6 +64,10 @@ struct UnrotProgressView: View {
                 }
                 // The wood opens the page, as in the prototype: clean days are the main result.
                 UnrotWoodCard(store: store, now: now)
+                // The one big number, the week as one card, then the seed box (see UnrotWood.swift).
+                if store.givenBackMinutes > 0 { UnrotTotalLine(store: store) }
+                UnrotWeekCard(store: store, now: now)
+                UnrotSeedBoxCard(day: max(1, store.day(now)))
                 gauge
                 tiles
                 path

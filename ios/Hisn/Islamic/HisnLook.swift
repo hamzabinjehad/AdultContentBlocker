@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The Islamic edition's three looks, the same tokens as Android's `HisnLook`:
 /// Fajr (dawn rose and indigo), Madinah (green and sand) and Layl (night indigo, lamp gold).
@@ -90,6 +91,42 @@ struct HisnIcon: View {
     }
 }
 
+/// The prototype's type: Noto Naskh Arabic for Arabic titles, Young Serif for English titles and the big
+/// numbers, Amiri for the Qurʾān and the scholars' words. When a face is not bundled the nearest one on
+/// the iPhone stands in, so the app never shows a missing glyph.
+enum HisnFont {
+    private static func has(_ name: String) -> Bool { UIFont(name: name, size: 12) != nil }
+    static func title(_ size: CGFloat) -> Font {
+        if hisnArabic() {
+            return has("NotoNaskhArabic-Bold") ? .custom("NotoNaskhArabic-Bold", size: size) : .custom("GeezaPro-Bold", size: size)
+        }
+        return has("YoungSerif-Regular") ? .custom("YoungSerif-Regular", size: size) : .system(size: size, weight: .semibold, design: .serif)
+    }
+    /// Numbers stay in the Latin serif in both languages, as in the prototype's ring.
+    static func number(_ size: CGFloat) -> Font {
+        has("YoungSerif-Regular") ? .custom("YoungSerif-Regular", size: size) : .system(size: size, weight: .regular, design: .serif)
+    }
+    static func quran(_ size: CGFloat) -> Font {
+        has("AmiriQuran-Regular") ? .custom("AmiriQuran-Regular", size: size)
+            : has("Amiri-Regular") ? .custom("Amiri-Regular", size: size) : .custom("GeezaPro", size: size)
+    }
+    /// Body text: IBM Plex Sans Arabic in Arabic, Outfit in English, in the four weights the prototype uses.
+    static func body(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        let face: String
+        switch weight {
+        case .bold, .heavy, .black: face = "Bold"
+        case .semibold: face = "SemiBold"
+        case .medium: face = "Medium"
+        default: face = "Regular"
+        }
+        let name = (hisnArabic() ? "IBMPlexSansArabic-" : "Outfit-") + face
+        return has(name) ? .custom(name, size: size) : .system(size: size, weight: weight)
+    }
+    static func saying(_ size: CGFloat) -> Font {
+        has("Amiri-Regular") ? .custom("Amiri-Regular", size: size) : .custom("GeezaPro", size: size)
+    }
+}
+
 struct HisnTitle: View {
     @Environment(\.hisnLook) private var look
     let text: String
@@ -97,7 +134,7 @@ struct HisnTitle: View {
     var size: CGFloat = 28
     var light = false
     var body: some View {
-        Text(text).font(.system(size: size, weight: .bold, design: hisnArabic() ? .default : .serif))
+        Text(text).font(HisnFont.title(size))
             .foregroundColor(light ? look.deepInk : look.ink)
             .multilineTextAlignment(center ? .center : .leading)
             .frame(maxWidth: .infinity, alignment: center ? .center : .leading)
@@ -112,7 +149,7 @@ struct HisnSub: View {
     var center = false
     var light = false
     var body: some View {
-        Text(text).font(.system(size: 15)).lineSpacing(4)
+        Text(text).font(HisnFont.body(15)).lineSpacing(4)
             .foregroundColor(light ? look.deepInk.opacity(0.85) : look.sub)
             .multilineTextAlignment(center ? .center : .leading)
             .frame(maxWidth: .infinity, alignment: center ? .center : .leading)
@@ -133,12 +170,12 @@ struct HisnVerse: View {
         let color = ink ?? (light ? look.deepInk : look.ink)
         VStack(spacing: 6) {
             (Text("\u{200F}﴿ ").foregroundColor(mark) + Text(text).foregroundColor(color) + Text(" ﴾\u{200F}").foregroundColor(mark))
-                .font(.custom("GeezaPro", size: size)).lineSpacing(size * 0.55)
+                .font(HisnFont.quran(size)).lineSpacing(size * 0.55)
                 .multilineTextAlignment(.center)
                 .environment(\.layoutDirection, .rightToLeft)
                 .frame(maxWidth: .infinity)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(ref).font(.system(size: 12.5, weight: .semibold)).foregroundColor(color.opacity(0.75))
+            Text(ref).font(HisnFont.body(12.5, .semibold)).foregroundColor(color.opacity(0.75))
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -158,14 +195,14 @@ struct HisnQuote: View {
         VStack(spacing: 8) {
             Rectangle().fill(color.opacity(0.25)).frame(height: 1)
             // The quotation is Arabic in every language of the app, so it always runs right to left.
-            Text(rtl("«\(text)»")).font(.custom("GeezaPro", size: 17)).lineSpacing(9).foregroundColor(color)
+            Text(rtl("«\(text)»")).font(HisnFont.saying(18)).lineSpacing(9).foregroundColor(color)
                 .multilineTextAlignment(.center).environment(\.layoutDirection, .rightToLeft)
                 .frame(maxWidth: .infinity).fixedSize(horizontal: false, vertical: true)
             if let english, !hisnArabic() {
-                Text(english).font(.system(size: 13)).foregroundColor(color.opacity(0.8)).multilineTextAlignment(.center)
+                Text(english).font(HisnFont.body(13)).foregroundColor(color.opacity(0.8)).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(hisnArabic() ? rtl("— \(source)") : "— \(source)").font(.system(size: 12, weight: .medium)).foregroundColor(color.opacity(0.7))
+            Text(hisnArabic() ? rtl("— \(source)") : "— \(source)").font(HisnFont.body(12, .medium)).foregroundColor(color.opacity(0.7))
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             Rectangle().fill(color.opacity(0.25)).frame(height: 1)
         }
@@ -182,7 +219,7 @@ struct HisnPrimaryButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(label).font(.system(size: 16, weight: .bold))
+            Text(label).font(HisnFont.body(16, .bold))
                 .foregroundColor(color != nil ? .white : (white ? look.deep : look.priInk))
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(Capsule().fill(color ?? (white ? Color.white : look.pri)))

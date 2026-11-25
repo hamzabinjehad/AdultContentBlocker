@@ -34,30 +34,48 @@ enum HnPalette {
     static let onInkCalm = Color(red: 0.561, green: 0.827, blue: 0.604)
     static let onInkEmber = Color(red: 1.0, green: 0.702, blue: 0.4)
 #else
-    static let canvas = dynamic(light: 0xF5F2EB, dark: 0x0A0B10)
-    static let card = dynamic(light: 0xFFFFFF, dark: 0x15171F)
-    static let soft = dynamic(light: 0xECE8DE, dark: 0x1E212B)
-    static let ink = dynamic(light: 0x14141B, dark: 0xF4F2EC)
-    static let muted = dynamic(light: 0x5C5C68, dark: 0xA2A2AE)
-    static let line = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.07, darkAlpha: 0.09)
-    /// The one accent. White on it is 4.9:1; it on white is 4.9:1.
-    static let accent = Color(red: 0.36, green: 0.36, blue: 0.96)
-    /// The accent for text, not fills: 6.9:1 on white in light mode and 8.1:1 on
-    /// the dark card, where the fill accent is only 3.5:1.
-    static let accentText = dynamic(light: 0x4343D9, dark: 0xA5A4FF)
-    static let accentSoft = dynamic(light: 0xE7E6FF, dark: 0x24243D)
-    /// The pause screen and the shield: the same deep navy in both modes.
-    static let inkCard = Color(red: 0.043, green: 0.047, blue: 0.098)
-    static let onInk = Color.white
-    static let onInkMuted = Color(white: 0.74)
-    static let calm = dynamic(light: 0x2C7A58, dark: 0x65C79A)
-    static let calmSoft = dynamic(light: 0xE0F1E8, dark: 0x17301F)
-    static let ember = dynamic(light: 0xA9480A, dark: 0xF2A467)
-    static let emberSoft = dynamic(light: 0xFBEADF, dark: 0x33200F)
-    /// On the deep card, which is dark in both modes, the light-mode accent and
-    /// calm are too dark to read. These are their on-ink counterparts (>= 7:1
-    /// against `inkCard`).
-    static let onInkAccent = Color(red: 0.74, green: 0.74, blue: 1.0)
+    // The Islamic edition shows these shared protection screens in the person's chosen look
+    // (Fajr, Madinah or Layl), the same tokens as HisnLook: flat colours, no glow.
+    private struct Look {
+        let canvas, card, soft, ink, muted, line, pri, priInk, chip, deep, deepInk, gold: UInt32
+        let dark: Bool
+    }
+    private static let fajr = Look(canvas: 0xFBF1EC, card: 0xFFFFFF, soft: 0xF5EBF1, ink: 0x241640, muted: 0x6D6280, line: 0xEFE3EA,
+                                   pri: 0x2B1A5E, priInk: 0xFFFFFF, chip: 0xEFE6F6, deep: 0x2B1A5E, deepInk: 0xFFFFFF, gold: 0xE9C46A, dark: false)
+    private static let madinah = Look(canvas: 0xF7F4EA, card: 0xFFFFFF, soft: 0xEEF2E8, ink: 0x13261E, muted: 0x5C6B62, line: 0xE5E7DC,
+                                      pri: 0x0F4D3A, priInk: 0xFFFFFF, chip: 0xE5EFE6, deep: 0x0F3D2F, deepInk: 0xFFFFFF, gold: 0xE9C46A, dark: false)
+    private static let layl = Look(canvas: 0x14132C, card: 0x1F1E3E, soft: 0x24234A, ink: 0xEFEBFA, muted: 0xA9A5C6, line: 0x302E57,
+                                   pri: 0xE9C46A, priInk: 0x1B1530, chip: 0x2A2952, deep: 0x0D0C24, deepInk: 0xEFEBFA, gold: 0xE9C46A, dark: true)
+    private static var look: Look {
+        switch UserDefaults.standard.string(forKey: "hisn.look") {
+        case "madinah": return madinah
+        case "layl": return layl
+        default: return fajr
+        }
+    }
+    /// Whether the chosen look is the night one; the screens follow it, not the system setting.
+    static var lookIsDark: Bool { look.dark }
+    private static func hex(_ v: UInt32, _ alpha: Double = 1) -> Color {
+        Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255).opacity(alpha)
+    }
+
+    static var canvas: Color { hex(look.canvas) }
+    static var card: Color { hex(look.card) }
+    static var soft: Color { hex(look.soft) }
+    static var ink: Color { hex(look.ink) }
+    static var muted: Color { hex(look.muted) }
+    static var line: Color { hex(look.line) }
+    static var accent: Color { hex(look.pri) }
+    static var accentText: Color { hex(look.dark ? look.gold : look.pri) }
+    static var accentSoft: Color { hex(look.chip) }
+    static var inkCard: Color { hex(look.deep) }
+    static var onInk: Color { hex(look.deepInk) }
+    static let onInkMuted = Color(white: 0.78)
+    static var calm: Color { look.dark ? hex(0x6FD49B) : hex(0x1F7A4D) }
+    static var calmSoft: Color { look.dark ? hex(0x183325) : hex(0xE2F3E8) }
+    static var ember: Color { look.dark ? hex(0xF2A467) : hex(0xA9480A) }
+    static var emberSoft: Color { look.dark ? hex(0x33200F) : hex(0xFBEADF) }
+    static var onInkAccent: Color { hex(look.gold) }
     static let onInkCalm = Color(red: 0.47, green: 0.85, blue: 0.67)
     static let onInkEmber = Color(red: 0.99, green: 0.75, blue: 0.48)
 
@@ -77,15 +95,20 @@ enum HnPalette {
 }
 
 extension Font {
+#if UNROT
+    private static let hnDesign: Font.Design = .rounded
+#else
+    private static let hnDesign: Font.Design = .default
+#endif
     /// Rounded, large and quiet: the words carry the weight, not the chrome.
-    static func hnHero() -> Font { .system(.largeTitle, design: .rounded).weight(.bold) }
-    static func hnTitle() -> Font { .system(.title2, design: .rounded).weight(.bold) }
-    static func hnHeadline() -> Font { .system(.headline, design: .rounded) }
+    static func hnHero() -> Font { .system(.largeTitle, design: hnDesign).weight(.bold) }
+    static func hnTitle() -> Font { .system(.title2, design: hnDesign).weight(.bold) }
+    static func hnHeadline() -> Font { .system(.headline, design: hnDesign) }
     static func hnNumber() -> Font {
-        .system(.largeTitle, design: .rounded).weight(.heavy).monospacedDigit()
+        .system(.largeTitle, design: hnDesign).weight(.heavy).monospacedDigit()
     }
     static func hnSmallNumber() -> Font {
-        .system(.headline, design: .rounded).weight(.bold).monospacedDigit()
+        .system(.headline, design: hnDesign).weight(.bold).monospacedDigit()
     }
 }
 
@@ -100,6 +123,9 @@ struct HnCanvas<Content: View>: View {
             HnPalette.canvas.ignoresSafeArea()
             content
         }
+#if !UNROT
+        .preferredColorScheme(HnPalette.lookIsDark ? .dark : .light)
+#endif
     }
 }
 
@@ -134,8 +160,10 @@ struct HnCard<Content: View>: View {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .strokeBorder(HnPalette.line, lineWidth: 1)
             }
+#if UNROT
             .shadow(color: colorScheme == .dark ? .clear : .black.opacity(0.05),
                     radius: 18, x: 0, y: 8)
+#endif
     }
 }
 
@@ -159,12 +187,14 @@ struct HnInkCard<Content: View>: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 30, style: .continuous)
                         .fill(HnPalette.inkCard)
+#if UNROT
                     RadialGradient(colors: [HnPalette.accent.opacity(0.42), .clear],
                                    center: .topTrailing, startRadius: 4, endRadius: 260)
                         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
                     RadialGradient(colors: [HnPalette.accent.opacity(0.18), .clear],
                                    center: .bottomLeading, startRadius: 2, endRadius: 220)
                         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+#endif
                 }
             }
             .overlay {
@@ -636,17 +666,38 @@ struct HnMark: View {
     var tint: Color = HnPalette.accent
 
     var body: some View {
+        mark
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+
+#if UNROT
+    private var mark: some View {
         VStack(spacing: size * 0.13) {
             Capsule().fill(tint).frame(width: size * 0.62, height: size * 0.2)
             Capsule().fill(tint).frame(width: size * 0.44, height: size * 0.2)
             Capsule().fill(tint).frame(width: size * 0.78, height: size * 0.22)
         }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
     }
+#else
+    /// The Islamic edition's flat gate mark, the same as its first run.
+    private var mark: some View { HisnGateMark().fill(tint, style: FillStyle(eoFill: true)) }
+#endif
 }
 
 extension View {
+    /// A grouped list on the edition's own canvas. Unrot paints its room where it shows these
+    /// screens; the Islamic edition gives them the chosen look's sky behind white cards.
+    @ViewBuilder func hnListRoom() -> some View {
+#if UNROT
+        self
+#else
+        scrollContentBackground(.hidden)
+            .background { HnPalette.canvas.ignoresSafeArea() }
+            .preferredColorScheme(HnPalette.lookIsDark ? .dark : .light)
+#endif
+    }
+
     /// The readable column shared by every tab on iPad.
     func hnColumn(regular: Bool) -> some View {
         frame(maxWidth: regular ? 760 : .infinity)

@@ -37,6 +37,18 @@ HISN_ISLAMIC_SOURCES = ["Hisn/Islamic/HisnLook.swift", "Hisn/Islamic/HisnContent
     "Hisn/Islamic/HisnAdhkarData.swift"]
 HISN_SAYINGS = "../android/app/src/hisn/assets/sayings/sayings.tsv"
 HISN_ART = "Hisn/HisnArt.xcassets"
+# The prototype's faces (SIL OFL 1.1), with their licences. Listed in Hisn/Info.plist under UIAppFonts.
+HISN_FONTS = ["Hisn/Islamic/Fonts/NotoNaskhArabic-Bold.ttf", "Hisn/Islamic/Fonts/Amiri-Regular.ttf",
+              "Hisn/Islamic/Fonts/AmiriQuran-Regular.ttf", "Hisn/Islamic/Fonts/YoungSerif-Regular.ttf",
+              "Hisn/Islamic/Fonts/IBMPlexSansArabic-Regular.ttf",
+              "Hisn/Islamic/Fonts/IBMPlexSansArabic-Medium.ttf",
+              "Hisn/Islamic/Fonts/IBMPlexSansArabic-SemiBold.ttf",
+              "Hisn/Islamic/Fonts/IBMPlexSansArabic-Bold.ttf",
+              "Hisn/Islamic/Fonts/Outfit-Regular.ttf",
+              "Hisn/Islamic/Fonts/Outfit-Medium.ttf",
+              "Hisn/Islamic/Fonts/Outfit-SemiBold.ttf",
+              "Hisn/Islamic/Fonts/Outfit-Bold.ttf",
+              "Hisn/Islamic/Fonts/FontLicenses.txt"]
 UNROT_REMINDERS = "../android/app/src/general/assets/reminders/reminders.json"
 UNROT_TEST_SOURCES = ["HisnTests/UnrotCoreTests.swift"]
 
@@ -149,7 +161,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
                  shield_config: [privacy], shield_action: [privacy], proxy: [privacy],
                  **{blocker: [privacy] for blocker in blockers}}
     if islamic:
-        resources[app] += [HISN_ART, HISN_SAYINGS]
+        resources[app] += [HISN_ART, HISN_SAYINGS, *HISN_FONTS]
     if general:
         resources[app] += ["Unrot/UnrotArt.xcassets", UNROT_REMINDERS]
         resources[widget] = ["Unrot/UnrotArt.xcassets", privacy]
@@ -166,7 +178,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
     for path in paths:
         kind = {".swift": "sourcecode.swift", ".strings": "text.plist.strings", ".json": "text.json",
                 ".xcassets": "folder.assetcatalog", ".xcprivacy": "text.xml",
-                ".txt": "text", ".tsv": "text"}[Path(path).suffix]
+                ".txt": "text", ".tsv": "text", ".ttf": "file"}[Path(path).suffix]
         refs[path] = p.add(oid("ios-file", path), "PBXFileReference", {
             "lastKnownFileType": kind, "path": q(path), "sourceTree": '"<group>"',
         })
@@ -238,7 +250,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
                   phase(name, "PBXFrameworksBuildPhase", []),
                   phase(name, "PBXResourcesBuildPhase", [loc, refs["Hisn/Assets.xcassets"], refs[privacy], refs["Hisn/Notices.txt"]]
                         + ([refs["Unrot/UnrotArt.xcassets"], refs[UNROT_REMINDERS]] if general else [])
-                        + ([refs[HISN_ART], refs[HISN_SAYINGS]] if islamic else []) if name == app else
+                        + ([refs[HISN_ART], refs[HISN_SAYINGS], *[refs[f] for f in HISN_FONTS]] if islamic else []) if name == app else
                         [loc, *[refs[path] for path in resources[name]]] if name == widget else
                         [refs[path] for path in resources.get(name, [])])]
         extra = {"PRODUCT_BUNDLE_IDENTIFIER": q(app_identifier if name == app else

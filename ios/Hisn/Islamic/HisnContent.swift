@@ -141,7 +141,7 @@ enum HisnContent {
                refEn: "al-Aʿrāf 200", refAr: "سورة الأعراف، الآية 200",
                bodyEn: "Say: aʿūdhu billāhi mina sh-shayṭāni r-rajīm. Leave the room, and do not stay alone.",
                bodyAr: "قل: أعوذ بالله من الشيطان الرجيم، واخرج من الغرفة، ولا تبقَ وحدك."),
-        Advice(icon: nil, en: "This is a test, and Allah sees your patience now", ar: "هذا ابتلاء، والله يرى صبرك الآن",
+        Advice(icon: nil, en: "This is a test, and Allah sees your patience now", ar: "هذا اختبار، والله يرى صبرك الآن",
                verse: "أَحَسِبَ ٱلنَّاسُ أَن يُتْرَكُوٓا۟ أَن يَقُولُوٓا۟ ءَامَنَّا وَهُمْ لَا يُفْتَنُونَ",
                meaning: "Do men imagine that they will be left (at ease) because they say, We believe, and will not be tested with affliction?",
                refEn: "al-ʿAnkabūt 2", refAr: "سورة العنكبوت، الآية 2", bodyEn: "Be patient for this one minute, for Allah.", bodyAr: "اصبر هذه الدقيقة لله.")

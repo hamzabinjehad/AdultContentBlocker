@@ -25,24 +25,16 @@ struct HisnShell: View {
     private let helpTag = 9
 
     var body: some View {
-        TabView(selection: $tab) {
-            NavigationStack { HisnHomeView(protection: protection, onProgress: { tab = 1 }, onLibrary: { tab = 3 }, onTools: { tab = 4 }) }
-                .tabItem { Label(ia("Home", "الرئيسية"), systemImage: "house.fill") }.tag(0)
-            NavigationStack { HisnProgressView() }
-                .tabItem { Label(ia("Progress", "التقدّم"), systemImage: "chart.bar.fill") }.tag(1)
-            Color.clear
-                .tabItem { Label(ia("Help", "ساعدني"), systemImage: "exclamationmark.circle.fill") }.tag(helpTag)
-            NavigationStack { HisnLibraryView() }
-                .tabItem { Label(ia("Library", "المكتبة"), systemImage: "book.fill") }.tag(3)
-            NavigationStack { tools }
-                .tabItem { Label(ia("Tools", "الأدوات"), systemImage: "square.grid.2x2.fill") }.tag(4)
+        // The prototype's flat bar: four tabs and a red Help button in the middle. Each tab keeps its
+        // own navigation, so leaving a tab and coming back returns to where the person was.
+        ZStack {
+            page(0) { NavigationStack { HisnHomeView(protection: protection, onProgress: { tab = 1 }, onLibrary: { tab = 3 }, onTools: { tab = 4 }) } }
+            page(1) { NavigationStack { HisnProgressView() } }
+            page(3) { NavigationStack { HisnLibraryView() } }
+            page(4) { NavigationStack { tools } }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { HisnTabBar(tab: $tab, onHelp: { showingHelp = true }) }
         .tint(look.pri)
-        .onChange(of: tab) { [previous = tab] next in
-            guard next == helpTag else { return }
-            tab = previous == helpTag ? 0 : previous
-            showingHelp = true
-        }
         .fullScreenCover(isPresented: $showingHelp) {
             HisnHelpView(onBreathe: { showingBreath = true }, onSlip: { showingSlip = true }, onClose: { showingHelp = false })
                 .hisnEnvironment(look)
@@ -59,6 +51,13 @@ struct HisnShell: View {
             if phase == .active { refreshDerivedState(); takePauseRuleRequest() }
         }
         .onChange(of: protection.checkedAt) { _ in refreshDerivedState() }
+    }
+
+    private func page<C: View>(_ index: Int, @ViewBuilder _ content: () -> C) -> some View {
+        content()
+            .opacity(tab == index ? 1 : 0)
+            .allowsHitTesting(tab == index)
+            .accessibilityHidden(tab != index)
     }
 
     private var tools: some View {
@@ -96,6 +95,54 @@ struct HisnShell: View {
     }
 }
 
+/// The bar from the prototype: white, a hairline above, the chosen tab marked by a short bar on top,
+/// and Help as a red button that opens over everything.
+struct HisnTabBar: View {
+    @Environment(\.hisnLook) private var look
+    @Binding var tab: Int
+    let onHelp: () -> Void
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            item(0, "house", ia("Home", "الرئيسية"))
+            item(1, "chart.bar", ia("Progress", "التقدّم"))
+            Button(action: onHelp) {
+                VStack(spacing: 3) {
+                    Image(systemName: "exclamationmark.circle").font(HisnFont.body(19, .semibold)).foregroundColor(.white)
+                        .frame(width: 46, height: 34).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(hex: 0xC8372D)))
+                    Text(ia("Help", "ساعدني")).font(HisnFont.body(11.5, .bold)).foregroundColor(Color(hex: 0xC8372D))
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(ia("Help now", "ساعدني الآن"))
+            item(3, "book", ia("Library", "المكتبة"))
+            item(4, "square.grid.2x2", ia("Tools", "الأدوات"))
+        }
+        .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 4)
+        .background(look.card.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(look.line).frame(height: 1) }
+    }
+
+    private func item(_ index: Int, _ symbol: String, _ label: String) -> some View {
+        let on = tab == index
+        let color = on ? (look.dark ? look.acc : look.pri) : look.sub
+        return Button { tab = index } label: {
+            VStack(spacing: 3) {
+                Image(systemName: symbol).font(.system(size: 19, weight: on ? .semibold : .regular)).frame(height: 34)
+                Text(label).font(.system(size: 11.5, weight: on ? .bold : .semibold))
+            }
+            .foregroundColor(color)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .top) {
+                if on { Capsule().fill(color).frame(width: 30, height: 3).offset(y: -8) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
 private struct HisnPausePrompt: Identifiable {
     let id = UUID()
     let request: PauseRule.Request
@@ -123,6 +170,8 @@ struct HisnPage<Content: View>: View {
         .background(look.sky.ignoresSafeArea())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .principal) { Text(title).font(HisnFont.title(18)).foregroundColor(look.ink) } }
+        .toolbarBackground(look.sky, for: .navigationBar)
         .preferredColorScheme(look.dark ? .dark : .light)
     }
 }
@@ -130,7 +179,7 @@ struct HisnPage<Content: View>: View {
 struct HisnKicker: View {
     @Environment(\.hisnLook) private var look
     let text: String
-    var body: some View { Text(text).font(.system(size: 12.5, weight: .bold)).foregroundColor(look.sub) }
+    var body: some View { Text(text).font(HisnFont.body(12.5, .bold)).foregroundColor(look.sub) }
 }
 
 /// One saying set like the book, with save and share.
@@ -141,16 +190,16 @@ struct HisnSayingCard: View {
     @State private var expanded = false
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(rtl(saying.text)).font(.custom("GeezaPro", size: 17)).lineSpacing(8).foregroundColor(look.ink)
+            Text(rtl(saying.text)).font(HisnFont.saying(18)).lineSpacing(8).foregroundColor(look.ink)
                 .multilineTextAlignment(.leading).environment(\.layoutDirection, .rightToLeft)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .lineLimit(expanded || saying.text.count <= 320 ? nil : 6)
                 .fixedSize(horizontal: false, vertical: true)
             if saying.text.count > 320 && !expanded {
-                Button(ia("Read it all", "اقرأ كاملًا")) { expanded = true }.font(.system(size: 13, weight: .bold)).foregroundColor(look.pri)
+                Button(ia("Read it all", "اقرأ كاملًا")) { expanded = true }.font(HisnFont.body(13, .bold)).foregroundColor(look.pri)
             }
             HStack {
-                Text(hisnArabic() ? rtl("— " + saying.source) : "— " + saying.source).font(.system(size: 12, weight: .medium)).foregroundColor(look.sub)
+                Text(hisnArabic() ? rtl("— " + saying.source) : "— " + saying.source).font(HisnFont.body(12, .medium)).foregroundColor(look.sub)
                 Spacer()
                 ShareLink(item: "«\(saying.text)»\n— \(saying.source)") { Image(systemName: "square.and.arrow.up") }
                     .foregroundColor(look.sub).accessibilityLabel(ia("Share", "مشاركة"))
@@ -214,12 +263,12 @@ struct HisnHomeView: View {
                     HisnGateMark().fill(look.ink, style: FillStyle(eoFill: true)).frame(width: 28, height: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name.isEmpty ? ia("As-salāmu ʿalaykum", "السلام عليكم") : ia("As-salāmu ʿalaykum, \(name)", "السلام عليكم يا \(name)"))
-                            .font(.system(size: 16, weight: .bold)).foregroundColor(look.ink)
-                        Text(HisnDates.both(Date())).font(.system(size: 12)).foregroundColor(look.sub)
+                            .font(HisnFont.body(16, .bold)).foregroundColor(look.ink)
+                        Text(HisnDates.both(Date())).font(HisnFont.body(12)).foregroundColor(look.sub)
                     }
                     Spacer()
                     Button(action: onTools) {
-                        Image(systemName: "person.fill").font(.system(size: 15)).foregroundColor(look.ink)
+                        Image(systemName: "person.fill").font(HisnFont.body(15)).foregroundColor(look.ink)
                             .frame(width: 40, height: 40).background(Circle().fill(look.card.opacity(0.85)))
                     }
                     .accessibilityLabel(ia("Settings", "الإعدادات"))
@@ -227,38 +276,49 @@ struct HisnHomeView: View {
                 .padding(.horizontal, 18).padding(.top, 8)
                 Button(action: onProgress) {
                     ZStack {
-                        Circle().stroke(look.line.opacity(0.6), lineWidth: 7)
-                        Circle().trim(from: 0, to: progress).stroke(look.acc, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                        // As in the prototype: a white disc inside a thick gold ring, the number in the serif.
+                        Circle().fill(look.card).padding(14)
+                        Circle().stroke(look.acc.opacity(0.22), lineWidth: 10).padding(5)
+                        Circle().trim(from: 0, to: progress).stroke(look.acc, style: StrokeStyle(lineWidth: 10, lineCap: .round)).padding(5)
                             .rotationEffect(.degrees(-90)).environment(\.layoutDirection, .leftToRight)
                         VStack(spacing: 2) {
-                            Text(ia("nights of light", "ليالٍ من النور")).font(.system(size: 12, weight: .semibold)).foregroundColor(look.sub)
-                            Text("\(nights)").font(.system(size: 58, weight: .bold, design: .rounded)).foregroundColor(look.ink)
+                            Text(ia("nights of light", "ليالٍ من النور")).font(HisnFont.body(12, .semibold)).foregroundColor(look.sub)
+                            Text("\(nights)").font(HisnFont.number(74)).foregroundColor(look.ink)
                             TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                                Text(Self.watch(ctx.date)).font(.system(size: 13, weight: .semibold, design: .monospaced)).foregroundColor(look.sub)
+                                HStack(spacing: 6) {
+                                    Text(Self.watch(ctx.date)).font(.system(size: 13, weight: .semibold).monospacedDigit()).foregroundColor(look.sub)
+                                    Circle().fill(look.kept).frame(width: 7, height: 7)
+                                }
+                                .environment(\.layoutDirection, .leftToRight)
                             }
                         }
                     }
-                    .frame(width: 200, height: 200)
-                    .background(Circle().fill(look.card.opacity(0.55)))
+                    .frame(width: 220, height: 220)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(ia("\(nights) nights of light. Your progress", "\(nights) ليالٍ من النور. تقدّمك"))
-                Text(ia("Since \(HisnDates.first(start)) (\(HisnDates.second(start)))\n\(max(0, stations.next.nights - nights)) nights to \(stations.next.name)",
-                        "منذ \(HisnDates.first(start)) (\(HisnDates.second(start)))\n\(max(0, stations.next.nights - nights)) ليالٍ إلى \(stations.next.name)"))
-                    .font(.system(size: 13)).foregroundColor(look.ink).multilineTextAlignment(.center)
+                VStack(spacing: 3) {
+                    Text(ia("Since \(HisnDates.first(start)) (\(HisnDates.second(start)))", "منذ \(HisnDates.first(start)) (\(HisnDates.second(start)))"))
+                        .foregroundColor(look.ink)
+                    (Text(ia("\(max(0, stations.next.nights - nights)) nights to ", "\(max(0, stations.next.nights - nights)) ليالٍ إلى ")).foregroundColor(look.ink)
+                     + Text(stations.next.name).foregroundColor(look.acc).bold())
+                }
+                .font(HisnFont.body(13.5)).multilineTextAlignment(.center)
+                .padding(.horizontal, 16).padding(.vertical, 9)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(look.card.opacity(0.9)))
                 Button(action: onTools) {
                     HStack(spacing: 6) {
-                        Image(systemName: "shield.fill").font(.system(size: 13))
+                        Image(systemName: "shield.fill").font(HisnFont.body(13))
                         Text(missing == 0 ? ia("Protected · the filters are on", "محميّ · المرشّحات تعمل")
                              : ia("\(missing) protection\(missing > 1 ? "s" : "") off · fix", "\(missing) من الحماية متوقفة · أصلحها"))
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(HisnFont.body(13, .semibold))
                     }
                     .foregroundColor(missing == 0 ? look.kept : Color(hex: 0xB86A12))
                     .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Capsule().fill(look.card.opacity(0.92)))
+                    .background(Capsule().fill(missing == 0 ? look.card.opacity(0.92) : Color(hex: 0xFBEBC8)))
                 }
                 .buttonStyle(.plain)
-                .padding(.bottom, 26)
+                .padding(.bottom, 30)
         }
         .frame(maxWidth: .infinity)
         .background(
@@ -281,8 +341,8 @@ struct HisnHomeView: View {
                 let kept = day < HisnJourney.today && day >= HisnJourney.startDay && !HisnJourney.slipped(day)
                 let slip = HisnJourney.slipped(day)
                 VStack(spacing: 5) {
-                    Text(HisnDates.weekdayLetter(date)).font(.system(size: 11, weight: .semibold)).foregroundColor(look.sub)
-                    Text("\(Calendar.current.component(.day, from: date))").font(.system(size: 12, weight: .semibold))
+                    Text(HisnDates.weekdayLetter(date)).font(HisnFont.body(11, .semibold)).foregroundColor(look.sub)
+                    Text("\(Calendar.current.component(.day, from: date))").font(HisnFont.body(12, .semibold))
                         .foregroundColor(kept ? Color(hex: 0x3A2200) : look.sub)
                         .frame(width: 32, height: 32)
                         .background(Circle().fill(kept ? Color(hex: 0xD9A441) : .clear))
@@ -291,7 +351,11 @@ struct HisnHomeView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .padding(.horizontal, 14)
+        // The prototype sets the week on a white card that overlaps the bottom of the landscape.
+        .padding(.horizontal, 8).padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(look.card))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(look.line, lineWidth: 1))
+        .padding(.horizontal, 16).padding(.top, -22)
         .id(refresh)
     }
 
@@ -301,7 +365,7 @@ struct HisnHomeView: View {
             HStack {
                 HisnKicker(text: ia("Prayers today", "صلوات اليوم"))
                 Spacer()
-                Text("\(prayedMask.nonzeroBitCount)/5").font(.system(size: 12.5, weight: .bold)).foregroundColor(look.sub)
+                Text("\(prayedMask.nonzeroBitCount)/5").font(HisnFont.body(12.5, .bold)).foregroundColor(look.sub)
             }
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 let now = HisnPrayers.nowMinutes(ctx.date)
@@ -318,10 +382,10 @@ struct HisnHomeView: View {
                                     ZStack {
                                         Circle().fill(ok ? look.kept : look.card).frame(width: 24, height: 24)
                                             .overlay(Circle().stroke(ok ? .clear : look.line, lineWidth: 1.5))
-                                        if ok { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundColor(.white) }
+                                        if ok { Image(systemName: "checkmark").font(HisnFont.body(11, .bold)).foregroundColor(.white) }
                                     }
                                     Text(ia(HisnPrayers.names[i].0, HisnPrayers.names[i].1)).font(.system(size: 12, weight: next == i ? .bold : .medium)).foregroundColor(look.ink)
-                                    Text(HisnPrayerTimes.hhmm(times.five[i])).font(.system(size: 12.5, weight: .semibold)).foregroundColor(look.sub)
+                                    Text(HisnPrayerTimes.hhmm(times.five[i])).font(HisnFont.body(12.5, .semibold)).foregroundColor(look.sub)
                                 }
                                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                                 .background(RoundedRectangle(cornerRadius: 14).fill(next == i ? look.chip : look.soft))
@@ -334,7 +398,7 @@ struct HisnHomeView: View {
                     let left = times.minutesUntilNext(now) * 60 - Calendar.current.component(.second, from: ctx.date)
                     Text(ia("\(HisnPrayers.names[next].0) in \(Self.clock(left)) · \(HisnPrayers.place.name)",
                             "\(HisnPrayers.names[next].1) بعد \(Self.clock(left)) · \(HisnPrayers.place.name)"))
-                        .font(.system(size: 13)).foregroundColor(look.sub)
+                        .font(HisnFont.body(13)).foregroundColor(look.sub)
                 }
             }
         }
@@ -355,25 +419,25 @@ struct HisnHomeView: View {
         let done = tasks.filter { HisnJourney.done($0.0) }.count
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(ia("Today", "اليوم")).font(.system(size: 18, weight: .bold)).foregroundColor(look.ink)
+                Text(ia("Today", "اليوم")).font(HisnFont.body(18, .bold)).foregroundColor(look.ink)
                 Spacer()
                 Capsule().fill(look.line).frame(width: 80, height: 6)
                     .overlay(alignment: .leading) { Capsule().fill(look.kept).frame(width: 80 * CGFloat(done) / 3, height: 6) }
                     .environment(\.layoutDirection, .leftToRight)
-                Text("\(done)/3").font(.system(size: 12.5, weight: .bold)).foregroundColor(look.sub)
+                Text("\(done)/3").font(HisnFont.body(12.5, .bold)).foregroundColor(look.sub)
             }
             ForEach(tasks, id: \.0) { t in
                 let ok = HisnJourney.done(t.0)
                 NavigationLink(destination: t.6.hisnEnvironment(look)) {
                     HStack(spacing: 10) {
-                        Image(systemName: ok ? "checkmark.circle.fill" : "circle").font(.system(size: 20)).foregroundColor(ok ? look.kept : look.line)
+                        Image(systemName: ok ? "checkmark.circle.fill" : "circle").font(HisnFont.body(20)).foregroundColor(ok ? look.kept : look.line)
                         HisnIcon(t.1, 34)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(ia(t.2, t.3)).font(.system(size: 15, weight: .bold)).foregroundColor(look.ink)
-                            Text(ia(t.4, t.5)).font(.system(size: 12.5)).foregroundColor(look.sub)
+                            Text(ia(t.2, t.3)).font(HisnFont.body(15, .bold)).foregroundColor(look.ink)
+                            Text(ia(t.4, t.5)).font(HisnFont.body(12.5)).foregroundColor(look.sub)
                         }
                         Spacer()
-                        Image(systemName: hisnArabic() ? "chevron.left" : "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundColor(look.sub)
+                        Image(systemName: hisnArabic() ? "chevron.left" : "chevron.right").font(HisnFont.body(13, .semibold)).foregroundColor(look.sub)
                     }
                     .padding(.vertical, 6)
                 }
@@ -389,8 +453,8 @@ struct HisnHomeView: View {
             HStack {
                 HisnKicker(text: ia("Wisdom for today", "حكمة اليوم"))
                 Spacer()
-                Button(ia("Another", "غيرها")) { skip += 1 }.font(.system(size: 13, weight: .bold)).foregroundColor(look.pri)
-                Button(ia("Library", "المكتبة"), action: onLibrary).font(.system(size: 13, weight: .bold)).foregroundColor(look.pri).padding(.leading, 8)
+                Button(ia("Another", "غيرها")) { skip += 1 }.font(HisnFont.body(13, .bold)).foregroundColor(look.pri)
+                Button(ia("Library", "المكتبة"), action: onLibrary).font(HisnFont.body(13, .bold)).foregroundColor(look.pri).padding(.leading, 8)
             }
             if let s = HisnSayings.shared.daily(skip: skip) {
                 HisnQuote(text: s.text, source: s.source)
@@ -403,7 +467,7 @@ struct HisnHomeView: View {
         let v = HisnVerses.today
         return VStack(spacing: 8) {
             HStack {
-                Text(ia("Verse of the day", "آية اليوم")).font(.system(size: 12.5, weight: .bold)).foregroundColor(look.deepInk.opacity(0.8))
+                Text(ia("Verse of the day", "آية اليوم")).font(HisnFont.body(12.5, .bold)).foregroundColor(look.deepInk.opacity(0.8))
                 Spacer()
             }
             HisnVerse(text: v.text, ref: hisnArabic() ? hisnVerseRef(v.ref) : "“\(v.pickthall)” (Pickthall) · \(v.ref)", light: true)
@@ -441,7 +505,21 @@ extension HisnDates {
 
 struct HisnProgressView: View {
     @Environment(\.hisnLook) private var look
-    @State private var month = 0
+    @State private var fruit = HisnJourney.today
+
+    /// The stations' lines, from the prototype.
+    private static let lines: [Int: (String, String)] = [7: ("The first seven nights", "أول سبع ليالٍ"), 14: ("Two weeks of light", "أسبوعان من النور"),
+                                                         40: ("A habit is broken", "تنكسر العادة"), 90: ("Three months, walls up", "ثلاثة أشهر، والأسوار قائمة")]
+    /// The fruits of lowering the gaze, as the prototype quotes them from al-Jawāb al-Kāfī, pp. 178–180.
+    private static let fruits: [(String, String)] = [
+        ("It is obeying Allah, the height of a servant's happiness here and hereafter", "امتثالٌ لأمر الله الذي هو غاية سعادة العبد في معاشه ومعاده"),
+        ("It gives the heart closeness to Allah", "يورث القلب أنسًا بالله وجمعيّةً عليه"),
+        ("It strengthens the heart and gladdens it", "يقوّي القلب ويفرحه"),
+        ("It gives the heart light", "يُكسب القلب نورًا"),
+        ("It gives true insight", "يورث فراسةً صادقة"),
+        ("It gives the heart firmness, courage and strength", "يورث القلب ثباتًا وشجاعةً وقوّة"),
+        ("It closes Shayṭān's way into the heart", "يسدّ على الشيطان مدخله من القلب"),
+        ("It frees the heart to think about what is good for it", "يفرّغ القلب للفكرة في مصالحه")]
 
     var body: some View {
         let nights = HisnJourney.nights
@@ -451,62 +529,161 @@ struct HisnProgressView: View {
         HisnPage(title: ia("Your progress", "تقدّمك")) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    Text("\(nights)").font(.system(size: 56, weight: .bold, design: .rounded)).foregroundColor(look.ink)
-                    Text(ia("nights of light", "ليالٍ من النور")).font(.system(size: 14)).foregroundColor(look.sub)
+                    Text("\(nights)").font(HisnFont.number(60)).foregroundColor(look.ink)
+                    Text(ia("nights of light", "ليالٍ من النور")).font(HisnFont.body(14)).foregroundColor(look.sub)
                 }
                 HStack(spacing: 10) {
-                    HisnIcon(st.next.icon, 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(ia("Next station", "المحطة التالية")).font(.system(size: 11)).foregroundColor(look.sub)
-                        Text(st.next.name).font(.system(size: 15, weight: .semibold)).foregroundColor(look.ink)
-                        Text(ia("\(max(0, st.next.nights - nights)) nights to go", "بقي \(max(0, st.next.nights - nights)) ليالٍ")).font(.system(size: 12)).foregroundColor(look.acc)
+                        Text(ia("Next station", "المحطة التالية")).font(HisnFont.body(11)).foregroundColor(look.sub)
+                        Text(st.next.name).font(HisnFont.title(16)).foregroundColor(look.ink)
+                        Text(ia("\(max(0, st.next.nights - nights)) nights to go", "بقي \(max(0, st.next.nights - nights)) ليالٍ")).font(HisnFont.body(12)).foregroundColor(look.acc)
                     }
                     Spacer()
+                    HisnIcon(st.next.icon, 40)
                 }
-                .padding(10).background(RoundedRectangle(cornerRadius: 16).fill(look.soft))
+                .padding(12).background(RoundedRectangle(cornerRadius: 16).fill(look.chip))
                 GeometryReader { g in
                     Capsule().fill(look.line).overlay(alignment: .leading) { Capsule().fill(look.acc).frame(width: g.size.width * p) }
                 }
-                .frame(height: 8).environment(\.layoutDirection, hisnArabic() ? .rightToLeft : .leftToRight)
+                .frame(height: 8)
             }
             .padding(16).hisnCard(look, radius: 22)
 
-            ForEach(HisnJourney.stations, id: \.nights) { s in
-                let reached = nights >= s.nights
-                HStack(spacing: 12) {
-                    HisnIcon(s.icon, 38).opacity(reached ? 1 : 0.45)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(s.name).font(.system(size: 15, weight: .bold)).foregroundColor(look.ink)
-                        Text(ia("\(s.nights) nights", "\(s.nights) ليلة")).font(.system(size: 12.5)).foregroundColor(look.sub)
-                    }
-                    Spacer()
-                    Text(reached ? ia("Reached", "بلغتها") : ia("\(s.nights - nights) to go", "بقي \(s.nights - nights)"))
-                        .font(.system(size: 12, weight: .bold)).foregroundColor(reached ? look.kept : look.sub)
-                }
-                .padding(12).hisnCard(look, stroke: !reached && s.nights == st.next.nights ? look.acc : nil)
-            }
+            journey(nights: nights, next: st.next)
 
             let week = (0..<7).map { HisnJourney.today - $0 }
             let prayedWeek = week.reduce(0) { $0 + HisnPrayers.prayed($1).nonzeroBitCount }
-            let backs = (0..<30).filter { HisnJourney.turnedBack(HisnJourney.today - $0) }.count
-            HStack(spacing: 10) {
-                stat("\(Int((Double(prayedWeek) / 35 * 100).rounded()))%", ia("Prayers marked, last 7 days", "صلوات علّمتها، آخر 7 أيام"))
-                stat("\(backs)", ia("Times you turned back this month", "مرات رجعتَ فيها هذا الشهر"))
+            let monthDays = (0..<30).map { HisnJourney.today - $0 }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                stat(ia("Longest run", "أطول سلسلة"), "\(Self.longestRun())", ia("nights", "ليلة"))
+                stat(ia("Turned back in time", "رجعتَ في الوقت"), "\(monthDays.filter { HisnJourney.turnedBack($0) }.count)", ia("times this month", "مرات هذا الشهر"))
+                stat(ia("Nights kept", "ليالٍ محفوظة"), "\(monthDays.filter { Self.kept($0) }.count)", ia("last 30 days", "آخر 30 يومًا"))
+                stat(ia("Prayers marked", "صلوات علّمتها"), "\(Int((Double(prayedWeek) / 35 * 100).rounded()))%", ia("last 7 days", "آخر 7 أيام"))
             }
-            HisnKicker(text: ia("Your calendar", "تقويمك"))
-            calendar
-            if let s = HisnSayings.shared.moment(.tempted).first(where: { $0.text.count < 260 }) {
-                HisnQuote(text: s.text, source: s.source).padding(.top, 6)
+            weeks
+            NavigationLink(destination: HisnCalendarView().hisnEnvironment(look)) {
+                HStack {
+                    Image(systemName: "calendar").foregroundColor(look.pri)
+                    Text(ia("Open the calendar", "افتح التقويم")).font(HisnFont.body(15, .bold)).foregroundColor(look.ink)
+                    Text(ia("· notes for each night", "· ملاحظة لكل ليلة")).font(HisnFont.body(13)).foregroundColor(look.sub)
+                    Spacer()
+                    Image(systemName: hisnArabic() ? "chevron.left" : "chevron.right").font(HisnFont.body(13, .semibold)).foregroundColor(look.sub)
+                }
+                .padding(14).hisnCard(look, radius: 18)
             }
+            .buttonStyle(.plain)
+            let f = Self.fruits[((fruit % Self.fruits.count) + Self.fruits.count) % Self.fruits.count]
+            Button { fruit += 1 } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    HisnKicker(text: ia("Fruit of lowering the gaze · Ibn al-Qayyim", "من ثمار غضّ البصر · ابن القيم"))
+                    Text(ia(f.0, rtl(f.1))).font(hisnArabic() ? HisnFont.saying(20) : HisnFont.title(18)).foregroundColor(look.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                    Text(ia("al-Jawāb al-Kāfī, pp. 178–180 · tap for the next", "الجواب الكافي، ص 178–180 · اضغط للتالية")).font(HisnFont.body(12)).foregroundColor(look.sub)
+                }
+                .padding(16).hisnCard(look, radius: 20)
+            }
+            .buttonStyle(.plain)
         }
     }
 
-    private func stat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(value).font(.system(size: 26, weight: .bold, design: .rounded)).foregroundColor(look.ink)
-            Text(label).font(.system(size: 12)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
+    /// The stations on one line, reached ones in gold, with "you are here" between the last reached and the next.
+    private func journey(nights: Int, next: HisnStation) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(HisnJourney.stations.enumerated()), id: \.element.nights) { i, s in
+                let reached = nights >= s.nights
+                let current = s.nights == next.nights && nights < s.nights
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle().fill(look.card).frame(width: 48, height: 48)
+                            .overlay(Circle().stroke(current ? look.acc : (reached ? look.acc.opacity(0.5) : look.line), lineWidth: current ? 2.5 : 1.5))
+                        HisnIcon(s.icon, 32).opacity(reached || current ? 1 : 0.5)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(s.name).font(HisnFont.title(16)).foregroundColor(look.ink)
+                        Text(ia("\(Self.lines[s.nights]?.0 ?? "") · \(s.nights) nights", "\(Self.lines[s.nights]?.1 ?? "") · \(s.nights) ليلة"))
+                            .font(HisnFont.body(12.5)).foregroundColor(look.sub)
+                    }
+                    Spacer()
+                    if reached { Text(ia("Reached", "بلغتها")).font(HisnFont.body(12, .bold)).foregroundColor(look.kept) }
+                    else if current { Text(ia("\(s.nights - nights) left", "بقي \(s.nights - nights)")).font(HisnFont.body(12, .bold)).foregroundColor(look.acc) }
+                }
+                .padding(.vertical, 6)
+                if i < HisnJourney.stations.count - 1 {
+                    let here = reached && HisnJourney.stations[i + 1].nights == next.nights && nights < next.nights
+                    HStack(spacing: 10) {
+                        Rectangle().fill(reached ? look.acc : look.line).frame(width: 2, height: here ? 30 : 16).padding(.leading, 23)
+                        if here {
+                            HStack(spacing: 6) {
+                                Circle().fill(look.pri).frame(width: 9, height: 9)
+                                Text(ia("You are here · night \(nights)", "أنت هنا · الليلة \(nights)")).font(HisnFont.body(12.5, .bold)).foregroundColor(look.ink)
+                            }
+                        }
+                    }
+                }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(14).hisnCard(look)
+        .padding(14).hisnCard(look, radius: 20)
+    }
+
+    private var weeks: some View {
+        // Eight weeks of kept nights, newest last. A slip lowers one bar; it never erases the others.
+        let counts: [Int] = (0..<8).reversed().map { w in
+            (0..<7).filter { Self.kept(HisnJourney.today - 1 - w * 7 - $0) }.count
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                HisnKicker(text: ia("Nights kept, week by week", "الليالي المحفوظة أسبوعًا بأسبوع"))
+                Spacer()
+                HisnKicker(text: ia("8 weeks", "8 أسابيع"))
+            }
+            HStack(alignment: .bottom, spacing: 8) {
+                ForEach(Array(counts.enumerated()), id: \.offset) { i, c in
+                    VStack(spacing: 4) {
+                        Text("\(c)").font(HisnFont.body(11, .bold)).foregroundColor(look.sub)
+                        RoundedRectangle(cornerRadius: 6).fill(i == counts.count - 1 ? look.acc : look.acc.opacity(0.45))
+                            .frame(height: max(4, CGFloat(c) / 7 * 90))
+                        Text(i == counts.count - 1 ? ia("now", "الآن") : "\(i + 1)").font(HisnFont.body(11)).foregroundColor(look.sub)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 130, alignment: .bottom)
+            Text(ia("Seven is a full week. A slip lowers one bar; it never erases the others.", "سبعة أسبوع كامل. الزلّة تُنقص عمودًا واحدًا، ولا تمحو ما قبله."))
+                .font(HisnFont.body(12)).foregroundColor(look.sub)
+        }
+        .padding(14).hisnCard(look, radius: 20)
+    }
+
+    static func kept(_ day: Int) -> Bool { day < HisnJourney.today && day >= HisnJourney.startDay && !HisnJourney.slipped(day) }
+
+    static func longestRun() -> Int {
+        var best = 0, run = 0
+        var d = HisnJourney.startDay
+        while d < HisnJourney.today { if kept(d) { run += 1; best = max(best, run) } else { run = 0 }; d += 1 }
+        return best
+    }
+
+    private func stat(_ title: String, _ value: String, _ caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(HisnFont.body(12)).foregroundColor(look.sub)
+            Text(value).font(HisnFont.number(30)).foregroundColor(look.ink)
+            Text(caption).font(HisnFont.body(12)).foregroundColor(look.sub)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(14).hisnCard(look, radius: 18)
+    }
+}
+
+/// The calendar on its own page, as the prototype opens it from Progress and from My notes.
+struct HisnCalendarView: View {
+    @Environment(\.hisnLook) private var look
+    @State private var month = 0
+    var body: some View {
+        HisnPage(title: ia("Your calendar", "تقويمك")) {
+            calendar
+            if let s = HisnSayings.shared.moment(.time).first(where: { $0.text.count < 260 }) {
+                HisnQuote(text: s.text, source: s.source).padding(.top, 6)
+            }
+        }
     }
 
     private var calendar: some View {
@@ -520,8 +697,8 @@ struct HisnProgressView: View {
                 Button { month -= 1 } label: { Image(systemName: hisnArabic() ? "chevron.right" : "chevron.left") }.disabled(month <= -11)
                 Spacer()
                 VStack(spacing: 2) {
-                    Text(f.string(from: monthStart)).font(.system(size: 15, weight: .bold)).foregroundColor(look.ink)
-                    Text(HisnDates.hijriMonths(monthStart, cal.date(byAdding: .day, value: days - 1, to: monthStart)!)).font(.system(size: 11.5)).foregroundColor(look.sub)
+                    Text(f.string(from: monthStart)).font(HisnFont.body(15, .bold)).foregroundColor(look.ink)
+                    Text(HisnDates.hijriMonths(monthStart, cal.date(byAdding: .day, value: days - 1, to: monthStart)!)).font(HisnFont.body(11.5)).foregroundColor(look.sub)
                 }
                 Spacer()
                 Button { month += 1 } label: { Image(systemName: hisnArabic() ? "chevron.left" : "chevron.right") }.disabled(month >= 0)
@@ -530,7 +707,7 @@ struct HisnProgressView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
                 ForEach(0..<7, id: \.self) { i in
                     Text(hisnArabic() ? ["ح", "ن", "ث", "ر", "خ", "ج", "س"][i] : ["S", "M", "T", "W", "T", "F", "S"][i])
-                        .font(.system(size: 11, weight: .semibold)).foregroundColor(look.sub)
+                        .font(HisnFont.body(11, .semibold)).foregroundColor(look.sub)
                 }
                 ForEach(0..<(lead + days), id: \.self) { i in
                     if i < lead { Color.clear.frame(height: 34) } else {
@@ -539,7 +716,7 @@ struct HisnProgressView: View {
                         let kept = day < HisnJourney.today && day >= HisnJourney.startDay && !HisnJourney.slipped(day)
                         let slip = HisnJourney.slipped(day)
                         NavigationLink(destination: HisnDayView(day: day).hisnEnvironment(look)) {
-                            Text("\(i - lead + 1)").font(.system(size: 12.5, weight: .semibold))
+                            Text("\(i - lead + 1)").font(HisnFont.body(12.5, .semibold))
                                 .foregroundColor(kept ? Color(hex: 0x3A2200) : (day > HisnJourney.today ? look.sub.opacity(0.4) : look.ink))
                                 .frame(width: 34, height: 34)
                                 .background(Circle().fill(kept ? (HisnJourney.turnedBack(day) ? Color(hex: 0xF0D9A0) : Color(hex: 0xD9A441)) : .clear))
@@ -557,7 +734,7 @@ struct HisnProgressView: View {
                 legend(Color(hex: 0xC24848), ia("Slip", "زلّة"), ring: true)
                 legend(look.acc, ia("Note", "ملاحظة"))
             }
-            .font(.system(size: 11.5)).foregroundColor(look.sub)
+            .font(HisnFont.body(11.5)).foregroundColor(look.sub)
         }
         .padding(14).hisnCard(look, radius: 20)
     }
@@ -578,12 +755,12 @@ struct HisnDayView: View {
     var body: some View {
         let date = HisnJourney.date(of: day)
         HisnPage(title: HisnDates.first(date)) {
-            Text(HisnDates.both(date)).font(.system(size: 13)).foregroundColor(look.sub)
+            Text(HisnDates.both(date)).font(HisnFont.body(13)).foregroundColor(look.sub)
             Text(HisnJourney.slipped(day) ? ia("A slip. The door stays open.", "زلّة، والباب ما زال مفتوحًا.")
                  : (day < HisnJourney.startDay ? ia("Before your journey began", "قبل أن تبدأ رحلتك") : ia("A night of light", "ليلة من النور")))
-                .font(.system(size: 20, weight: .bold)).foregroundColor(look.ink)
+                .font(HisnFont.body(20, .bold)).foregroundColor(look.ink)
             Text(ia("Prayers marked: \(HisnPrayers.prayed(day).nonzeroBitCount) of 5", "صلوات علّمتها: \(HisnPrayers.prayed(day).nonzeroBitCount) من 5"))
-                .font(.system(size: 14)).foregroundColor(look.sub)
+                .font(HisnFont.body(14)).foregroundColor(look.sub)
             HisnKicker(text: ia("Your note for this night", "ملاحظتك لهذه الليلة"))
             TextField(ia("What you want to remember", "ما تريد أن تتذكّره"), text: $note, axis: .vertical)
                 .lineLimit(3...8).padding(14).hisnCard(look)
@@ -615,21 +792,29 @@ struct HisnLibraryView: View {
                              "\(lib.all.count) قولًا في تزكية النفس من كلام ابن القيم وابن الجوزي وابن رجب وابن قدامة وغيرهم، مع الكتاب والصفحة، بنصّه كما هو."))
             switch tab {
             case 0:
-                ForEach((0..<12).compactMap { lib.daily(skip: $0) }, id: \.index) { HisnSayingCard(saying: $0) }
+                chips(lib)
+                if let topic {
+                    ForEach(lib.filter(topic: topic, query: "").prefix(20), id: \.index) { HisnSayingCard(saying: $0) }
+                } else {
+                    ForEach((0..<12).compactMap { lib.daily(skip: $0) }, id: \.index) { HisnSayingCard(saying: $0) }
+                }
             case 1:
                 TextField(ia("Search the sayings", "ابحث في الأقوال"), text: $query).padding(12).hisnCard(look)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        chip(nil, ia("All", "الكل"))
-                        ForEach(lib.topics) { chip($0.key, $0.name) }
-                    }
-                }
+                chips(lib)
                 ForEach(lib.filter(topic: topic, query: query).prefix(60), id: \.index) { HisnSayingCard(saying: $0) }
             default:
                 let saved = lib.all.filter { lib.saved.contains($0.index) }
                 if saved.isEmpty { HisnSub(text: ia("Tap the heart on a saying to keep it here.", "اضغط القلب على أي قول لتحفظه هنا."), center: true).padding(.top, 30) }
                 ForEach(saved, id: \.index) { HisnSayingCard(saying: $0) }
             }
+        }
+    }
+
+    /// The topics as wrapping chips, as in the prototype.
+    private func chips(_ lib: HisnSayings) -> some View {
+        HisnFlow(spacing: 8) {
+            chip(nil, ia("All", "الكل"))
+            ForEach(lib.topics) { chip($0.key, $0.name) }
         }
     }
 
@@ -655,26 +840,34 @@ struct HisnToolsView: View {
     @AppStorage("hisn.onboard.instead") private var instead = "wudu,quran,rakah"
 
     var body: some View {
-        HisnPage(title: ia("Your tools", "أدواتك")) {
+        // The prototype's list, in its order. Gray screen, guardian and the widget are Android-only and
+        // are left out here; every row below opens a working iPhone screen.
+        HisnPage(title: ia("Your toolbox", "أدواتك")) {
             HisnKicker(text: ia("For right now", "للحظة الحاضرة"))
             group {
                 Button(action: onBreathe) { row("wind", ia("Breathe with dhikr", "تنفّس مع الذكر"), ia("Three rounds of istighfār", "ثلاث جولات من الاستغفار")) }.buttonStyle(.plain)
-                NavigationLink(destination: HisnProgressView().hisnEnvironment(look)) { row("calendar", ia("My notes", "ملاحظاتي"), ia("On your calendar, one per night", "على تقويمك، ملاحظة لكل ليلة")) }.buttonStyle(.plain)
+                NavigationLink(destination: HisnCalendarView().hisnEnvironment(look)) { row("pencil", ia("My notes", "ملاحظاتي"), ia("On your calendar, one per day", "على تقويمك، ملاحظة لكل يوم")) }.buttonStyle(.plain)
                 NavigationLink(destination: insteadPage) { row("heart", ia("Instead", "البدائل"), ia("Wuḍūʾ, a page of Qurʾān, a walk", "وضوء، صفحة من القرآن، مشي")) }.buttonStyle(.plain)
                 NavigationLink(destination: HisnAdhkarView().hisnEnvironment(look)) { row("sparkles", ia("Adhkār", "الأذكار"), ia("Morning and evening, from Ḥiṣn al-Muslim", "الصباح والمساء من حصن المسلم")) }.buttonStyle(.plain)
             }
-            HisnKicker(text: ia("Your protection", "حمايتك"))
             group {
-                NavigationLink(destination: shield) { row("shield.fill", ia("Shield", "الدرع"), ia("What is on, and what still needs you", "ما يعمل، وما زال يحتاجك")) }.buttonStyle(.plain)
-                NavigationLink(destination: setup.navigationTitle(ia("Protection", "الحماية"))) { row("globe", ia("Filters", "المرشّحات"), ia("Safari, the website filter and Screen Time", "سفاري ومرشّح المواقع ومدة استخدام الجهاز")) }.buttonStyle(.plain)
-                NavigationLink(destination: apps) { row("apps.iphone", ia("Apps", "التطبيقات"), ia("Close apps, the pause and quiet hours", "إغلاق التطبيقات والوقفة والساعات الهادئة")) }.buttonStyle(.plain)
-                NavigationLink(destination: practice) { row("wind", ia("The pause", "الوقفة"), ia("Your pauses and their days", "وقفاتك وأيامها")) }.buttonStyle(.plain)
-                NavigationLink(destination: more) { row("lock.fill", ia("Lock and settings", "القفل والإعدادات"), ia("Rules that cannot be loosened, language, more", "قواعد لا تُخفَّف، واللغة، وغيرها")) }.buttonStyle(.plain)
+                NavigationLink(destination: HisnLibraryView().hisnEnvironment(look)) { row("book", ia("From the scholars", "من كلام العلماء"), ia("Ibn al-Qayyim, Tazkiyat al-Nufūs", "ابن القيم، تزكية النفوس")) }.buttonStyle(.plain)
+            }
+            HisnKicker(text: ia("Your rules", "قواعدك"))
+            group {
+                NavigationLink(destination: apps) { row("hourglass", ia("Open Wait", "انتظار الفتح"), ia("A pause with dhikr before chosen apps", "وقفة مع الذكر قبل التطبيقات المختارة")) }.buttonStyle(.plain)
+                NavigationLink(destination: apps) { row("moon", ia("Quiet nights", "الليالي الهادئة"), ia("Apps closed in the hours you choose", "التطبيقات مغلقة في الساعات التي تختارها")) }.buttonStyle(.plain)
+                NavigationLink(destination: apps) { row("timer", ia("Daily limits", "الحدود اليومية"), ia("Opens per day, per app", "عدد الفتحات يوميًا لكل تطبيق")) }.buttonStyle(.plain)
+                NavigationLink(destination: practice) { row("wind", ia("The pause", "التوقف"), ia("Your pauses and their days", "وقفاتك وأيامها")) }.buttonStyle(.plain)
+                NavigationLink(destination: more) { row("lock", ia("Lock", "القفل"), ia("Rules can't be loosened", "قواعد لا تُخفَّف")) }.buttonStyle(.plain)
+                NavigationLink(destination: setup.navigationTitle(ia("Phone", "الهاتف"))) { row("iphone", ia("Phone", "الهاتف"), ia("Safari, the website filter and Screen Time", "سفاري ومرشّح المواقع ومدة استخدام الجهاز")) }.buttonStyle(.plain)
+                NavigationLink(destination: shield) { row("checkmark.shield", ia("Health check", "فحص السلامة"), ia("Is every layer running?", "هل كل طبقة تعمل؟")) }.buttonStyle(.plain)
             }
             HisnKicker(text: ia("You", "أنت"))
             group {
-                NavigationLink(destination: lookPage) { row("paintpalette.fill", ia("Look", "المظهر"), HisnLook.named(lookKey).name) }.buttonStyle(.plain)
+                NavigationLink(destination: lookPage) { row("paintpalette", ia("Look", "المظهر"), HisnLook.named(lookKey).name) }.buttonStyle(.plain)
                 NavigationLink(destination: HisnCityView().hisnEnvironment(look)) { row("mappin.and.ellipse", ia("City for prayer times", "المدينة لمواقيت الصلاة"), HisnPrayers.place.name) }.buttonStyle(.plain)
+                NavigationLink(destination: more) { row("gearshape", ia("Settings and language", "الإعدادات واللغة"), ia("Language, passcode, more", "اللغة، الرمز، وغيرها")) }.buttonStyle(.plain)
             }
         }
     }
@@ -685,14 +878,14 @@ struct HisnToolsView: View {
 
     private func row(_ symbol: String, _ title: String, _ sub: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundColor(look.pri)
-                .frame(width: 36, height: 36).background(Circle().fill(look.soft))
+            Image(systemName: symbol).font(HisnFont.body(15, .medium)).foregroundColor(look.dark ? look.acc : look.pri)
+                .frame(width: 36, height: 36).background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(look.chip))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 15, weight: .bold)).foregroundColor(look.ink)
-                Text(sub).font(.system(size: 12.5)).foregroundColor(look.sub)
+                Text(title).font(HisnFont.body(15, .bold)).foregroundColor(look.ink)
+                Text(sub).font(HisnFont.body(12.5)).foregroundColor(look.sub)
             }
             Spacer()
-            Image(systemName: hisnArabic() ? "chevron.left" : "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundColor(look.sub)
+            Image(systemName: hisnArabic() ? "chevron.left" : "chevron.right").font(HisnFont.body(13, .semibold)).foregroundColor(look.sub)
         }
         .padding(.horizontal, 14).padding(.vertical, 11).contentShape(Rectangle())
     }
@@ -725,9 +918,9 @@ struct HisnToolsView: View {
                 Button { lookKey = option.key } label: {
                     HStack(spacing: 12) {
                         Image(option.background).resizable().scaledToFill().frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 12))
-                        Text(option.name).font(.system(size: 17, weight: .semibold)).foregroundColor(look.ink)
+                        Text(option.name).font(HisnFont.body(17, .semibold)).foregroundColor(look.ink)
                         Spacer()
-                        Image(systemName: option.key == lookKey ? "checkmark.circle.fill" : "circle").font(.system(size: 22)).foregroundColor(option.key == lookKey ? look.pri : look.line)
+                        Image(systemName: option.key == lookKey ? "checkmark.circle.fill" : "circle").font(HisnFont.body(22)).foregroundColor(option.key == lookKey ? look.pri : look.line)
                     }
                     .padding(12).hisnCard(look, radius: 18, stroke: option.key == lookKey ? look.pri : nil)
                 }
@@ -749,7 +942,7 @@ struct HisnCityView: View {
                 ForEach(HisnPlace.all.filter { query.isEmpty || $0.en.lowercased().contains(query.lowercased()) || $0.ar.contains(query) }) { p in
                     Button { HisnPrayers.setPlace(p.key); dismiss() } label: {
                         HStack {
-                            Text(p.name).font(.system(size: 15)).foregroundColor(look.ink)
+                            Text(p.name).font(HisnFont.body(15)).foregroundColor(look.ink)
                             Spacer()
                             if p.key == HisnPrayers.place.key { Image(systemName: "checkmark").foregroundColor(look.pri) }
                         }
@@ -790,8 +983,8 @@ struct HisnAdhkarView: View {
                             let c = counts[d.number] ?? 0
                             Button { index = i } label: {
                                 HStack(spacing: 6) {
-                                    Text(d.name).font(.system(size: 13, weight: .bold))
-                                    Text("\(min(c, d.count))/\(d.count)\(c >= d.count ? " ✓" : "")").font(.system(size: 12)).foregroundColor(c >= d.count ? look.kept : look.sub)
+                                    Text(d.name).font(HisnFont.body(13, .bold))
+                                    Text("\(min(c, d.count))/\(d.count)\(c >= d.count ? " ✓" : "")").font(HisnFont.body(12)).foregroundColor(c >= d.count ? look.kept : look.sub)
                                 }
                                 .foregroundColor(look.ink).padding(.horizontal, 12).padding(.vertical, 9)
                                 .hisnCard(look, radius: 14, stroke: i == index ? look.pri : nil)
@@ -803,30 +996,30 @@ struct HisnAdhkarView: View {
                 .onChange(of: index) { i in withAnimation { proxy.scrollTo(i, anchor: .center) } }
             }
             let d = list[min(index, list.count - 1)]
-            Text("\(index + 1) / \(list.count)").font(.system(size: 12.5, weight: .bold)).foregroundColor(look.sub).frame(maxWidth: .infinity)
+            Text("\(index + 1) / \(list.count)").font(HisnFont.body(12.5, .bold)).foregroundColor(look.sub).frame(maxWidth: .infinity)
             Text(rtl(d.text)).font(.custom("GeezaPro", size: d.text.count > 320 ? 17 : d.text.count > 120 ? 19 : 23)).lineSpacing(10)
                 .foregroundColor(look.ink).multilineTextAlignment(.center).environment(\.layoutDirection, .rightToLeft)
                 .frame(maxWidth: .infinity).fixedSize(horizontal: false, vertical: true)
             if !d.note.isEmpty {
-                Text(rtl(d.note)).font(.system(size: 13)).foregroundColor(look.sub).multilineTextAlignment(.center)
+                Text(rtl(d.note)).font(HisnFont.body(13)).foregroundColor(look.sub).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity).padding(.top, 4).overlay(alignment: .top) { Rectangle().fill(look.line).frame(height: 1) }
             }
-            Text(ia("Ḥiṣn al-Muslim, no. \(d.number)", "حصن المسلم، رقم \(d.number)")).font(.system(size: 12.5, weight: .semibold)).foregroundColor(look.sub).frame(maxWidth: .infinity)
+            Text(ia("Ḥiṣn al-Muslim, no. \(d.number)", "حصن المسلم، رقم \(d.number)")).font(HisnFont.body(12.5, .semibold)).foregroundColor(look.sub).frame(maxWidth: .infinity)
             if allDone {
-                Text(ia("All done. Alḥamdulillāh.", "تمّت الأذكار. الحمد لله.")).font(.system(size: 20, weight: .bold)).foregroundColor(look.ink).frame(maxWidth: .infinity).padding(.top, 10)
+                Text(ia("All done. Alḥamdulillāh.", "تمّت الأذكار. الحمد لله.")).font(HisnFont.body(20, .bold)).foregroundColor(look.ink).frame(maxWidth: .infinity).padding(.top, 10)
             } else {
                 let c = counts[d.number] ?? 0
                 Button { count(d) } label: {
                     VStack(spacing: 2) {
                         HisnIcon("misbaha", 70)
                         Text("\(c)").font(.system(size: 30, weight: .bold, design: .rounded)).foregroundColor(look.ink)
-                        Text(ia("of \(d.count)", "من \(d.count)")).font(.system(size: 12)).foregroundColor(look.sub)
+                        Text(ia("of \(d.count)", "من \(d.count)")).font(HisnFont.body(12)).foregroundColor(look.sub)
                     }
                     .frame(width: 170, height: 170).background(Circle().fill(look.card)).overlay(Circle().stroke(look.line, lineWidth: 1.5))
                 }
                 .buttonStyle(.plain).frame(maxWidth: .infinity).padding(.top, 8)
                 .accessibilityLabel(ia("Count, \(c) of \(d.count)", "سبّح، \(c) من \(d.count)"))
-                Text(ia("Tap the beads to count", "اضغط على المسبحة لتعدّ")).font(.system(size: 13)).foregroundColor(look.sub).frame(maxWidth: .infinity)
+                Text(ia("Tap the beads to count", "اضغط على المسبحة لتعدّ")).font(HisnFont.body(13)).foregroundColor(look.sub).frame(maxWidth: .infinity)
             }
         }
     }
@@ -888,7 +1081,7 @@ struct HisnReckoningView: View {
                     ForEach(0..<5, id: \.self) { i in
                         let ok = prayed & (1 << i) != 0
                         Button { HisnPrayers.toggle(i); prayed = HisnPrayers.prayed() } label: {
-                            Text(ia(HisnPrayers.names[i].0, HisnPrayers.names[i].1)).font(.system(size: 12.5, weight: .semibold))
+                            Text(ia(HisnPrayers.names[i].0, HisnPrayers.names[i].1)).font(HisnFont.body(12.5, .semibold))
                                 .foregroundColor(ok ? .white : look.ink).frame(maxWidth: .infinity).padding(.vertical, 9)
                                 .background(Capsule().fill(ok ? look.kept : look.soft))
                         }
@@ -897,27 +1090,27 @@ struct HisnReckoningView: View {
                 }
                 let n = prayed.nonzeroBitCount
                 Text(ia("\(n) of 5", "\(n) من 5") + (n < 5 ? ia(" · make up what you missed before you sleep", " · اقضِ ما فاتك قبل أن تنام") : ia(" · alḥamdulillāh", " · الحمد لله")))
-                    .font(.system(size: 12.5)).foregroundColor(look.sub)
+                    .font(HisnFont.body(12.5)).foregroundColor(look.sub)
             }
             card(ia("Your gaze today", "بصرك اليوم")) {
                 three($gaze, [ia("I guarded it", "حفظتُه"), ia("I struggled", "جاهدتُ"), ia("I slipped", "زللتُ")])
-                if gaze == 2 { Text(ia("The door is open. Say istighfār below, and close tomorrow the door it came from.", "الباب مفتوح. استغفر في الأسفل، وأغلق غدًا الباب الذي جاءت منه.")).font(.system(size: 12.5)).foregroundColor(look.sub) }
+                if gaze == 2 { Text(ia("The door is open. Say istighfār below, and close tomorrow the door it came from.", "الباب مفتوح. استغفر في الأسفل، وأغلق غدًا الباب الذي جاءت منه.")).font(HisnFont.body(12.5)).foregroundColor(look.sub) }
             }
             card(ia("Your Qurʾān and dhikr", "وردك من القرآن والذكر")) { three($wird, [ia("I read", "قرأتُ"), ia("A little", "قليلًا"), ia("Not today", "لم أقرأ")]) }
             card(ia("One blessing you thank Allah for today", "نعمة تشكر الله عليها اليوم")) {
                 TextField(ia("For example: I prayed Fajr with my father", "مثلًا: صلّيت الفجر مع أبي"), text: $thanks).padding(10).background(RoundedRectangle(cornerRadius: 12).fill(look.soft))
             }
             card(ia("Ask forgiveness for what went wrong", "استغفر مما قصّرت فيه")) {
-                Text(ia("No need to write it. Allah knows it.", "لا حاجة أن تكتبه، فالله يعلمه.")).font(.system(size: 12.5)).foregroundColor(look.sub)
+                Text(ia("No need to write it. Allah knows it.", "لا حاجة أن تكتبه، فالله يعلمه.")).font(HisnFont.body(12.5)).foregroundColor(look.sub)
                 Button { forgiven = true; UIImpactFeedbackGenerator(style: .soft).impactOccurred() } label: {
-                    Text((forgiven ? "✓ " : "") + ia("Say: astaghfirullāh wa atūbu ilayh", "قل: أستغفر الله وأتوب إليه")).font(.system(size: 15, weight: .semibold))
+                    Text((forgiven ? "✓ " : "") + ia("Say: astaghfirullāh wa atūbu ilayh", "قل: أستغفر الله وأتوب إليه")).font(HisnFont.body(15, .semibold))
                         .foregroundColor(forgiven ? .white : look.ink).frame(maxWidth: .infinity).padding(.vertical, 11)
                         .background(Capsule().fill(forgiven ? look.kept : look.soft))
                 }
                 .buttonStyle(.plain)
             }
             card(ia("One intention for tomorrow", "نيّة واحدة للغد")) {
-                Text(ia("It is saved on tonight in your calendar.", "تُحفظ على يومك في التقويم.")).font(.system(size: 12.5)).foregroundColor(look.sub)
+                Text(ia("It is saved on tonight in your calendar.", "تُحفظ على يومك في التقويم.")).font(HisnFont.body(12.5)).foregroundColor(look.sub)
                 TextField(ia("For example: phone outside the room before I sleep", "مثلًا: أضع الهاتف خارج الغرفة قبل النوم"), text: $intention, axis: .vertical)
                     .lineLimit(2...4).padding(10).background(RoundedRectangle(cornerRadius: 12).fill(look.soft))
             }
@@ -933,7 +1126,7 @@ struct HisnReckoningView: View {
 
     private func card<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 15, weight: .bold)).foregroundColor(look.ink)
+            Text(title).font(HisnFont.body(15, .bold)).foregroundColor(look.ink)
             c()
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading).hisnCard(look)
@@ -943,7 +1136,7 @@ struct HisnReckoningView: View {
         HStack(spacing: 6) {
             ForEach(0..<3, id: \.self) { i in
                 Button { value.wrappedValue = i } label: {
-                    Text(labels[i]).font(.system(size: 13.5, weight: .semibold)).foregroundColor(value.wrappedValue == i ? look.priInk : look.ink)
+                    Text(labels[i]).font(HisnFont.body(13.5, .semibold)).foregroundColor(value.wrappedValue == i ? look.priInk : look.ink)
                         .frame(maxWidth: .infinity).padding(.vertical, 10).background(Capsule().fill(value.wrappedValue == i ? look.pri : look.soft))
                 }
                 .buttonStyle(.plain)
@@ -963,28 +1156,28 @@ struct HisnComeBackView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     HStack {
-                        Text(ia("Come back", "عُد")).font(.system(size: 17, weight: .bold)).foregroundColor(look.helpInk)
+                        Text(ia("Come back", "عُد")).font(HisnFont.body(17, .bold)).foregroundColor(look.helpInk)
                         Spacer()
-                        Button(action: onClose) { Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundColor(look.helpInk).frame(width: 44, height: 44) }
+                        Button(action: onClose) { Image(systemName: "xmark").font(HisnFont.body(17, .semibold)).foregroundColor(look.helpInk).frame(width: 44, height: 44) }
                             .accessibilityLabel(ia("Close", "إغلاق"))
                     }
-                    Text(ia("The door is still open", "الباب ما زال مفتوحًا")).font(.system(size: 28, weight: .semibold)).foregroundColor(look.helpInk).multilineTextAlignment(.center)
+                    Text(ia("The door is still open", "الباب ما زال مفتوحًا")).font(HisnFont.body(28, .semibold)).foregroundColor(look.helpInk).multilineTextAlignment(.center)
                     HisnVerse(text: "لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ ۚ إِنَّ ٱللَّهَ يَغْفِرُ ٱلذُّنُوبَ جَمِيعًا",
                               ref: hisnArabic() ? hisnVerseRef("39:53") : "“Despair not of the mercy of Allah, Who forgiveth all sins.” (Pickthall) · 39:53", size: 22, ink: look.helpInk)
                     VStack(spacing: 6) {
-                        Text(ia("The nights you kept", "لياليك التي حفظتها")).font(.system(size: 12.5, weight: .bold)).foregroundColor(look.helpInk.opacity(0.7))
+                        Text(ia("The nights you kept", "لياليك التي حفظتها")).font(HisnFont.body(12.5, .bold)).foregroundColor(look.helpInk.opacity(0.7))
                         Text("\(HisnJourney.nights)").font(.system(size: 46, weight: .bold, design: .rounded)).foregroundColor(look.helpInk)
                         Text(ia("What passed of your nights stays yours; a new night begins now.", "ما مضى من لياليك باقٍ لك لا يضيع، وتبدأ ليلة جديدة من الآن."))
-                            .font(.system(size: 13)).foregroundColor(look.helpInk).multilineTextAlignment(.center)
+                            .font(HisnFont.body(13)).foregroundColor(look.helpInk).multilineTextAlignment(.center)
                     }
                     .padding(16).frame(maxWidth: .infinity).background(panel)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(ia("Three steps back", "ثلاث خطوات للعودة")).font(.system(size: 16, weight: .bold)).foregroundColor(look.helpInk)
+                        Text(ia("Three steps back", "ثلاث خطوات للعودة")).font(HisnFont.body(16, .bold)).foregroundColor(look.helpInk)
                         Text(ia("1 · Regret it in your heart", "1 · الندم بالقلب"))
                         Text(ia("2 · Stop now", "2 · الإقلاع الآن"))
                         Text(ia("3 · Resolve not to return, then wuḍūʾ and two rakʿahs (Abū Dāwūd 1521)", "3 · العزم على ألّا تعود، ثم وضوء وركعتان (أبو داود 1521)"))
                     }
-                    .font(.system(size: 14.5)).foregroundColor(look.helpInk).frame(maxWidth: .infinity, alignment: .leading).padding(16).background(panel)
+                    .font(HisnFont.body(14.5)).foregroundColor(look.helpInk).frame(maxWidth: .infinity, alignment: .leading).padding(16).background(panel)
                     HisnQuote(text: "والصحيح أن من التائبين من لا يعود إلى درجته، ومنهم من يعود إلى أعلى منها فيصير خيرًا مما كان قبل الذنب.",
                               source: ia("Ibn Taymiyya, in Tazkiyat al-Nufūs, p. 119", "ابن تيمية، في تزكية النفوس، ص 119"), ink: look.helpInk)
                     HisnPrimaryButton(label: ia("I'm coming back", "سأعود"), color: look.help) {
@@ -998,4 +1191,28 @@ struct HisnComeBackView: View {
         .preferredColorScheme(look.dark ? .dark : .light)
     }
     private var panel: some View { RoundedRectangle(cornerRadius: 16).fill(Color.white.opacity(look.dark ? 0.08 : 0.7)) }
+}
+
+/// Lays chips out in rows that wrap, right to left in Arabic.
+struct HisnFlow: Layout {
+    var spacing: CGFloat = 8
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 360
+        var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0 && x + s.width > width { x = 0; y += row + spacing; row = 0 }
+            x += s.width + spacing; row = max(row, s.height)
+        }
+        return CGSize(width: width, height: y + row)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0 && x + s.width > bounds.width { x = 0; y += row + spacing; row = 0 }
+            v.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + y), proposal: ProposedViewSize(s))
+            x += s.width + spacing; row = max(row, s.height)
+        }
+    }
 }

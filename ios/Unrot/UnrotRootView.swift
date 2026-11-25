@@ -100,7 +100,7 @@ struct UnrotRootView: View {
 
     private var main: some View {
         ZStack(alignment: .bottom) {
-            UBackdrop(mood: backdropMood)
+            tones.cv.ignoresSafeArea().animation(.easeInOut(duration: 0.45), value: tab)
             TabView(selection: $tab) {
                 NavigationStack { home.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.home)
                 NavigationStack { shield.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.shield)
@@ -121,7 +121,11 @@ struct UnrotRootView: View {
         .environment(\.uTones, tones)
     }
 
-    private var tones: UTones { UTones.of(mood) }
+    /// The prototype's living colour belongs to a screen: Today and Progress grow green, while
+    /// Shield, Rules and You sit in the lamp-lit room. Harder moments colour every tab.
+    private var tones: UTones {
+        UTones.of(mood == .growing && [Tab.shield, .rules, .you].contains(tab) ? .rest : mood)
+    }
 
     /// Help under the thumb on Today: Help now (Breathe to seal it while cracked) and the hard moment.
     private var helpBar: some View {
@@ -139,11 +143,12 @@ struct UnrotRootView: View {
                 .shadow(color: .black.opacity(0.45), radius: 11, y: 8)
             }
             .buttonStyle(UPressStyle())
+            .frame(maxWidth: .infinity)
             .layoutPriority(1)
             Button { sheet = .hard } label: {
                 Text("u.td.hard").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(tones.ink)
-                    .multilineTextAlignment(.center).lineLimit(2)
-                    .padding(.horizontal, 12)
+                    .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.8)
+                    .padding(.horizontal, 8)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(.ultraThinMaterial, in: Capsule())
                     .background(Color(red: 0.157, green: 0.129, blue: 0.094).opacity(0.7), in: Capsule())
@@ -151,7 +156,7 @@ struct UnrotRootView: View {
                     .shadow(color: .black.opacity(0.4), radius: 11, y: 8)
             }
             .buttonStyle(UPressStyle())
-            .frame(maxWidth: 160)
+            .frame(width: 150)
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: 560)
@@ -192,15 +197,15 @@ struct UnrotRootView: View {
     }
 
     private var shield: some View {
-        UnrotShieldView(protection: protection, usage: usage, vault: vault, lockDevice: lockDevice,
-                        facts: facts, onAddRule: { sheet = .rule }, part: .adult)
-            .background(UBackdrop(mood: facts.checked && !facts.openPanes.isEmpty ? .warn : backdropMood))
+        UnrotShieldPage(protection: protection, usage: usage, vault: vault, lockDevice: lockDevice,
+                        facts: facts, triesThisWeek: store.triesThisWeek(protection.now))
+            .background(tones.cv.ignoresSafeArea())
     }
 
     private var rules: some View {
-        UnrotShieldView(protection: protection, usage: usage, vault: vault, lockDevice: lockDevice,
-                        facts: facts, onAddRule: { sheet = .rule }, part: .feeds)
-            .background(UBackdrop(mood: backdropMood))
+        UnrotRulesPage(store: store, protection: protection, usage: usage,
+                       onRule: { sheet = .rule }, onFocus: { sheet = .focus })
+            .background(tones.cv.ignoresSafeArea())
     }
 
     private var progress: some View {
@@ -213,7 +218,7 @@ struct UnrotRootView: View {
     private var you: some View {
         UnrotYouView(store: store, protection: protection, usage: usage, vault: vault,
                      lockDevice: lockDevice, language: $language, onTool: open, onHome: { tab = .home })
-            .background(UBackdrop(mood: backdropMood))
+            .background(tones.cv.ignoresSafeArea())
     }
 
     /// The iPhone tab bar, as in the prototype: a floating glass capsule with the five

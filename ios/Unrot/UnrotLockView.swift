@@ -40,6 +40,7 @@ struct UnrotLockView: View {
     @AppStorage(MobileProtectionPolicy.lockAttestationKey) private var attestationData = Data()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.uTones) private var t
 
     @State private var days = 30
     @State private var codeSet = false
@@ -63,7 +64,7 @@ struct UnrotLockView: View {
 
     var body: some View {
         ZStack {
-            UBackdrop(mood: UnrotLockFlow.isLocked(removal.level) ? .day : .warn)
+            t.cv.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
@@ -102,59 +103,83 @@ struct UnrotLockView: View {
     // MARK: - Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image(UnrotLockFlow.isLocked(removal.level) ? "glass_gold" : "glass_sprout")
-                .resizable().scaledToFit().frame(maxWidth: 200)
-                .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 100))
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-            Text(UnrotLockFlow.isLocked(removal.level) ? "u.lock.titleOn" : "u.lock.title")
-                .font(.uDisplay(30)).foregroundStyle(UPalette.ink)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(UnrotLockFlow.isLocked(removal.level) ? "u.lock.titleOn" : "u.lk.title")
+                .font(.uDisplay(34)).foregroundStyle(t.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+            Text("u.lk.sub").font(.subheadline).foregroundStyle(t.mut)
             Text(LocalizedStringKey(removal.level.rawValue))
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(UnrotLockFlow.isLocked(removal.level) ? UPalette.leaf : UPalette.warnText)
+                .foregroundStyle(UnrotLockFlow.isLocked(removal.level) ? t.gold : UPalette.warnText)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6)
         }
     }
 
     // MARK: - 1. Choose
 
     private var choose: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("u.lock.body").font(.subheadline).foregroundStyle(UPalette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            ULabel("u.lock.howLong")
+        let until = Calendar.current.date(byAdding: .day, value: days, to: vault.now) ?? vault.now
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(spacing: 6) {
+                Image("obj_lock").resizable().scaledToFit().frame(width: 56, height: 56).accessibilityHidden(true)
+                Group { if days == 1 { Text("u.lk.forOne") } else { Text("u.lk.for \(days)") } }.font(.system(size: 18, weight: .bold)).foregroundStyle(t.ink)
+                Text("u.lk.until \(until.formatted(date: .complete, time: .omitted))")
+                    .font(.subheadline).foregroundStyle(t.mut).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(16)
+            .background(t.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             HStack(spacing: 8) {
                 ForEach(PasscodeVaultPolicy.durations, id: \.self) { value in
                     Button { days = value } label: {
-                        VStack(spacing: 0) {
-                            Text(verbatim: "\(value)").font(.uDisplay(22))
-                            Text(value == 1 ? "u.lock.day" : "u.lock.days").font(.caption2)
-                        }
-                        .foregroundStyle(days == value ? UPalette.onGold : UPalette.ink)
-                        .frame(maxWidth: .infinity, minHeight: 64)
-                        .background {
-                            if days == value { RoundedRectangle(cornerRadius: 18).fill(UPalette.goldFill) }
-                            else { RoundedRectangle(cornerRadius: 18).fill(UPalette.card) }
-                        }
+                        Text(value == 1 ? "u.lk.oneDay" : "u.lk.nDays \(value)")
+                            .font(.system(size: 14, weight: .medium)).lineLimit(1).fixedSize()
+                            .foregroundStyle(days == value ? t.gold : t.ink)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(days == value ? t.gold.opacity(0.18) : t.raised, in: Capsule())
+                            .overlay { if days == value { Capsule().strokeBorder(t.gold.opacity(0.5)) } }
                     }
                     .buttonStyle(UPressStyle())
                     .accessibilityLabel(Text("u.lock.daysA11y \(value)"))
                     .accessibilityAddTraits(days == value ? .isSelected : [])
                 }
             }
-            numbered(1, "u.lock.step1")
-            numbered(2, "u.lock.step2")
-            numbered(3, "u.lock.step3")
-            UGoldButton(title: "u.lock.make", systemImage: "lock.fill", wide: true) { confirmCreate = true }
-                .disabled(!vault.storageHealthy || vault.busy)
-                .alert("u.lock.makeTitle", isPresented: $confirmCreate) {
-                    Button("u.lock.makeGo") { vault.create(days: days) }
-                    Button("cancel", role: .cancel) {}
-                } message: { Text("u.lock.makeBody \(days)") }
+            VStack(spacing: 0) {
+                infoRow("obj_tick", "u.lk.passcode", "u.lk.passcodeBody")
+                Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1).padding(.leading, 56)
+                infoRow("obj_lock", "u.lk.deleting", "u.lk.deletingBody")
+            }
+            .background(t.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            Text("u.lock.body").font(.footnote).foregroundStyle(t.mut)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { confirmCreate = true } label: {
+                Text("u.lk.steps").font(.system(size: 16, weight: .semibold)).foregroundStyle(t.goldInk)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(t.goldFill, in: Capsule())
+            }
+            .buttonStyle(UPressStyle())
+            .disabled(!vault.storageHealthy || vault.busy)
+            .alert("u.lock.makeTitle", isPresented: $confirmCreate) {
+                Button("u.lock.makeGo") { vault.create(days: days) }
+                Button("cancel", role: .cancel) {}
+            } message: { Text("u.lock.makeBody \(days)") }
         }
+    }
+
+    private func infoRow(_ art: String, _ title: LocalizedStringKey, _ body: LocalizedStringKey) -> some View {
+        HStack(spacing: 12) {
+            UObjectWell(art: art, size: 30, inset: 3, corner: 8)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(t.ink)
+                Text(body).font(.system(size: 13)).foregroundStyle(t.mut).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 13)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - 2. Type it into Settings
@@ -270,12 +295,26 @@ struct UnrotLockView: View {
 
     private var stronger: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ULabel("u.lock.strongerTitle").padding(.top, 8)
-            UCard(padding: 14) {
-                Label("u.lock.guardian", systemImage: "person.2.fill").font(.headline).foregroundStyle(UPalette.ink)
-                Text("u.lock.guardianBody").font(.footnote).foregroundStyle(UPalette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline) {
+                Text("u.lk.guardian").font(.uDisplay(19)).foregroundStyle(t.ink).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text("u.lk.guardianSmall").font(.system(size: 13)).foregroundStyle(t.mut)
             }
+            .padding(.top, 12)
+            HStack(spacing: 12) {
+                Image(systemName: "person.2.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(t.goldInk)
+                    .frame(width: 46, height: 46).background(t.goldFill, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("u.lock.guardian").font(.system(size: 17, weight: .bold)).foregroundStyle(t.ink)
+                    Text("u.lock.guardianBody").font(.system(size: 13)).foregroundStyle(t.mut)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(t.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(t.gold.opacity(0.3)) }
+            .accessibilityElement(children: .combine)
             UCard(padding: 14) {
                 Label("u.lock.supervised", systemImage: "desktopcomputer").font(.headline).foregroundStyle(UPalette.ink)
                 Text("u.lock.supervisedBody").font(.footnote).foregroundStyle(UPalette.dim)

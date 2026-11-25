@@ -46,7 +46,7 @@ private struct OnbCard<Content: View>: View {
 private struct Kicker: View {
     @Environment(\.hisnLook) private var look
     let text: String
-    var body: some View { Text(text).font(.system(size: 12, weight: .bold)).foregroundColor(look.sub) }
+    var body: some View { Text(text).font(HisnFont.body(12, .bold)).foregroundColor(look.sub) }
 }
 
 // MARK: How many hours
@@ -64,8 +64,8 @@ struct HisnHoursPage: View {
                     HStack(spacing: 12) {
                         ZStack {
                             Circle().fill(on ? look.pri : look.soft).frame(width: 28, height: 28)
-                            if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundColor(look.priInk) }
-                            else { Text("\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundColor(look.sub) }
+                            if on { Image(systemName: "checkmark").font(HisnFont.body(12, .bold)).foregroundColor(look.priInk) }
+                            else { Text("\(i + 1)").font(HisnFont.body(12, .bold)).foregroundColor(look.sub) }
                         }
                         Text(o.label).font(.system(size: 16, weight: on ? .semibold : .regular)).foregroundColor(look.ink)
                         Spacer(minLength: 0)
@@ -95,14 +95,14 @@ struct HisnDiagnosisPage: View {
             let pulls = (guards.isEmpty ? ["adult"] : HisnContent.guards.map(\.key).filter { guards.contains($0) }).compactMap { HisnAnswers.pulls[$0] }
             OnbCard {
                 Kicker(text: ia("What pulls you", "ما يجذبك"))
-                Text(pulls.map { ia($0.0, $0.1) }.joined(separator: ia(", ", "، "))).font(.system(size: 15, weight: .semibold)).foregroundColor(look.ink)
+                Text(pulls.map { ia($0.0, $0.1) }.joined(separator: ia(", ", "، "))).font(HisnFont.body(15, .semibold)).foregroundColor(look.ink)
             }
             let hard = HisnContent.hardest.map(\.key).filter { hardest.contains($0) }.compactMap { HisnAnswers.whenHard[$0] }
             if let first = hard.first {
                 OnbCard {
                     Kicker(text: ia("When it is hardest", "متى يصعب"))
-                    Text(hard.map { ia($0.0, $0.1) }.joined(separator: ia(", ", "، "))).font(.system(size: 15, weight: .semibold)).foregroundColor(look.ink)
-                    Text(ia(first.2, first.3)).font(.system(size: 13)).foregroundColor(look.sub)
+                    Text(hard.map { ia($0.0, $0.1) }.joined(separator: ia(", ", "، "))).font(HisnFont.body(15, .semibold)).foregroundColor(look.ink)
+                    Text(ia(first.2, first.3)).font(HisnFont.body(13)).foregroundColor(look.sub)
                 }
             }
             if let h = HisnAnswers.hoursAverage[hours] {
@@ -110,9 +110,9 @@ struct HisnDiagnosisPage: View {
                     Kicker(text: ia("What it costs you", "ما يكلّفك"))
                     let days = Int((h * 365 / 24).rounded())
                     Text(ia("About \(Int(h.rounded())) hours a day · about \(days) whole days a year", "قرابة \(Int(h.rounded())) ساعات يوميًا · قرابة \(days) يومًا كاملًا في السنة"))
-                        .font(.system(size: 15, weight: .semibold)).foregroundColor(look.ink)
+                        .font(HisnFont.body(15, .semibold)).foregroundColor(look.ink)
                     Text(rtl("«لا تزول قدما عبدٍ يوم القيامة حتى يُسأل عن عمره فيمَ أفناه» (الترمذي 2417)"))
-                        .font(.system(size: 13)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
+                        .font(HisnFont.body(13)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Kicker(text: ia("Every slip passes the same five steps", "كل زلّة تمرّ بالخطوات الخمس نفسها"))
@@ -130,13 +130,13 @@ struct HisnChainRow: View {
         HStack(spacing: 2) {
             ForEach(0..<5, id: \.self) { i in
                 VStack(spacing: 4) {
-                    Text("\(i + 1)").font(.system(size: 11, weight: .bold)).foregroundColor(i == 4 ? Color(hex: 0xC24848) : look.pri)
+                    Text("\(i + 1)").font(HisnFont.body(11, .bold)).foregroundColor(i == 4 ? Color(hex: 0xC24848) : look.pri)
                         .frame(width: 24, height: 24).background(Circle().fill(i == 4 ? Color(hex: 0xFBE3E3) : look.soft))
-                    Text(ia(HisnAnswers.steps[i].0, HisnAnswers.steps[i].1)).font(.system(size: 13, weight: .semibold)).foregroundColor(look.ink)
+                    Text(ia(HisnAnswers.steps[i].0, HisnAnswers.steps[i].1)).font(HisnFont.body(13, .semibold)).foregroundColor(look.ink)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity)
-                if i < 4 { Text(hisnArabic() ? "←" : "→").font(.system(size: 13)).foregroundColor(look.sub) }
+                if i < 4 { Text(hisnArabic() ? "←" : "→").font(HisnFont.body(13)).foregroundColor(look.sub) }
             }
         }
         .padding(.vertical, 12).padding(.horizontal, 6).hisnCard(look)
@@ -196,13 +196,13 @@ struct HisnWayOutPage: View {
                     HisnIcon(r.icon, 38)
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
-                            Text(ia(r.problemEn, r.problemAr)).font(.system(size: 12, weight: .semibold)).foregroundColor(look.sub)
+                            Text(ia(r.problemEn, r.problemAr)).font(HisnFont.body(12, .semibold)).foregroundColor(look.sub)
                             if mine(r.key) {
-                                Text(ia("for you", "لك")).font(.system(size: 10.5, weight: .bold)).foregroundColor(.white)
+                                Text(ia("for you", "لك")).font(HisnFont.body(10.5, .bold)).foregroundColor(.white)
                                     .padding(.horizontal, 7).padding(.vertical, 1).background(Capsule().fill(look.acc))
                             }
                         }
-                        Text(ia(r.answerEn, r.answerAr)).font(.system(size: 13.5)).foregroundColor(look.ink).fixedSize(horizontal: false, vertical: true)
+                        Text(ia(r.answerEn, r.answerAr)).font(HisnFont.body(13.5)).foregroundColor(look.ink).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }
@@ -211,13 +211,13 @@ struct HisnWayOutPage: View {
             Kicker(text: ia("Where Hisn breaks the cycle", "أين يكسر حصن الدائرة"))
             ForEach(0..<5, id: \.self) { i in
                 HStack(alignment: .top, spacing: 10) {
-                    Text("\(i + 1)").font(.system(size: 11, weight: .bold)).foregroundColor(.white).frame(width: 22, height: 22).background(Circle().fill(look.kept))
+                    Text("\(i + 1)").font(HisnFont.body(11, .bold)).foregroundColor(.white).frame(width: 22, height: 22).background(Circle().fill(look.kept))
                     Text(ia(HisnAnswers.steps[i].0, HisnAnswers.steps[i].1) + " · " + ia(breaks[i].0, breaks[i].1))
-                        .font(.system(size: 13)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
+                        .font(HisnFont.body(13)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Text(ia("You do the turning. Allah gives the strength. Hisn only closes the doors.", "أنت تتوب، والله يعين، وحصن يغلق الأبواب فقط."))
-                .font(.system(size: 15, weight: .semibold)).foregroundColor(look.ink).multilineTextAlignment(.center)
+                .font(HisnFont.body(15, .semibold)).foregroundColor(look.ink).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity).padding(14).background(RoundedRectangle(cornerRadius: 16).fill(look.soft))
         }
     }
@@ -262,8 +262,8 @@ struct HisnSuggestPage: View {
                 HStack(spacing: 10) {
                     HisnIcon(r.icon, 36)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(ia(r.en, r.ar)).font(.system(size: 15, weight: .bold)).foregroundColor(look.ink)
-                        Text(ia(r.whyEn, r.whyAr)).font(.system(size: 13)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
+                        Text(ia(r.en, r.ar)).font(HisnFont.body(15, .bold)).foregroundColor(look.ink)
+                        Text(ia(r.whyEn, r.whyAr)).font(HisnFont.body(13)).foregroundColor(look.sub).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "checkmark.circle.fill").foregroundColor(look.kept)
@@ -309,20 +309,20 @@ struct HisnPermsPage: View {
 
     private func row(_ symbol: String, _ title: String, _ body: String, required: Bool, on: Bool) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundColor(look.pri)
+            Image(systemName: symbol).font(HisnFont.body(16, .semibold)).foregroundColor(look.pri)
                 .frame(width: 38, height: 38).background(Circle().fill(look.soft))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(title).font(.system(size: 15, weight: .bold)).foregroundColor(look.ink)
+                    Text(title).font(HisnFont.body(15, .bold)).foregroundColor(look.ink)
                     if required {
-                        Text(ia("Needed", "ضروري")).font(.system(size: 11, weight: .bold)).foregroundColor(look.acc)
+                        Text(ia("Needed", "ضروري")).font(HisnFont.body(11, .bold)).foregroundColor(look.acc)
                             .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(look.soft))
                     }
                 }
-                Text(body).font(.system(size: 12.5)).foregroundColor(look.sub)
+                Text(body).font(HisnFont.body(12.5)).foregroundColor(look.sub)
             }
             Spacer(minLength: 0)
-            Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 22)).foregroundColor(on ? look.kept : look.line)
+            Image(systemName: on ? "checkmark.circle.fill" : "circle").font(HisnFont.body(22)).foregroundColor(on ? look.kept : look.line)
                 .accessibilityLabel(on ? ia("On", "يعمل") : ia("Off", "متوقف"))
         }
         .padding(14)
@@ -343,12 +343,12 @@ struct HisnTryPage: View {
                 HStack(spacing: 12) {
                     HisnIcon("misbaha", 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(ia("Try the pause", "جرّب الوقفة")).font(.system(size: 15, weight: .bold)).foregroundColor(look.ink)
+                        Text(ia("Try the pause", "جرّب الوقفة")).font(HisnFont.body(15, .bold)).foregroundColor(look.ink)
                         Text(tried ? ia("Seen. You can set it for any app in Apps.", "رأيتها. يمكنك ضبطها لأي تطبيق من صفحة التطبيقات.")
-                             : ia("As it will appear to you", "كما ستظهر لك")).font(.system(size: 12.5)).foregroundColor(look.sub)
+                             : ia("As it will appear to you", "كما ستظهر لك")).font(HisnFont.body(12.5)).foregroundColor(look.sub)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: tried ? "checkmark.circle.fill" : "play.circle.fill").font(.system(size: 24)).foregroundColor(tried ? look.kept : look.pri)
+                    Image(systemName: tried ? "checkmark.circle.fill" : "play.circle.fill").font(HisnFont.body(24)).foregroundColor(tried ? look.kept : look.pri)
                 }
                 .padding(14).hisnCard(look)
             }
@@ -407,8 +407,8 @@ struct HisnNotifyPage: View {
                     HisnGateMark().fill(.white, style: FillStyle(eoFill: true)).frame(width: 20, height: 20).padding(6)
                         .background(RoundedRectangle(cornerRadius: 8).fill(look.pri))
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack { Text(n.0).font(.system(size: 14, weight: .bold)); Spacer(); Text(n.2).font(.system(size: 12)).foregroundColor(look.sub) }
-                        Text(n.1).font(.system(size: 13.5)).foregroundColor(look.ink)
+                        HStack { Text(n.0).font(HisnFont.body(14, .bold)); Spacer(); Text(n.2).font(HisnFont.body(12)).foregroundColor(look.sub) }
+                        Text(n.1).font(HisnFont.body(13.5)).foregroundColor(look.ink)
                     }
                 }
                 .foregroundColor(look.ink).padding(12).background(RoundedRectangle(cornerRadius: 18).fill(look.card.opacity(0.92)))

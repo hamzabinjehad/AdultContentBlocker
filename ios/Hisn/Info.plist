@@ -14,4 +14,19 @@
 <key>UILaunchScreen</key><dict/>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
 <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+    <key>UIAppFonts</key>
+    <array>
+        <string>NotoNaskhArabic-Bold.ttf</string>
+        <string>Amiri-Regular.ttf</string>
+        <string>AmiriQuran-Regular.ttf</string>
+        <string>YoungSerif-Regular.ttf</string>
+        <string>IBMPlexSansArabic-Regular.ttf</string>
+        <string>IBMPlexSansArabic-Medium.ttf</string>
+        <string>IBMPlexSansArabic-SemiBold.ttf</string>
+        <string>IBMPlexSansArabic-Bold.ttf</string>
+        <string>Outfit-Regular.ttf</string>
+        <string>Outfit-Medium.ttf</string>
+        <string>Outfit-SemiBold.ttf</string>
+        <string>Outfit-Bold.ttf</string>
+    </array>
 </dict></plist>

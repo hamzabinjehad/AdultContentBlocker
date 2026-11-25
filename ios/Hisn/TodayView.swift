@@ -125,11 +125,17 @@ struct TodayView: View {
 
     // MARK: - Header
 
+#if UNROT
+    private static var brand: String { "Hisn" }
+#else
+    private static var brand: String { ia("Hisn", "حصن") }
+#endif
+
     private var header: some View {
         HStack(spacing: 10) {
             HnMark(size: 26)
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: "Hisn")
+                Text(verbatim: Self.brand)
                     .font(.hnHeadline())
                     .foregroundStyle(HnPalette.ink)
                 Text("today.date")
@@ -204,9 +210,10 @@ struct TodayView: View {
 
     private var heroBadgeTint: Color {
         switch assessment.state {
-        case .configured: return HnPalette.calm
-        case .needsSetup, .checking: return HnPalette.ember
-        case .unchecked: return HnPalette.accent
+        // The badge sits on the deep card, so it takes the on-ink colours that stay readable there.
+        case .configured: return HnPalette.onInkCalm
+        case .needsSetup, .checking: return HnPalette.onInkEmber
+        case .unchecked: return HnPalette.onInkAccent
         }
     }
 

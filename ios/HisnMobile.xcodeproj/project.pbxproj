@@ -167,6 +167,84 @@
 			path = "Hisn/HisnUI.swift";
 			sourceTree = "<group>";
 		};
+		87A80C67BA092D038CDEEFD5  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/Amiri-Regular.ttf";
+			sourceTree = "<group>";
+		};
+		CDACB65C1350B265ED1AFDB7  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/AmiriQuran-Regular.ttf";
+			sourceTree = "<group>";
+		};
+		D8088A4A2EA8E44CD61037D2  = {
+			isa = PBXFileReference;
+			lastKnownFileType = text;
+			path = "Hisn/Islamic/Fonts/FontLicenses.txt";
+			sourceTree = "<group>";
+		};
+		F81DE3516420A94EB58948B7  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/IBMPlexSansArabic-Bold.ttf";
+			sourceTree = "<group>";
+		};
+		C8460814AE82FBABBC1D3680  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/IBMPlexSansArabic-Medium.ttf";
+			sourceTree = "<group>";
+		};
+		D164F38A2861800D144C5A91  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/IBMPlexSansArabic-Regular.ttf";
+			sourceTree = "<group>";
+		};
+		C188105AA65B873FCB019684  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/IBMPlexSansArabic-SemiBold.ttf";
+			sourceTree = "<group>";
+		};
+		10BCBBF1EBC366E97D9DF39C  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/NotoNaskhArabic-Bold.ttf";
+			sourceTree = "<group>";
+		};
+		A9A522F9A03053EE7C436B93  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/Outfit-Bold.ttf";
+			sourceTree = "<group>";
+		};
+		4FE6F9B19ADA6E81E2B455F3  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/Outfit-Medium.ttf";
+			sourceTree = "<group>";
+		};
+		B60B7CA6AC0FD2A2357BDC9E  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/Outfit-Regular.ttf";
+			sourceTree = "<group>";
+		};
+		F36114CF06D45A4C9E1B2404  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/Outfit-SemiBold.ttf";
+			sourceTree = "<group>";
+		};
+		44A319902CBAF50B127BB1FF  = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "Hisn/Islamic/Fonts/YoungSerif-Regular.ttf";
+			sourceTree = "<group>";
+		};
 		A44D0923BEDFBAA85DF0DBC8  = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -697,6 +775,19 @@
 				9B58D6F32A0B01CC13845E15,
 				04C0750083C97DDB24B4923E,
 				9E23A713F382FFCA64AA280A,
+				87A80C67BA092D038CDEEFD5,
+				CDACB65C1350B265ED1AFDB7,
+				D8088A4A2EA8E44CD61037D2,
+				F81DE3516420A94EB58948B7,
+				C8460814AE82FBABBC1D3680,
+				D164F38A2861800D144C5A91,
+				C188105AA65B873FCB019684,
+				10BCBBF1EBC366E97D9DF39C,
+				A9A522F9A03053EE7C436B93,
+				4FE6F9B19ADA6E81E2B455F3,
+				B60B7CA6AC0FD2A2357BDC9E,
+				F36114CF06D45A4C9E1B2404,
+				44A319902CBAF50B127BB1FF,
 				A44D0923BEDFBAA85DF0DBC8,
 				9F8894CB9233913963F17729,
 				05EFE085C08ECDE7F703884D,
@@ -1106,6 +1197,58 @@
 			isa = PBXBuildFile;
 			fileRef = 3B6C0A4246D5CB77467353C5;
 		};
+		3E84B0DABC372AC9E4D41780  = {
+			isa = PBXBuildFile;
+			fileRef = 10BCBBF1EBC366E97D9DF39C;
+		};
+		43DFBDF1915EE2D37F9B586A  = {
+			isa = PBXBuildFile;
+			fileRef = 87A80C67BA092D038CDEEFD5;
+		};
+		9539F726382BD7EE96C43084  = {
+			isa = PBXBuildFile;
+			fileRef = CDACB65C1350B265ED1AFDB7;
+		};
+		EE7A8A26AF36EAC63DBF81B1  = {
+			isa = PBXBuildFile;
+			fileRef = 44A319902CBAF50B127BB1FF;
+		};
+		27FCDBFA57BCD0BF72207EBD  = {
+			isa = PBXBuildFile;
+			fileRef = D164F38A2861800D144C5A91;
+		};
+		D53C88B6C37D185F047D8602  = {
+			isa = PBXBuildFile;
+			fileRef = C8460814AE82FBABBC1D3680;
+		};
+		2ECD854DF85C428C26A0CCE5  = {
+			isa = PBXBuildFile;
+			fileRef = C188105AA65B873FCB019684;
+		};
+		EB29FCA7CF236266DCDF0F66  = {
+			isa = PBXBuildFile;
+			fileRef = F81DE3516420A94EB58948B7;
+		};
+		6B5CAAB7D37069A155C4D165  = {
+			isa = PBXBuildFile;
+			fileRef = B60B7CA6AC0FD2A2357BDC9E;
+		};
+		68B466A10CBD019A7F24933E  = {
+			isa = PBXBuildFile;
+			fileRef = 4FE6F9B19ADA6E81E2B455F3;
+		};
+		FE2DA09C85C0ACDB4F369AE2  = {
+			isa = PBXBuildFile;
+			fileRef = F36114CF06D45A4C9E1B2404;
+		};
+		EFF9033A7811A2B11A8EE091  = {
+			isa = PBXBuildFile;
+			fileRef = A9A522F9A03053EE7C436B93;
+		};
+		C1B3E4D0D984CAF55B468AE4  = {
+			isa = PBXBuildFile;
+			fileRef = D8088A4A2EA8E44CD61037D2;
+		};
 		953CC888EC97B82BA9E79C30  = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1116,6 +1259,19 @@
 				135A41FF702DD46D00207B8D,
 				659687EF7927C1729505058F,
 				E078EEDB7B8F5F56206296DE,
+				3E84B0DABC372AC9E4D41780,
+				43DFBDF1915EE2D37F9B586A,
+				9539F726382BD7EE96C43084,
+				EE7A8A26AF36EAC63DBF81B1,
+				27FCDBFA57BCD0BF72207EBD,
+				D53C88B6C37D185F047D8602,
+				2ECD854DF85C428C26A0CCE5,
+				EB29FCA7CF236266DCDF0F66,
+				6B5CAAB7D37069A155C4D165,
+				68B466A10CBD019A7F24933E,
+				FE2DA09C85C0ACDB4F369AE2,
+				EFF9033A7811A2B11A8EE091,
+				C1B3E4D0D984CAF55B468AE4,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -27,6 +27,7 @@ struct UnrotOnboarding: View {
     @State private var step: Step = .welcome
     @State private var answers = UnrotStore.Answers(beforeMinutes: 180)
     @State private var held = false
+    @State private var plusOffer = false
     @FocusState private var typing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -50,6 +51,9 @@ struct UnrotOnboarding: View {
         }
         .preferredColorScheme(.dark)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: step)
+        .fullScreenCover(isPresented: $plusOffer) {
+            UnrotPlusOffer(minutesADay: answers.beforeMinutes) { plusOffer = false; store.finishOnboarding(answers) }
+        }
     }
 
     // MARK: - Chrome
@@ -89,7 +93,8 @@ struct UnrotOnboarding: View {
                 HoldButton(done: $held) { go(1) }
             case .plant:
                 UGoldButton(title: "u.ob.plant", systemImage: "leaf.fill", wide: true) {
-                    store.finishOnboarding(answers)
+                    // Plus is offered once, after the seed is planted, and only where it is on sale.
+                    if UnrotPlusStore.selling && !UnrotPlusStore.shared.active { plusOffer = true } else { store.finishOnboarding(answers) }
                 }
             case .name, .reason:
                 UGoldButton(title: "u.continue", wide: true) { typing = false; go(1) }

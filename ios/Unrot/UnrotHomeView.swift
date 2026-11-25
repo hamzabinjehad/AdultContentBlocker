@@ -611,9 +611,10 @@ struct LiveGlass: View {
             .scaledToFill()
             .aspectRatio(1, contentMode: .fit)
             .scaleEffect(x: breathe ? 1.012 : 1, y: breathe ? 1.018 : 1, anchor: UnitPoint(x: 0.5, y: 0.78))
-            .mask(EllipticalGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.56),
-                                             .init(color: .black.opacity(0.5), location: 0.78), .init(color: .clear, location: 1)],
-                                     center: UnitPoint(x: 0.5, y: 0.51), startRadiusFraction: 0, endRadiusFraction: 0.57))
+            // An oval fade that reaches nothing at the edge, so the painting never shows a box.
+            .mask(EllipticalGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5),
+                                             .init(color: .black.opacity(0.45), location: 0.78), .init(color: .clear, location: 1)],
+                                     center: UnitPoint(x: 0.5, y: 0.51), startRadiusFraction: 0, endRadiusFraction: 0.5))
             .overlay {
                 RadialGradient(colors: [Color(red: 1, green: 0.84, blue: 0.47).opacity(breathe ? 0.16 : 0.08), .clear],
                                center: UnitPoint(x: 0.5, y: 0.4), startRadius: 0, endRadius: 170)

@@ -4,12 +4,12 @@ import SwiftUI
 /// gold for the one thing to do, serif numbers, soft glass cards. Always dark,
 /// like Android's Unrot; text pairs keep at least 4.5:1 on the backdrop.
 enum UPalette {
-    static let ink = Color(red: 0.965, green: 0.933, blue: 0.867)        // #f6eedd
-    static let dim = Color(red: 0.663, green: 0.616, blue: 0.525)        // #a99d86
-    static let gold = Color(red: 0.949, green: 0.757, blue: 0.306)       // #f2c14e
-    static let goldLight = Color(red: 1.0, green: 0.875, blue: 0.541)    // #ffdf8a
-    static let goldDeep = Color(red: 0.851, green: 0.604, blue: 0.149)   // #d99a26
-    static let onGold = Color(red: 0.165, green: 0.110, blue: 0.008)     // #2a1c02
+    static let ink = Color(red: 0.965, green: 0.953, blue: 0.929)        // #f6f3ed
+    static let dim = Color(red: 0.635, green: 0.620, blue: 0.588)        // #a29e96
+    static let gold = Color(red: 0.906, green: 0.776, blue: 0.518)       // #e7c684
+    static let goldLight = Color(red: 0.969, green: 0.902, blue: 0.733)  // #f7e6bb
+    static let goldDeep = Color(red: 0.812, green: 0.647, blue: 0.345)   // #cfa558
+    static let onGold = Color(red: 0.110, green: 0.078, blue: 0.016)     // #1c1404
     static let leaf = Color(red: 0.561, green: 0.827, blue: 0.604)       // #8fd39a
     static let leafBright = Color(red: 0.722, green: 0.949, blue: 0.604) // #b8f29a
     static let warn = Color(red: 1.0, green: 0.702, blue: 0.4)           // #ffb366
@@ -17,15 +17,15 @@ enum UPalette {
     static let night = Color(red: 0.804, green: 0.827, blue: 1.0)        // #cdd3ff
     static let card = Color.white.opacity(0.06)
     static let cardLine = Color.white.opacity(0.09)
-    static let navBar = Color(red: 0.118, green: 0.102, blue: 0.086).opacity(0.94)
-    static let base = Color(red: 0.027, green: 0.024, blue: 0.020)       // #070605
+    static let navBar = Color(red: 0.059, green: 0.059, blue: 0.063).opacity(0.94)
+    static let base = Color(red: 0.035, green: 0.035, blue: 0.039)       // #09090a
     static let warm = Color(red: 0.227, green: 0.157, blue: 0.063)       // #3a2810
     static let deep = Color(red: 0.071, green: 0.047, blue: 0.024)       // #120c06
 
-    static let goldFill = LinearGradient(colors: [Color(red: 1, green: 0.89, blue: 0.604), gold, goldDeep],
+    static let goldFill = LinearGradient(colors: [Color(red: 0.961, green: 0.882, blue: 0.690), gold, goldDeep],
                                          startPoint: .top, endPoint: .bottom)
-    static let toolFill = LinearGradient(colors: [Color(red: 0.227, green: 0.208, blue: 0.188),
-                                                  Color(red: 0.110, green: 0.098, blue: 0.086)],
+    static let toolFill = LinearGradient(colors: [Color(red: 0.231, green: 0.227, blue: 0.239),
+                                                  Color(red: 0.102, green: 0.102, blue: 0.110)],
                                          startPoint: .top, endPoint: .bottom)
 }
 
@@ -61,9 +61,27 @@ struct UBackdrop: View {
 
     /// The prototype paints one flat ground per moment; the glass brings its own light.
     var body: some View {
-        UTones.of(moodForTones).cv
-            .ignoresSafeArea()
-            .animation(.easeInOut(duration: 0.9), value: mood)
+        ZStack {
+            UTones.of(moodForTones).cv
+            GeometryReader { g in
+                RadialGradient(colors: [glow, .clear], center: UnitPoint(x: 0.5, y: -0.06),
+                               startRadius: 0, endRadius: g.size.width * 1.05)
+            }
+        }
+        .ignoresSafeArea()
+        .animation(.easeInOut(duration: 0.9), value: mood)
+    }
+
+    /// The light of the moment: all that changes with the mood on the onyx ground.
+    private var glow: Color {
+        switch mood {
+        case .growing: return Self.rgb(0x96B068).opacity(0.16)
+        case .working: return Self.rgb(0x6E96B2).opacity(0.15)
+        case .warn: return Self.rgb(0xEC8C5C).opacity(0.20)
+        case .night: return Self.rgb(0x7C80D6).opacity(0.17)
+        case .wilt, .slip: return Self.rgb(0xBEBEBE).opacity(0.07)
+        case .day: return Self.rgb(0xE7C684).opacity(0.11)
+        }
     }
 
     private var moodForTones: UnrotMood {
@@ -112,13 +130,17 @@ struct UTones: Equatable {
 
     static func of(_ mood: UnrotMood) -> UTones {
         switch mood {
-        case .growing: return UTones([0x0E1710, 0x172419, 0x203224, 0x121D14, 0x2D4432, 0xF3F7EA, 0xA9BBA8, 0xE6CF58, 0xF3E27C, 0xBFA52C, 0x1D2204])
-        case .working: return UTones([0x0A1318, 0x122027, 0x1A2D36, 0x0E191F, 0x27424E, 0xEAF5F8, 0x9DB4BC, 0xF3DC96, 0xFBEAB4, 0xCFB466, 0x1C2226])
-        case .hard: return UTones([0x1A0F0A, 0x2A1810, 0x382118, 0x20130C, 0x4C2F20, 0xFDEFE2, 0xC4AC9A, 0xFF9F5A, 0xFFBD7C, 0xE4742C, 0x2C1002])
-        case .night: return UTones([0x0D0F1C, 0x171A2E, 0x212540, 0x121526, 0x2C3154, 0xEEF0FF, 0xA7ACCE, 0xF2C96A, 0xF6D27C, 0xD9A63A, 0x2A1D00])
-        case .slip: return UTones([0x131312, 0x1D1D1B, 0x282826, 0x181817, 0x363633, 0xECEAE5, 0xA9A69E, 0xCBBB92, 0xDCCFA9, 0xA5946A, 0x1F1B10])
-        case .rest: return UTones([0x15110B, 0x221B12, 0x2E2518, 0x1C160E, 0x3A3020, 0xFBF3E2, 0xA99D86, 0xF2C14E, 0xFFD76A, 0xD99A1E, 0x2A1C02])
+        // Onyx (November 2026): one near-black ground for every moment. Only the gold changes,
+        // and only when the glass is hurt (ember) or broken (ash). The moment shows as a soft
+        // light at the top of the screen instead (`UBackdrop`).
+        case .hard: return onyx(0xF1A67C, 0xF8C09C, 0xDC7F4F, 0x260E02)
+        case .slip: return onyx(0xCFC9BB, 0xDDD7C9, 0xA9A292, 0x1A1812)
+        default: return onyx(0xE7C684, 0xF5E1B0, 0xCFA558, 0x1C1404)
         }
+    }
+
+    private static func onyx(_ gold: UInt32, _ top: UInt32, _ bot: UInt32, _ ink: UInt32) -> UTones {
+        UTones([0x09090A, 0x141415, 0x1F1F21, 0x0F0F10, 0x2B2B2E, 0xF6F3ED, 0xA29E96, gold, top, bot, ink])
     }
 
     var goldFill: LinearGradient { LinearGradient(colors: [goldTop, goldBot], startPoint: .top, endPoint: .bottom) }

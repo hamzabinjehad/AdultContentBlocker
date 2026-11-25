@@ -38,6 +38,7 @@ struct MoreView: View {
             NavigationStack {
                 List { CustomSitesSection(protection: protection) }
                     .listStyle(.insetGrouped)
+                    .hnListRoom()
                     .navigationTitle("sites.title")
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
