@@ -1,0 +1,192 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Unrot makes money</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root { color-scheme: dark; --bg: #0b0b0c; --panel: #141415; --line: rgba(255,255,255,.08); --fg: #f6f3ed; --mut: #a29e96; --gold: #e7c684; --gold2: #f7e6bb; --goldInk: #1c1404; --amber: #f0a45e; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #f6f3ec; --panel: #ffffff; --line: rgba(0,0,0,.1); --fg: #1b1915; --mut: #6a655c; --gold: #8f6a16; --gold2: #6f520c; --goldInk: #ffffff; --amber: #b5601a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 "Instrument Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 48px 20px 96px; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 500; letter-spacing: -.02em; line-height: 1.12; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(36px, 5.4vw, 60px); } h2 { font-size: clamp(26px, 3.2vw, 34px); } h3 { font-size: 19px; letter-spacing: -.01em; }
+p { margin: 0; max-width: 68ch; } .lede { font-size: 19px; color: var(--mut); }
+.eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+section { display: grid; gap: 18px; } header { display: grid; gap: 16px; }
+a { color: var(--gold); }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 20px; display: grid; gap: 8px; align-content: start; }
+.card p, .card li { color: var(--mut); font-size: 15px; } .card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.card .tag { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.card.lit { border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 10%, var(--panel)), var(--panel)); }
+.price { font: 500 34px/1 Fraunces, Georgia, serif; color: var(--fg); } .price small { font: 500 14px "Instrument Sans", sans-serif; color: var(--mut); }
+.big3 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.big3 .card b.n { font: 500 44px/1 Fraunces, Georgia, serif; color: var(--gold); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; } .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); }
+th, td { text-align: left; padding: 12px 16px; border-top: 1px solid var(--line); vertical-align: top; } thead th { border-top: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+td:first-child { font-weight: 600; white-space: nowrap; } td { color: var(--mut); } td b { color: var(--fg); }
+.yes { color: var(--gold); font-weight: 600; } .no { color: var(--amber); font-weight: 600; }
+.calc { display: grid; gap: 22px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } @media (max-width: 760px) { .calc { grid-template-columns: 1fr; } }
+.ctl { display: grid; gap: 16px; } .ctl label { display: grid; gap: 6px; font-size: 14px; color: var(--mut); } .ctl label span { display: flex; justify-content: space-between; } .ctl label b { color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--gold); }
+.out { background: var(--panel); border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); border-radius: 22px; padding: 22px; display: grid; gap: 12px; }
+.out .tot { font: 500 clamp(40px, 6vw, 58px)/1 Fraunces, Georgia, serif; color: var(--gold2); font-variant-numeric: tabular-nums; }
+.out dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; font-size: 14.5px; color: var(--mut); } .out dd { margin: 0; color: var(--fg); font-variant-numeric: tabular-nums; text-align: right; }
+.note { font-size: 13.5px; color: var(--mut); }
+ol.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: s; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; color: var(--mut); font-size: 15px; }
+ol.steps li::before { content: counter(s); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 600 16px Fraunces, serif; color: var(--goldInk); background: var(--gold); }
+ol.steps b { color: var(--fg); display: block; font-size: 16px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Unrot · money concept · 25 Nov 2026 · proposal</span>
+    <h1>Free where it hurts, paid where it helps</h1>
+    <p class="lede">Blocking adult content stays free for ever. That is the reason people install Unrot, trust it and tell others. Unrot earns from the second problem, time: more rules, every device as one, the weekly report and the wood. No ads, nothing sold, no wall in a hard moment.</p>
+    <p class="note"><a href="index.html">← Back to the prototype</a> · The new Plus page is under You → Unrot Plus.</p>
+  </header>
+
+  <section>
+    <h2>Where the app stands today</h2>
+    <div class="big3">
+      <div class="card"><span class="tag">Already built</span><h3>Plus exists, with no price</h3><p>Android has the gate (free keeps three waits or limits), yearly, monthly and once, a trial, and Google Play billing behind it. The prototype said “price not set”.</p></div>
+      <div class="card"><span class="tag">The gap</span><h3>Plus sells too little</h3><p>Today it is extra rules and “more trees soon”. That is a small reason to pay every year. The strongest things Unrot has (three devices, one engine) are not in it.</p></div>
+      <div class="card"><span class="tag">The opening</span><h3>Rivals lock the door first</h3><p>From your own captures: CleanPath asks €79.99 a year or €10.49 a month, Brainbuddy €11.99 a month or €28.99 for three, Opal shows its trial offer at the end of setup. All before the person has got anything.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the others charge and earn</h2>
+    <p>Looked up on 25 Nov 2026. Income figures marked “estimate” come from tracking sites, not from the companies.</p>
+    <div class="tw"><table>
+      <thead><tr><th>App</th><th>Price</th><th>What is free</th><th>What it earns</th></tr></thead>
+      <tbody>
+        <tr><td>Opal</td><td><b>$99.99 a year</b>, $19.99 a month, $399 once</td><td>One to three rules, basic blocking</td><td><b>About $10 million a year</b>, 1 million daily users (said by its founder)</td></tr>
+        <tr><td>one sec</td><td><b>$19.99 a year</b> in the US</td><td>One app</td><td>About $80,000 a month (estimate)</td></tr>
+        <tr><td>Forest</td><td>Paid extras and a Plus plan</td><td>The basic timer</td><td>About $4 million a year (estimate), tens of millions of downloads</td></tr>
+        <tr><td>ScreenZen</td><td><b>Free.</b> Tips of $5 to $40</td><td>Everything</td><td>Not published. Donations only</td></tr>
+        <tr><td>CleanPath</td><td>€79.99 a year, €10.49 a month</td><td>Nothing. Wall before first use</td><td>Not found</td></tr>
+        <tr><td><b>Unrot</b> (proposal)</td><td><b>€29.99 a year</b>, €4.99 a month, €69 once</td><td>All adult blocking, Breathe, the lock, three rules</td><td>Nothing yet</td></tr>
+      </tbody>
+    </table></div>
+    <div class="grid">
+      <div class="card lit"><span class="tag">The lesson from Opal</span><h3>Free users are the engine</h3><p>Opal had a hard wall and $5 million a year, with 20% of installs paying. It opened a real free plan. Paying fell to 9%, daily users passed 1 million, and income doubled to $10 million. Its test: would someone who never pays still recommend the app? Three free rules was the number that worked for them, the same as Unrot has.</p></div>
+      <div class="card"><span class="tag">Are we better?</span><h3>In the product, in three places</h3><ul><li>Adult content blocked deeply and free. Opal, one sec, Forest and ScreenZen do not do this at all</li><li>Phone, Mac and browser from one engine</li><li>Nothing leaves the phone, no account</li></ul></div>
+      <div class="card"><span class="tag">Are we better?</span><h3>In the business, not yet</h3><ul><li>They have users, reviews and a known name. Unrot has none of that yet</li><li>Opal has a team and millions in funding</li><li>ScreenZen is free for everything, so “cheaper” is not our edge. Adult protection and the wood are</li></ul></div>
+      <div class="card"><span class="tag">The price</span><h3>Room above €29.99</h3><p>We sit between one sec ($19.99) and Opal ($99.99). Starting at €29.99 is safe. Once people are paying, test €39.99: the distance to Opal says there is room.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The offer inside onboarding</h2>
+    <p>Plus is shown once, at the very end of the first run, after protection is on and the seed is planted. It is in the prototype as “Plus, offered once” and “Free, and what waits”.</p>
+    <div class="grid">
+      <div class="card"><h3>Their own number</h3><p>“28 days. That is what 1 h 52 m a day adds up to in a year.” It comes from what the person told us, not from an invented score.</p></div>
+      <div class="card"><h3>Free and Plus side by side</h3><p>Six rows. Adult blocking and Breathe are ticked in both columns, so nobody thinks protection is for sale. The other four rows show what they would miss.</p></div>
+      <div class="card"><h3>An honest trial</h3><p>Today: all of Plus, free. Day 5: we remind you. Day 7: €29.99 a year unless you cancel. Saying this plainly gets more people to start a trial, and fewer angry refunds.</p></div>
+      <div class="card"><h3>A real “no”</h3><p>“Continue with Free” is a proper button. The next screen says Free is theirs for good and lists, once and dimmed, the four things waiting in Plus. No second push, no countdown.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Four ways Unrot earns</h2>
+    <div class="grid">
+      <div class="card lit"><span class="tag">1 · the main one</span><h3>Unrot Plus</h3><div class="price">€29.99 <small>a year · 7 days free</small></div><p>Also €4.99 a month, or €69 once.</p><ul><li>Every rule you need (free keeps three)</li><li>Phone, Mac and browser as one: same rules, same wood, encrypted</li><li>The full weekly report</li><li>Every tree, more woods, seasons, the widget</li><li>Plus for two</li></ul></div>
+      <div class="card"><span class="tag">2 · highest price</span><h3>Unrot Family</h3><div class="price">€49.99 <small>a year · up to 5 people</small></div><p>For parents and couples. Each person gets Plus. The guardian sees only whether protection is on, never what anyone looked at. Parents pay the most in this market and stay the longest.</p></div>
+      <div class="card"><span class="tag">3 · the Mac</span><h3>Mac inside Plus</h3><p>The Mac app is free for adult blocking and three rules, like the phone. Plus opens the rest. One purchase covers every device, so the Mac is a reason to upgrade, not a second bill.</p></div>
+      <div class="card"><span class="tag">4 · later</span><h3>Groups and gifts</h3><p>Schools, counsellors, mosques, churches and recovery groups buy seats in bulk. Anyone can gift a year of Plus. For Hisn: a supporter plan that pays for someone else’s year. Your decision, see below.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What is free and what is paid</h2>
+    <div class="tw"><table>
+      <thead><tr><th>Part</th><th>Free, for ever</th><th>Plus</th></tr></thead>
+      <tbody>
+        <tr><td>Adult content</td><td><span class="yes">All of it.</span> Five panes, block lists, the lock, the guardian, uninstall protection</td><td>Nothing extra. It is never sold</td></tr>
+        <tr><td>Hard moments</td><td><span class="yes">All of it.</span> Help now, Breathe, the glass, sealing with gold, notes</td><td>Nothing extra</td></tr>
+        <tr><td>Rules</td><td>Three waits or limits, quiet hours, blocking any app</td><td><b>Unlimited rules</b>, schedules, feeds-only on every app, Focus presets</td></tr>
+        <tr><td>Devices</td><td>Each device works alone</td><td><b>One rule book and one wood</b> on phone, Mac and browser</td></tr>
+        <tr><td>Progress</td><td>Today, this week, the clean wood, eight earned trees</td><td><b>Weekly report</b>, months and years, your hard hours, what helped</td></tr>
+        <tr><td>The wood</td><td>Four woods, the oak and earned kinds</td><td>Every kind, seasons, more woods, home screen widget</td></tr>
+        <tr><td>Extension</td><td><span class="yes">Free.</span> It is how people find Unrot in the browser stores</td><td>Joins your rules through Plus</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>When the app asks</h2>
+    <p>The offer appears only after Unrot has given something, and never when the person is weak.</p>
+    <div class="grid">
+      <div class="card"><span class="tag yes">Ask here</span><ul><li><b>Day 7.</b> “You got 9 hours back this week.” The first real win, with the trial under it</li><li><b>The fourth rule.</b> They already use three</li><li><b>A second device.</b> “Bring your rules to your Mac”</li><li><b>The weekly report.</b> The summary is free, the full page is Plus</li><li><b>The nursery.</b> A kind of tree they want</li></ul></div>
+      <div class="card"><span class="tag no">Never here</span><ul><li>In the first run, before protection is on</li><li>On Breathe, Help now, or a cracked or broken glass</li><li>On a closed page or a wait</li><li>As a countdown, a fake discount or a “95/100” scare score</li><li>Before a rating request has been earned</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What it could bring in</h2>
+    <p>Move the sliders. These are your assumptions, not forecasts: nobody knows the paying share until it is live.</p>
+    <div class="calc">
+      <div class="ctl">
+        <label><span>New installs a month <b id="vI"></b></span><input type="range" id="I" min="500" max="100000" step="500" value="10000"></label>
+        <label><span>Start a trial or pay <b id="vC"></b></span><input type="range" id="C" min="0.5" max="10" step="0.5" value="3"></label>
+        <label><span>Of those, choose yearly <b id="vY"></b></span><input type="range" id="Y" min="0" max="100" step="5" value="70"></label>
+        <label><span>Yearly price <b id="vP"></b></span><input type="range" id="P" min="9.99" max="79.99" step="5" value="29.99"></label>
+        <label><span>Monthly price <b id="vM"></b></span><input type="range" id="M" min="1.99" max="11.99" step="1" value="4.99"></label>
+        <label><span>Months a monthly payer stays <b id="vS"></b></span><input type="range" id="S" min="1" max="12" step="1" value="4"></label>
+        <label><span>Store keeps <b id="vF"></b></span><input type="range" id="F" min="15" max="30" step="15" value="15"></label>
+      </div>
+      <div class="out">
+        <span class="eyebrow">From one year of installs, after the store’s share</span>
+        <div class="tot" id="tot"></div>
+        <dl><dt>New payers in the year</dt><dd id="oN"></dd><dt>From yearly plans</dt><dd id="oY"></dd><dt>From monthly plans</dt><dd id="oM"></dd><dt>Per install</dt><dd id="oA"></dd></dl>
+        <p class="note">Apple and Google keep 15% from small developers (under 1 million dollars a year) and 30% above. Renewals in later years are not counted, so a product people keep is worth more than this shows.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How people find it, at no cost</h2>
+    <div class="grid">
+      <div class="card"><h3>The browser stores</h3><p>People search “porn blocker” there every day. The free extension is the front door, and it points to the phone and Mac apps.</p></div>
+      <div class="card"><h3>The share card</h3><p>Hours given back and the wood, never adult content. A picture worth posting brings the next person.</p></div>
+      <div class="card"><h3>A wood for two</h3><p>Growing together needs a second person to install. Plus for two makes one payer bring one more user.</p></div>
+      <div class="card"><h3>Honest reviews</h3><p>Ask for a rating after the day 7 win, not in setup. “Free adult blocking, no paywall” is the line reviewers repeat.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Order of work</h2>
+    <ol class="steps">
+      <li><div><b>Set the prices and ship Plus as built</b>Yearly with a 7-day trial, monthly, once. Lower prices by country in Google Play and the App Store for the Middle East, South Asia and Indonesia. Add the day 7 moment and the Plus row in You.</div></li>
+      <li><div><b>Make Plus worth a year</b>The weekly report, then encrypted sync so phone, Mac and browser share rules and the wood. Sync is the only part that costs you a server.</div></li>
+      <li><div><b>Family, then gifts and groups</b>Family once the guardian is solid on both phones. Bulk seats when someone asks for them.</div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Decisions that are yours</h2>
+    <div class="grid">
+      <div class="card"><h3>The prices</h3><p>€29.99, €4.99 and €69 are my starting point: well under CleanPath and Brainbuddy, because the core is free and the promise is honesty. Test one step higher after launch.</p></div>
+      <div class="card"><h3>Hisn</h3><p>I would keep the Islamic edition free and offer a supporter plan and gifted years, not a feature wall. It may also carry Plus as it is. This needs your call.</p></div>
+      <div class="card"><h3>Sync and privacy</h3><p>“Nothing leaves your phone” is a promise today. Sync must be end-to-end encrypted and switched on by the person, or the promise changes.</p></div>
+      <div class="card"><h3>Real trees</h3><p>A share of Plus planting real trees is good marketing and costs margin. Still open from 23 Nov.</p></div>
+    </div>
+    <p class="note">Not checked: store search volumes, and what share of people will pay. Income figures for one sec and Forest are outside estimates. Sources: RevenueCat’s interview with Opal’s founder (29 Apr 2026), Opal’s pricing page, Apple’s listing for one sec, ScreenZen’s site, Latka and Airbridge estimates. The competitor prices are from your recordings of 19 and 24 Nov 2026.</p>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id), eur = (n) => "€" + Math.round(n).toLocaleString("en-US");
+function run() {
+  const I = +$("I").value, C = +$("C").value / 100, Y = +$("Y").value / 100, P = +$("P").value, M = +$("M").value, S = +$("S").value, F = +$("F").value / 100;
+  $("vI").textContent = I.toLocaleString("en-US"); $("vC").textContent = (C * 100).toFixed(1) + "%"; $("vY").textContent = Math.round(Y * 100) + "%";
+  $("vP").textContent = "€" + P.toFixed(2); $("vM").textContent = "€" + M.toFixed(2); $("vS").textContent = S; $("vF").textContent = Math.round(F * 100) + "%";
+  const payers = I * 12 * C, y = payers * Y * P * (1 - F), m = payers * (1 - Y) * M * S * (1 - F);
+  $("tot").textContent = eur(y + m); $("oN").textContent = Math.round(payers).toLocaleString("en-US"); $("oY").textContent = eur(y); $("oM").textContent = eur(m);
+  $("oA").textContent = "€" + ((y + m) / (I * 12)).toFixed(2);
+}
+document.querySelectorAll("input[type=range]").forEach(e => e.addEventListener("input", run)); run();
+</script>
