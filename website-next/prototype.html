@@ -94,7 +94,7 @@ td a { color: var(--accent); font-family: var(--body); font-size: 12.5px; displa
             <button type="button" data-look="layl" aria-pressed="false"><i style="background:#e9c46a;box-shadow:inset 0 0 0 3px #14132c"></i>Layl</button>
           </div>
           <div class="lab">Visitor's device</div>
-          <div class="seg five" id="oses"><button type="button" data-os="android" aria-pressed="false">Android</button><button type="button" data-os="ios" aria-pressed="false">iPhone</button><button type="button" data-os="mac" aria-pressed="false">Mac</button><button type="button" data-os="windows" aria-pressed="false">Windows</button><button type="button" data-os="web" aria-pressed="false">Other</button></div>
+          <div class="seg five" id="oses"><button type="button" data-os="android" aria-pressed="false">Android</button><button type="button" data-os="ios" aria-pressed="false">iPhone</button><button type="button" data-os="mac" aria-pressed="false">Mac</button><button type="button" data-os="windows" aria-pressed="false">Windows</button><button type="button" data-os="linux" aria-pressed="false">Linux</button><button type="button" data-os="web" aria-pressed="false">Other</button></div>
           <p class="hint">The site puts the visitor's own platform first. It reads your device on its own; pick one here to see the others.</p>
           <div class="lab">Language</div>
           <div class="seg" id="langs"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="ar" aria-pressed="false">العربية</button></div>
@@ -140,11 +140,13 @@ td a { color: var(--accent); font-family: var(--body); font-size: 12.5px; displa
 const SECS = [
   { sel: '.hero', n: 'Hero', t: 'One phone in the painted scene, from the app prototype. Store buttons in one row, with the visitor's own device first; only Android is live today.', from: ['App prototype', 'Opal'] },
   { sel: '.band', n: 'Verse', t: 'An-Nūr 24:30 in Arabic with Pickthall\'s English and its source. Quoted only; the page does not explain it.', from: ['Hisn'] },
+  { sel: '#tour', n: 'App tour', t: 'Five steps of a day with Hisn. The phone stays in place and changes screen as you scroll; on a phone each step shows its own screen.', from: ['App prototype', 'one sec'] },
   { sel: '#features', n: 'What it does', t: 'Four walls. Each card opens on a moment of the day, the way Unchaind labels its features with a time.', from: ['Unchaind'] },
   { sel: '.who', n: 'Who it\'s for', t: 'Four people the app is made for: brothers, husbands, sisters and parents.', from: ['Unchaind'] },
   { sel: '#minute', n: 'Hard minute', t: 'What happens after the red button, in four steps, beside a phone with a live breathing circle.', from: ['App prototype', 'Unchaind'] },
   { sel: '.miles', n: 'Milestones', t: 'Three milestones at 7, 14 and 40 nights with the app\'s objects. No ranks, and a slip never erases them.', from: ['Unchaind', 'Opal'] },
   { sel: '#looks', n: 'Looks', t: 'The app\'s three looks. Tapping one recolours the whole site.', from: ['Hisn'] },
+  { sel: '#vault', n: 'Vault', t: 'Hisn Vault as part of the site: what it does in three steps, with buttons to the Vault and the partner page. Both pages now share this header and footer.', from: ['Hisn'] },
   { sel: '.free', n: 'Free', t: 'No subscription, kept going by donations. Patreon and coffee buttons wait for links.', from: ['ScreenZen', 'one sec'] },
   { sel: '#get', n: 'Platforms', t: 'Every platform with its own icon, the visitor\'s device first. Android downloads today; the rest say Coming.', from: ['ScreenZen', 'Opal'] },
   { sel: '#faq', n: 'Questions', t: 'Five plain questions. The title stays beside them and the first answer is open.', from: ['Hisn'] },

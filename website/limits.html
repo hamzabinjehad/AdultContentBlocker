@@ -8,25 +8,23 @@
 <meta name="color-scheme" content="light dark">
 <title>Hisn limits</title>
 <meta name="description" content="What Hisn can and cannot do: force stop, second spaces, other VPNs, direct IPs and image checks.">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="assets/hisn/favicon.svg">
+<script src="lib/look.js"></script>
+<link rel="stylesheet" href="assets/pages.css">
 <script src="lib/motion-flag.js"></script>
-<link rel="stylesheet" href="assets/style.css">
-<link rel="stylesheet" href="assets/site.css">
 </head>
 <body class="site">
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
-<header class="top site-top">
-  <a class="brand" href="./index.html" aria-label="Hisn home"><span class="ar">حصن</span><span class="dot">·</span><span>Hisn</span></a>
-  <nav class="site-nav" aria-label="Main" data-i18n-aria="nav.label">
-    <a href="index.html#features" data-i18n="nav.features">Features</a>
-    <a href="index.html#how" data-i18n="nav.how">How it works</a>
-    <a href="index.html#roadmap" data-i18n="nav.roadmap">Roadmap</a>
-    <a href="vault.html" data-i18n="nav.vault">Vault</a>
+<header class="top">
+  <a class="brand" href="index.html" aria-label="Hisn home"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 7h8v5h6V7h16v5h6V7h8v27c0 13-9 21.5-22 27C19 55.5 10 47 10 34zM24 52V36.5Q24 27.5 32 22.5Q40 27.5 40 36.5V52z"/></svg>Hisn <span class="ar">حصن</span></a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="index.html#features" data-ar="ماذا يفعل">What it does</a>
+    <a href="index.html#tour" data-ar="حصن وهو يعمل">See it at work</a>
+    <a href="vault.html" data-ar="الخزنة">Vault</a>
+    <a href="index.html#faq" data-ar="أسئلة">Questions</a>
   </nav>
-  <div class="top-actions">
-    <button class="ghost" type="button" data-lang-button aria-label="العربية">العربية</button>
-  </div>
+  <div class="top-actions"><button class="ghost" type="button" data-lang-button>العربية</button><a class="button primary small" href="index.html#get" data-ar="احصل على حصن">Get Hisn</a></div>
 </header>
 
 <main id="main" class="site-main">
@@ -49,20 +47,21 @@
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="footer-top">
-    <a class="brand" href="./index.html" aria-label="Hisn home"><span class="ar">حصن</span><span class="dot">·</span><span>Hisn</span></a>
-    <p data-i18n="footer.note">No account, no server, no analytics. Matching stays on the phone.</p>
+<footer class="site-foot">
+  <div class="foot">
+    <div class="fbrand">
+      <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 7h8v5h6V7h16v5h6V7h8v27c0 13-9 21.5-22 27C19 55.5 10 47 10 34zM24 52V36.5Q24 27.5 32 22.5Q40 27.5 40 36.5V52z"/></svg>Hisn <span class="ar">حصن</span></a>
+      <p data-ar="احفظ بصرك، واحفظ قلبك.">Guard your gaze. Keep your heart.</p>
+    </div>
+    <nav class="fcol" aria-label="The app"><b data-ar="التطبيق">The app</b><a href="index.html#features" data-ar="ماذا يفعل">What it does</a><a href="index.html#tour" data-ar="حصن وهو يعمل">See it at work</a><a href="index.html#get" data-ar="احصل على حصن">Get Hisn</a></nav>
+    <nav class="fcol" aria-label="Read"><b data-ar="اقرأ">Read</b><a href="limits.html" data-ar="ما لا يستطيعه حصن">What Hisn can’t do</a><a href="privacy.html" data-ar="الخصوصية">Privacy</a></nav>
+    <nav class="fcol" aria-label="Tools"><b data-ar="أدوات">Tools</b><a href="vault.html" data-ar="الخزنة">Vault</a><a href="partner.html" data-ar="شريك الخزنة">Vault partner</a></nav>
   </div>
-  <nav aria-label="Footer" data-i18n-aria="footer.label">
-    <a href="vault.html" data-i18n="nav.vault">Vault</a>
-    <a href="limits.html" data-i18n="nav.limits">Limits</a>
-    <a href="privacy.html" data-i18n="nav.privacy">Privacy</a>
-  </nav>
 </footer>
 
 <script src="lib/vendor/anime.min.js" defer></script>
 <script src="lib/animations.js" defer></script>
 <script type="module" src="lib/site.js"></script>
+<script type="module" src="lib/chrome.js"></script>
 </body>
 </html>

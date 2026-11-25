@@ -253,7 +253,8 @@ const ar = {
 export const DICT = { en, ar };
 export const LANGS = ['en', 'ar'];
 
-const STORE_KEY = 'hisn.lang';
+// Shared with the product page, privacy and limits so the language carries across the site.
+const STORE_KEY = 'hisn-lang';
 
 export function detectLang() {
   try {

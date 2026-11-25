@@ -59,19 +59,19 @@ test('the public page carries no release-developer details', () => {
 
 test('the platforms row names every platform and labels it honestly', () => {
   const get = index.slice(index.indexOf('id="get"'), index.indexOf('id="faq"'));
-  for (const text of ['Android', 'iPhone and iPad', 'Mac', 'Windows', 'Browser extension']) {
+  for (const text of ['Android', 'iPhone and iPad', 'Mac', 'Windows', 'Linux', 'Browser extension']) {
     assert.ok(get.includes(text), `missing platform ${text}`);
   }
-  assert.equal(get.split('data-i="soon"').length - 1, 4, 'iPhone, Mac, Windows and the extension say Coming');
+  assert.equal(get.split('data-i="soon"').length - 1, 5, 'iPhone, Mac, Windows, Linux and the extension say Coming');
   assert.ok(get.includes('data-i="now"'), 'Android says Available');
 });
 
 test('every store button and platform card says which device it is for', () => {
   const stores = [...index.matchAll(/<a class="store[^"]*"([^>]*)>/g)].map((m) => m[1]);
   const plats = [...index.matchAll(/<div class="plat"([^>]*)>/g)].map((m) => m[1]);
-  for (const attrs of [...stores, ...plats]) assert.match(attrs, /data-os="(android|ios|mac|windows|web)"/);
-  assert.equal(stores.length, 5);
-  assert.equal(plats.length, 5);
+  for (const attrs of [...stores, ...plats]) assert.match(attrs, /data-os="(android|ios|mac|windows|linux|web)"/);
+  assert.equal(stores.length, 6);
+  assert.equal(plats.length, 6);
   assert.match(home, /putFirst\(visitorOS\(\)\)/, 'the visitor\'s platform is not put first');
 });
 
@@ -143,6 +143,16 @@ test('the animation library is vendored, licensed and wired into the limits page
   assert.match(animations, /prefers-reduced-motion/);
 });
 
+test('every app screen on the product page has an English and an Arabic capture', () => {
+  const shots = [...index.matchAll(/data-src-en="([^"]+)" data-src-ar="([^"]+)"/g)];
+  assert.ok(shots.length >= 7, `expected the real app screens, found ${shots.length}`);
+  for (const [, en, ar] of shots) {
+    assert.ok(existsSync(new URL(`../${en}`, import.meta.url)), `missing ${en}`);
+    assert.ok(existsSync(new URL(`../${ar}`, import.meta.url)), `missing ${ar}`);
+    assert.ok(en.includes('/en-') && ar.includes('/ar-'), `${en} / ${ar} are not a language pair`);
+  }
+});
+
 test('the product page art and styles are on this site', () => {
   for (const src of [...index.matchAll(/src="(assets\/[^"]+)"/g)].map((m) => m[1])) {
     assert.ok(existsSync(new URL(`../${src}`, import.meta.url)), `missing ${src}`);
@@ -152,6 +162,21 @@ test('the product page art and styles are on this site', () => {
     assert.ok(existsSync(new URL(`../assets/${url}`, import.meta.url)), `missing ${url}`);
   }
   assert.ok(!css.includes('fonts.googleapis') && !index.includes('fonts.googleapis'));
+});
+
+test('the Vault, partner, privacy and limits pages share the Hisn look', () => {
+  for (const [name, html] of [['vault.html', vault], ['partner.html', partner], ['privacy.html', privacy], ['limits.html', limits]]) {
+    assert.ok(html.includes('href="assets/pages.css"'), `${name} does not use pages.css`);
+    assert.ok(html.includes('src="lib/look.js"'), `${name} does not apply the chosen look`);
+    assert.ok(html.includes('src="lib/chrome.js"') && html.includes('class="site-foot"'), `${name} lacks the shared header and footer`);
+    assert.ok(html.includes('href="index.html#get"'), `${name} has no way back to the download`);
+    assert.ok(!html.includes('assets/style.css') && !html.includes('assets/site.css'), `${name} still loads the old styles`);
+  }
+  const pages = read('assets/pages.css');
+  assert.match(pages, /tokens:start[\s\S]*data-look="layl"[\s\S]*tokens:end/, 'pages.css lost the shared looks');
+  for (const url of [...pages.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1])) {
+    assert.ok(existsSync(new URL(`../assets/${url}`, import.meta.url)), `pages.css points at missing ${url}`);
+  }
 });
 
 test('the limits page is separate from the sales page', () => {
@@ -168,6 +193,7 @@ test('the Vault moved to vault.html and both pages link correctly', () => {
   assert.ok(partner.includes('href="vault.html"'));
   assert.ok(vault.includes('href="index.html"'));
   assert.ok(index.includes('href="vault.html"'));
+  assert.ok(index.includes('id="vault"') && index.includes('href="partner.html"'), 'the product page has no Vault section');
   assert.ok(existsSync(new URL('../assets/phone-checks.png', import.meta.url)));
 });
 

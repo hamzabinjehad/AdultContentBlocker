@@ -115,7 +115,7 @@ try {
   const downloads = await evaluate("document.querySelectorAll('a[href=\"downloads/hisn-android.apk\"]').length");
   if (downloads < 3) throw new Error(`expected hero, platforms and closing downloads, got ${downloads}`);
   const platforms = await evaluate("document.querySelector('#get').textContent");
-  for (const name of ['Android', 'iPhone and iPad', 'Mac', 'Windows', 'Browser extension']) {
+  for (const name of ['Android', 'iPhone and iPad', 'Mac', 'Windows', 'Linux', 'Browser extension']) {
     if (!platforms.includes(name)) throw new Error(`platforms missing ${name}`);
   }
   const visible = await evaluate('document.body.innerText.toLowerCase()');

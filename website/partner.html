@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>Hisn Vault — partner key</title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/hisn/favicon.svg">
+<script src="lib/look.js"></script>
+<link rel="stylesheet" href="assets/pages.css">
 </head>
-<body>
+<body class="partner">
 <!--
   The partner's half. This page never talks to a network (connect-src 'none'):
   the keypair is generated here, the private half stays in this browser, and the
@@ -18,22 +20,33 @@
   The partner sees a random release key, not the person's code.
 -->
 <header class="top">
-  <a class="brand" href="./index.html"><span class="ar">حصن</span><span class="dot">·</span><span>Hisn</span></a>
-  <div class="top-actions">
-    <span class="pill" id="surface-pill">Partner</span>
-    <button class="ghost" type="button" data-lang-button>العربية</button>
-  </div>
+  <a class="brand" href="index.html" aria-label="Hisn home"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 7h8v5h6V7h16v5h6V7h8v27c0 13-9 21.5-22 27C19 55.5 10 47 10 34zM24 52V36.5Q24 27.5 32 22.5Q40 27.5 40 36.5V52z"/></svg>Hisn <span class="ar">حصن</span></a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="index.html#features" data-ar="ماذا يفعل">What it does</a>
+    <a href="index.html#tour" data-ar="حصن وهو يعمل">See it at work</a>
+    <a href="vault.html" data-ar="الخزنة" aria-current="page">Vault</a>
+    <a href="index.html#faq" data-ar="أسئلة">Questions</a>
+  </nav>
+  <div class="top-actions"><span class="pill" id="surface-pill">Partner</span><button class="ghost" type="button" data-lang-button>العربية</button><a class="button primary small" href="index.html#get" data-ar="احصل على حصن">Get Hisn</a></div>
 </header>
 
 <main id="app" aria-live="polite"></main>
 
-<footer>
-  <span id="footer-note">No account, no server, no analytics. Keep a backup of your key.</span>
-  <a href="vault.html" id="footer-vault">Vault</a>
+<footer class="site-foot">
+  <div class="foot">
+    <div class="fbrand">
+      <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 7h8v5h6V7h16v5h6V7h8v27c0 13-9 21.5-22 27C19 55.5 10 47 10 34zM24 52V36.5Q24 27.5 32 22.5Q40 27.5 40 36.5V52z"/></svg>Hisn <span class="ar">حصن</span></a>
+      <p id="footer-note">No account, no server, no analytics. Keep a backup of your key.</p>
+    </div>
+    <nav class="fcol" aria-label="The app"><b data-ar="التطبيق">The app</b><a href="index.html#features" data-ar="ماذا يفعل">What it does</a><a href="index.html#tour" data-ar="حصن وهو يعمل">See it at work</a><a href="index.html#get" data-ar="احصل على حصن">Get Hisn</a></nav>
+    <nav class="fcol" aria-label="Read"><b data-ar="اقرأ">Read</b><a href="limits.html" data-ar="ما لا يستطيعه حصن">What Hisn can’t do</a><a href="privacy.html" data-ar="الخصوصية">Privacy</a></nav>
+    <nav class="fcol" aria-label="Tools"><b data-ar="أدوات">Tools</b><a href="vault.html" id="footer-vault">Vault</a><a href="partner.html" data-ar="شريك الخزنة">Vault partner</a></nav>
+  </div>
 </footer>
 
 <noscript>This page needs JavaScript. Nothing is sent anywhere.</noscript>
 
 <script type="module" src="lib/partner-app.js"></script>
+<script type="module" src="lib/chrome.js"></script>
 </body>
 </html>

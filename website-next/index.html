@@ -210,7 +210,7 @@ section { padding-block: 96px; }
 .support { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .facts span { font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 99px; background: var(--soft); }
 
-.plats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+.plats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line); }
 @media (max-width: 1000px) { .plats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .plats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .plat { padding: 26px 22px 26px 0; display: grid; gap: 6px; border-bottom: 1px solid var(--line); align-content: start; }
@@ -224,7 +224,7 @@ section { padding-block: 96px; }
 .also .chip { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--soft); color: var(--ink); }
 .pico { width: 52px; height: 52px; border-radius: 16px; background: var(--soft); color: var(--pri); display: grid; place-items: center; margin-bottom: 6px; }
 .pico svg { width: 28px; height: 28px; }
-.plat:first-child .pico { background: var(--pri); color: var(--priInk); }
+.plat[data-os="android"] .pico { background: var(--pri); color: var(--priInk); }
 
 /* questions: title on one side, answers fill the other, so the row is never half empty */
 #faq .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 48px; align-items: start; }
@@ -291,7 +291,8 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
 .path b { font-family: var(--display); font-weight: 400; font-size: 22px; }
 [dir="rtl"] .path b { font-family: var(--arDisplay); font-weight: 700; }
 .path li > span { color: var(--sub); font-size: 14.5px; }
-.gift { text-align: center; color: var(--sub); font-size: 16px; max-width: 40em; margin: 6px auto 0; }
+.gift { display: flex; gap: 14px; align-items: center; justify-content: center; text-align: start; color: var(--sub); font-size: 16px; max-width: 44em; margin: 6px auto 0; }
+.gift img { width: 52px; height: 52px; object-fit: contain; flex: none; }
 .along { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 28px; }
 @media (max-width: 760px) { .along { grid-template-columns: 1fr; } }
 .along .tile { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 20px; display: flex; gap: 14px; align-items: center; min-width: 0; }
@@ -302,6 +303,78 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
 /* header on narrow phones: keep buttons on one line, drop the duplicate download link */
 .btn { white-space: nowrap; }
 @media (max-width: 420px) { .top .btn.small { display: none; } .top .in { gap: 12px; } }
+
+/* the scrolling tour: steps on one side, one phone that stays in place and changes screen */
+.tgrid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 72px; align-items: start; }
+.tour-steps { list-style: none; margin: 0; padding: 0; }
+.tour-steps li { min-height: 78vh; display: flex; flex-direction: column; justify-content: center; gap: 10px; opacity: .3; transition: opacity .45s; }
+.tour-steps li:first-child { min-height: 60vh; justify-content: flex-start; padding-top: 80px; }
+.tour-steps li.on { opacity: 1; }
+.tour-steps .n { font-family: var(--display); font-size: 20px; color: var(--acc); }
+.tour-steps h3 { font-size: clamp(28px, 3.4vw, 40px); }
+.tour-steps p { color: var(--sub); font-size: 18.5px; max-width: 30em; margin: 0; }
+.tour-phone { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 100px); height: 600px; }
+.tour-phone .phone, .shot .phone { position: relative; left: auto; top: auto; transform: none; }
+.tour-phone .scr { opacity: 0; transition: opacity .45s; }
+.tour-phone .scr.on { opacity: 1; }
+.shot { display: none; }
+@media (max-width: 860px) {
+  .tgrid { grid-template-columns: 1fr; gap: 0; }
+  .tour-phone { display: none; }
+  .tour-steps { display: grid; gap: 56px; }
+  .tour-steps li, .tour-steps li:first-child { min-height: 0; opacity: 1; padding-top: 0; }
+  .shot { display: block; margin-top: 18px; height: 504px; }
+  .shot .phone { transform: scale(.84); transform-origin: top center; margin: 0 auto; }
+}
+.s-gap { height: 12px; }
+.s-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 2px solid var(--ok); border-radius: 16px; padding: 10px 12px; background: var(--card); }
+.s-switch b { display: block; color: var(--ok); font-size: 13px; }
+.s-switch small { color: var(--sub); font-size: 10.5px; }
+.s-switch i { width: 40px; height: 24px; border-radius: 99px; background: var(--ok); position: relative; flex: none; }
+.s-switch i::after { content: ""; position: absolute; top: 3px; inset-inline-end: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+.s-list { background: var(--card); border-radius: 16px; overflow: hidden; }
+.s-list div { padding: 8px 12px; border-bottom: 1px solid var(--line); display: grid; }
+.s-list div:last-child { border-bottom: 0; }
+.s-list b { font-size: 12px; }
+.s-list small { color: var(--sub); font-size: 10.5px; }
+.s-big { font-size: 26px; }
+.s-card { background: var(--card); border-radius: 14px; padding: 9px 12px; text-align: center; color: var(--sub); font-size: 11.5px; }
+.s-col { flex-direction: column; }
+.s-gauge { position: relative; width: 190px; margin: 6px auto 0; }
+.s-gauge svg { width: 100%; display: block; }
+.s-gauge div { position: absolute; inset: auto 0 0; text-align: center; display: grid; }
+.s-gauge b { font-family: var(--display); font-weight: 400; font-size: 38px; line-height: 1; }
+.s-gauge span { color: var(--sub); font-size: 11px; }
+.s-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; padding: 6px 4px; }
+.s-cal i { aspect-ratio: 1; border-radius: 50%; background: var(--line); display: block; }
+.s-cal i.ok { background: var(--acc); }
+.s-cal i.back { background: var(--card); box-shadow: inset 0 0 0 3px var(--acc); }
+.s-cal i.today { outline: 2px solid var(--ok); outline-offset: 2px; }
+.s-legend { display: flex; justify-content: center; gap: 12px; font-size: 10.5px; color: var(--sub); }
+.s-legend > span { display: inline-flex; gap: 5px; align-items: center; }
+.s-legend i { width: 9px; height: 9px; border-radius: 50%; display: block; background: var(--acc); }
+.s-legend i.back { background: var(--card); box-shadow: inset 0 0 0 2px var(--acc); }
+@media (prefers-reduced-motion: reduce) { .tour-steps li, .tour-phone .scr { transition: none; } }
+
+/* the Vault on the product page: words and steps on the card, the padlock beside them, the painting along the bottom */
+.vcard { position: relative; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 32px; padding: 44px 44px 190px; display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 32px; align-items: start; }
+.vcard::after { content: ""; position: absolute; inset: auto 0 0; height: 150px; background: var(--paint) center 85% / cover no-repeat; }
+.vtext { display: grid; gap: 16px; min-width: 0; }
+.vtext h2 { font-size: clamp(32px, 4.4vw, 50px); }
+.vlede { color: var(--sub); font-size: 18px; max-width: 34em; }
+.vsteps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; counter-reset: v; }
+.vsteps li { counter-increment: v; display: grid; gap: 4px; align-content: start; }
+.vsteps li::before { content: counter(v); font-family: var(--display); font-size: 28px; color: var(--acc); line-height: 1; }
+.vsteps b { font-size: 16.5px; }
+.vsteps span { color: var(--sub); font-size: 15px; }
+.vbtns { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-top: 8px; }
+.vlink { color: var(--pri); font-weight: 600; }
+.vart { width: 200px; height: 200px; object-fit: contain; justify-self: center; }
+@media (max-width: 820px) { .vcard { grid-template-columns: 1fr; padding: 30px 24px 150px; } .vart { grid-row: 1; width: 120px; height: 120px; justify-self: start; } .vsteps { grid-template-columns: 1fr; } .vcard::after { height: 110px; } }
+
+/* real screens captured from the Hisn app prototype (design/website-2026-11-25/screens) */
+.shotimg { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.tour-phone img.scr, .shot img.scr { padding: 0; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -314,6 +387,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
   <symbol id="p-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z"/></symbol>
   <symbol id="p-mac" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5.5C4 4.7 4.7 4 5.5 4h13c.8 0 1.5.7 1.5 1.5V16H4zM1.5 17.5h21l-.6 1.3c-.3.7-1 1.2-1.8 1.2H3.9c-.8 0-1.5-.5-1.8-1.2z"/></symbol>
   <symbol id="p-win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></symbol>
+  <symbol id="p-linux" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 2c-2.6 0-4 2.2-4 5 0 1.4.3 2.4-.6 3.9C6.3 12.7 5 14.6 5 17c0 1.2.4 2.2 1 3l-1.6 1.2c-.3.3-.1.8.3.8h4.6c.7.6 1.7 1 2.7 1s2-.4 2.7-1h4.6c.4 0 .6-.5.3-.8L18 20c.6-.8 1-1.8 1-3 0-2.4-1.3-4.3-2.4-6.1-.9-1.5-.6-2.5-.6-3.9 0-2.8-1.4-5-4-5zm0 8.5c-1.9 0-3.5 2.5-3.5 5.5S10.1 21 12 21s3.5-2 3.5-5-1.6-5.5-3.5-5.5zM10.3 6a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zm3.4 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/></symbol>
   <symbol id="p-web" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M2 6.5C2 5.1 3.1 4 4.5 4h15C20.9 4 22 5.1 22 6.5v11c0 1.4-1.1 2.5-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5zM4 9v8.5c0 .3.2.5.5.5h15c.3 0 .5-.2.5-.5V9zm1.5-3.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zm2.8 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/></symbol>
 </svg>
 
@@ -324,6 +398,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
       <a href="#features" data-i="navFeatures">What it does</a>
       <a href="#minute" data-i="navMinute">The hard minute</a>
       <a href="#looks" data-i="navLooks">Looks</a>
+      <a href="#vault" data-i="navVault">Vault</a>
       <a href="#faq" data-i="navFaq">Questions</a>
     </nav>
     <button class="lang" id="lang" type="button" aria-label="Switch language">العربية</button>
@@ -342,6 +417,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
         <a class="store" data-os="ios" href="#get"><svg><use href="#p-apple"/></svg><span><small data-i="stSoon">Coming soon</small><b data-i="ios">iPhone and iPad</b></span></a>
         <a class="store" data-os="mac" href="#get"><svg><use href="#p-mac"/></svg><span><small data-i="stSoon">Coming soon</small><b>Mac</b></span></a>
         <a class="store" data-os="windows" href="#get"><svg><use href="#p-win"/></svg><span><small data-i="stSoon">Coming soon</small><b>Windows</b></span></a>
+        <a class="store" data-os="linux" href="#get"><svg><use href="#p-linux"/></svg><span><small data-i="stSoon">Coming soon</small><b>Linux</b></span></a>
         <a class="store" data-os="web" href="#get"><svg><use href="#p-web"/></svg><span><small data-i="stSoon">Coming soon</small><b data-i="extShort">Browser extension</b></span></a>
       </div>
       <div class="ayah reveal d3">
@@ -351,18 +427,9 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
     </div>
 
     <div class="stage" aria-label="Hisn on a phone">
-      <div class="note reveal d3"><img src="img/ic-shield.png" alt=""><div><b data-i="noteT">Hisn closed a page</b><span data-i="noteS">Lower your gaze. Nothing was saved.</span></div></div>
+      <div class="note reveal d3"><img src="img/ic-shield.webp" alt=""><div><b data-i="noteT">Hisn closed a page</b><span data-i="noteS">Lower your gaze. Nothing was saved.</span></div></div>
       <!-- Home -->
-      <div class="phone p1 reveal d1"><div class="scr">
-        <div class="status"><span>21:14</span><span></span></div>
-        <div class="s-hd"><svg class="logo"><use href="#gate"/></svg><span data-i="salam">As-salāmu ʿalaykum, Yusuf</span></div>
-        <div class="s-since"><div class="k" data-i="nights">Nights of light</div><div class="s-days"><b>9</b><span data-i="nightsW">nights</span></div><div class="s-timer"><i></i><span id="tick">15:28:04</span></div></div>
-        <div class="s-rounds"><span><img src="img/ic-misbaha.png" alt=""><span data-i="r1">Adhkār</span></span><span><img src="img/ic-hands.png" alt=""><span data-i="r2">Du’a</span></span><span><img src="img/ic-medal.png" alt=""><span data-i="r3">Progress</span></span><span><img src="img/ic-quran.png" alt=""><span data-i="r4">Qur’an</span></span></div>
-        <div><div class="s-bar"><i></i></div><div class="s-sub" style="font-size:10.5px;margin-top:5px" data-i="toMile">9 of 40 nights to your first milestone</div></div>
-        <div class="s-prayers"><div><span data-i="fajr">Fajr</span><b>06:12</b></div><div><span data-i="dhuhr">Dhuhr</span><b>12:24</b></div><div><span data-i="asr">ʿAṣr</span><b>14:31</b></div><div><span data-i="maghrib">Maghrib</span><b>16:43</b></div><div class="nx"><span data-i="isha">ʿIshāʾ</span><b>18:12</b></div></div>
-        <div class="s-verse"><span class="k" data-i="votd">Verse of the day · 96:14</span><div class="q">أَلَمْ يَعْلَم بِأَنَّ ٱللَّهَ يَرَىٰ</div><div style="text-align:center;font-size:11.5px" data-i="votdT">“Is he then unaware that Allah seeth?”</div></div>
-        <div class="s-dock"><div class="s-btn red"><svg><use href="#i-alert"/></svg><span data-i="helpNow">HELP NOW</span></div></div>
-      </div></div>
+      <div class="phone p1 reveal d1"><img class="shotimg" src="img/shots/en-home.webp" data-src-en="img/shots/en-home.webp" data-src-ar="img/shots/ar-home.webp" alt="The Hisn home screen: nights of light, this week, and the prayer times"></div>
     </div>
   </div>
 </div>
@@ -375,6 +442,28 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
   </div>
 </div>
 
+<section class="tour" id="tour">
+  <div class="in">
+    <div class="head"><h2 data-i="tourH">See Hisn at work</h2><p data-i="tourP">Scroll to follow a day with Hisn. These are screens from the Hisn app design.</p></div>
+    <div class="tgrid">
+      <ol class="tour-steps">
+        <li><span class="n">1</span><h3 data-i="ts1h">Turn on the shield once</h3><p data-i="ts1p">One switch closes adult sites, words and images in every app and browser. You can see each layer underneath on its own.</p></li>
+        <li><span class="n">2</span><h3 data-i="ts2h">If a page gets through, it closes</h3><p data-i="ts2p">Hisn closes it and shows a calm screen with the verse on lowering the gaze. Turn back within ten minutes and the day is marked as turned back in time.</p></li>
+        <li><span class="n">3</span><h3 data-i="ts3h">A short wait before the apps you choose</h3><p data-i="ts3p">Before Instagram or TikTok opens, Hisn waits a few seconds with a dhikr to say. Often you find you did not need it.</p></li>
+        <li><span class="n">4</span><h3 data-i="ts4h">Help in the hard minute</h3><p data-i="ts4p">The red button shows the promises you made and what to do now: breathe with dhikr, then make wuḍūʾ and pray.</p></li>
+        <li><span class="n">5</span><h3 data-i="ts5h">See how far you have come</h3><p data-i="ts5p">Every clean night is counted on a calendar. A slip never wipes it; you carry on from where you are.</p></li>
+      </ol>
+      <div class="tour-phone" aria-hidden="true"><div class="phone">
+        <img loading="lazy" decoding="async" class="scr shotimg on" src="img/shots/en-shield.webp" data-src-en="img/shots/en-shield.webp" data-src-ar="img/shots/ar-shield.webp" alt="">
+        <img loading="lazy" decoding="async" class="scr shotimg" src="img/shots/en-blocked.webp" data-src-en="img/shots/en-blocked.webp" data-src-ar="img/shots/ar-blocked.webp" alt="">
+        <img loading="lazy" decoding="async" class="scr shotimg" src="img/shots/en-wait.webp" data-src-en="img/shots/en-wait.webp" data-src-ar="img/shots/ar-wait.webp" alt="">
+        <img loading="lazy" decoding="async" class="scr shotimg" src="img/shots/en-help.webp" data-src-en="img/shots/en-help.webp" data-src-ar="img/shots/ar-help.webp" alt="">
+        <img loading="lazy" decoding="async" class="scr shotimg" src="img/shots/en-progress.webp" data-src-en="img/shots/en-progress.webp" data-src-ar="img/shots/ar-progress.webp" alt="">
+      </div></div>
+    </div>
+  </div>
+</section>
+
 <section id="features">
   <div class="in">
     <div class="head">
@@ -382,10 +471,10 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
       <p data-i="fP">Hisn works under your phone’s own settings. It closes what leads to the worst step, and it helps you most in the minute it matters.</p>
     </div>
     <div class="feats">
-      <article class="feat"><img src="img/ic-shield.png" alt=""><p class="when" data-i="w1">All day, in every app</p><h3 data-i="f1h">Content shield</h3><p data-i="f1p">Adult sites, words and images are closed in every app and browser on the phone.</p><ul><li data-i="f1a">Sites, in all apps</li><li data-i="f1b">Words, in Arabic and English</li><li data-i="f1c">Images, checked on the phone</li></ul></article>
-      <article class="feat"><img src="img/ic-phonedown.png" alt=""><p class="when" data-i="w2">23:40, alone</p><h3 data-i="f2h">Help now</h3><p data-i="f2p">One red button for the hard minute. Your own promises first, then breathing with dhikr.</p><ul><li data-i="f2a">Your promises, in your words</li><li data-i="f2b">Wuḍūʾ and two rakʿahs</li><li data-i="f2c">A way back after a slip</li></ul></article>
-      <article class="feat"><img src="img/ic-hourglass.png" alt=""><p class="when" data-i="w3">After ʿIshāʾ</p><h3 data-i="f3h">Feeds and time</h3><p data-i="f3p">A short pause with dhikr before the apps you choose, and quiet nights after ʿIshāʾ.</p><ul><li data-i="f3a">Open Wait before chosen apps</li><li data-i="f3b">Focus that pauses for the adhān</li><li data-i="f3c">Shorts and Reels closed</li></ul></article>
-      <article class="feat"><img src="img/ic-padlock.png" alt=""><p class="when" data-i="w4">In a weak moment</p><h3 data-i="f4h">Lock and companion</h3><p data-i="f4p">Lock your rules so a weak moment can’t loosen them. Choose one person you trust.</p><ul><li data-i="f4a">Rules locked for a set time</li><li data-i="f4b">A companion sees only your nights</li><li data-i="f4c">A guardian laptop can add rules</li></ul></article>
+      <article class="feat"><img loading="lazy" decoding="async" src="img/ic-shield.webp" alt=""><p class="when" data-i="w1">All day, in every app</p><h3 data-i="f1h">Content shield</h3><p data-i="f1p">Adult sites, words and images are closed in every app and browser on the phone.</p><ul><li data-i="f1a">Sites, in all apps</li><li data-i="f1b">Words, in Arabic and English</li><li data-i="f1c">Images, checked on the phone</li></ul></article>
+      <article class="feat"><img loading="lazy" decoding="async" src="img/ic-phonedown.webp" alt=""><p class="when" data-i="w2">23:40, alone</p><h3 data-i="f2h">Help now</h3><p data-i="f2p">One red button for the hard minute. Your own promises first, then breathing with dhikr.</p><ul><li data-i="f2a">Your promises, in your words</li><li data-i="f2b">Wuḍūʾ and two rakʿahs</li><li data-i="f2c">A way back after a slip</li></ul></article>
+      <article class="feat"><img loading="lazy" decoding="async" src="img/ic-hourglass.webp" alt=""><p class="when" data-i="w3">After ʿIshāʾ</p><h3 data-i="f3h">Feeds and time</h3><p data-i="f3p">A short pause with dhikr before the apps you choose, and quiet nights after ʿIshāʾ.</p><ul><li data-i="f3a">Open Wait before chosen apps</li><li data-i="f3b">Focus that pauses for the adhān</li><li data-i="f3c">Shorts and Reels closed</li></ul></article>
+      <article class="feat"><img loading="lazy" decoding="async" src="img/ic-padlock.webp" alt=""><p class="when" data-i="w4">In a weak moment</p><h3 data-i="f4h">Lock and companion</h3><p data-i="f4p">Lock your rules so a weak moment can’t loosen them. Choose one person you trust.</p><ul><li data-i="f4a">Rules locked for a set time</li><li data-i="f4b">A companion sees only your nights</li><li data-i="f4c">A guardian laptop can add rules</li></ul></article>
     </div>
   </div>
 </section>
@@ -394,10 +483,10 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
   <div class="in">
     <div class="head"><h2 data-i="whoH">For the one who fears Allah and wants to guard himself</h2><p data-i="whoP">Each of them finds the tools that fit in Hisn.</p></div>
     <div class="people">
-      <article class="person"><img src="img/ic-ibrik.png" alt=""><h3 data-i="whoN1">The young man</h3><p data-i="who1">You fear Allah, you keep falling, and you want to stop for good.</p><div class="tools"><span data-i="t11">Content shield</span><span data-i="t12">Help now</span></div></article>
-      <article class="person"><img src="img/ic-rings.png" alt=""><h3 data-i="whoN2">The husband</h3><p data-i="who2">You want to guard your marriage and lower your gaze.</p><div class="tools"><span data-i="t21">Lock</span><span data-i="t22">Companion</span></div></article>
-      <article class="person"><img src="img/ic-olive.png" alt=""><h3 data-i="whoN3">Brother or sister</h3><p data-i="who3">You want a phone that helps you obey Allah, not one that pulls you away.</p><div class="tools"><span data-i="t31">Open Wait</span><span data-i="t32">Quiet nights</span></div></article>
-      <article class="person"><img src="img/ic-home.png" alt=""><h3 data-i="whoN4">The parent</h3><p data-i="who4">You want a safer phone for your children at home.</p><div class="tools"><span data-i="t41">Guardian</span><span data-i="t42">Lock</span></div></article>
+      <article class="person"><img loading="lazy" decoding="async" src="img/who-door.webp" alt=""><h3 data-i="whoN1">The young man</h3><p data-i="who1">You fear Allah, you keep falling, and you want to stop for good.</p><div class="tools"><span data-i="t11">Content shield</span><span data-i="t12">Help now</span></div></article>
+      <article class="person"><img loading="lazy" decoding="async" src="img/who-rings.webp" alt=""><h3 data-i="whoN2">The husband</h3><p data-i="who2">You want to guard your marriage and lower your gaze.</p><div class="tools"><span data-i="t21">Lock</span><span data-i="t22">Companion</span></div></article>
+      <article class="person"><img loading="lazy" decoding="async" src="img/who-compass.webp" alt=""><h3 data-i="whoN3">Brother or sister</h3><p data-i="who3">You want a phone that helps you obey Allah, not one that pulls you away.</p><div class="tools"><span data-i="t31">Open Wait</span><span data-i="t32">Quiet nights</span></div></article>
+      <article class="person"><img loading="lazy" decoding="async" src="img/who-lantern.webp" alt=""><h3 data-i="whoN4">The parent</h3><p data-i="who4">You want a safer phone for your children at home.</p><div class="tools"><span data-i="t41">Guardian</span><span data-i="t42">Lock</span></div></article>
     </div>
   </div>
 </section>
@@ -417,15 +506,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
       </ol>
     </div>
     <div class="stage2" aria-hidden="true">
-      <div class="phone"><div class="scr help">
-        <div class="status"><span>23:40</span><span></span></div>
-        <div class="s-t" style="margin-top:8px" data-i="bT">Let’s pause together</div>
-        <div class="s-sub" data-i="bS">Urges pass; your promise stays. Breathe with the circle.</div>
-        <div id="circle" style="width:170px;height:170px;margin:14px auto;border-radius:50%;background:rgba(255,255,255,.55);display:grid;place-items:center;transition:transform 4s ease-in-out;transform:scale(.7)"><b id="bword" style="font-family:var(--display);font-weight:400;font-size:19px" data-i="bIn">Breathe in</b></div>
-        <div class="s-q" style="font-size:24px">أَسْتَغْفِرُ ٱللَّٰهَ</div>
-        <div class="s-sub" data-i="bR">Round 1 of 3</div>
-        <div class="s-dock"><div class="s-btn" data-i="bNext">Continue to prayer</div></div>
-      </div></div>
+      <div class="phone"><img loading="lazy" decoding="async" class="shotimg" src="img/shots/en-breathe.webp" data-src-en="img/shots/en-breathe.webp" data-src-ar="img/shots/ar-breathe.webp" alt=""></div>
     </div>
   </div>
 </section>
@@ -433,12 +514,12 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
 <section class="miles">
   <div class="in">
     <div class="head"><h2 data-i="miH">A way of life, night after night</h2><p data-i="miP">Hisn counts every clean night, and with it the prayers you kept, the pages you read and the times you turned back. A slip never erases what came before.</p></div>
-    <ol class="path"><li><img src="img/ic-crescent.png" alt=""><b><span>1</span> <span data-i="sn1">night</span></b><span data-i="st1">The first night</span></li><li><img src="img/ic-misbaha.png" alt=""><b><span>7</span> <span data-i="sn2">nights</span></b><span data-i="st2">First week</span></li><li><img src="img/ic-lantern.png" alt=""><b><span>14</span> <span data-i="sn3">nights</span></b><span data-i="st3">Bright lamp</span></li><li><img src="img/ic-dates.png" alt=""><b><span>30</span> <span data-i="sn4">nights</span></b><span data-i="st4">A full month</span></li><li><img src="img/ic-medal.png" alt=""><b><span>40</span> <span data-i="sn5">nights</span></b><span data-i="st5">Forty nights</span></li><li><img src="img/ic-mosque.png" alt=""><b><span>100</span> <span data-i="sn6">nights</span></b><span data-i="st6">A hundred nights</span></li><li><img src="img/ic-tower.png" alt=""><b><span>365</span> <span data-i="sn7">nights</span></b><span data-i="st7">A year in the fortress</span></li></ol>
-    <p class="gift" data-i="gift">At each stop you receive one of these objects to keep. It is a gift for you alone: no ranks, no leaderboard, and no comparing with anyone.</p>
+    <ol class="path"><li><img loading="lazy" decoding="async" src="img/gift-candle.webp" alt=""><b><span>1</span> <span data-i="sn1">night</span></b><span data-i="st1">The first night</span></li><li><img loading="lazy" decoding="async" src="img/gift-hilal.webp" alt=""><b><span>7</span> <span data-i="sn2">nights</span></b><span data-i="st2">First week</span></li><li><img loading="lazy" decoding="async" src="img/gift-oil-lamp.webp" alt=""><b><span>14</span> <span data-i="sn3">nights</span></b><span data-i="st3">Bright lamp</span></li><li><img loading="lazy" decoding="async" src="img/gift-full-moon.webp" alt=""><b><span>30</span> <span data-i="sn4">nights</span></b><span data-i="st4">A full month</span></li><li><img loading="lazy" decoding="async" src="img/gift-star-medal.webp" alt=""><b><span>40</span> <span data-i="sn5">nights</span></b><span data-i="st5">Forty nights</span></li><li><img loading="lazy" decoding="async" src="img/gift-dome.webp" alt=""><b><span>100</span> <span data-i="sn6">nights</span></b><span data-i="st6">A hundred nights</span></li><li><img loading="lazy" decoding="async" src="img/gift-fortress.webp" alt=""><b><span>365</span> <span data-i="sn7">nights</span></b><span data-i="st7">A year in the fortress</span></li></ol>
+    <p class="gift"><img loading="lazy" decoding="async" src="img/gift-gift-box.webp" alt=""><span data-i="gift">At each stop you receive one of these objects to keep. It is a gift for you alone: no ranks, no leaderboard, and no comparing with anyone.</span></p>
     <div class="along">
-      <div class="tile"><img src="img/ic-rug.png" alt=""><div><b data-i="al1">Prayers on time</b><span data-i="al1s">Each day, next to your night</span></div></div>
-      <div class="tile"><img src="img/ic-quran.png" alt=""><div><b data-i="al2">Qur’an every day</b><span data-i="al2s">A short reading, marked as read</span></div></div>
-      <div class="tile"><img src="img/ic-hands.png" alt=""><div><b data-i="al3">Turned back in time</b><span data-i="al3s">Each time you stopped at the first step</span></div></div>
+      <div class="tile"><img loading="lazy" decoding="async" src="img/ic-rug.webp" alt=""><div><b data-i="al1">Prayers on time</b><span data-i="al1s">Each day, next to your night</span></div></div>
+      <div class="tile"><img loading="lazy" decoding="async" src="img/ic-quran.webp" alt=""><div><b data-i="al2">Qur’an every day</b><span data-i="al2s">A short reading, marked as read</span></div></div>
+      <div class="tile"><img loading="lazy" decoding="async" src="img/ic-hands.webp" alt=""><div><b data-i="al3">Turned back in time</b><span data-i="al3s">Each time you stopped at the first step</span></div></div>
     </div>
   </div>
 </section>
@@ -457,10 +538,28 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
   </div>
 </section>
 
+<section class="vaultsec" id="vault">
+  <div class="in">
+    <div class="vcard">
+      <div class="vtext">
+        <h2 data-i="vH">Hisn Vault</h2>
+        <p class="vlede" data-i="vP">Seal your Screen Time or Mac passcode until a day you choose. Only the date, or a person you trust, can open it.</p>
+        <ol class="vsteps">
+          <li><b data-i="v1h">Choose when it opens</b><span data-i="v1p">A day, a week, a month, or a date you pick.</span></li>
+          <li><b data-i="v2h">Set the code and seal it</b><span data-i="v2p">You see the code once, set it on your phone, then it hides.</span></li>
+          <li><b data-i="v3h">It opens on the date</b><span data-i="v3p">Or earlier, only if your partner releases it.</span></li>
+        </ol>
+        <div class="vbtns"><a class="btn" href="vault.html" data-i="vBtn">Open the Vault</a><a class="vlink" href="partner.html" data-i="vPartner">I am someone’s partner</a></div>
+      </div>
+      <img loading="lazy" decoding="async" class="vart" src="img/ic-padlock.webp" alt="">
+    </div>
+  </div>
+</section>
+
 <section class="free">
   <div class="in">
     <div class="grid">
-      <img src="img/ic-medal.png" alt="">
+      <img loading="lazy" decoding="async" src="img/ic-medal.webp" alt="">
       <div>
         <h2 data-i="frH">Hisn is free</h2>
         <p data-i="frP">No subscription. Hisn is kept going by donations, and its code is open for anyone to read.</p>
@@ -484,6 +583,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
       <div class="plat" data-os="ios"><span class="pico"><svg><use href="#p-apple"/></svg></span><span class="tag" data-i="soon">Coming</span><h3 data-i="ios">iPhone and iPad</h3><p data-i="pi">Screen Time and a content filter, with Hisn on top.</p></div>
       <div class="plat" data-os="mac"><span class="pico"><svg><use href="#p-mac"/></svg></span><span class="tag" data-i="soon">Coming</span><h3>Mac</h3><p data-i="pm">A menu bar shield for every browser on the Mac.</p></div>
       <div class="plat" data-os="windows"><span class="pico"><svg><use href="#p-win"/></svg></span><span class="tag" data-i="soon">Coming</span><h3>Windows</h3><p data-i="pw">A shield for every browser on a Windows PC.</p></div>
+      <div class="plat" data-os="linux"><span class="pico"><svg><use href="#p-linux"/></svg></span><span class="tag" data-i="soon">Coming</span><h3>Linux</h3><p data-i="pl">A shield for every browser on Ubuntu, Fedora and other Linux desktops.</p></div>
       <div class="plat" data-os="web"><span class="pico"><svg><use href="#p-web"/></svg></span><span class="tag" data-i="soon">Coming</span><h3 data-i="ext">Browser extension</h3><p data-i="pe">Chrome, Edge and Firefox, on Mac, Windows or Linux.</p></div>
     </div>
   </div>
@@ -548,6 +648,20 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
 
 <script>
 const AR = {
+ navVault: 'الخزنة', vH: 'خزنة حصن', vP: 'اقفل رمز «مدة استخدام الجهاز» أو كلمة سر الماك حتى يوم تختاره. لا يفتحه إلا التاريخ، أو شخص تثق به.',
+  v1h: 'اختر متى تُفتح', v1p: 'يوم، أو أسبوع، أو شهر، أو تاريخ تختاره.', v2h: 'ضع الرمز واختمه', v2p: 'ترى الرمز مرة واحدة، تضعه في هاتفك، ثم يختفي.', v3h: 'تُفتح في موعدها', v3p: 'أو قبله، فقط إن أطلقها شريكك.', vBtn: 'افتح الخزنة', vPartner: 'أنا شريك أحدهم',
+ tourH: 'حصن وهو يعمل', tourP: 'مرّر لترى يومًا مع حصن. هذه شاشات من تصميم تطبيق حصن.',
+  ts1h: 'شغّل الدرع مرة واحدة', ts1p: 'مفتاح واحد يغلق مواقع الزنا وكلماته وصوره في كل تطبيق ومتصفح، وترى كل طبقة تحته وحدها.',
+  ts2h: 'إن ظهرت صفحة، تُغلق', ts2p: 'يغلقها حصن ويعرض شاشة هادئة فيها آية غضّ البصر. وإن رجعت خلال عشر دقائق عُلِّم يومك «رجوع في وقته».',
+  ts3h: 'انتظار قصير قبل التطبيقات التي تختارها', ts3p: 'قبل أن يُفتح إنستغرام أو تيك توك، ينتظر حصن ثواني مع ذكر تقوله. وكثيرًا ما تجد أنك لم تكن تحتاجه.',
+  ts4h: 'عون في اللحظة الصعبة', ts4p: 'الزر الأحمر يعرض وعودك وما تفعله الآن: تنفّس مع الذكر، ثم توضّأ وصلِّ.',
+  ts5h: 'انظر كم قطعت', ts5p: 'كل ليلة نظيفة تُعدّ في تقويم، والزلّة لا تمحوها، وتكمل من حيث أنت.',
+  sh1t: 'فلتر محتوى الزنا', sh1s: 'يغلق مواقع الزنا وكلماته وصوره في كل تطبيق ومتصفح.', sh1on: 'الدرع يعمل', sh1onS: 'كل الطبقات تعمل',
+  sh1a: 'المواقع', sh1aS: 'في كل التطبيقات', sh1b: 'الكلمات', sh1bS: 'بالعربية والإنجليزية', sh1c: 'الصور', sh1cS: 'تُفحص على الهاتف', sh1d: 'المقاطع والتطبيقات', sh1dS: 'انتظار قبل فتحها', sh1e: 'القفل', sh1eS: 'حتى تاريخ تختاره',
+  pClosedT: 'أغلق حصن هذه الصفحة', pClosedS: 'غُضّ بصرك لحظة. لم يُحفظ شيء عمّا ظهر.', turnBack: 'ارجع خلال', breathe: 'تنفّس مع الذكر',
+  owT: 'إنستغرام يُفتح بعد 7 ثوانٍ', owS: 'قلها وأنت تنتظر', owC: 'فُتح 3 مرات اليوم · 4 مرات لم تحتجه', owNo: 'لا أحتاجه', owOpen: 'افتح إنستغرام',
+  pHelpT: 'وعدتَ الله، وهو قريب', pHelpSrc: 'سورة البقرة، الآية 186', pr1: 'أستعين بالله لا بقوتي وحدها', pr2: 'سأحفظ عيني وقلبي', pr3: 'سأقف عند الخطوة الأولى', slipped: 'وقعتُ', close: 'أوشكتُ أن أضعف',
+  pgT: 'تقدّمك', pgOf: 'من 40 ليلة', pgOk: 'ليلة نظيفة', pgBack: 'رجوع في وقته', pgNote: 'أفضل لياليك تأتي بعد العشاء في المسجد.',
  stA: 'حمّل لـ', stSoon: 'قريبًا',
   w1: 'طوال اليوم، في كل تطبيق', w2: 'الساعة 23:40، وحدك', w3: 'بعد العشاء', w4: 'في لحظة ضعف',
   whoH: 'لمن يخاف الله ويريد أن يحفظ نفسه', whoP: 'ولكلٍّ منهم في حصن ما يعينه.',
@@ -592,7 +706,7 @@ const AR = {
   frH: 'حصن مجاني', frP: 'بلا اشتراك. يقوم حصن على التبرعات، وشيفرته مفتوحة لمن أراد قراءتها.',
   fa1: 'يقوم على التبرعات', fa2: 'بلا اشتراك', fa3: 'مفتوح المصدر', fa4: 'بالعربية والإنجليزية، ولغات أخرى لاحقًا', patreon: 'ادعم حصن على Patreon', coffee: 'اشترِ لنا قهوة',
   gK: 'احصل على حصن', gH: 'ابدأ على أندرويد اليوم', now: 'متاح', soon: 'قريبًا', dlShort: 'تحميل',
-  alsoOn: 'وقريبًا في متاجر أخرى:', moreStores: 'وغيرها', pa: 'أندرويد 6.0 وما بعده. إعدادات الشركات المصنّعة الإضافية مشروحة في التطبيق.', ios: 'آيفون وآيباد', pi: 'مدة استخدام الجهاز وفلتر المحتوى، وحصن فوقهما.', pm: 'درع في شريط القوائم لكل متصفح على الماك.', ext: 'إضافة المتصفح', pw: 'درع لكل متصفح على حاسوب ويندوز.', extShort: 'إضافة المتصفح', pe: 'كروم وإيدج وفايرفوكس، على ماك أو ويندوز أو لينكس.',
+  alsoOn: 'وقريبًا في متاجر أخرى:', moreStores: 'وغيرها', pa: 'أندرويد 6.0 وما بعده. إعدادات الشركات المصنّعة الإضافية مشروحة في التطبيق.', ios: 'آيفون وآيباد', pi: 'مدة استخدام الجهاز وفلتر المحتوى، وحصن فوقهما.', pm: 'درع في شريط القوائم لكل متصفح على الماك.', ext: 'إضافة المتصفح', pl: 'درع لكل متصفح على أوبونتو وفيدورا وغيرهما من أنظمة لينكس.', pw: 'درع لكل متصفح على حاسوب ويندوز.', extShort: 'إضافة المتصفح', pe: 'كروم وإيدج وفايرفوكس، على ماك أو ويندوز أو لينكس.',
   qK: 'أسئلة', qH: 'أول ما يسأل عنه الناس',
   q1: 'هل يرى حصن ما أتصفحه؟', a1: 'لا. الصفحات والكلمات والصور تُفحص على هاتفك، ولا يُرسَل شيء عن تصفحك إلى أي مكان.',
   q2: 'هل هو للإخوة والأخوات؟', a2: 'نعم. يسألك حصن في البداية: أخي أم أختي؟ ثم يخاطبك على ذلك.',
@@ -605,7 +719,9 @@ const EN = {};
 document.querySelectorAll('[data-i]').forEach(el => { EN[el.dataset.i] = el.hasAttribute('data-html') ? el.innerHTML : el.textContent; });
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const root = document.documentElement;
-let lang = store.get('hisn-lang') || 'en';
+// One language setting for the whole site (the Vault, privacy and limits pages read the same key);
+// a first visit follows the browser's language.
+let lang = store.get('hisn-lang') || (String(navigator.language || '').toLowerCase().startsWith('ar') ? 'ar' : 'en');
 function setLang(l) {
   lang = l; root.lang = l; root.dir = l === 'ar' ? 'rtl' : 'ltr';
   const d = l === 'ar' ? AR : EN;
@@ -615,6 +731,8 @@ function setLang(l) {
     if (el.hasAttribute('data-html')) el.innerHTML = v; else el.textContent = v;
   });
   document.getElementById('lang').textContent = l === 'ar' ? 'English' : 'العربية';
+  // the phone screens are real captures of the app in each language
+  document.querySelectorAll('img[data-src-ar]').forEach((img) => { img.src = l === 'ar' ? img.dataset.srcAr : img.dataset.srcEn; });
   store.set('hisn-lang', l);
 }
 document.getElementById('lang').addEventListener('click', () => setLang(lang === 'ar' ? 'en' : 'ar'));
@@ -632,43 +750,39 @@ new MutationObserver(markLook).observe(root, { attributes: true, attributeFilter
 markLook();
 setLang(lang);
 
-// live "nights of light" timer, as in the app
-const start = Date.now() - ((15 * 3600) + 28 * 60 + 4) * 1000;
+// The live timer and breathing circle belonged to the drawn phones; the page now shows real
+// captures of the app, so these only run if such an element is on the page.
 const tick = document.getElementById('tick');
-setInterval(() => { const s = Math.floor((Date.now() - start) / 1000) % 86400; tick.textContent = [s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); }, 1000);
-
-// breathing circle
+if (tick) {
+  const start = Date.now() - ((15 * 3600) + 28 * 60 + 4) * 1000;
+  setInterval(() => { const s = Math.floor((Date.now() - start) / 1000) % 86400; tick.textContent = [s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); }, 1000);
+}
 const circle = document.getElementById('circle'), bword = document.getElementById('bword');
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+if (circle && bword && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   let inhale = true;
   const breathe = () => { circle.style.transform = inhale ? 'scale(1)' : 'scale(.7)'; bword.textContent = inhale ? (lang === 'ar' ? 'شهيق' : 'Breathe in') : (lang === 'ar' ? 'زفير' : 'Breathe out'); inhale = !inhale; };
   breathe(); setInterval(breathe, 4000);
 }
 
-
-// Show the visitor's own platform first: Android on an Android phone, Mac on a Mac, and so on.
-// Read from the browser only; nothing is sent. iPadOS reports itself as a Mac, so touch decides.
-function visitorOS() {
-  const ua = navigator.userAgent || '';
-  const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
-  if (/android/i.test(ua)) return 'android';
-  if (/iphone|ipad|ipod/i.test(ua) || (/mac/i.test(plat) && navigator.maxTouchPoints > 1)) return 'ios';
-  if (/mac/i.test(plat)) return 'mac';
-  if (/win/i.test(plat)) return 'windows';
-  return 'web';
-}
-function putFirst(os) {
-  for (const box of document.querySelectorAll('.stores, .plats')) {
-    const item = box.querySelector(':scope > [data-os="' + os + '"]');
-    const items = [...box.querySelectorAll(':scope > [data-os]')];
-    const order = ['android', 'ios', 'mac', 'windows', 'web'];
-    items.sort((a, b) => order.indexOf(a.dataset.os) - order.indexOf(b.dataset.os)).forEach((el) => box.appendChild(el));
-    if (item) box.prepend(item);
+// The tour: the phone shows the screen for the step in the middle of the window. On a phone the
+// sticky phone is hidden and each step gets its own copy of its screen instead.
+const tour = document.querySelector('.tour');
+if (tour) {
+  const steps = [...tour.querySelectorAll('.tour-steps li')];
+  const shots = [...tour.querySelectorAll('.tour-phone .scr')];
+  steps.forEach((li, i) => {
+    const box = document.createElement('div'); box.className = 'shot'; box.setAttribute('aria-hidden', 'true');
+    const ph = document.createElement('div'); ph.className = 'phone';
+    const copy = shots[i].cloneNode(true); copy.classList.add('on');
+    ph.appendChild(copy); box.appendChild(ph); li.appendChild(box);
+  });
+  const show = (i) => { steps.forEach((s, k) => s.classList.toggle('on', k === i)); shots.forEach((s, k) => s.classList.toggle('on', k === i)); };
+  show(0);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => { entries.forEach((e) => { if (e.isIntersecting) show(steps.indexOf(e.target)); }); }, { rootMargin: '-45% 0px -45% 0px' });
+    steps.forEach((s) => io.observe(s));
   }
-  document.documentElement.dataset.os = os;
 }
-putFirst(visitorOS());
-window.hisnShowFor = putFirst;
 
 const topBar = document.getElementById('top');
 addEventListener('scroll', () => topBar.classList.toggle('scrolled', scrollY > 8), { passive: true });

@@ -6,7 +6,9 @@ const EN = {};
 document.querySelectorAll('[data-i]').forEach(el => { EN[el.dataset.i] = el.hasAttribute('data-html') ? el.innerHTML : el.textContent; });
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const root = document.documentElement;
-let lang = store.get('hisn-lang') || 'en';
+// One language setting for the whole site (the Vault, privacy and limits pages read the same key);
+// a first visit follows the browser's language.
+let lang = store.get('hisn-lang') || (String(navigator.language || '').toLowerCase().startsWith('ar') ? 'ar' : 'en');
 function setLang(l) {
   lang = l; root.lang = l; root.dir = l === 'ar' ? 'rtl' : 'ltr';
   const d = l === 'ar' ? AR : EN;
@@ -16,6 +18,8 @@ function setLang(l) {
     if (el.hasAttribute('data-html')) el.innerHTML = v; else el.textContent = v;
   });
   document.getElementById('lang').textContent = l === 'ar' ? 'English' : 'العربية';
+  // the phone screens are real captures of the app in each language
+  document.querySelectorAll('img[data-src-ar]').forEach((img) => { img.src = l === 'ar' ? img.dataset.srcAr : img.dataset.srcEn; });
   store.set('hisn-lang', l);
 }
 document.getElementById('lang').addEventListener('click', () => setLang(lang === 'ar' ? 'en' : 'ar'));
@@ -33,43 +37,39 @@ new MutationObserver(markLook).observe(root, { attributes: true, attributeFilter
 markLook();
 setLang(lang);
 
-// live "nights of light" timer, as in the app
-const start = Date.now() - ((15 * 3600) + 28 * 60 + 4) * 1000;
+// The live timer and breathing circle belonged to the drawn phones; the page now shows real
+// captures of the app, so these only run if such an element is on the page.
 const tick = document.getElementById('tick');
-setInterval(() => { const s = Math.floor((Date.now() - start) / 1000) % 86400; tick.textContent = [s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); }, 1000);
-
-// breathing circle
+if (tick) {
+  const start = Date.now() - ((15 * 3600) + 28 * 60 + 4) * 1000;
+  setInterval(() => { const s = Math.floor((Date.now() - start) / 1000) % 86400; tick.textContent = [s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); }, 1000);
+}
 const circle = document.getElementById('circle'), bword = document.getElementById('bword');
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+if (circle && bword && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   let inhale = true;
   const breathe = () => { circle.style.transform = inhale ? 'scale(1)' : 'scale(.7)'; bword.textContent = inhale ? (lang === 'ar' ? 'شهيق' : 'Breathe in') : (lang === 'ar' ? 'زفير' : 'Breathe out'); inhale = !inhale; };
   breathe(); setInterval(breathe, 4000);
 }
 
-
-// Show the visitor's own platform first: Android on an Android phone, Mac on a Mac, and so on.
-// Read from the browser only; nothing is sent. iPadOS reports itself as a Mac, so touch decides.
-function visitorOS() {
-  const ua = navigator.userAgent || '';
-  const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
-  if (/android/i.test(ua)) return 'android';
-  if (/iphone|ipad|ipod/i.test(ua) || (/mac/i.test(plat) && navigator.maxTouchPoints > 1)) return 'ios';
-  if (/mac/i.test(plat)) return 'mac';
-  if (/win/i.test(plat)) return 'windows';
-  return 'web';
-}
-function putFirst(os) {
-  for (const box of document.querySelectorAll('.stores, .plats')) {
-    const item = box.querySelector(':scope > [data-os="' + os + '"]');
-    const items = [...box.querySelectorAll(':scope > [data-os]')];
-    const order = ['android', 'ios', 'mac', 'windows', 'web'];
-    items.sort((a, b) => order.indexOf(a.dataset.os) - order.indexOf(b.dataset.os)).forEach((el) => box.appendChild(el));
-    if (item) box.prepend(item);
+// The tour: the phone shows the screen for the step in the middle of the window. On a phone the
+// sticky phone is hidden and each step gets its own copy of its screen instead.
+const tour = document.querySelector('.tour');
+if (tour) {
+  const steps = [...tour.querySelectorAll('.tour-steps li')];
+  const shots = [...tour.querySelectorAll('.tour-phone .scr')];
+  steps.forEach((li, i) => {
+    const box = document.createElement('div'); box.className = 'shot'; box.setAttribute('aria-hidden', 'true');
+    const ph = document.createElement('div'); ph.className = 'phone';
+    const copy = shots[i].cloneNode(true); copy.classList.add('on');
+    ph.appendChild(copy); box.appendChild(ph); li.appendChild(box);
+  });
+  const show = (i) => { steps.forEach((s, k) => s.classList.toggle('on', k === i)); shots.forEach((s, k) => s.classList.toggle('on', k === i)); };
+  show(0);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => { entries.forEach((e) => { if (e.isIntersecting) show(steps.indexOf(e.target)); }); }, { rootMargin: '-45% 0px -45% 0px' });
+    steps.forEach((s) => io.observe(s));
   }
-  document.documentElement.dataset.os = os;
 }
-putFirst(visitorOS());
-window.hisnShowFor = putFirst;
 
 const topBar = document.getElementById('top');
 addEventListener('scroll', () => topBar.classList.toggle('scrolled', scrollY > 8), { passive: true });

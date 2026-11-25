@@ -6,8 +6,8 @@
 // There is no request, no storage beyond the language choice, and no analytics.
 
 export const ar = {
-  'meta.title': 'حصن — حماية من المحتوى الإباحي تبقى على هاتفك',
-  'meta.description': 'حماية من المحتوى الإباحي لأندرويد، تدرك العربية. فلترة على الجهاز، وحجب تطبيقات، وفحوص شاشة. لا حساب، ولا سحابة، ولا اشتراك.',
+  'meta.title': 'حصن · احفظ بصرك، واحفظ قلبك',
+  'meta.description': 'يغلق حصن محتوى الزنا على هاتفك، ويقف معك في اللحظة الصعبة، ويقرّبك من الله كل يوم.',
   'skip': 'تخطَّ إلى المحتوى',
 
   'nav.label': 'التنقل الرئيسي',
@@ -325,7 +325,8 @@ export const ar = {
   'lang.toEnglish': 'التبديل إلى الإنجليزية',
 };
 
-const STORAGE_KEY = 'hisn-site-lang';
+// Shared with the product page and the Vault so the language carries across the site.
+const STORAGE_KEY = 'hisn-lang';
 const english = new Map();
 const englishAria = new Map();
 let initialTitle = '';
