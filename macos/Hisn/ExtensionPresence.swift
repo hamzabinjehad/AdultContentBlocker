@@ -109,6 +109,38 @@ public enum ExtensionPresence {
         }
     }
 
+    /// Per-process records of browser processes that have ended. One set of
+    /// keys is written per browser launch and nothing else removes them, so
+    /// they grew without end (260 on one Mac after a few weeks). A record whose
+    /// process is gone is no evidence about anything running, so dropping it
+    /// changes no decision; a reused PID is already refused by the guard's
+    /// "fresh and after launch" rule. Returns how many keys were removed.
+    static let processKeyPrefixes = ["extensionSeen.process:", "extensionIncognito.process:",
+                                     "extensionIncognitoSeen.process:"]
+
+    @discardableResult
+    public static func pruneEndedProcesses(in defaults: UserDefaults?,
+                                           isRunning: (Int32) -> Bool = processIsRunning) -> Int {
+        guard let defaults else { return 0 }
+        var removed = 0
+        for key in defaults.dictionaryRepresentation().keys {
+            guard let prefix = processKeyPrefixes.first(where: { key.hasPrefix($0) }) else { continue }
+            let rest = key.dropFirst(prefix.count)
+            guard let pidText = rest.split(separator: ":", maxSplits: 1).first,
+                  let pid = Int32(pidText), pid > 0 else { continue }
+            if !isRunning(pid) {
+                defaults.removeObject(forKey: key)
+                removed += 1
+            }
+        }
+        return removed
+    }
+
+    /// Whether a process with this ID exists (EPERM means it does, owned by someone else).
+    public static func processIsRunning(_ pid: Int32) -> Bool {
+        kill(pid, 0) == 0 || errno == EPERM
+    }
+
     public static func lastSeen(browser bundleID: String,
                                 in defaults: UserDefaults?) -> Date? {
         defaults?.object(forKey: key(forBrowser: bundleID)) as? Date

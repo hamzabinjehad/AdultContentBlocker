@@ -646,6 +646,23 @@ final class BrowserGuardPolicyTests: XCTestCase {
 /// The per-browser heartbeat the bridge writes and the guard reads.
 final class ExtensionPresenceTests: XCTestCase {
 
+    func testRecordsOfEndedBrowserProcessesArePrunedAndLiveOnesKept() {
+        let name = TestNamespace.make()
+        defer { TestNamespace.dispose(name) }
+        let d = UserDefaults(suiteName: name)
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let id = "net.imput.helium"
+        ExtensionPresence.record(browser: id, processID: 101, at: t, incognitoAllowed: false, in: d)
+        ExtensionPresence.record(browser: id, processID: 202, at: t, incognitoAllowed: true, in: d)
+        let removed = ExtensionPresence.pruneEndedProcesses(in: d, isRunning: { $0 == 202 })
+        XCTAssertEqual(removed, 3, "seen, incognito and incognito-seen of the ended process")
+        XCTAssertNil(ExtensionPresence.lastSeen(browser: id, processID: 101, in: d))
+        XCTAssertEqual(ExtensionPresence.lastSeen(browser: id, processID: 202, in: d), t)
+        XCTAssertEqual(ExtensionPresence.lastSeen(browser: id, in: d), t, "browser-wide stamps are not per process")
+        XCTAssertEqual(ExtensionPresence.pruneEndedProcesses(in: d, isRunning: { $0 == 202 }), 0)
+        XCTAssertTrue(ExtensionPresence.processIsRunning(getpid()))
+    }
+
     func testProcessStampsAreSeparateAndLegacyStampCannotFillTheGap() {
         let name = TestNamespace.make()
         defer { TestNamespace.dispose(name) }

@@ -711,6 +711,13 @@ public final class BrowserGuard: ObservableObject {
         // This still is not a real-time guarantee during sleep or OS stalls.
         RunLoop.main.add(monitor, forMode: .common)
         timer = monitor
+        // Check-in records of browser processes that have ended: once now,
+        // then hourly. They decide nothing, but nothing else removes them.
+        ExtensionPresence.pruneEndedProcesses(in: defaults)
+        let prune = Timer(timeInterval: 3600, repeats: true) { [weak self] _ in
+            Task { @MainActor in ExtensionPresence.pruneEndedProcesses(in: self?.defaults) }
+        }
+        RunLoop.main.add(prune, forMode: .common)
         tick()
     }
 
