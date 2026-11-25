@@ -480,36 +480,13 @@ private fun QuietWatch(quiet: app.hisn.core.DailyAppSchedule?) {
     androidx.compose.runtime.SideEffect { UnrotMood.quietNow.value = resting }
 }
 
-/**
- * The five panes that keep adult content out, closed or open, the same five as Shield: sites, words
- * in apps, images, seeing which app is open, and the lock. An unset pane is an open pane.
- */
+/** The five panes, closed or open, exactly as Shield lists them. */
 @Composable
-internal fun unrotAdultPanes(state: HisnState): List<Boolean> {
-    val runtime = state.runtime
-    val guardReady = state.guardReady
-    val dnsIssue = (runtime.dnsAttached && runtime.dnsLockdown == true) ||
-        (runtime.dnsAttached && runtime.privateDnsStrict) ||
-        runtime.dns == DnsVpnService.State.ERROR ||
-        runtime.dns == DnsVpnService.State.DEGRADED ||
-        (runtime.dns == DnsVpnService.State.OFF && runtime.dnsRequested) ||
-        (runtime.dnsAttached && state.check == DnsVpnService.CheckState.FAILED)
-    val imageIssue = !state.images.on || android.os.Build.VERSION.SDK_INT < 34 || state.guardPaused || !guardReady ||
-        (state.scannedCount == 0 && !state.scanAll.on) ||
-        runtime.visual == VisualHealth.State.UNREADABLE || runtime.visual == VisualHealth.State.PROTECTED ||
-        runtime.visual == VisualHealth.State.ERROR
-    return listOf(
-        state.dns.on && runtime.dnsReady && !dnsIssue,
-        state.tags.on && guardReady,
-        state.images.on && !imageIssue,
-        guardReady,
-        state.lockRemainingMillis > 0L
-    )
-}
+internal fun unrotAdultPanes(state: HisnState): List<Boolean> = unrotShieldPanes(state, onOpen = {}).map { it.on }
 
 /** Unrot's own mark: the five panes of the glass as a tiny dome. Closed is gold, open an amber outline. */
 @Composable
-private fun PaneChip(panes: List<Boolean>, label: String, warn: Boolean, cracked: Boolean, onClick: () -> Unit) {
+internal fun PaneChip(panes: List<Boolean>, label: String, warn: Boolean, cracked: Boolean, onClick: () -> Unit) {
     val gold = MaterialTheme.colorScheme.primary
     val amber = Color(0xFFF2A65A)
     val desc = stringResource(R.string.ut_chip_desc, label)
@@ -589,12 +566,12 @@ private fun LiveGlass(art: Int, still: Boolean, night: Boolean, air: Int, modifi
                     }
                     .drawWithContent {
                         drawContent()
-                        // An oval fade, so the painting has no edge on any colour of the moment.
+                        // An oval fade that reaches nothing at the edge, so the painting never shows a box.
                         drawRect(
                             Brush.radialGradient(
-                                0f to Color.Black, .56f to Color.Black, .78f to Color.Black.copy(alpha = .5f), 1f to Color.Transparent,
+                                0f to Color.Black, .5f to Color.Black, .78f to Color.Black.copy(alpha = .45f), 1f to Color.Transparent,
                                 center = androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .51f),
-                                radius = size.minDimension * .57f
+                                radius = size.minDimension * .5f
                             ),
                             blendMode = BlendMode.DstIn
                         )

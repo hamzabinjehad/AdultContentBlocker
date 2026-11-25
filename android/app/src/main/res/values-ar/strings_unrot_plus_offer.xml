@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plo_eyebrow">اختياري · خطتك تعمل الآن</string>
+    <string name="plo_title">المجاني يحجب محتوى البالغين. Plus يعيد إليك وقتك.</string>
+    <string name="plo_days">%1$d يومًا</string>
+    <string name="plo_days_body">هذا مجموع %1$s يوميًا في الخلاصات خلال سنة. المجاني يعطيك 3 قواعد أمامها. Plus يعطيك كل القواعد التي تحتاجها.</string>
+    <string name="plo_col_free">مجاني</string>
+    <string name="plo_col_plus">Plus</string>
+    <string name="plo_row_adult">حجب محتوى البالغين</string>
+    <string name="plo_row_breathe">التنفّس، ساعدني الآن، والزجاج</string>
+    <string name="plo_row_lock">القفل وساعات الهدوء</string>
+    <string name="plo_row_rules">قواعد التطبيقات والخلاصات</string>
+    <string name="plo_rules_plus">الكل</string>
+    <string name="plo_row_trees">أنواع أكثر من الأشجار</string>
+    <string name="plo_soon">قريبًا</string>
+    <string name="plo_yes">مشمول</string>
+    <string name="plo_trial_today">اليوم</string>
+    <string name="plo_trial_today_sub">كل Plus مجانًا</string>
+    <string name="plo_trial_day">اليوم %1$d</string>
+    <string name="plo_trial_pay_sub">%1$s، ما لم تُلغِ</string>
+    <string name="plo_free">المتابعة بالمجاني</string>
+    <string name="plf_eyebrow">أنت على المجاني</string>
+    <string name="plf_title">هو لك دائمًا. لا شيء هنا ينتهي.</string>
+    <string name="plf_wait">في انتظارك في Plus</string>
+    <string name="plf_wait_sub">متى أردت</string>
+    <string name="plf_go">إلى اليوم</string>
+    <string name="plf_again">عرض Plus مرة أخرى</string>
+</resources>

@@ -23,6 +23,7 @@ public final class VpnBootReceiver extends BroadcastReceiver {
         // Alarms do not survive a reboot or an update; the hard-hours nudge re-arms itself.
         try { HardHoursNudge.schedule(context); } catch (RuntimeException ignored) { }
         try { WeeklyReport.Companion.schedule(context); } catch (RuntimeException ignored) { }
+        try { HisnReminders.Companion.schedule(context); } catch (RuntimeException ignored) { }
         // Re-arm the periodic loss check for the keep switch and any DNS session.
         try { LayerWatchdog.syncSchedule(context); }
         catch (RuntimeException ignored) { /* The next app open retries. */ }

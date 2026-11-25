@@ -88,7 +88,7 @@ private fun QuoteCard(text: String, source: String, light: Boolean) {
     // Set like a page of the book: a rule above and below, no card, no tint.
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.25f)))
-        Text(rtlLine("«$text»"), color = ink, fontSize = 17.sp, lineHeight = 31.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, textAlign = TextAlign.Center,
+        Text(rtlLine("«$text»"), color = ink, fontSize = 17.sp, lineHeight = 31.sp, fontFamily = HisnType.saying(), textAlign = TextAlign.Center,
             style = androidx.compose.ui.text.TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), modifier = Modifier.fillMaxWidth())
         Text(if (isArabicUi()) rtlLine("— $source") else "— $source", color = ink.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
         Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.25f)))
@@ -179,7 +179,7 @@ fun HisnBlockMoment(
         }
     ) {
         HisnIcon(if (adult) "shield" else "hourglass", 104.dp)
-        Text(title, color = if (adult) look.t.deepInk else look.t.ink, fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold,
+        Text(title, color = if (adult) look.t.deepInk else look.t.ink, fontSize = 26.sp, fontFamily = HisnType.title(), lineHeight = 34.sp, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading(); liveRegion = LiveRegionMode.Polite })
         Text(
             if (adult) ia("Lower your gaze for a moment. Nothing about it was saved.", "غُضّ بصرك لحظة. لم يُحفظ شيء عمّا ظهر.") else body,
@@ -263,7 +263,7 @@ fun HisnOpenWait(
         HisnIcon("hourglass", 96.dp)
         Text(
             if (left > 0) ia("$appLabel opens in $left seconds", "$appLabel يُفتح بعد ${secondsAr(left)}") else ia("$appLabel can open now", "يمكن فتح $appLabel الآن"),
-            color = look.t.ink, fontSize = 23.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            color = look.t.ink, fontSize = 23.sp, fontFamily = HisnType.title(), lineHeight = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().semantics { heading(); liveRegion = LiveRegionMode.Polite }
         )
         Text(dhikr, color = look.t.pri, fontSize = 30.sp, lineHeight = 46.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -315,7 +315,7 @@ fun HisnBreathe(reason: String, still: Boolean, onClose: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (!done) {
-                    Text(ia("Let's stop together", "لنتوقّف معًا"), color = look.t.helpInk, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(ia("Let's stop together", "لنتوقّف معًا"), color = look.t.helpInk, fontSize = 27.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Text(ia("The urge passes and your promise stays. Breathe with the circle.", "الرغبة تمضي، ووعدك يبقى. تنفّس مع الدائرة."),
                         color = look.t.helpInk.copy(alpha = 0.8f), fontSize = 14.5.sp, textAlign = TextAlign.Center)
                     Box(Modifier.size(230.dp), contentAlignment = Alignment.Center) {
@@ -328,7 +328,7 @@ fun HisnBreathe(reason: String, still: Boolean, onClose: () -> Unit) {
                     Text(ia("Round ${round + 1} of $Rounds", "الجولة ${nums(round + 1)} من ${nums(Rounds)}"), color = look.t.helpInk.copy(alpha = 0.7f), fontSize = 13.sp)
                 } else {
                     HisnIcon("ibrik", 84.dp)
-                    Text(ia("It passed, alḥamdulillāh", "مرّت، والحمد لله"), color = look.t.helpInk, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(ia("It passed, alḥamdulillāh", "مرّت، والحمد لله"), color = look.t.helpInk, fontSize = 27.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Text(ia("One more step makes it stay passed", "خطوة أخرى تُبقيها بعيدة"), color = look.t.helpInk.copy(alpha = 0.8f), fontSize = 14.5.sp)
                     listOf(
                         Triple("ibrik", ia("Make wuḍūʾ", "توضّأ"), ia("Water and a fresh start", "ماء وبداية جديدة")),

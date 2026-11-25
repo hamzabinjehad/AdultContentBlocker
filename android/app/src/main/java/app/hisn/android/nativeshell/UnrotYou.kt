@@ -57,7 +57,7 @@ import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val YouGold = Color(0xFFF2C14E)
+private val YouGold = Color(0xFFE7C684)
 private val YouGoldLight = Color(0xFFFFDF8A)
 private val YouMuted = Color(0xFFA99D86)
 
@@ -193,7 +193,7 @@ internal fun shareSproutCard(context: Context, stage: Int, stageName: String, gi
             this.color = color; textSize = size; textAlign = Paint.Align.CENTER; letterSpacing = spacing
             typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
         }
-        canvas.drawText("UNROT", w / 2f, 1000f, text(34f, 0xFFF2C14E.toInt(), true, .3f))
+        canvas.drawText("UNROT", w / 2f, 1000f, text(34f, 0xFFE7C684.toInt(), true, .3f))
         canvas.drawText(stageName, w / 2f, 1070f, text(54f, 0xFFFFFFFF.toInt(), true))
         val big = text(120f, 0xFFFFDF8A.toInt(), true).apply {
             shader = LinearGradient(0f, 1100f, 0f, 1230f, 0xFFFFE6A0.toInt(), 0xFFE0A93A.toInt(), Shader.TileMode.CLAMP)

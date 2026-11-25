@@ -161,7 +161,7 @@ private fun chapterFill(step: Step): Float {
 
 /** The Glasshouse gold: bright on the dark page, deeper on the light one so it still reads. */
 @Composable
-private fun glassGold(): Color = if (LocalDarkTheme.current) Color(0xFFF2C14E) else Color(0xFFB07A12)
+private fun glassGold(): Color = if (LocalDarkTheme.current) Color(0xFFE7C684) else Color(0xFFB07A12)
 
 private val QuietPresets = listOf(
     Triple(R.string.unrot_setup_quiet_nights, 22 * 60, 7 * 60),
@@ -197,6 +197,8 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     var insteadText by rememberSaveable { mutableStateOf("") }
     var guessMinutes by rememberSaveable { mutableStateOf(180) }
     var why by rememberSaveable { mutableStateOf(false) }
+    // Plus is offered once, after the seed is planted (see UnrotPlusOffer.kt). Builds with no shop skip it.
+    var plusOffer by rememberSaveable { mutableStateOf(false) }
     // The first real test: when the person left to try it, so the end can say "It worked" only
     // if a block or wait screen really showed after that.
     var testStarted by rememberSaveable { mutableStateOf(0L) }
@@ -331,7 +333,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             }
             Step.Test -> go(Step.Hold)
             Step.Hold -> go(Step.Done)
-            Step.Done -> actions.completeSetup()
+            Step.Done -> if (PlusStores.create() != null || app.hisn.android.BuildConfig.DEBUG) plusOffer = true else actions.completeSetup()
         }
     }
     fun back() {
@@ -346,6 +348,10 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         }
     }
     BackHandler(onBack = ::back)
+    if (plusOffer) {
+        UnrotPlusOffer(minutesADay = guessMinutes, onLeave = { plusOffer = false }, onDone = { actions.completeSetup() })
+        return
+    }
 
     val primary: String? = when (step) {
         Step.Hello -> stringResource(R.string.unrot_setup_start)
@@ -1612,7 +1618,7 @@ private fun ColumnScope.PledgeStep(note: String, adult: Boolean, planted: Boolea
     val progress = remember { androidx.compose.animation.core.Animatable(if (planted) 1f else 0f) }
     var holding by remember { mutableStateOf(false) }
     val view = androidx.compose.ui.platform.LocalView.current
-    val gold = Color(0xFFF2C14E)
+    val gold = Color(0xFFE7C684)
     val goldInk = Color(0xFF2A1C02)
     SetupHeader(
         stringResource(R.string.obg_pledge_eyebrow), stringResource(R.string.obg_pledge_title),

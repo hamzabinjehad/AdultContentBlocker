@@ -75,18 +75,18 @@ internal fun IslamicProgress(state: HisnState, onOpen: (String) -> Unit) {
     val prayedWeek = remember(today) { (0L until 7L).sumOf { Integer.bitCount(HisnPrayers.prayed(context, today.minusDays(it))) } }
     val notes = remember(today) { (0L..nights.toLong()).count { HisnNights.note(context, today.toEpochDay() - it).isNotBlank() } }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = IslamicBarHeight + 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = IslamicBarHeight + 40.dp)) {
         item {
-            Text(ia("Your progress", "تقدّمك"), color = look.t.ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp))
+            Text(ia("Your progress", "تقدّمك"), color = look.t.ink, fontSize = 24.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp))
         }
         item {
             Column(Modifier.padding(horizontal = 18.dp).fillMaxWidth().hisnCard(look, 22.dp).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     if (nights == 0) {
-                        Text(ia("Night one", "الليلة الأولى"), color = look.t.ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+                        Text(ia("Night one", "الليلة الأولى"), color = look.t.ink, fontSize = 30.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.SemiBold)
                     } else {
-                        Text(nums(nights), color = look.t.ink, fontSize = 56.sp, lineHeight = 58.sp)
+                        Text(nums(nights), color = look.t.ink, fontSize = 56.sp, fontFamily = HisnType.number(), lineHeight = 58.sp)
                         Spacer(Modifier.width(10.dp))
                         Text(ia("nights of light", "ليالٍ من النور"), color = look.t.sub, fontSize = 14.sp, modifier = Modifier.padding(bottom = 10.dp))
                     }
@@ -110,42 +110,76 @@ internal fun IslamicProgress(state: HisnState, onOpen: (String) -> Unit) {
             }
         }
         item {
-            Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
+            // The stations on one path, each with its line from the prototype, "you are here" between them.
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp).fillMaxWidth().hisnCard(look).padding(14.dp)) {
                 ISLAMIC_STATIONS.forEachIndexed { i, s ->
                     val done = nights >= s.nights
                     val cur = s == next && !done
-                    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            Modifier.size(52.dp).clip(CircleShape).background(look.t.card)
-                                .then(if (cur) Modifier.border(3.dp, look.t.acc, CircleShape) else Modifier)
+                            Modifier.size(48.dp).clip(CircleShape).background(look.t.card)
+                                .border(if (cur) 2.5.dp else 1.5.dp, if (cur) look.t.acc else if (done) look.t.acc.copy(alpha = 0.5f) else look.t.line, CircleShape)
                                 .alpha(if (done || cur) 1f else 0.5f),
                             contentAlignment = Alignment.Center
-                        ) { HisnIcon(s.icon, 36.dp) }
+                        ) { HisnIcon(s.icon, 32.dp) }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(s.name, color = look.t.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            Text(ia("${s.nights} nights", "${nums(s.nights)} ليلة"), color = look.t.sub, fontSize = 12.sp)
+                            Text(s.name, color = look.t.ink, fontSize = 15.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.SemiBold)
+                            val line = STATION_LINES[s.nights]
+                            Text(ia("${line?.first ?: ""} · ${s.nights} nights", "${line?.second ?: ""} · ${nums(s.nights)} ليلة"), color = look.t.sub, fontSize = 12.sp)
                         }
                         Text(
                             when { done -> ia("Reached", "بلغتها"); cur -> ia("${s.nights - nights} left", "بقي ${nums(s.nights - nights)}"); else -> "" },
                             color = if (done) look.t.kept else look.t.acc, fontSize = 12.sp, fontWeight = FontWeight.Bold
                         )
                     }
-                    if (i == 0 && s.nights <= nights && next == ISLAMIC_STATIONS.getOrNull(1)) {
-                        Text("●  " + ia("You are here · night $nights", if (nights == 0) "أنت هنا: الليلة الأولى" else "أنت هنا: الليلة ${nums(nights)}"), color = look.t.pri, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 18.dp))
+                    if (i < ISLAMIC_STATIONS.size - 1) {
+                        val here = done && ISLAMIC_STATIONS[i + 1] == next && nights < next.nights
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.padding(start = 23.dp).width(2.dp).height(if (here) 30.dp else 14.dp).background(if (done) look.t.acc else look.t.line))
+                            if (here) {
+                                Spacer(Modifier.width(12.dp))
+                                Box(Modifier.size(9.dp).clip(CircleShape).background(look.t.pri))
+                                Spacer(Modifier.width(6.dp))
+                                Text(ia("You are here · night $nights", "أنت هنا · الليلة ${nums(nights)}"), color = look.t.ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             }
         }
         item {
             Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatBox(ia("Nights kept", "ليالٍ محفوظة"), bigNum(nights), ia("since you began", "منذ بدايتك"), Modifier.weight(1f))
-                StatBox(ia("Prayers marked", "صلوات سجّلتها"), ofCount(prayedWeek, 35), ia("last 7 days", "آخر 7 أيام"), Modifier.weight(1f))
+                StatBox(ia("Longest run", "أطول سلسلة"), bigNum(nights), ia("nights", "ليلة"), Modifier.weight(1f))
+                StatBox(ia("Turned back in time", "رجعتَ في الوقت"), bigNum(state.personal.pauses), ia("times you waited", "مرة انتظرتَ"), Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatBox(ia("Open Wait pauses", "مرات انتظار الفتح"), bigNum(state.personal.pauses), ia("times you waited", "مرة انتظرتَ"), Modifier.weight(1f))
                 StatBox(ia("Notes", "ملاحظات"), bigNum(notes), ia("in your calendar", "في تقويمك"), Modifier.weight(1f))
+                StatBox(ia("Prayers marked", "صلوات سجّلتها"), ofCount(prayedWeek, 35), ia("last 7 days", "آخر 7 أيام"), Modifier.weight(1f))
+            }
+        }
+        item {
+            // Eight weeks of nights kept, newest last.
+            val startDay = HisnNights.startDay(context, state)
+            val counts = (7 downTo 0).map { w -> (0..6).count { d -> val day = today.toEpochDay() - 1 - w * 7 - d; day >= startDay } }
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp).fillMaxWidth().hisnCard(look).padding(14.dp)) {
+                Row {
+                    Text(ia("Nights kept, week by week", "الليالي المحفوظة أسبوعًا بأسبوع"), color = look.t.sub, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(ia("8 weeks", "${nums(8)} أسابيع"), color = look.t.sub, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth().height(150.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    counts.forEachIndexed { i, c ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(nums(c), color = look.t.sub, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Box(Modifier.fillMaxWidth().height((4 + c * 11).dp).clip(RoundedCornerShape(6.dp)).background(if (i == counts.size - 1) look.t.acc else look.t.acc.copy(alpha = 0.45f)))
+                            Text(if (i == counts.size - 1) ia("now", "الآن") else nums(i + 1), color = look.t.sub, fontSize = 11.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(ia("Seven is a full week. A slip lowers one bar; it never erases the others.", "سبعة أسبوع كامل. الزلّة تُنقص عمودًا واحدًا، ولا تمحو ما قبله."), color = look.t.sub, fontSize = 12.sp)
             }
         }
         item {
@@ -162,15 +196,41 @@ internal fun IslamicProgress(state: HisnState, onOpen: (String) -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = look.t.sub)
             }
         }
+        item {
+            var fruit by remember { mutableStateOf(today.toEpochDay().toInt()) }
+            val f = FRUITS[((fruit % FRUITS.size) + FRUITS.size) % FRUITS.size]
+            Column(Modifier.padding(horizontal = 18.dp).fillMaxWidth().hisnCard(look).clickable { fruit++ }.padding(16.dp)) {
+                Text(ia("Fruit of lowering the gaze · Ibn al-Qayyim", "من ثمار غضّ البصر · ابن القيم"), color = look.t.sub, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Text(ia(f.first, rtlLine(f.second)), color = look.t.ink, fontSize = if (isArabicUi()) 20.sp else 18.sp, fontFamily = if (isArabicUi()) HisnType.saying() else HisnType.title())
+                Spacer(Modifier.height(6.dp))
+                Text(ia("al-Jawāb al-Kāfī, pp. 178–180 · tap for the next", "الجواب الكافي، ص ${nums(178)}–${nums(180)} · اضغط للتالية"), color = look.t.sub, fontSize = 12.sp)
+            }
+        }
     }
 }
+
+/** The stations' lines, from the prototype. */
+private val STATION_LINES = mapOf(7 to ("The first seven nights" to "أول سبع ليالٍ"), 14 to ("Two weeks of light" to "أسبوعان من النور"),
+    40 to ("A habit is broken" to "تنكسر العادة"), 90 to ("Three months, walls up" to "ثلاثة أشهر، والأسوار قائمة"))
+
+/** The fruits of lowering the gaze, as the prototype quotes them from al-Jawāb al-Kāfī, pp. 178–180. */
+private val FRUITS = listOf(
+    "It is obeying Allah, the height of a servant's happiness here and hereafter" to "امتثالٌ لأمر الله الذي هو غاية سعادة العبد في معاشه ومعاده",
+    "It gives the heart closeness to Allah" to "يورث القلب أنسًا بالله وجمعيّةً عليه",
+    "It strengthens the heart and gladdens it" to "يقوّي القلب ويفرحه",
+    "It gives the heart light" to "يُكسب القلب نورًا",
+    "It gives true insight" to "يورث فراسةً صادقة",
+    "It gives the heart firmness, courage and strength" to "يورث القلب ثباتًا وشجاعةً وقوّة",
+    "It closes Shayṭān's way into the heart" to "يسدّ على الشيطان مدخله من القلب",
+    "It frees the heart to think about what is good for it" to "يفرّغ القلب للفكرة في مصالحه")
 
 @Composable
 private fun StatBox(label: String, value: String, sub: String, modifier: Modifier) {
     val look = LocalLook.current
     Column(modifier.hisnCard(look).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(label, color = look.t.sub, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-        Text(value, color = look.t.ink, fontSize = 26.sp)
+        Text(value, color = look.t.ink, fontSize = 26.sp, fontFamily = HisnType.number())
         Text(sub, color = look.t.sub, fontSize = 11.5.sp)
     }
 }

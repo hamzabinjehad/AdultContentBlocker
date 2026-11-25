@@ -87,7 +87,7 @@ internal fun IslamicDiagnosisPage(name: String, targets: Set<String>, hours: Str
     Text(
         if (name.isBlank()) ia("It is not that you are weak. It is a cycle.", "ليست المشكلة أنك ضعيف، إنها دائرة.")
         else ia("\u200E$name, it is not that you are weak. It is a cycle.", "يا $name، ليست المشكلة أنك ضعيف، إنها دائرة."),
-        color = look.t.ink, fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold
+        color = look.t.ink, fontSize = 24.sp, fontFamily = HisnType.title(), lineHeight = 32.sp, fontWeight = FontWeight.SemiBold
     )
     val pulls = (if (targets.isEmpty()) setOf("adult") else targets).mapNotNull { PULLS[it] }.map { ia(it.first, it.second) }
     OnbCard {
@@ -152,7 +152,7 @@ internal fun IslamicWayOutPage(targets: Set<String>, triggers: Set<String>) {
     fun mine(r: Remedy) = r.key.isNotEmpty() && (r.key in targets || r.key in triggers ||
         (r.key == "shorts" && ("feeds" in targets || "time" in targets)) || (r.key == "adult" && targets.isEmpty()))
     Text(ia("The way out", "المخرج"), color = look.t.sub, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-    Text(ia("Here is what Hisn does for you", "هذا ما يفعله حصن لأجلك"), color = look.t.ink, fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold)
+    Text(ia("Here is what Hisn does for you", "هذا ما يفعله حصن لأجلك"), color = look.t.ink, fontSize = 24.sp, fontFamily = HisnType.title(), lineHeight = 32.sp, fontWeight = FontWeight.SemiBold)
     (REMEDY.filter { mine(it) } + REMEDY.filterNot { mine(it) }).forEach { r ->
         Row(
             Modifier.fillMaxWidth().hisnCard(look, 16.dp)
@@ -194,7 +194,7 @@ internal fun IslamicWayOutPage(targets: Set<String>, triggers: Set<String>) {
 internal fun IslamicLookPage() {
     val look = LocalLook.current
     val context = LocalContext.current
-    Text(ia("Which look feels right?", "أيّ طابع يريحك؟"), color = look.t.ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+    Text(ia("Which look feels right?", "أيّ طابع يريحك؟"), color = look.t.ink, fontSize = 24.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.SemiBold)
     Text(ia("The whole app takes it. You can change it any time in Tools.", "يتلوّن به التطبيق كلّه، ويمكنك تغييره متى شئت من الأدوات."), color = look.t.sub, fontSize = 14.sp)
     HisnLook.entries.forEach { l ->
         val on = l == look

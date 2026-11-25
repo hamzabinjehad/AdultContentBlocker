@@ -126,7 +126,7 @@ fun NativeShell(state: HisnState, initialTab: Int = 0, tabRequest: Int = 0, init
     if (appliedRequest != tabRequest) {
         appliedRequest = tabRequest
         selectedTab = initialTab
-        detail = null
+        detail = initialDetail
     }
     val context = LocalContext.current
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
@@ -157,6 +157,8 @@ fun NativeShell(state: HisnState, initialTab: Int = 0, tabRequest: Int = 0, init
     // not a Boolean, because both predictive back and the open/close taps need to stop halfway.
     val detailProgress = remember { Animatable(if (detail != null) 1f else 0f) }
     var closing by remember { mutableStateOf(false) }
+    // A request that names a page (a reminder's tap) shows it at once; one that names a tab clears it.
+    LaunchedEffect(tabRequest) { detailProgress.snapTo(if (detail != null) 1f else 0f) }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dir = if (isRtl) -1f else 1f
 

@@ -98,7 +98,7 @@ internal fun glassArt(stage: Int): Int = when {
     else -> R.drawable.unrot_glass_sprout
 }
 
-private val GlassGold = Color(0xFFF2C14E)
+private val GlassGold = Color(0xFFE7C684)
 private val GlassGoldLight = Color(0xFFFFDF8A)
 
 @Composable

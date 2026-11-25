@@ -26,7 +26,7 @@ import app.hisn.android.Edition
  */
 internal val UnrotInk = Color(0xFF1F2A23)
 internal val UnrotBlush = Color(0xFFF2A08F)
-private val UnrotGold = Color(0xFFF2C14E)
+private val UnrotGold = Color(0xFFE7C684)
 private val IvoryShadow = Color(0xFF5A4512)
 
 @Composable
@@ -52,7 +52,7 @@ internal fun Modifier.unrotBackdrop(): Modifier {
     val base = MaterialTheme.colorScheme.background
     if (Edition.islamic) return this.background(base)
     // At night the glow is the colour of the moment (gold at rest, green growing, ember in a hard moment).
-    val glow = if (LocalDarkTheme.current) MaterialTheme.colorScheme.primary.copy(alpha = 0.20f) else Color(0xFFFFF0C4).copy(alpha = 0.9f)
+    val glow = if (LocalDarkTheme.current) UnrotMood.glowNow.value else Color(0xFFFFF0C4).copy(alpha = 0.9f)
     return this.drawBehind {
         drawRect(base)
         drawRect(

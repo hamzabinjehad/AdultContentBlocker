@@ -2307,6 +2307,7 @@ fun DetailHost(
         unrotEdition && detail == "info:why" -> UnrotWhyScreen(state, onBack, onNavigate)
         detail == "lists" -> UnrotListsScreen(state, onBack, onNavigate)
         unrotEdition && detail == "notes" -> UnrotNotesScreen(onBack)
+        unrotEdition && detail == "webonly" -> UnrotWebOnlyPage(state, onBack)
         unrotEdition && detail == "plus" -> UnrotPlusScreen(onBack)
         unrotEdition && app.hisn.android.BuildConfig.DEBUG && detail == "wood:preview" -> UnrotWoodPreview(onBack)
         // Unrot has no "Check a site"; an old link opens the lists instead.

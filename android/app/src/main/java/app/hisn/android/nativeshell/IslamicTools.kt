@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
@@ -150,19 +151,6 @@ internal fun RowLine() {
 }
 
 /** A big square tile, as on the mockup's home and tools. */
-@Composable
-private fun BigTile(icon: String, title: String, sub: String, subColor: Color?, modifier: Modifier, onClick: () -> Unit) {
-    val look = LocalLook.current
-    Column(
-        modifier.hisnCard(look, 20.dp).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        HisnIcon(icon, 46.dp)
-        Spacer(Modifier.height(4.dp))
-        Text(title, color = look.t.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text(sub, color = subColor ?: look.t.sub, fontSize = 12.5.sp, fontWeight = if (subColor != null) FontWeight.SemiBold else FontWeight.Normal)
-    }
-}
 
 // ---------------------------------------------------------------- Tools tab
 
@@ -175,61 +163,62 @@ internal fun IslamicTools(state: HisnState, onOpen: (String) -> Unit, onLibrary:
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp).padding(bottom = IslamicBarHeight + 28.dp)
     ) {
+        // The prototype's toolbox, in its order. Help now lives in the tab bar, so it is not repeated here.
         Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(ia("Your tools", "أدواتك"), color = look.t.ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(ia("Your toolbox", "أدواتك"), color = look.t.ink, fontSize = 26.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             IconButton(onClick = { onOpen("hisn:settings") }) {
                 Box(Modifier.size(38.dp).clip(CircleShape).background(look.t.card).border(1.dp, look.t.line, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Settings, ia("Settings", "الإعدادات"), tint = look.t.pri, modifier = Modifier.size(20.dp))
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigTile("shield", ia("Content shield", "درع المحتوى"),
-                if (protectedNow) ia("Standing", "قائم") else ia("Needs you", "يحتاجك"),
-                if (protectedNow) look.t.kept else look.t.help, Modifier.weight(1f)) { onOpen("hisn:shield") }
-            BigTile("padlock", ia("Your rules", "قواعدك"), ia("Apps, sites, words, times", "التطبيقات والمواقع والكلمات والأوقات"),
-                null, Modifier.weight(1f)) { onOpen("rules") }
-        }
 
         GroupTitle(ia("For right now", "للحظة الحاضرة"))
         GroupCard {
             ToolRow(Icons.Filled.Air, ia("Breathe with dhikr", "تنفّس مع الذكر"), ia("30 seconds", "30 ثانية")) { state.openPause() }
             RowLine()
-            ToolRow(Icons.Filled.Favorite, ia("Help now", "ساعدني الآن"), ia("Your promise, a verse, then what to do instead", "عهدك وآية، ثم ما تفعله بدلًا"), tint = look.t.help) { onOpen("hisn:help") }
+            ToolRow(Icons.Filled.Timer, ia("Focus", "التركيز"), ia("Close feeds for a set time; pauses for prayer", "أغلق المقاطع لمدة محددة، ويتوقف للصلاة")) { FocusRequest.open.value = true }
             RowLine()
-            ToolRow(Icons.Filled.EditNote, ia("My notes", "ملاحظاتي"), ia("On your calendar, a note for each night", "على تقويمك، ملاحظة لكل ليلة")) { onOpen("hisn:calendar") }
+            ToolRow(Icons.Filled.EditNote, ia("My notes", "ملاحظاتي"), ia("On your calendar, one per day", "على تقويمك، ملاحظة لكل يوم")) { onOpen("hisn:calendar") }
             RowLine()
+            ToolRow(Icons.Filled.Favorite, ia("Instead", "البدائل"), ia("Wuḍūʾ, a page of Qur'an, a walk", "وضوء، صفحة من القرآن، مشي")) { onOpen("hisn:help") }
+        }
+        Spacer(Modifier.height(12.dp))
+        GroupCard {
             ToolRow(Icons.Filled.FormatQuote, ia("From the scholars", "من كلام العلماء"), ia("Ibn al-Qayyim, Tazkiyat al-Nufūs", "ابن القيم، تزكية النفوس"), onClick = onLibrary)
         }
 
         GroupTitle(ia("Your rules", "قواعدك"))
         GroupCard {
-            ToolRow(Icons.Filled.HourglassTop, ia("Open Wait", "انتظار الفتح"), ia("A pause with dhikr before the apps you choose", "وقفة مع الذكر قبل التطبيقات التي تختارها")) {
+            ToolRow(Icons.Filled.Shield, ia("Content shield", "درع المحتوى"),
+                if (protectedNow) ia("Standing", "قائم") else ia("Needs you", "يحتاجك"), tint = if (protectedNow) look.t.kept else look.t.help) { onOpen("hisn:shield") }
+            RowLine()
+            ToolRow(Icons.Filled.HourglassTop, ia("Open Wait", "انتظار الفتح"), ia("A pause with dhikr before chosen apps", "وقفة مع الذكر قبل التطبيقات المختارة")) {
                 context.startActivity(android.content.Intent(context, app.hisn.android.OpenWaitSettingsActivity::class.java))
             }
             RowLine()
-            ToolRow(Icons.Filled.Apps, ia("Blocked apps", "التطبيقات المحجوبة"), ia("Apps closed fully, and apps checked", "تطبيقات تُغلق كليًا، وأخرى تُفحص")) { onOpen("apps") }
+            ToolRow(Icons.Filled.NightsStay, ia("Quiet nights", "الليالي الهادئة"), ia("After ʿIshāʾ until Fajr", "بعد العشاء حتى الفجر")) { onOpen("schedule") }
             RowLine()
-            ToolRow(Icons.Filled.NightsStay, ia("Quiet nights", "الليالي الهادئة"), ia("Times when the risky apps sleep", "أوقات تنام فيها التطبيقات الخطرة")) { onOpen("schedule") }
-            RowLine()
-            ToolRow(Icons.Filled.Contrast, ia("Gray screen", "الشاشة الرمادية"), ia("Colours off, so feeds pull less", "بلا ألوان، فتقلّ جاذبية المقاطع"),
+            ToolRow(Icons.Filled.Contrast, ia("Gray screen", "الشاشة الرمادية"), ia("At night", "في الليل"),
                 switch = state.gray.on, onSwitch = { state.gray.set(it) })
             RowLine()
-            ToolRow(Icons.Filled.Timer, ia("Daily limits", "الحدود اليومية"), ia("Minutes per app", "دقائق لكل تطبيق")) { onOpen("limit") }
+            ToolRow(Icons.Filled.Timer, ia("Daily limits", "الحدود اليومية"), ia("Per app", "لكل تطبيق")) { onOpen("limit") }
             RowLine()
-            ToolRow(Icons.Filled.Lock, ia("Protection lock", "قفل الحماية"),
-                if (state.lockLabel.isNotEmpty()) state.lockLabel else ia("Rules can't be loosened in a weak minute", "لا تُخفَّف القواعد في لحظة ضعف")) { onOpen("lock") }
+            ToolRow(Icons.Filled.Apps, ia("Blocked apps", "التطبيقات المحجوبة"), ia("Apps closed fully, and apps checked", "تطبيقات تُغلق كليًا، وأخرى تُفحص")) { onOpen("apps") }
+            RowLine()
+            ToolRow(Icons.Filled.Lock, ia("Lock", "القفل"),
+                if (state.lockLabel.isNotEmpty()) state.lockLabel else ia("Rules can't be loosened", "قواعد لا تُخفَّف")) { onOpen("lock") }
             RowLine()
             ToolRow(Icons.Filled.People, ia("Guardian", "الوليّ"), ia("A paired laptop can add rules", "حاسوب مقترن يضيف قواعد")) { state.openGuardian() }
         }
 
-        GroupTitle(ia("This phone", "الهاتف"))
+        GroupTitle(ia("Phone", "الهاتف"))
         GroupCard {
             ToolRow(Icons.Filled.BatteryChargingFull, ia("Keep protection running", "إبقاء الحماية تعمل"), ia("Battery and background on this phone", "البطارية والخلفية على هذا الهاتف")) { onOpen("phone") }
             RowLine()
             ToolRow(Icons.Filled.VerifiedUser, ia("Permissions", "الصلاحيات"), ia("What Android has allowed Hisn", "ما سمح به أندرويد لحصن")) { onOpen("permissions") }
             RowLine()
-            ToolRow(Icons.Filled.HealthAndSafety, ia("Health check", "فحص السلامة"), ia("Is every layer working?", "هل تعمل كل الطبقات؟")) { onOpen("diagnostics") }
+            ToolRow(Icons.Filled.HealthAndSafety, ia("Health check", "فحص السلامة"), ia("Is every layer running?", "هل تعمل كل الطبقات؟")) { onOpen("diagnostics") }
         }
 
         GroupTitle(ia("Settings", "الإعدادات"))
@@ -253,10 +242,10 @@ internal fun ShieldPage(state: HisnState, onBack: () -> Unit, onOpen: (String) -
     val standing = sites && apps
     IslamicPage(ia("Content shield", "درع المحتوى"), onBack) {
         Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) { HisnIcon("shield", 96.dp) }
-        Text(ia("Adult content filter", "مرشّح المحتوى الإباحي"), color = look.t.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+        Text(ia("Adult content filter", "مرشّح المحتوى الإباحي"), color = look.t.ink, fontSize = 22.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-        Text(ia("Closes adult sites, words and images in every app and browser on this phone. The checks run here; nothing is uploaded.",
-            "يحجب المواقع والكلمات والصور الإباحية في كل تطبيق ومتصفح على هاتفك. يجري الفحص هنا، ولا يُرفع شيء."),
+        Text(ia("Closes adult sites, words and images in every app and browser on this phone.",
+            "يحجب المواقع والكلمات والصور الإباحية في كل تطبيق ومتصفح على هاتفك."),
             color = look.t.sub, fontSize = 13.5.sp, lineHeight = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
         Row(
             Modifier.fillMaxWidth().hisnCard(look, 18.dp)
@@ -353,6 +342,12 @@ internal fun HisnSettingsPage(state: HisnState, onBack: () -> Unit, onOpen: (Str
             RowLine()
             ToolRow(Icons.Filled.Timer, ia("Ḥanafī ʿAṣr", "عصر الحنفية"), ia("Later: when a shadow is twice its length", "متأخر: حين يصير ظلّ الشيء مثليه"),
                 switch = hanafi, onSwitch = { hanafi = it; prefs.edit().putBoolean("prayer.hanafi", it).apply() })
+        }
+
+        GroupTitle(ia("Reminders", "التذكيرات"))
+        GroupCard {
+            ToolRow(Icons.Filled.Notifications, ia("Reminders", "التذكيرات"),
+                ia("A word in the morning, the reading, the reckoning, prayer times", "كلمة الصباح، والورد، والمحاسبة، ومواقيت الصلاة")) { onOpen("hisn:reminders") }
         }
 
         GroupTitle(ia("More", "المزيد"))

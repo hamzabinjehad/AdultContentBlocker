@@ -105,7 +105,7 @@ internal fun UnrotTodaysThree(state: HisnState, wins: WinsSummary?, resumes: Int
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.three_title), style = MaterialTheme.typography.titleLarge.storySerif(), modifier = Modifier.weight(1f).semantics { heading() })
-            Text("$done/3", style = MaterialTheme.typography.titleSmall, color = Color(0xFFF2C14E))
+            Text("$done/3", style = MaterialTheme.typography.titleSmall, color = Color(0xFFE7C684))
         }
         Spacer(Modifier.height(8.dp))
         ThreeRow("☺", checkedIn, stringResource(R.string.three_checkin), stringResource(R.string.three_checkin_body),
@@ -129,7 +129,7 @@ private fun ThreeRow(icon: String, done: Boolean, title: String, body: String, a
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.size(32.dp).background(if (done) Color(0xFFF2C14E) else Color.White.copy(alpha = .08f), CircleShape),
+                Modifier.size(32.dp).background(if (done) Color(0xFFE7C684) else Color.White.copy(alpha = .08f), CircleShape),
                 contentAlignment = Alignment.Center
             ) { Text(if (done) "✓" else icon, color = if (done) Color(0xFF2A1C02) else Color(0xFFFFDF8A), fontWeight = FontWeight.Bold) }
             if (!last) Box(Modifier.padding(top = 4.dp).width(2.dp).height(22.dp).background(Color.White.copy(alpha = .1f)))
@@ -143,9 +143,9 @@ private fun ThreeRow(icon: String, done: Boolean, title: String, body: String, a
             Text(
                 action,
                 style = MaterialTheme.typography.labelLarge,
-                color = Color(0xFFF2C14E),
+                color = Color(0xFFE7C684),
                 modifier = Modifier.padding(start = 8.dp)
-                    .background(Color(0x22F2C14E), CircleShape)
+                    .background(Color(0x22E7C684), CircleShape)
                     .clickable(role = Role.Button, onClick = onClick)
                     .padding(horizontal = 14.dp, vertical = 8.dp)
             )
@@ -180,12 +180,12 @@ internal fun CheckInDialog(onDismiss: () -> Unit) {
                             ) {
                                 Box(
                                     Modifier.size(44.dp)
-                                        .background(if (mood == i) Color(0x33F2C14E) else Color.White.copy(alpha = .06f), CircleShape)
-                                        .border(1.dp, if (mood == i) Color(0xFFF2C14E) else Color.Transparent, CircleShape),
+                                        .background(if (mood == i) Color(0x33E7C684) else Color.White.copy(alpha = .06f), CircleShape)
+                                        .border(1.dp, if (mood == i) Color(0xFFE7C684) else Color.Transparent, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) { Text(face, fontSize = 22.sp) }
                                 Text(label, style = MaterialTheme.typography.labelSmall,
-                                    color = if (mood == i) Color(0xFFF2C14E) else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    color = if (mood == i) Color(0xFFE7C684) else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -197,7 +197,7 @@ internal fun CheckInDialog(onDismiss: () -> Unit) {
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (pull == i) Color(0xFF2A1C02) else MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier
-                                    .background(if (pull == i) Color(0xFFF2C14E) else Color.White.copy(alpha = .08f), CircleShape)
+                                    .background(if (pull == i) Color(0xFFE7C684) else Color.White.copy(alpha = .08f), CircleShape)
                                     .clickable(role = Role.RadioButton) { pull = i }
                                     .padding(horizontal = 14.dp, vertical = 8.dp)
                             )

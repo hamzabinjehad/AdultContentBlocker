@@ -68,7 +68,7 @@ internal fun UnrotMoreSheet(
     onFocus: () -> Unit,
     onOpen: (String) -> Unit
 ) {
-    val gold = Color(0xFFF2C14E)
+    val gold = Color(0xFFE7C684)
     val green = Color(0xFF8FE06A)
     val blue = Color(0xFF8DB8F2)
     val rose = Color(0xFFE58F7A)

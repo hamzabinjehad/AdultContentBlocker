@@ -574,7 +574,7 @@ private fun PillButton(label: String, white: Boolean = false, dim: Boolean = fal
     )
 }
 
-private val serif: FontFamily? get() = if (isArabicUi()) null else FontFamily.Serif
+private val serif: FontFamily @Composable get() = HisnType.title()
 
 @Composable
 private fun Title(text: String, center: Boolean = false, size: TextUnit = 26.sp, color: Color? = null) {
@@ -602,7 +602,7 @@ private fun Verse(text: String, ref: String, light: Boolean) {
             append(text)
             pushStyle(androidx.compose.ui.text.SpanStyle(color = mark)); append(" \uFD3E"); pop()
         },
-        color = if (light) look.t.deepInk else look.t.ink, fontSize = 22.sp, lineHeight = 40.sp, textAlign = TextAlign.Center, fontFamily = FontFamily.Serif,
+        color = if (light) look.t.deepInk else look.t.ink, fontSize = 22.sp, lineHeight = 40.sp, textAlign = TextAlign.Center, fontFamily = HisnType.quran(),
         style = androidx.compose.ui.text.TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), modifier = Modifier.fillMaxWidth())
     Text(ref, color = if (light) look.t.deepInk.copy(alpha = 0.75f) else look.t.sub, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth())
@@ -797,7 +797,7 @@ private fun ColumnScope.IntroPage() {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(look.t.deepInk.copy(alpha = 0.25f)))
             Text(rtlLine("«…جعل الصبرَ جوادًا لا يكبو، وصارمًا لا ينبو، وجندًا غالبًا لا يُهزم، وحِصنًا حصينًا لا يُهدم، فهو والنصرُ أخوان شقيقان.»"),
-                color = look.t.deepInk, fontSize = 17.sp, lineHeight = 31.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, textAlign = TextAlign.Center,
+                color = look.t.deepInk, fontSize = 17.sp, lineHeight = 31.sp, fontFamily = HisnType.saying(), textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth())
             if (!isArabicUi()) Text("Allah made patience a steed that does not stumble, a blade that does not blunt, an army that is not defeated, and a fortress that is not torn down. Patience and victory are brothers.",
                 color = look.t.deepInk.copy(alpha = 0.8f), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -1087,7 +1087,7 @@ private fun PermsPage(
             true, dns == OnboardingProtectionState.ON, dns == OnboardingProtectionState.STARTING) { actions.request("dns") }
         PermRow(Icons.Rounded.Timer, ia("Usage access", "الوصول إلى الاستخدام"), ia("Your real numbers and daily limits", "أرقامك الحقيقية والحدود اليومية"),
             false, optional["usage"] == true) { actions.request("usage") }
-        PermRow(Icons.Rounded.Notifications, ia("Notifications", "الإشعارات"), ia("Prayer and reflection reminders", "تذكير الصلاة والمحاسبة"),
+        PermRow(Icons.Rounded.Notifications, ia("Notifications", "الإشعارات"), ia("The morning word, the reading, the reckoning", "كلمة الصباح والورد والمحاسبة"),
             false, optional["notifications"] == true) { actions.request("notifications") }
         PermRow(Icons.Rounded.BatteryChargingFull, ia("Battery", "البطارية"), ia("So Android doesn't stop Hisn at night", "حتى لا يوقف أندرويد حصنًا ليلًا"),
             false, optional["battery"] == true) { actions.request("battery") }
@@ -1239,9 +1239,10 @@ private fun ColumnScope.NotifyPage() {
     val look = LocalLook.current
     Spacer(Modifier.height(10.dp))
     listOf(
-        Triple(ia("Fajr soon", "الفجر قريبًا"), ia("Start the day with the One who keeps you.", "ابدأ يومك مع من يحفظك."), ia("now", "الآن")),
-        Triple(ia("Verse for today", "آية اليوم"), "أَلَمْ يَعْلَم بِأَنَّ ٱللَّهَ يَرَىٰ", nums("07:00")),
-        Triple(ia("Seven nights", "سبع ليالٍ"), ia("A full week, alḥamdulillāh. Tap to see it.", "أسبوع كامل، الحمد لله. اضغط لتراه."), ia("yesterday", "أمس"))
+        // The reminders as HisnReminders really sends them (words in HisnReminderWords).
+        Triple(ia("Reckoning before sleep", "محاسبة قبل النوم"), ia("One minute before sleep: how was your day with Allah?", "دقيقة واحدة قبل النوم: كيف كان يومك مع الله؟"), ia("now", "الآن")),
+        Triple(ia("Wisdom for today", "حكمة اليوم"), rtlLine("«من أراد صفاءَ قلبه فليُؤثِر الله على شهوته.»"), nums("07:00")),
+        Triple(ia("7 nights · First week", "7 ليالٍ · الأسبوع الأول"), ia("Alḥamdulillāh. Tap to see your path.", "الحمد لله الذي بنعمته تتمّ الصالحات."), ia("yesterday", "أمس"))
     ).forEachIndexed { i, (a, b, t) ->
         Row(
             Modifier.fillMaxWidth().padding(horizontal = (i * 8).dp).hisnCard(look, 18.dp, look.t.card.copy(alpha = 0.94f)).padding(12.dp),
@@ -1258,7 +1259,7 @@ private fun ColumnScope.NotifyPage() {
     }
     Grow()
     Title(ia("Let us help you stay strong", "دعنا نُعينك على الثبات"), center = true)
-    Sub(ia("Prayer and reflection reminders. Gentle, never more than four a day.", "تذكير بالصلاة والمحاسبة. لطيفة، ولا تزيد على أربعة في اليوم."), center = true)
+    Sub(ia("A word in the morning, a short reading, the reckoning before sleep. Three a day at most, and you choose which.", "كلمة في الصباح، وورد قصير، ومحاسبة قبل النوم. ثلاثة في اليوم على الأكثر، وتختار منها ما تشاء."), center = true)
     Grow()
 }
 

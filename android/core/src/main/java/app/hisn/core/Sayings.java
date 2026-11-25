@@ -239,6 +239,36 @@ public final class Sayings {
         return pool.get(i);
     }
 
+    /**
+     * The pool a reminder's saying comes from: whole sayings short enough to be read in a
+     * notification without opening it. A passage that starts or ends at a cut is left out.
+     */
+    public List<Saying> notePool() {
+        List<Saying> out = new ArrayList<>();
+        for (Saying s : all) {
+            // Sayings picked by hand (from the books, from Turath's readers) need no score to qualify.
+            if (!pushable(s) || (s.score < 18 && s.source.equals("iq"))) continue;
+            // «في هذا الشهر» speaks of the month its chapter is about, not of today.
+            if (s.folded.contains("هذا الشهر")) continue;
+            if (s.text.length() <= 150 && s.text.indexOf('\n') < 0 && !s.text.startsWith("…") && !s.text.endsWith("…")) out.add(s);
+        }
+        Collections.sort(out, (a, b) -> Integer.compare(b.score, a.score));
+        return out;
+    }
+
+    /** The morning reminder's saying for a day; the daily saying when no short one exists. */
+    public Saying note(long epochDay) {
+        List<Saying> pool = notePool();
+        if (pool.isEmpty()) return daily(epochDay, 0);
+        // A step that shares no factor with the pool's size walks the whole pool before repeating,
+        // without two neighbours in score order landing on neighbouring days.
+        int step = 7;
+        while (gcd(step, pool.size()) != 1) step++;
+        return pool.get((int) Math.floorMod(epochDay * step, (long) pool.size()));
+    }
+
+    private static int gcd(int a, int b) { return b == 0 ? a : gcd(b, a % b); }
+
     /** Authors with at least {@code min} sayings, most first, as their Arabic names. */
     public List<String> authors(int min) {
         List<String> names = new ArrayList<>();

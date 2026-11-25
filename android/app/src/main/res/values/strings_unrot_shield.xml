@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot's Shield, Block lists and Lock (design/unrot-phone-prototype-2026-11-24). Unrot only. -->
+<resources>
+    <string name="us_title">Shield</string>
+    <string name="us_closed">Adult content is closed</string>
+    <string name="us_open_sites">Adult sites can open</string>
+    <string name="us_all_working">All %1$d parts are working.</string>
+    <string name="us_some_working">%1$d of %2$d parts are working.</string>
+    <string name="us_fix">Fix it now</string>
+
+    <string name="us_pane_apps">See which app is open</string>
+    <string name="us_pane_apps_body">Closes feeds and apps you chose</string>
+    <string name="us_pane_apps_off">is off: Android needs your OK in Accessibility</string>
+    <string name="us_pane_sites">Filter websites</string>
+    <string name="us_pane_sites_body">Private DNS, every browser</string>
+    <string name="us_pane_sites_off">is off: the website filter is not running</string>
+    <string name="us_pane_words">Adult words in apps</string>
+    <string name="us_pane_words_body">Search bars and captions</string>
+    <string name="us_pane_words_off">is off: switch it on below</string>
+    <string name="us_pane_usage">Usage access</string>
+    <string name="us_pane_usage_body">Real minutes per app</string>
+    <string name="us_pane_usage_off">is off: Unrot can’t count minutes yet</string>
+    <string name="us_pane_lock">Lock</string>
+    <string name="us_pane_lock_on">On · until %1$s</string>
+    <string name="us_pane_lock_off_body">Off · for the days you don’t trust yourself</string>
+    <string name="us_pane_lock_off">is off: nothing holds the shield shut</string>
+
+    <string name="us_num_sites">sites closed</string>
+    <string name="us_num_pages">pages stopped this week</string>
+    <string name="us_num_requests">requests blocked today</string>
+
+    <string name="us_own_lists">Your own lists</string>
+    <string name="us_always">Always closed</string>
+    <string name="us_always_body">%1$d sites · %2$d words · %3$d apps</string>
+    <string name="us_five">The five panes</string>
+    <string name="us_more">More</string>
+    <string name="us_lock_row">Lock</string>
+    <string name="us_lock_row_body">For the days you don’t trust yourself</string>
+    <string name="us_images">Adult images in apps</string>
+    <string name="us_images_body">Checked on the phone · Android 14 and up</string>
+    <string name="us_faces">Blur faces in feeds</string>
+    <string name="us_faces_body">Needs adult images on</string>
+    <string name="us_private">Private tabs</string>
+    <string name="us_private_body">Closed in every browser</string>
+    <string name="us_guardian">Guardian</string>
+    <string name="us_guardian_body">Pair a guardian’s laptop with a six-digit code</string>
+    <string name="us_bypass">What can get past Unrot</string>
+    <string name="us_bypass_body">The honest list</string>
+    <string name="us_locked_refused">The lock is on: this can only get stronger</string>
+
+    <string name="ul_title">Block lists</string>
+    <string name="ul_sub">On top of %1$s sites in the published list</string>
+    <string name="ul_sites">Sites</string>
+    <string name="ul_words">Words</string>
+    <string name="ul_apps">Apps</string>
+    <string name="ul_add_site">Add a site, like reddit.com</string>
+    <string name="ul_add_word">Add a word</string>
+    <string name="ul_add">Add</string>
+    <string name="ul_one_tap">Add in one tap</string>
+    <string name="ul_choose_apps">Choose apps</string>
+    <string name="ul_empty_sites">No sites of your own yet.</string>
+    <string name="ul_empty_words">No words of your own yet. They are matched in search bars and captions inside apps.</string>
+    <string name="ul_empty_apps">No apps closed yet.</string>
+    <string name="ul_remove">Remove %1$s</string>
+    <string name="ul_published">The published list</string>
+
+    <string name="ulk_sub">For the days you don’t trust yourself</string>
+    <string name="ulk_for">Lock for %1$s</string>
+    <string name="ulk_until">Until %1$s. Rules can get stronger, not weaker.</string>
+    <string name="ulk_active">Locked</string>
+    <string name="ulk_active_body">%1$s left. Rules can get stronger, not weaker.</string>
+    <string name="ulk_uninstall">Stop uninstalling</string>
+    <string name="ulk_uninstall_body">Device admin</string>
+    <string name="ulk_uninstall_play">Uninstalling stays outside the lock in this build</string>
+    <string name="ulk_guardian">Your guardian</string>
+    <string name="ulk_guardian_small">one person you trust</string>
+    <string name="ulk_guardian_add">Add a guardian</string>
+    <string name="ulk_guardian_add_body">They pair from their laptop with a six-digit code. Their rules can only make yours stricter.</string>
+    <string name="ulk_button_extend">Add %1$s</string>
+</resources>

@@ -521,7 +521,8 @@ fun HisnTheme(
     }
     UiLanguage.arabic = arabic
     val unrot = !Edition.islamic
-    val typography = if (unrot && !arabic) UnrotTypography else HisnTypography
+    val islamicBody = if (unrot) null else HisnType.body()
+    val typography = if (unrot && !arabic) UnrotTypography else islamicBody?.let { HisnTypography.withFamily(it) } ?: HisnTypography
     val shapes = if (unrot) UnrotShapes else HisnShapes
     CompositionLocalProvider(LocalHisnStatusColors provides status, LocalDarkTheme provides darkTheme, LocalLook provides (look ?: HisnLook.FAJR)) {
         MaterialTheme(

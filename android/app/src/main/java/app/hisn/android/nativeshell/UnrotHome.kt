@@ -174,7 +174,7 @@ internal fun UnrotHomeActions(state: HisnState, onOpen: (String) -> Unit, modifi
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
             ) {
                 if (today == null) {
-                    Icon(Icons.Rounded.SentimentSatisfied, contentDescription = null, tint = Color(0xFFF2C14E), modifier = Modifier.size(22.dp))
+                    Icon(Icons.Rounded.SentimentSatisfied, contentDescription = null, tint = Color(0xFFE7C684), modifier = Modifier.size(22.dp))
                     Text(stringResource(R.string.three_checkin), style = MaterialTheme.typography.titleSmall, color = Color.White, fontWeight = FontWeight.Bold)
                 } else {
                     Text(listOf("😞", "😕", "😐", "🙂", "😄")[today.first.coerceIn(0, 4)], fontSize = 22.sp)
@@ -206,10 +206,10 @@ private fun RoundTool(icon: ImageVector, label: String, lit: Boolean = false, on
         Box(
             Modifier.size(72.dp).pressScale(interaction)
                 .background(Brush.verticalGradient(listOf(Color(0xFF2E2A26), Color(0xFF171513))), CircleShape)
-                .border(1.dp, if (lit) Color(0xFFF2C14E) else Color.White.copy(alpha = .08f), CircleShape),
+                .border(1.dp, if (lit) Color(0xFFE7C684) else Color.White.copy(alpha = .08f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = if (lit) Color(0xFFF2C14E) else Color.White, modifier = Modifier.size(28.dp))
+            Icon(icon, contentDescription = null, tint = if (lit) Color(0xFFE7C684) else Color.White, modifier = Modifier.size(28.dp))
         }
         Text(label, style = MaterialTheme.typography.labelMedium, color = Color(0xFFCFC6B6), textAlign = TextAlign.Center, maxLines = 1)
     }
@@ -270,7 +270,7 @@ internal fun UnrotInsteadSheet(state: HisnState, onDismiss: () -> Unit) {
                     Text(action.replaceFirstChar { it.titlecase(appLocale()) }, style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f))
                     Text(stringResource(R.string.instead_ten), style = MaterialTheme.typography.labelLarge, color = Color(0xFFFFDF8A),
-                        modifier = Modifier.background(Color(0x29F2C14E), CircleShape).padding(horizontal = 10.dp, vertical = 5.dp))
+                        modifier = Modifier.background(Color(0x29E7C684), CircleShape).padding(horizontal = 10.dp, vertical = 5.dp))
                 }
             }
         }
@@ -328,7 +328,7 @@ internal fun UnrotGlassSwitches(state: HisnState, onOpen: (String) -> Unit) {
             Text(stringResource(R.string.home_glass_title), style = MaterialTheme.typography.titleLarge.storySerif(),
                 modifier = Modifier.weight(1f).semantics { heading() })
             Text(stringResource(R.string.home_glass_count, closed, 4), style = MaterialTheme.typography.titleSmall,
-                color = Color(0xFFF2C14E))
+                color = Color(0xFFE7C684))
         }
         Text(stringResource(R.string.home_glass_body), style = MaterialTheme.typography.bodySmall, color = Color(0xFFA99D86),
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp))

@@ -71,7 +71,9 @@ private val AUTHOR_EN_SHORT = mapOf("ابن رجب" to "Ibn Rajab", "ابن قد
 internal fun IslamicLibrary(onOpen: (String) -> Unit) {
     val look = LocalLook.current
     val sayings by rememberSayings()
-    var savedOnly by rememberSaveable { mutableStateOf(false) }
+    // The prototype's three tabs: chosen sayings by topic, the whole library, and the saved ones.
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val savedOnly = tab == 2
     var query by rememberSaveable { mutableStateOf("") }
     var topic by rememberSaveable { mutableStateOf("") }
     var author by rememberSaveable { mutableStateOf("") }
@@ -79,18 +81,21 @@ internal fun IslamicLibrary(onOpen: (String) -> Unit) {
     val saved by HisnSayings.saved
 
     val lib = sayings
-    val list = remember(lib, query, topic, author, moment, savedOnly, saved) {
+    val list = remember(lib, query, topic, author, moment, tab, saved) {
+        val day = java.time.LocalDate.now().toEpochDay()
         when {
             lib == null -> emptyList()
             savedOnly -> lib.all.filter { it.index in saved }
+            tab == 0 && topic.isEmpty() -> (0 until 12).mapNotNull { lib.daily(day, it) }.distinctBy { it.index }
+            tab == 0 -> lib.filter(topic, "", null, "").take(20)
             else -> lib.filter(topic, author, if (moment >= 0) MOMENTS[moment].moment else null, query)
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = IslamicBarHeight + 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = IslamicBarHeight + 40.dp)) {
         item {
-            Column(Modifier.statusBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp)) {
-                Text(ia("Purifying the soul", "تزكية النفس"), color = look.t.ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
+                Text(ia("From the scholars", "من كلام العلماء"), color = look.t.ink, fontSize = 24.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.SemiBold)
                 Text(
                     ia("Ibn al-Qayyim, Ibn al-Jawzī, Ibn Rajab, Ibn Qudāma and others on the heart, the gaze and coming back. Each with its book and page, as written.",
                         "من كلام ابن القيم وابن الجوزي وابن رجب وابن قدامة وغيرهم في القلب والنظر والرجوع إلى الله، مع الكتاب والصفحة، بنصّه كما هو."),
@@ -98,20 +103,23 @@ internal fun IslamicLibrary(onOpen: (String) -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(look.t.soft).padding(4.dp)) {
-                    listOf(false to ia("Library", "المكتبة"), true to ia("Saved", "المحفوظة") + if (saved.isNotEmpty()) " (" + nums(saved.size) + ")" else "").forEach { (s, label) ->
+                    listOf(0 to ia("Chosen", "مختارات"), 1 to ia("Library", "المكتبة"), 2 to ia("Saved", "المحفوظة") + if (saved.isNotEmpty()) " (" + nums(saved.size) + ")" else "").forEach { (s, label) ->
                         Text(
-                            label, color = if (savedOnly == s) look.t.ink else look.t.sub, fontSize = 13.5.sp,
-                            fontWeight = if (savedOnly == s) FontWeight.Bold else FontWeight.Normal,
+                            label, color = if (tab == s) look.t.ink else look.t.sub, fontSize = 13.5.sp,
+                            fontWeight = if (tab == s) FontWeight.Bold else FontWeight.Normal,
                             modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                                .background(if (savedOnly == s) look.t.card else Color.Transparent)
-                                .clickable { savedOnly = s }.padding(vertical = 9.dp),
+                                .background(if (tab == s) look.t.card else Color.Transparent)
+                                .clickable { tab = s; topic = ""; author = ""; moment = -1 }.padding(vertical = 9.dp),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                     }
                 }
             }
         }
-        if (!savedOnly) {
+        if (tab == 0 && lib != null) {
+            item { ChipRow(listOf("" to ia("All", "الكل")) + lib.topics.map { it.key to ia(it.en, it.ar) }, topic) { topic = it } }
+        }
+        if (tab == 1) {
             item {
                 Text(ia("For the moment you are in", "للحظة التي أنت فيها"), color = look.t.sub, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 18.dp))
                 Spacer(Modifier.height(8.dp))
@@ -218,7 +226,7 @@ internal fun SayingBody(s: Sayings.Saying, flat: Boolean) {
         if (!flat) Box(Modifier.width(3.dp).height(1.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                rtlLine("«${s.text}»"), color = look.t.ink, fontSize = 17.5.sp, lineHeight = 33.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                rtlLine("«${s.text}»"), color = look.t.ink, fontSize = 17.5.sp, lineHeight = 33.sp, fontFamily = HisnType.saying(),
                 style = TextStyle(textDirection = TextDirection.Rtl),
                 maxLines = if (long && !expanded) 6 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis
             )

@@ -176,7 +176,7 @@ internal fun UnrotDayCard(day: Int, pauses: Int, onStart: () -> Unit, onWeek: ()
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
-                    Modifier.size(30.dp).background(if (LocalDarkTheme.current) Color(0xFFF2C14E) else UnrotInk, CircleShape),
+                    Modifier.size(30.dp).background(if (LocalDarkTheme.current) Color(0xFFE7C684) else UnrotInk, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("$sticker", style = MaterialTheme.typography.labelLarge,
@@ -196,7 +196,7 @@ internal fun UnrotDayCard(day: Int, pauses: Int, onStart: () -> Unit, onWeek: ()
 @Composable
 private fun SegmentedProgress(progress: Float, segments: Int, description: String) {
     val dark = LocalDarkTheme.current
-    val on = if (dark) Color(0xFFF2C14E) else MaterialTheme.colorScheme.onSurface
+    val on = if (dark) Color(0xFFE7C684) else MaterialTheme.colorScheme.onSurface
     val off = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val filled = grow(progress.coerceIn(0f, 1f), 250) * segments
     Row(
@@ -334,7 +334,7 @@ internal fun UnrotPauseFab(
         val glow = pulse.value
         listOf(9.dp to .18f, 19.dp to .08f).forEach { (grow, alpha) ->
             val g = grow.toPx() * (0.7f + 0.3f * glow)
-            drawRoundRect(Color(0xFFF2C14E).copy(alpha = alpha * (0.7f + 0.3f * glow)),
+            drawRoundRect(Color(0xFFE7C684).copy(alpha = alpha * (0.7f + 0.3f * glow)),
                 topLeft = androidx.compose.ui.geometry.Offset(-g, -g),
                 size = androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2 + g))
@@ -358,7 +358,7 @@ internal fun UnrotPauseFab(
             onClick = { haptics.confirm(); onPause() }
         ),
         shape = if (pill) CircleShape else RoundedCornerShape(20.dp),
-        color = if (dark || pill) Color(0xFFF2C14E) else UnrotInk,
+        color = if (dark || pill) Color(0xFFE7C684) else UnrotInk,
         contentColor = if (dark || pill) Color(0xFF1F1A0A) else Color(0xFFF5EFE3),
         shadowElevation = if (pill) 10.dp else 3.dp
     ) {
@@ -380,7 +380,7 @@ internal fun UnrotPauseFab(
                 contentAlignment = Alignment.Center
             ) {
                 // A breath, not a media pause: a small open ring.
-                Box(Modifier.size(12.dp).border(2.5.dp, if (dark || pill) Color(0xFFF2C14E) else UnrotInk, CircleShape))
+                Box(Modifier.size(12.dp).border(2.5.dp, if (dark || pill) Color(0xFFE7C684) else UnrotInk, CircleShape))
             }
             // While the list scrolls the button shrinks to its mark, so it never sits on top of
             // the tools; the label stays for screen readers either way.

@@ -38,6 +38,7 @@ public final class SayingsTest {
         check(s.filter(null, null, null, "ابن قدامة").size() == 2, "search finds the author");
         check(s.filter(null, null, null, "qudama").size() == 2, "search finds the English author name");
         check(s.filter("gaze", null, null, "").size() == 2, "topic filter");
+        check(s.note(0) != null && Sayings.pushable(s.note(0)) && !s.note(0).text.startsWith("…"), "a reminder's saying is whole and pushable");
         check(s.filter(null, "ابن الجوزي", null, null).size() == 2, "author filter");
 
         List<Sayings.Saying> tempted = s.moment(Sayings.Moment.TEMPTED);

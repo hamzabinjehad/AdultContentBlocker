@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot's Plus offer at the end of the first run (design/unrot-premium-2026-11-25, screens o_plus and o_free).
+     Unrot only; the Islamic edition never shows these. Only what this version really sells is listed. -->
+<resources>
+    <string name="plo_eyebrow">Optional · your plan is already live</string>
+    <string name="plo_title">Free keeps adult content out. Plus gives you your time back.</string>
+    <string name="plo_days">%1$d days</string>
+    <string name="plo_days_body">That is what %1$s a day of feeds adds up to in a year. Free gives you three rules against it. Plus gives you every rule you need.</string>
+    <string name="plo_col_free">Free</string>
+    <string name="plo_col_plus">Plus</string>
+    <string name="plo_row_adult">Adult content blocked</string>
+    <string name="plo_row_breathe">Breathe, Help now, the glass</string>
+    <string name="plo_row_lock">The lock and quiet hours</string>
+    <string name="plo_row_rules">Rules for apps and feeds</string>
+    <string name="plo_rules_plus">All</string>
+    <string name="plo_row_trees">More kinds of tree</string>
+    <string name="plo_soon">Soon</string>
+    <string name="plo_yes">Included</string>
+    <string name="plo_trial_today">Today</string>
+    <string name="plo_trial_today_sub">All of Plus, free</string>
+    <string name="plo_trial_day">Day %1$d</string>
+    <string name="plo_trial_pay_sub">%1$s, unless you cancel</string>
+    <string name="plo_free">Continue with Free</string>
+    <string name="plf_eyebrow">You’re on Free</string>
+    <string name="plf_title">It’s yours for good. Nothing here runs out.</string>
+    <string name="plf_wait">Waiting in Plus</string>
+    <string name="plf_wait_sub">whenever you want it</string>
+    <string name="plf_go">Go to Today</string>
+    <string name="plf_again">See Plus again</string>
+</resources>

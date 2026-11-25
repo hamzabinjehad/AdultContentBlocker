@@ -119,10 +119,16 @@ internal fun UnrotScaffold(
         UnrotNavItem(titles[4], Icons.Filled.Person, Icons.Outlined.Person)
     )
     val tagline = todayLine()
+    // The prototype's living colour belongs to a screen: Today and Progress grow green, while Shield,
+    // Rules and You sit in the lamp-lit room. Harder moments (cracked, night, Focus) colour every tab.
+    val mood = rememberUnrotMood()
+    val restTab = mood == app.hisn.core.GlassMood.GROWING && selectedTab != 0 && selectedTab != UNROT_TAB_PROGRESS
+    val scheme = if (restTab) UnrotMood.restScheme(MaterialTheme.colorScheme) else MaterialTheme.colorScheme
+    MaterialTheme(colorScheme = animateUnrotScheme(scheme)) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     // "+ Add" on Rules opens one sheet for every kind of rule.
     var addSheet by rememberSaveable { mutableStateOf(false) }
-    if (addSheet) UnrotAddSheet(onDismiss = { addSheet = false }, onOpen = onOpen)
+    if (addSheet) UnrotNewRuleSheet(state, onDismiss = { addSheet = false }, onOpen = onOpen)
     var helpSheet by rememberSaveable { mutableStateOf(false) }
     if (helpSheet) ProgressExplainerSheet(onDismiss = { helpSheet = false })
 
@@ -166,7 +172,7 @@ internal fun UnrotScaffold(
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.widthIn(max = 840.dp).fillMaxHeight()) {
                         topBar()
-                        UnrotTabContent(PaddingValues(0.dp), selectedTab, copy, state, onOpen, scrollBehavior, onSelect)
+                        UnrotTabContent(PaddingValues(0.dp), selectedTab, copy, state, onOpen, scrollBehavior, onSelect) { addSheet = true }
                     }
                 }
             }
@@ -203,10 +209,11 @@ internal fun UnrotScaffold(
                     }
                 }
             ) { innerPadding ->
-                UnrotTabContent(innerPadding, selectedTab, copy, state, onOpen, scrollBehavior, onSelect)
+                UnrotTabContent(innerPadding, selectedTab, copy, state, onOpen, scrollBehavior, onSelect) { addSheet = true }
             }
         }
     }
+}
 }
 
 @Composable
@@ -238,6 +245,16 @@ private fun UnrotTopBar(
     val bg = MaterialTheme.colorScheme.background
     TopAppBar(
         actions = {
+            if (selectedTab == 1) {
+                val panes = unrotAdultPanes(state)
+                val open = panes.count { !it }
+                PaneChip(
+                    panes = panes,
+                    label = if (open == 0) stringResource(R.string.ut_chip_closed) else stringResource(R.string.ut_chip_open, open),
+                    warn = open > 0, cracked = false, onClick = {}
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             if (onHelp != null) {
                 IconButton(onClick = onHelp) {
                     Icon(Icons.AutoMirrored.Rounded.HelpOutline,
@@ -309,7 +326,8 @@ private fun UnrotTabContent(
     state: HisnState,
     onOpen: (String) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
-    onSelectTab: (Int) -> Unit
+    onSelectTab: (Int) -> Unit,
+    onNewRule: () -> Unit
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(
@@ -336,8 +354,9 @@ private fun UnrotTabContent(
             when (tab) {
                 0 -> UnrotTodayScreen(state = state, onOpen = onOpen, onSelectTab = onSelectTab, innerPadding = PaddingValues(0.dp))
                 // Shield is the adult protection alone; app rules have their own tab.
-                1 -> ProtectionScreen(state = state, copy = copy, onOpen = onOpen, mode = HomeMode.Shield, part = SHIELD_ADULT)
-                UNROT_TAB_RULES -> ProtectionScreen(state = state, copy = copy, onOpen = onOpen, mode = HomeMode.Shield, part = SHIELD_FEEDS)
+                1 -> UnrotShieldScreen(state = state, onOpen = onOpen)
+                UNROT_TAB_RULES -> UnrotRulesScreen(state = state, onOpen = onOpen,
+                    onFocus = { FocusRequest.open.value = true }, onNewRule = onNewRule)
                 UNROT_TAB_PROGRESS -> ProgressContent(state = state, onOpen = onOpen)
                 else -> SettingsScreen(state = state, onOpen = onOpen)
             }
@@ -363,4 +382,20 @@ private fun RoundBarButton(onClick: () -> Unit, label: String, gold: Boolean, ic
             contentAlignment = Alignment.Center
         ) { icon() }
     }
+}
+
+/** Every colour of the scheme eases to its new value, so a tab change never flashes. */
+@Composable
+private fun animateUnrotScheme(target: androidx.compose.material3.ColorScheme): androidx.compose.material3.ColorScheme {
+    val spec = androidx.compose.animation.core.tween<Color>(450)
+    @Composable fun a(c: Color) = androidx.compose.animation.animateColorAsState(c, spec, label = "scheme").value
+    return target.copy(
+        primary = a(target.primary), onPrimary = a(target.onPrimary),
+        primaryContainer = a(target.primaryContainer), onPrimaryContainer = a(target.onPrimaryContainer),
+        background = a(target.background), onBackground = a(target.onBackground),
+        surface = a(target.surface), onSurface = a(target.onSurface),
+        surfaceVariant = a(target.surfaceVariant), onSurfaceVariant = a(target.onSurfaceVariant),
+        surfaceContainerLow = a(target.surfaceContainerLow), surfaceContainer = a(target.surfaceContainer),
+        surfaceContainerHigh = a(target.surfaceContainerHigh), surfaceContainerHighest = a(target.surfaceContainerHighest)
+    )
 }

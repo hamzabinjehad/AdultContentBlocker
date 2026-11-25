@@ -74,6 +74,7 @@ internal fun IslamicDetail(detail: String, state: HisnState, onBack: () -> Unit,
         "hisn:shield" -> ShieldPage(state, onBack, onNavigate)
         "hisn:settings" -> HisnSettingsPage(state, onBack, onNavigate)
         "hisn:moresettings" -> HisnMoreSettings(state, onBack, onNavigate)
+        "hisn:reminders" -> HisnRemindersPage(state, onBack, onNavigate)
         else -> IslamicPage(ia("Not found", "غير موجود"), onBack) {}
     }
 }
@@ -116,7 +117,7 @@ private fun QuranLine(text: String, ref: String, size: Int = 24) {
             append(text)
             pushStyle(androidx.compose.ui.text.SpanStyle(color = look.t.acc)); append(" ﴾"); pop()
         },
-        color = look.t.helpInk, fontSize = size.sp, lineHeight = (size * 1.75f).sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+        color = look.t.helpInk, fontSize = size.sp, lineHeight = (size * 1.75f).sp, fontFamily = HisnType.quran(),
         textAlign = TextAlign.Center, style = TextStyle(textDirection = TextDirection.Rtl), modifier = Modifier.fillMaxWidth()
     )
     Text(ref, color = look.t.helpInk.copy(alpha = 0.75f), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -157,25 +158,15 @@ private fun HelpNow(state: HisnState, onBack: () -> Unit, onNavigate: (String) -
     val pool = remember(sayings) { sayings?.moment(Sayings.Moment.TEMPTED)?.filter { it.text.length <= 300 } ?: emptyList() }
     IslamicPage(ia("Help now", "ساعدني الآن"), onBack, Brush.verticalGradient(listOf(look.t.helpTop, look.t.helpBottom)), close = true) {
         HisnIcon("phonedown", 74.dp, Modifier.align(Alignment.CenterHorizontally))
-        Text(ia("You made a promise to Allah, and He is near", "عاهدتَ الله، وهو قريب"), color = look.t.helpInk, fontSize = 26.sp, lineHeight = 32.sp,
-            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-        QuranLine("فَإِنِّى قَرِيبٌ", ia("“Then surely I am nigh.” (Pickthall) · al-Baqara 186", "سورة البقرة، الآية 186"))
-        // The line the person wrote for this minute during setup comes first.
+        // The line the person wrote for this minute, quoted in the language it was written in.
         val mine = state.personal.reason.trim()
         if (mine.isNotEmpty()) {
-            Text(ia("“$mine”", rtlLine("«$mine»")), color = look.t.helpInk, fontSize = 17.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            Text(if (mine.any { it in '\u0600'..'\u06FF' }) rtlLine("«$mine»") else "\u200E“$mine”\u200E", color = look.t.helpInk, fontSize = 17.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = if (look.dark) 0.08f else 0.55f)).padding(14.dp))
         }
-        // What Islam advises for this minute comes before anything of ours.
-        AdviceCard("ibrik", ia("Make wuḍūʾ and pray two rakʿahs", "توضّأ وصلِّ ركعتين"),
-            "إِنَّ ٱلصَّلَوٰةَ تَنْهَىٰ عَنِ ٱلْفَحْشَآءِ وَٱلْمُنكَرِ", ia("“Lo! worship preserveth from lewdness and iniquity.” (Pickthall) · al-ʿAnkabūt 45", "سورة العنكبوت، الآية 45"),
-            ia("Get up from where you are now.", "قم من مكانك الآن."))
-        AdviceCard(null, ia("Seek refuge in Allah and change your place", "استعذ بالله وغيّر مكانك"),
-            "وَإِمَّا يَنزَغَنَّكَ مِنَ ٱلشَّيْطَٰنِ نَزْغٌ فَٱسْتَعِذْ بِٱللَّهِ", ia("“And if a slander from the devil wound thee, then seek refuge in Allah.” (Pickthall) · al-Aʿrāf 200", "سورة الأعراف، الآية 200"),
-            ia("Say: aʿūdhu billāhi mina sh-shayṭāni r-rajīm. Leave the room, and do not stay alone.", "قل: أعوذ بالله من الشيطان الرجيم، واخرج من الغرفة، ولا تبقَ وحدك."))
-        AdviceCard(null, ia("This is a test, and Allah sees your patience now", "هذا ابتلاء، والله يرى صبرك الآن"),
-            "أَحَسِبَ ٱلنَّاسُ أَن يُتْرَكُوٓا۟ أَن يَقُولُوٓا۟ ءَامَنَّا وَهُمْ لَا يُفْتَنُونَ", ia("“Do men imagine that they will be left (at ease) because they say, We believe, and will not be tested with affliction?” (Pickthall) · al-ʿAnkabūt 2", "سورة العنكبوت، الآية 2"),
-            ia("Be patient for this one minute, for Allah.", "اصبر هذه الدقيقة لله."))
+        Text(ia("You made a promise to Allah, and He is near", "عاهدتَ الله، وهو قريب"), color = look.t.helpInk, fontSize = 26.sp, fontFamily = HisnType.title(), lineHeight = 32.sp,
+            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+        QuranLine("فَإِنِّى قَرِيبٌ", ia("“Then surely I am nigh.” (Pickthall) · al-Baqara 186", "سورة البقرة، الآية 186"))
         Spacer(Modifier.height(12.dp))
         Text(ia("What you promised:", "ما عاهدتَ عليه:"), color = look.t.helpInk.copy(alpha = 0.8f), fontSize = 13.sp)
         PROMISES.forEach { (en, ar) ->
@@ -193,6 +184,16 @@ private fun HelpNow(state: HisnState, onBack: () -> Unit, onNavigate: (String) -
             Text(ia("Another word", "كلمة أخرى"), color = look.t.helpInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.4f)).clickable { n++ }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
+        // Then what Islam advises for this minute.
+        AdviceCard("ibrik", ia("Make wuḍūʾ and pray two rakʿahs", "توضّأ وصلِّ ركعتين"),
+            "إِنَّ ٱلصَّلَوٰةَ تَنْهَىٰ عَنِ ٱلْفَحْشَآءِ وَٱلْمُنكَرِ", ia("“Lo! worship preserveth from lewdness and iniquity.” (Pickthall) · al-ʿAnkabūt 45", "سورة العنكبوت، الآية 45"),
+            ia("Get up from where you are now.", "قم من مكانك الآن."))
+        AdviceCard(null, ia("Seek refuge in Allah and change your place", "استعذ بالله وغيّر مكانك"),
+            "وَإِمَّا يَنزَغَنَّكَ مِنَ ٱلشَّيْطَٰنِ نَزْغٌ فَٱسْتَعِذْ بِٱللَّهِ", ia("“And if a slander from the devil wound thee, then seek refuge in Allah.” (Pickthall) · al-Aʿrāf 200", "سورة الأعراف، الآية 200"),
+            ia("Say: aʿūdhu billāhi mina sh-shayṭāni r-rajīm. Leave the room, and do not stay alone.", "قل: أعوذ بالله من الشيطان الرجيم، واخرج من الغرفة، ولا تبقَ وحدك."))
+        AdviceCard(null, ia("This is a test, and Allah sees your patience now", "هذا اختبار، والله يرى صبرك الآن"),
+            "أَحَسِبَ ٱلنَّاسُ أَن يُتْرَكُوٓا۟ أَن يَقُولُوٓا۟ ءَامَنَّا وَهُمْ لَا يُفْتَنُونَ", ia("“Do men imagine that they will be left (at ease) because they say, We believe, and will not be tested with affliction?” (Pickthall) · al-ʿAnkabūt 2", "سورة العنكبوت، الآية 2"),
+            ia("Be patient for this one minute, for Allah.", "اصبر هذه الدقيقة لله."))
         // What the person chose to do instead, during setup.
         val instead = remember {
             val keys = context.getSharedPreferences("hisn-native", android.content.Context.MODE_PRIVATE).getString("onboard.instead", "wudu,quran,rakah").orEmpty().split(',')
@@ -214,14 +215,18 @@ private fun HelpNow(state: HisnState, onBack: () -> Unit, onNavigate: (String) -
                 }
             }
         }
+        // The prototype's two answers side by side: already fell, or about to give in.
         Spacer(Modifier.height(18.dp))
-        PrimaryButton(ia("Breathe with dhikr · 30 seconds", "تنفّس مع الذكر، 30 ثانية"), color = look.t.help) {
-            context.startActivity(PauseEntry.intent(context))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(ia("I slipped", "وقعتُ"), color = look.t.helpInk, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(Color.White.copy(alpha = if (look.dark) 0.12f else 0.75f))
+                    .clickable(role = Role.Button) { onNavigate("hisn:slip") }.padding(vertical = 15.dp))
+            Box(Modifier.weight(1f)) {
+                PrimaryButton(ia("I'm about to give in", "أوشكتُ أن أضعف"), color = look.t.help) {
+                    context.startActivity(PauseEntry.intent(context))
+                }
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(ia("I slipped", "زلَلت"), color = look.t.helpInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).border(1.5.dp, look.t.helpInk.copy(alpha = 0.4f), RoundedCornerShape(26.dp))
-                .clickable { onNavigate("hisn:slip") }.padding(vertical = 14.dp))
     }
 }
 
@@ -231,15 +236,15 @@ private fun ComeBack(state: HisnState, onBack: () -> Unit) {
     val sayings by rememberSayings()
     val pick = remember(sayings) { sayings?.moment(Sayings.Moment.AFTER_SLIP)?.firstOrNull { it.text.length <= 260 } }
     IslamicPage(ia("Come back", "ارجع"), onBack, Brush.verticalGradient(listOf(look.t.helpTop, look.t.helpBottom)), close = true) {
-        Text(ia("The door is still open", "الباب ما زال مفتوحًا"), color = look.t.helpInk, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+        Text(ia("The door is still open", "الباب ما زال مفتوحًا"), color = look.t.helpInk, fontSize = 28.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
         QuranLine("لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ ۚ إِنَّ ٱللَّهَ يَغْفِرُ ٱلذُّنُوبَ جَمِيعًا", ia("“Despair not of the mercy of Allah, Who forgiveth all sins.” (Pickthall) · az-Zumar 53", "سورة الزمر، الآية 53"))
         Spacer(Modifier.height(14.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = if (look.dark) 0.08f else 0.7f)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(ia("Nights of light, kept", "ليالٍ من النور، محفوظة"), color = look.t.helpInk.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             // A lone Arabic 0 reads as a dot, so a first night is said in words.
             val kept = nightsOf(state)
-            if (kept > 0) Text(nums(kept), color = look.t.helpInk, fontSize = 48.sp)
-            else Text(ia("Your first night starts tonight", "أولى لياليك تبدأ الليلة"), color = look.t.helpInk, fontSize = 22.sp,
+            if (kept > 0) Text(nums(kept), color = look.t.helpInk, fontSize = 48.sp, fontFamily = HisnType.number())
+            else Text(ia("Your first night starts tonight", "أولى لياليك تبدأ الليلة"), color = look.t.helpInk, fontSize = 22.sp, fontFamily = HisnType.title(),
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp))
             Text(ia("A slip does not erase them. Nothing resets to zero.", "الزلّة لا تمحوها، ولا شيء يعود إلى الصفر."), color = look.t.helpInk, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
@@ -322,7 +327,7 @@ private fun Adhkar(onBack: () -> Unit) {
                         if (counts.withIndex().all { (k, c) -> c >= list[k].count }) HisnNights.markToday(context, "hisn:adhkar")
                     }.padding(14.dp)
             ) {
-                Text(d.ar, color = look.t.ink, fontSize = 18.sp, lineHeight = 32.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, style = TextStyle(textDirection = TextDirection.Rtl), modifier = Modifier.fillMaxWidth())
+                Text(d.ar, color = look.t.ink, fontSize = 18.sp, lineHeight = 32.sp, fontFamily = HisnType.saying(), style = TextStyle(textDirection = TextDirection.Rtl), modifier = Modifier.fillMaxWidth())
                 if (d.note.isNotEmpty()) Text(d.note, color = look.t.sub, fontSize = 13.sp, lineHeight = 22.sp, style = TextStyle(textDirection = TextDirection.Rtl),
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                 if (!isArabicUi()) Text(d.en, color = look.t.sub, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
@@ -350,6 +355,10 @@ private val READINGS = listOf(
     Reading("إِنَّ ٱللَّهَ يُحِبُّ ٱلتَّوَّٰبِينَ وَيُحِبُّ ٱلْمُتَطَهِّرِينَ", "Truly Allah loveth those who turn unto Him, and loveth those who have a care for cleanness.", "al-Baqara 222", "البقرة 222")
 )
 
+/** Today's reading as "an-Nūr 30" and "النور 30", for the reminder that names it. */
+internal fun todaysReadingRef(epochDay: Long = LocalDate.now().toEpochDay()): Pair<String, String> =
+    READINGS[Math.floorMod(epochDay, READINGS.size.toLong()).toInt()].let { it.ref to it.refAr }
+
 @Composable
 private fun TodaysReading(onBack: () -> Unit) {
     val look = LocalLook.current
@@ -357,7 +366,7 @@ private fun TodaysReading(onBack: () -> Unit) {
     val r = READINGS[(LocalDate.now().toEpochDay() % READINGS.size).toInt()]
     IslamicPage(ia("Today's reading", "ورد اليوم"), onBack) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(look.t.deep).padding(20.dp)) {
-            Text(r.ar, color = look.t.deepInk, fontSize = 26.sp, lineHeight = 44.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(r.ar, color = look.t.deepInk, fontSize = 26.sp, fontFamily = HisnType.quran(), lineHeight = 44.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             if (!isArabicUi()) Text("“${r.en}” (Pickthall)", color = look.t.deepInk.copy(alpha = 0.8f), fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             Text(ia(r.ref, r.refAr), color = look.t.deepInk.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         }

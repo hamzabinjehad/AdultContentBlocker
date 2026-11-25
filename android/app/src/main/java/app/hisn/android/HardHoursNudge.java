@@ -125,18 +125,25 @@ public final class HardHoursNudge extends BroadcastReceiver {
             String note = PersonalStore.reasonLabel(context, profile);
             String body = note.isEmpty() ? context.getString(R.string.nudge_body)
                     : context.getString(R.string.personal_quote, note);
+            if (Edition.islamic) {
+                // Hisn says what Islam advises first; the person's reason follows it.
+                kotlin.Pair<String, String> words = app.hisn.android.nativeshell.HisnReminderWords.INSTANCE.hardHours(
+                        app.hisn.android.nativeshell.HisnReminderWords.INSTANCE.arabic(context), time(peak * 60), note);
+                title = words.getFirst();
+                body = words.getSecond();
+            }
             PendingIntent open = PendingIntent.getActivity(context, 1,
                     new Intent(context, ShellActivity.class),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             PendingIntent breathe = PendingIntent.getActivity(context, 2,
-                    new Intent(context, BreatheActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PauseEntry.intent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             PendingIntent skip = PendingIntent.getBroadcast(context, 3,
                     new Intent(context, HardHoursNudge.class).setAction(ACTION_SKIP),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             notifications.notify(NOTIFICATION_ID, Compat.builder(context, CHANNEL,
                     NotificationManager.IMPORTANCE_DEFAULT)
-                    .setSmallIcon(R.drawable.ic_pause).setColor(context.getColor(R.color.accent))
+                    .setSmallIcon(Edition.islamic ? R.drawable.ic_reminder_gate : R.drawable.ic_pause).setColor(context.getColor(R.color.accent))
                     .setContentTitle(title)
                     .setContentText(body)
                     .setStyle(new Notification.BigTextStyle().bigText(body))

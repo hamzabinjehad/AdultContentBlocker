@@ -1,5 +1,6 @@
 package app.hisn.android.nativeshell
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.Image
@@ -21,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.hisn.core.HijriTabular
@@ -251,3 +254,53 @@ internal fun Modifier.hisnCard(look: HisnLook, radius: Dp = 18.dp, color: Color 
         .background(color)
 
 internal class Ref<T>(initial: T) { var value by mutableStateOf(initial) }
+
+/**
+ * The prototype's type: Noto Naskh Arabic for Arabic titles, Young Serif for English titles and the big
+ * numbers, Amiri Quran for verses and Amiri for the scholars' words. The files ship only in the hisn
+ * flavour (src/hisn/res/font, SIL OFL 1.1, licences in assets/licenses/fonts.txt); elsewhere this falls
+ * back to the system serif, so shared code never needs the resource ids.
+ */
+internal object HisnType {
+    @Composable fun title(): FontFamily = if (isArabicUi()) family("hisn_naskh_bold") ?: FontFamily.Default else family("hisn_young_serif") ?: FontFamily.Serif
+    @Composable fun number(): FontFamily = family("hisn_young_serif") ?: FontFamily.Serif
+    @Composable fun quran(): FontFamily = family("hisn_amiri_quran") ?: family("hisn_amiri") ?: FontFamily.Serif
+    @Composable fun saying(): FontFamily = family("hisn_amiri") ?: FontFamily.Serif
+    /** Body text: IBM Plex Sans Arabic in Arabic, Outfit in English, in four weights. */
+    @Composable fun body(): FontFamily? = if (isArabicUi()) weights("hisn_plex") else weights("hisn_outfit")
+
+    @SuppressLint("DiscouragedApi")
+    @Composable
+    private fun weights(prefix: String): FontFamily? {
+        val context = LocalContext.current
+        return remember(prefix) {
+            val res = context.resources
+            fun id(n: String) = res.getIdentifier(n, "font", context.packageName).takeIf { it != 0 }
+                ?: res.getIdentifier(n, "font", "app.hisn.android").takeIf { it != 0 }
+            val faces = listOf("regular" to androidx.compose.ui.text.font.FontWeight.Normal, "medium" to androidx.compose.ui.text.font.FontWeight.Medium,
+                "semibold" to androidx.compose.ui.text.font.FontWeight.SemiBold, "bold" to androidx.compose.ui.text.font.FontWeight.Bold)
+                .mapNotNull { (n, w) -> id("${prefix}_$n")?.let { Font(it, w) } }
+            if (faces.isEmpty()) null else FontFamily(faces)
+        }
+    }
+
+    @SuppressLint("DiscouragedApi")
+    @Composable
+    private fun family(name: String): FontFamily? {
+        val context = LocalContext.current
+        return remember(name) {
+            val res = context.resources
+            val id = res.getIdentifier(name, "font", context.packageName).takeIf { it != 0 }
+                ?: res.getIdentifier(name, "font", "app.hisn.android").takeIf { it != 0 }
+            id?.let { FontFamily(Font(it)) }
+        }
+    }
+}
+
+/** The theme's text styles in one family; the Islamic edition sets its body face this way. */
+internal fun androidx.compose.material3.Typography.withFamily(f: FontFamily) = androidx.compose.material3.Typography(
+    displayLarge = displayLarge.copy(fontFamily = f), displayMedium = displayMedium.copy(fontFamily = f), displaySmall = displaySmall.copy(fontFamily = f),
+    headlineLarge = headlineLarge.copy(fontFamily = f), headlineMedium = headlineMedium.copy(fontFamily = f), headlineSmall = headlineSmall.copy(fontFamily = f),
+    titleLarge = titleLarge.copy(fontFamily = f), titleMedium = titleMedium.copy(fontFamily = f), titleSmall = titleSmall.copy(fontFamily = f),
+    bodyLarge = bodyLarge.copy(fontFamily = f), bodyMedium = bodyMedium.copy(fontFamily = f), bodySmall = bodySmall.copy(fontFamily = f),
+    labelLarge = labelLarge.copy(fontFamily = f), labelMedium = labelMedium.copy(fontFamily = f), labelSmall = labelSmall.copy(fontFamily = f))

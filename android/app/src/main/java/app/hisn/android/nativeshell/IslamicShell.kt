@@ -320,37 +320,50 @@ private fun HomeHero(state: HisnState, nights: Int, today: LocalDate, onSettings
                 ) { Icon(Icons.Filled.Person, null, tint = look.t.pri, modifier = Modifier.size(20.dp)) }
             }
             Spacer(Modifier.height(10.dp))
-            Box(Modifier.size(210.dp), contentAlignment = Alignment.Center) {
+            // As in the prototype: a white disc inside a thick gold ring, the number in Young Serif.
+            Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.matchParentSize()) {
-                    val stroke = 7.dp.toPx()
+                    val stroke = 10.dp.toPx()
                     val inset = stroke / 2 + 2.dp.toPx()
                     val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
-                    drawArc(look.t.ring, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                    drawArc(look.t.acc.copy(alpha = 0.22f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
                     drawArc(look.t.acc, -90f, 360f * animated, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
                 }
                 Column(
-                    Modifier.size(166.dp).clip(CircleShape).background(look.t.card.copy(alpha = 0.82f)),
+                    Modifier.size(186.dp).clip(CircleShape).background(look.t.card),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(ia("nights of light", "ليالٍ من النور"), color = look.t.sub, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     if (nights == 0) {
                         // A big Arabic zero reads as a dot; the first night says what it is.
-                        Text(ia("Night one", "الليلة الأولى"), color = look.t.ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, lineHeight = 34.sp, modifier = Modifier.padding(vertical = 14.dp))
+                        Text(ia("Night one", "الليلة الأولى"), color = look.t.ink, fontSize = 26.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.SemiBold, lineHeight = 34.sp, modifier = Modifier.padding(vertical = 14.dp))
                     } else {
-                        Text(nums(nights), color = look.t.ink, fontSize = 68.sp, fontWeight = FontWeight.Normal, lineHeight = 70.sp)
+                        Text(nums(nights), color = look.t.ink, fontSize = 68.sp, fontFamily = HisnType.number(), fontWeight = FontWeight.Normal, lineHeight = 70.sp)
                     }
                     LiveDayClock()
                 }
             }
             Spacer(Modifier.height(10.dp))
             val toGo = (next.nights - nights).coerceAtLeast(0)
-            Text(
-                if (nights >= STATIONS.last().nights) ia("You reached the fortress", "بلغتَ الحصن")
-                else ia("${toGo} nights to ${next.en}", "${nums(toGo)} ليالٍ إلى ${next.ar}"),
-                color = look.t.ink, fontSize = 13.sp,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(look.t.card.copy(alpha = 0.6f)).padding(horizontal = 12.dp, vertical = 6.dp)
-            )
+            // The prototype's pill: since when, in both calendars, then the nights to the next station with its name in gold.
+            val start = LocalDate.ofEpochDay(HisnNights.startDay(context, state))
+            val first = bothDates(context, hijriOf(start).label(), gregLabel(context, start)).split(" · ")
+            Column(
+                Modifier.clip(RoundedCornerShape(16.dp)).background(look.t.card.copy(alpha = 0.9f)).padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(ia("Since ${first[0]} (${first.getOrElse(1) { "" }})", "منذ ${first[0]} (${first.getOrElse(1) { "" }})"), color = look.t.ink, fontSize = 13.sp)
+                Text(
+                    if (nights >= STATIONS.last().nights) androidx.compose.ui.text.AnnotatedString(ia("You reached the fortress", "بلغتَ الحصن"))
+                    else androidx.compose.ui.text.buildAnnotatedString {
+                        append(ia("$toGo nights to ", "${nums(toGo)} ليالٍ إلى "))
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = look.t.acc, fontWeight = FontWeight.Bold))
+                        append(ia(next.en, next.ar)); pop()
+                    },
+                    color = look.t.ink, fontSize = 13.sp
+                )
+            }
             Spacer(Modifier.height(8.dp))
             val warn = !homeProtected(state)
             Row(
@@ -540,7 +553,7 @@ private fun VerseCard(today: LocalDate, modifier: Modifier) {
             Text(ia(ref.first, ref.second), color = look.t.deepInk, fontSize = 11.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 3.dp))
         }
         Spacer(Modifier.height(10.dp))
-        Text(ar, color = look.t.deepInk, fontSize = 24.sp, lineHeight = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(ar, color = look.t.deepInk, fontSize = 24.sp, fontFamily = HisnType.quran(), lineHeight = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 

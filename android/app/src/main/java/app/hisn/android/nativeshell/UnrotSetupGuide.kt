@@ -331,7 +331,7 @@ private fun SettingsPicture(key: SetupStepKey, app: String) {
                 bar()
                 ringed {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(22.dp).background(Color(0xFFF2C14E), RoundedCornerShape(6.dp)))
+                        Box(Modifier.size(22.dp).background(Color(0xFFE7C684), RoundedCornerShape(6.dp)))
                         Text(app, style = MaterialTheme.typography.titleSmall, color = ink,
                             modifier = Modifier.padding(start = 10.dp).weight(1f))
                         toggle(false)

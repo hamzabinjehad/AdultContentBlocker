@@ -169,6 +169,12 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
     ) {
         // The wood opens the page, as in the prototype: clean days are the main result.
         item(key = "wood") { wins?.let { UnrotWoodCard(it) } ?: UnrotWoodCardByDays(state.personal.day.coerceAtLeast(1)) }
+        // The one big number, the week as one card, then the seed box (UnrotProgressPremium.kt, UnrotProgressWeek.kt).
+        wins?.let { w ->
+            if (w.givenBackMs > 0) item(key = "total") { UnrotTotalLine(w) }
+            item(key = "week-card") { UnrotWeekCard(w) }
+        }
+        item(key = "seed-box") { UnrotSeedBoxCard(state.personal.day.coerceAtLeast(1)) }
         // CleanPath's Analytics top: gauge, two tiles, meters (see UnrotAnalyticsTop.kt).
         item(key = "analytics-top") { UnrotAnalyticsTop(wins, state.personal.day, steps) }
         // The day count and the next milestone (moved from Home, which now ends like the mockup).

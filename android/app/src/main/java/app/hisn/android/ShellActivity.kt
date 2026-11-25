@@ -37,6 +37,7 @@ class ShellActivity : ComponentActivity(), ShellActions {
     private var requestedTab by mutableIntStateOf(0)
     // Counts tab requests, so asking for the same tab twice still switches to it.
     private var tabRequest by mutableIntStateOf(0)
+    private val requestedDetail = androidx.compose.runtime.mutableStateOf<String?>(null)
     private var state by mutableStateOf<HisnState?>(null)
 
     private val vpnConsent = registerForActivityResult(
@@ -49,6 +50,7 @@ class ShellActivity : ComponentActivity(), ShellActions {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestedTab = tabOf(intent)
+        requestedDetail.value = detailOf(intent)
         if (intent?.getBooleanExtra("focus", false) == true) app.hisn.android.nativeshell.FocusRequest.open.value = true
         Shortcuts.sync(this)
         runCatching { WeeklyReport.schedule(this) }
@@ -66,7 +68,7 @@ class ShellActivity : ComponentActivity(), ShellActions {
         val native = HisnState(this, this)
         state = native
         setContent {
-            NativeShell(state = native, initialTab = requestedTab, tabRequest = tabRequest)
+            NativeShell(state = native, initialTab = requestedTab, tabRequest = tabRequest, initialDetail = requestedDetail.value)
         }
     }
 
@@ -79,6 +81,7 @@ class ShellActivity : ComponentActivity(), ShellActions {
         // The saved gray choice applies itself whenever the app is opened, guard or no guard.
         ScreenGray.reassert(this)
         state?.refreshAll()
+        HisnReminders.opened(this)
     }
 
     override fun onPause() {
@@ -96,9 +99,14 @@ class ShellActivity : ComponentActivity(), ShellActions {
         super.onNewIntent(intent)
         setIntent(intent)
         requestedTab = tabOf(intent)
+        requestedDetail.value = detailOf(intent)
         if (intent?.getBooleanExtra("focus", false) == true) app.hisn.android.nativeshell.FocusRequest.open.value = true
         tabRequest++
     }
+
+    /** A reminder's tap names the Islamic page it opens; anything else opens the tabs. */
+    private fun detailOf(intent: Intent?): String? =
+        intent?.getStringExtra(HisnReminders.EXTRA_OPEN)?.takeIf { Edition.islamic && it.startsWith("hisn:") }
 
     private fun tabOf(intent: Intent?): Int =
         (intent?.getIntExtra("page", 0) ?: 0).coerceIn(0, if (Edition.islamic) 2 else 4)

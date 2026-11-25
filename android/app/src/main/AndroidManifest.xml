@@ -116,6 +116,13 @@
         </provider>
         <receiver android:name=".HardHoursNudge" android:exported="false" />
         <receiver android:name=".WeeklyReport" android:exported="false" />
+        <!-- The Islamic edition's reminders. The clock and time-zone broadcasts re-arm the next one. -->
+        <receiver android:name=".HisnReminders" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".VpnBootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

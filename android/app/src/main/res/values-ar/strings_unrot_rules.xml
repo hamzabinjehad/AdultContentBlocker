@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot's Rules, in Arabic. Unrot only. -->
+<resources>
+    <string name="ur_sub">%1$s في الموجزات اليوم · %2$s</string>
+    <string name="ur_sub_unknown">وقت الموجزات يحتاج الوصول إلى الاستخدام · %1$s</string>
+    <plurals name="ur_pauses">
+        <item quantity="zero">لا وقفات</item>
+        <item quantity="one">وقفة واحدة</item>
+        <item quantity="two">وقفتان</item>
+        <item quantity="few">%d وقفات</item>
+        <item quantity="many">%d وقفة</item>
+        <item quantity="other">%d وقفة</item>
+    </plurals>
+    <string name="ur_now">الآن</string>
+    <string name="ur_upcoming">قادم</string>
+    <string name="ur_ideas">أفكار</string>
+    <string name="ur_nothing_now">لا شيء يغلق التطبيقات الآن.</string>
+
+    <string name="ur_focus">تركيز</string>
+    <string name="ur_focus_body">باقٍ %1$s · %2$d تطبيقات مغلقة</string>
+    <string name="ur_pill_focusing">تركيز</string>
+    <string name="ur_limits">الحدود اليومية</string>
+    <string name="ur_pill_limiting">يحدّ</string>
+    <string name="ur_wait">انتظر قبل الفتح</string>
+    <string name="ur_wait_body">وقفة %1$d ثانية · تطول كل مرة</string>
+    <string name="ur_wait_body_fixed">وقفة %1$d ثانية قبل كل فتح</string>
+    <string name="ur_pill_pausing">يوقف</string>
+    <string name="ur_quiet">ساعات الهدوء</string>
+    <string name="ur_quiet_body">%1$s – %2$s</string>
+    <string name="ur_quiet_every">كل يوم، %1$s – %2$s</string>
+    <string name="ur_pill_closed">مغلق</string>
+    <string name="ur_pill_in">بعد %1$s</string>
+    <string name="ur_feeds">الموجزات فقط</string>
+    <string name="ur_feeds_body">شورتس وريلز وسبوتلايت وتيك توك مغلقة</string>
+    <string name="ur_pill_on">مفعّل</string>
+    <string name="ur_always">مغلق دائمًا</string>
+    <plurals name="ur_always_body">
+        <item quantity="zero">لا تطبيقات</item>
+        <item quantity="one">تطبيق واحد</item>
+        <item quantity="two">تطبيقان</item>
+        <item quantity="few">%d تطبيقات</item>
+        <item quantity="many">%d تطبيقًا</item>
+        <item quantity="other">%d تطبيق</item>
+    </plurals>
+
+    <string name="ur_access">القواعد تحتاج «معرفة التطبيق المفتوح»</string>
+    <string name="ur_access_body">بدونه لا يستطيع شيء هنا إغلاق تطبيق. المس لتشغيله.</string>
+
+    <string name="ur_focus_now">تركيز الآن</string>
+    <string name="ur_new_rule">قاعدة جديدة</string>
+    <string name="ur_idea_feeds">الموجزات فقط</string>
+    <string name="ur_idea_feeds_body">أخفِ الموجزات الرئيسية وشورتس. يبقى البحث يعمل.</string>
+    <string name="ur_idea_wait">انتظر قبل الفتح</string>
+    <string name="ur_idea_wait_body">نفَس قصير قبل التطبيقات الأشد جذبًا.</string>
+    <string name="ur_idea_limit">حدّ يومي</string>
+    <string name="ur_idea_limit_body">وقت لتطبيق، ثم يُغلق حتى الغد.</string>
+    <string name="ur_idea_quiet">ساعات الهدوء</string>
+    <string name="ur_idea_quiet_body">يهدأ الهاتف ليلًا. تبقى المكالمات تعمل.</string>
+    <string name="ur_idea_web">انقل تطبيقًا إلى الويب</string>
+    <string name="ur_idea_web_body">احذف التطبيق واحتفظ بالرسائل. إعادة فتحه أبطأ.</string>
+    <string name="ur_add">+ أضف</string>
+    <string name="ur_see_how">كيف</string>
+    <string name="ur_bypass">ما الذي قد يتجاوز أنروت</string>
+
+    <string name="unr_title">قاعدة جديدة</string>
+    <string name="unr_body">ابدأ من واحدة من هذه. يمكنك تغيير كل شيء لاحقًا.</string>
+    <string name="unr_limit">حدّ يومي</string>
+    <string name="unr_limit_body">وقت لكل تطبيق تختاره</string>
+    <string name="unr_wait">انتظر قبل الفتح</string>
+    <string name="unr_wait_body">وقفة قصيرة، وعدد مرات الفتح يوميًا</string>
+    <string name="unr_hours">ساعات العمل</string>
+    <string name="unr_hours_body">مغلق في ساعات محددة</string>
+    <string name="unr_feeds">الموجزات فقط</string>
+    <string name="unr_feeds_body">أخفِ الموجزات الرئيسية وشورتس</string>
+    <string name="unr_quiet">ساعات الهدوء</string>
+    <string name="unr_quiet_body">يهدأ الهاتف ليلًا</string>
+    <string name="unr_always">مغلق دائمًا</string>
+    <string name="unr_always_body">إلى الأبد</string>
+    <string name="unr_one_schedule">ساعات العمل وساعات الهدوء تتشاركان جدولًا واحدًا على هذا الهاتف حاليًا.</string>
+
+    <string name="uw_back">القواعد</string>
+    <string name="uw_title">استخدم %1$s على الويب</string>
+    <string name="uw_sub">احذف التطبيق. احتفظ بالرسائل.</string>
+    <string name="uw_pick">أي تطبيق؟</string>
+    <string name="uw_none">لا يوجد على هذا الهاتف أي من تطبيقات الموجزات المعتادة.</string>
+    <string name="uw_step1">احذف التطبيق</string>
+    <string name="uw_step1_body">يفتح أنروت نافذة إلغاء التثبيت. أنت تؤكّد.</string>
+    <string name="uw_step2">امنع عودته</string>
+    <string name="uw_step2_body">إن ثُبّت %1$s مرة أخرى، يغلقه أنروت.</string>
+    <string name="uw_step3">افتح %1$s بدلًا منه</string>
+    <string name="uw_step3_body">يضع أنروت اختصارًا على شاشتك الرئيسية. يفتح في متصفحك.</string>
+    <string name="uw_go">انقل %1$s إلى الويب</string>
+    <string name="uw_keep">أبقِ التطبيق الآن</string>
+    <string name="uw_done">سيُغلق %1$s إن عاد. الاختصار يفتح الموقع.</string>
+    <string name="ur_feeds_off_title">أتفتح الموجزات مرة أخرى؟</string>
+    <string name="ur_feeds_off_body">تُفتح شورتس وريلز وسبوتلايت وتيك توك مجددًا في تطبيقاتها.</string>
+    <string name="ur_feeds_off_yes">افتحها</string>
+    <string name="ur_feeds_off_keep">أبقِها مغلقة</string>
+</resources>

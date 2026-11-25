@@ -56,7 +56,7 @@ internal fun UnrotAnalyticsTop(w: WinsSummary?, day: Int, steps: Map<String, Int
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     var explain by remember { mutableStateOf(false) }
-    val gold = Color(0xFFF2C14E)
+    val gold = Color(0xFFE7C684)
     val less = if (w != null && w.base.feedMs > 0) (-w.percent).coerceAtLeast(0) else null
     val usageOn = remember(w) { Usage.hasAccess(context) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -65,7 +65,7 @@ internal fun UnrotAnalyticsTop(w: WinsSummary?, day: Int, steps: Map<String, Int
             Modifier
                 .fillMaxWidth()
                 .clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(Color(0x228FE06A), Color(0x55F2C14E))))
+                .background(Brush.horizontalGradient(listOf(Color(0x228FE06A), Color(0x55E7C684))))
                 .border(2.dp, gold.copy(alpha = .35f), CircleShape)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.an_explain)) { explain = true }
                 .padding(horizontal = 22.dp, vertical = 18.dp),
@@ -191,7 +191,7 @@ private fun WeekMoods() {
             }
         }.getOrDefault(List(7) { null })
     }
-    val gold = Color(0xFFF2C14E)
+    val gold = Color(0xFFE7C684)
     val passed = today.dayOfWeek.value
     val checked = moods.take(passed).count { it != null }
     val moodNames = intArrayOf(R.string.checkin_mood_0, R.string.checkin_mood_1, R.string.checkin_mood_2,
