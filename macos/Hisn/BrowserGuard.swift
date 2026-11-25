@@ -58,6 +58,25 @@ import UserNotifications
 /// can bring the app back if it is quit when separately installed. A heartbeat
 /// identifies the native host's browser process, not every profile or private
 /// window in it. Actual browser parent attribution needs deployment verification.
+///
+/// PRIVATE WINDOWS
+/// ---------------
+/// A Chromium browser keeps an extension out of Incognito windows until the
+/// person turns on "Allow in Incognito", and a checking-in extension says
+/// nothing about those windows. Each heartbeat carries the extension's own
+/// answer, recorded per process with its time. Neither the extension (it is
+/// not inside the window) nor the app can see whether a private window is
+/// open, so the rule judges the open door, not a window:
+///
+///  * allowed in Incognito, or private windows turned off by a managed
+///    policy — nothing to do;
+///  * explicitly not allowed — a visible countdown, then the browser closes:
+///    two minutes during a lock, five outside one;
+///  * no answer from this process (an older extension, a pre-stamp bridge,
+///    a restart that has not reported yet) — never read as allowed. Shown as
+///    a gap outside a lock; during a lock it gets the five-minute countdown.
+///
+/// See docs/MACOS_BROWSER_GUARD_2026-11-12.md for why these timings.
 public enum BrowserGuardPolicy {
     /// Browser protection is continuous while Hisn runs. A lock no longer
     /// changes whether the guard is active, and there is no opt-out: the
@@ -93,7 +112,18 @@ public enum BrowserGuardPolicy {
         private var instanceViolations: [String: [String: Date]] = [:]
         private var verifiedInstances: [String: Set<String>] = [:]
         private var closedInstances: [String: Set<String>] = [:]
+        /// The deadline last shown for a browser's current violation. Keyed by
+        /// the violation's start so a cleared or restarted violation cannot
+        /// inherit an old deadline.
+        private var shown: [String: (since: Date, closeAt: Date)] = [:]
         public init() {}
+        /// The countdown the person is currently looking at, if it belongs to
+        /// the browser's present violation.
+        public func shownDeadline(browser: String) -> Date? {
+            guard let entry = shown[browser], let since = violations[browser],
+                  entry.since == since else { return nil }
+            return entry.closeAt
+        }
         /// Snapshot the complete pass before observing any process. A healthy
         /// sibling must not erase another running process's recovery deadline.
         public mutating func setRunningInstances(_ instances: [String: Set<String>]) {
@@ -198,12 +228,13 @@ public enum BrowserGuardPolicy {
                 // termination; manufactured repeat warnings can starve force-close.
                 closedBrowsers.insert(browser)
                 healthyRestart.remove(browser)
-            case .warn:
+            case let .warn(_, closeAt):
                 // A wake recovery warning supersedes a pending close decision.
                 // Its unverified restarts must retain this same warning deadline.
                 closedBrowsers.remove(browser)
                 healthyRestart.remove(browser)
                 if violations[browser] == nil { violations[browser] = now }
+                if let since = violations[browser] { shown[browser] = (since, closeAt) }
             case .attention:
                 // Degraded, not closing: the authority outage makes every
                 // check-in unknown. Clear a browser-level deadline only when
@@ -219,7 +250,7 @@ public enum BrowserGuardPolicy {
             starts.removeAll(); violations.removeAll()
             instances.removeAll(); healthyRestart.removeAll(); closedBrowsers.removeAll()
             activeInstances.removeAll(); instanceViolations.removeAll(); verifiedInstances.removeAll()
-            closedInstances.removeAll()
+            closedInstances.removeAll(); shown.removeAll()
         }
     }
 
@@ -238,6 +269,60 @@ public enum BrowserGuardPolicy {
         case extensionSilent
         case uncovered
         case profileUnprotected
+        /// The extension checks in but reports it is not allowed in private
+        /// (Incognito) windows, and no policy turns those windows off.
+        case privateWindowsNotAllowed
+        /// The extension checks in but this process never said whether it may
+        /// run in private windows — enforced during a lock only.
+        case privateWindowsUnconfirmed
+
+        public var isPrivateWindows: Bool {
+            self == .privateWindowsNotAllowed || self == .privateWindowsUnconfirmed
+        }
+    }
+
+    /// Whether a linked browser's private windows carry the extension, from
+    /// this browser process's own evidence.
+    public enum PrivateWindows: Equatable {
+        /// The extension reported, from this process and recently, that it is
+        /// allowed in private windows.
+        case allowed
+        /// A managed policy turns private windows off: nothing to protect.
+        case disabledByPolicy
+        /// The extension reported that it is NOT allowed in private windows.
+        case notAllowed
+        /// No usable answer: an older extension, a stale answer, or one from
+        /// before this process launched. Never treated as allowed.
+        case unknown
+
+        public var isGap: Bool { self == .notAllowed || self == .unknown }
+    }
+
+    /// Judge private-window coverage from this process's own answer. The
+    /// answer must be at least as fresh as a live heartbeat and given after
+    /// the process launched; a PID reused by a restarted browser cannot lend
+    /// the previous process's "allowed".
+    public static func privateWindows(answer: Bool?, answeredAt: Date?, launchedAt: Date?,
+                                      now: Date, policyDisables: Bool) -> PrivateWindows {
+        if policyDisables { return .disabledByPolicy }
+        guard let answer, let answeredAt, extensionAlive(lastSeen: answeredAt, now: now) else {
+            return .unknown
+        }
+        if let launchedAt, answeredAt < launchedAt { return .unknown }
+        return answer ? .allowed : .notAllowed
+    }
+
+    /// The private-window reason that is enforced (countdown, then close),
+    /// or nil when the gap is only shown. An explicit "not allowed" is always
+    /// enforced: the fix is one switch in the browser. A missing answer is
+    /// enforced during a lock only, because outside one the fix may be an
+    /// extension update the person cannot make on the spot.
+    public static func privateWindowsReason(_ privateWindows: PrivateWindows, locked: Bool) -> Reason? {
+        switch privateWindows {
+        case .allowed, .disabledByPolicy: return nil
+        case .notAllowed: return .privateWindowsNotAllowed
+        case .unknown: return locked ? .privateWindowsUnconfirmed : nil
+        }
     }
 
     public enum Verdict: Equatable {
@@ -292,6 +377,7 @@ public enum BrowserGuardPolicy {
         "org.chromium.Thorium", "ai.perplexity.comet", "company.thebrowser.dia",
         "com.openai.atlas", "org.ladybird.Ladybird",
         "com.google.Chrome.beta", "com.google.Chrome.dev", "com.google.Chrome.canary",
+        "com.microsoft.edgemac.Beta", "com.microsoft.edgemac.Dev", "com.microsoft.edgemac.Canary",
     ]
 
     /// A pending force-close waits this long after a wake before it may act,
@@ -317,6 +403,19 @@ public enum BrowserGuardPolicy {
     /// may disable an extension after an update through no action of theirs.
     public static let warnProfileLoss: TimeInterval = 300
     public static let warnUncovered: TimeInterval = 60
+    /// The countdown for a linked browser whose extension runs but is kept
+    /// out of private windows, outside a lock. As long as confirmed profile
+    /// loss: the browser is working for normal windows and closing it costs
+    /// the person their tabs, so they get time to flip one switch.
+    public static let warnPrivateWindows: TimeInterval = 300
+    /// The same gap during a lock. Shorter, but not one minute: turning on
+    /// "Allow in Incognito" reloads the extension, and the next heartbeat that
+    /// proves the fix can take up to thirty seconds to arrive.
+    public static let warnPrivateWindowsLocked: TimeInterval = 120
+
+    public static func privateWindowsWarning(locked: Bool) -> TimeInterval {
+        locked ? warnPrivateWindowsLocked : warnPrivateWindows
+    }
 
     /// Only unknown detected apps may be trusted as false positives.
     /// Stored exceptions cannot exempt a known browser, including Safari.
@@ -367,14 +466,17 @@ public enum BrowserGuardPolicy {
     public static func shouldForceClose(active: Bool, coverage: Coverage,
                                          lastSeen: Date?, now: Date, profileLoss: Bool = false,
                                          notBefore: Date? = nil,
-                                         checkInsTrustworthy: Bool = true) -> Bool {
+                                         checkInsTrustworthy: Bool = true,
+                                         privateWindowsEnforced: Bool = false) -> Bool {
         guard active, notBefore.map({ now >= $0 }) ?? true else { return false }
         switch coverage {
         case .exempt, .allowedByUser: return false
         case .needsExtension:
             if profileLoss { return true }
             guard checkInsTrustworthy else { return false }
-            return !extensionAlive(lastSeen: lastSeen, now: now)
+            // A live extension still kept out of private windows (re-read at
+            // force time) is the same open door the countdown warned about.
+            return !extensionAlive(lastSeen: lastSeen, now: now) || privateWindowsEnforced
         case .uncovered: return true
         }
     }
@@ -404,19 +506,38 @@ public enum BrowserGuardPolicy {
     ///   - checkInsTrustworthy: false while a remembered locked authority is
     ///     unreachable. An absent check-in is then unknown, not a closure
     ///     signal; confirmed profile loss still counts.
+    ///   - privateWindows: this process's private-window evidence. Judged
+    ///     only while the extension is otherwise healthy; a silent or removed
+    ///     extension is already the stronger case.
+    ///   - locked: whether a lock is running. Private-window gaps get the
+    ///     shorter countdown, and a missing answer is enforced, only then.
+    ///   - shownDeadline: the countdown already on screen for this violation.
+    ///     When a change (a lock starting, the extension going silent after a
+    ///     private-window warning) would bring the close forward, the person
+    ///     still gets `launchGrace` from that moment — never past the deadline
+    ///     they were already shown, so alternating reasons buys no time.
     public static func verdict(coverage: Coverage, lastSeen: Date?, now: Date,
                                graceStart: Date? = nil,
                                firstViolation: Date?,
                                profileLoss: Bool = false,
                                profileRefreshPending: Bool = false,
-                               checkInsTrustworthy: Bool = true) -> Verdict {
+                               checkInsTrustworthy: Bool = true,
+                               privateWindows: PrivateWindows = .allowed,
+                               locked: Bool = false,
+                               shownDeadline: Date? = nil) -> Verdict {
         let reason: Reason
         let warning: TimeInterval
         switch coverage {
         case .exempt, .allowedByUser:
             return .ok
         case .needsExtension:
-            if !profileLoss && extensionAlive(lastSeen: lastSeen, now: now) { return .ok }
+            if !profileLoss && extensionAlive(lastSeen: lastSeen, now: now) {
+                guard let gap = privateWindowsReason(privateWindows, locked: locked) else { return .ok }
+                reason = gap
+                warning = gap == .privateWindowsUnconfirmed
+                    ? warnPrivateWindows : privateWindowsWarning(locked: locked)
+                break
+            }
             if !profileLoss && !checkInsTrustworthy {
                 // The authority cannot be reached, so an absent stamp says
                 // nothing about the extension. Do not manufacture a closure
@@ -434,8 +555,15 @@ public enum BrowserGuardPolicy {
         // A browser only just launched or woken keeps the full recovery
         // warning even when the violation was first seen before the wake,
         // including a relaunch after an earlier closure.
-        if reason == .extensionSilent, let graceStart {
+        // Private-window gaps share the floor: the fix is a switch inside the
+        // browser, so a relaunched or woken browser must stay open long
+        // enough to reach it.
+        if reason == .extensionSilent || reason == .privateWindowsNotAllowed
+            || reason == .privateWindowsUnconfirmed, let graceStart {
             closeAt = max(closeAt, graceStart.addingTimeInterval(launchGrace))
+        }
+        if let shownDeadline, closeAt < shownDeadline {
+            closeAt = max(closeAt, min(shownDeadline, now.addingTimeInterval(launchGrace)))
         }
         // A repaired, relaunched browser deserves a new reading before an
         // old cached profile failure can close it again. Keep the original
@@ -497,6 +625,9 @@ public final class BrowserGuard: ObservableObject {
         public let name: String
         public let reason: BrowserGuardPolicy.Reason
         public let closeAt: Date
+        /// The browser's bundle identifier, so a private-window card can open
+        /// that browser's own extensions page.
+        public var bundleID: String? = nil
     }
 
     /// An app on this Mac that can open web pages, as the Browsers section
@@ -524,6 +655,8 @@ public final class BrowserGuard: ObservableObject {
         public let lastSeen: Date?
         public let checkedAt: Date
         public let verdict: BrowserGuardPolicy.Verdict?
+        /// Private-window evidence for a linked browser; nil for any other.
+        public var privateWindows: BrowserGuardPolicy.PrivateWindows? = nil
     }
 
     @Published public private(set) var alerts: [Alert] = []
@@ -540,6 +673,7 @@ public final class BrowserGuard: ObservableObject {
     /// Last attempt to rebuild a linked browser's native-messaging route.
     private var linkRepairAt: [String: Date] = [:]
     private var notified: Set<pid_t> = []
+    private var privateGapNotified: Set<pid_t> = []
     private var closing: [pid_t: Task<Void, Never>] = [:]
     private var closingIDs: [pid_t: UUID] = [:]
     private var profileChecks: [String: BrowserProfileEvidence.Confirmation] = [:]
@@ -642,6 +776,16 @@ public final class BrowserGuard: ObservableObject {
         }
     }
 
+    /// Connected browsers whose private windows are not covered and that are
+    /// NOT counting down (an older extension outside a lock). A gap with a
+    /// countdown is already an alert; this is the one that would otherwise
+    /// only be visible on the Browsers page.
+    public var privateWindowGaps: [Connection] {
+        connections.filter {
+            $0.state == .connected && $0.privateWindows?.isGap == true && $0.verdict == .ok
+        }
+    }
+
     /// Every app on this Mac that can open web pages, with how the guard
     /// would treat it — installed ones from Launch Services, plus whatever is
     /// running now.
@@ -731,6 +875,7 @@ public final class BrowserGuard: ObservableObject {
             enforcing = false
             linkRepairAt.removeAll()
             notified.removeAll()
+            privateGapNotified.removeAll()
             for task in closing.values { task.cancel() }
             closing.removeAll()
             closingIDs.removeAll()
@@ -761,6 +906,8 @@ public final class BrowserGuard: ObservableObject {
         // An outage is unknown evidence, not proof that every extension
         // vanished. Profile loss is still readable and still counts.
         let checkInsTrustworthy = !FilterSync.shared.guardCheckInsUnavailable
+        // Read once per pass: every browser is judged against the same lock.
+        let locked = EffectiveLock.isLocked
         var next: [Alert] = []
         var running = Set<pid_t>()
         var runningLinked = Set<String>()
@@ -816,6 +963,11 @@ public final class BrowserGuard: ObservableObject {
             let graceStart = session.graceStart(browser: id, now: now,
                 notBefore: max(awakeSince, max(started, enforcementBegan)),
                 instance: instance)
+            // This process's own private-window answer. Read only for a linked
+            // browser: nothing else carries the extension.
+            let privateWindows: BrowserGuardPolicy.PrivateWindows? = coverage == .needsExtension
+                ? privateWindowEvidence(browser: id, processID: pid, launchedAt: app.launchDate, now: now)
+                : nil
             if coverage == .needsExtension && BrowserGuardPolicy.profileRefreshRequired(
                 profileLoss: profileLoss, checkedAt: profileCheckedAt[id], now: now,
                 firstViolation: session.firstViolation(browser: id)) {
@@ -827,7 +979,9 @@ public final class BrowserGuard: ObservableObject {
                 now: now, graceStart: graceStart,
                 firstViolation: session.firstViolation(browser: id),
                 profileLoss: profileLoss, profileRefreshPending: needsFreshProfile.contains(id),
-                checkInsTrustworthy: checkInsTrustworthy)
+                checkInsTrustworthy: checkInsTrustworthy,
+                privateWindows: privateWindows ?? .allowed, locked: locked,
+                shownDeadline: session.shownDeadline(browser: id))
             let name = app.localizedName ?? id
             let verifiedConnection = !profileLoss && coverage == .needsExtension &&
                 BrowserGuardPolicy.extensionAlive(lastSeen: lastSeen, now: now)
@@ -837,7 +991,16 @@ public final class BrowserGuard: ObservableObject {
             nextConnections.append(Connection(id: pid, bundleID: id, name: name,
                 state: BrowserGuardPolicy.connectionState(coverage: coverage, lastSeen: lastSeen,
                                                          now: now, profileLoss: profileLoss),
-                lastSeen: lastSeen, checkedAt: now, verdict: verdict))
+                lastSeen: lastSeen, checkedAt: now, verdict: verdict,
+                privateWindows: privateWindows))
+
+            // A gap shown without a countdown still deserves one notification
+            // per process; the Overview and Browsers page keep showing it.
+            if verdict == .ok, privateWindows?.isGap == true, verifiedConnection {
+                if privateGapNotified.insert(pid).inserted { notifyPrivateGap(name: name) }
+            } else if privateWindows?.isGap != true {
+                privateGapNotified.remove(pid)
+            }
 
             switch verdict {
             case .ok:
@@ -845,7 +1008,7 @@ public final class BrowserGuard: ObservableObject {
                 closing.removeValue(forKey: pid)?.cancel()
                 closingIDs.removeValue(forKey: pid)
             case let .warn(reason, closeAt):
-                next.append(Alert(id: pid, name: name, reason: reason, closeAt: closeAt))
+                next.append(Alert(id: pid, name: name, reason: reason, closeAt: closeAt, bundleID: id))
                 if notified.insert(pid).inserted {
                     notify(name: name, reason: reason, seconds: closeAt.timeIntervalSince(now))
                 }
@@ -866,6 +1029,7 @@ public final class BrowserGuard: ObservableObject {
         // Keep browser-level warning evidence while a process is absent. Clearing
         // it here would make terminate/relaunch loops reset the countdown again.
         notified = notified.filter { running.contains($0) }
+        privateGapNotified = privateGapNotified.filter { running.contains($0) }
         profileInstances = instances
         connections = nextConnections
         scanProfiles(for: runningLinked, at: now)
@@ -924,6 +1088,65 @@ public final class BrowserGuard: ObservableObject {
         }
     }
 
+    /// This process's private-window evidence: its own recorded answer, and
+    /// whether a managed policy turns private windows off in this browser.
+    private func privateWindowEvidence(browser id: String, processID: pid_t, launchedAt: Date?,
+                                       now: Date) -> BrowserGuardPolicy.PrivateWindows {
+        let answer = ExtensionPresence.incognitoAnswer(browser: id, processID: processID, in: defaults)
+        return BrowserGuardPolicy.privateWindows(
+            answer: answer?.allowed, answeredAt: answer?.at, launchedAt: launchedAt, now: now,
+            policyDisables: PrivateBrowsingStatus.policyDisablesPrivateWindows(bundleID: id))
+    }
+
+    // MARK: Fixing a private-window gap
+
+    /// The browser page that holds Hisn's "Allow in Incognito" switch. Edge
+    /// names its pages `edge://`; the other linked Chromium browsers accept
+    /// `chrome://` and map it to their own scheme. Without a known extension
+    /// id the extensions list opens instead, where Hisn is one card.
+    nonisolated public static func privateWindowFixURL(bundleID: String, extensionID: String?) -> URL {
+        let scheme = bundleID.hasPrefix("com.microsoft.edgemac") ? "edge" : "chrome"
+        if let extensionID, extensionID.count == 32,
+           extensionID.allSatisfy({ ("a"..."p").contains($0) }) {
+            return URL(string: "\(scheme)://extensions/?id=\(extensionID)")!
+        }
+        return URL(string: "\(scheme)://extensions/")!
+    }
+
+    /// Which of Hisn's extension ids this browser has installed, read from its
+    /// default profile's preference files. Nil when it cannot be told.
+    static func installedExtensionID(bundleID: String) -> String? {
+        guard let browser = NativeMessagingInstaller.browsers.first(where: { $0.bundleID == bundleID }),
+              let support = FileManager.default.urls(for: .applicationSupportDirectory,
+                                                     in: .userDomainMask).first else { return nil }
+        let profile = support.appendingPathComponent(browser.userSupportDir)
+            .appendingPathComponent("Default")
+        let ids = NativeMessagingInstaller.extensionIDs
+        for file in ["Secure Preferences", "Preferences"] {
+            let url = profile.appendingPathComponent(file)
+            guard let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize,
+                  size <= 20 * 1024 * 1024,
+                  let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
+            if let id = ids.first(where: { text.contains("\"\($0)\"") }) { return id }
+        }
+        return nil
+    }
+
+    /// The one click: open Hisn's page in this browser's extensions settings,
+    /// where "Allow in Incognito" is.
+    public func openPrivateWindowSettings(bundleID: String) {
+        let url = Self.privateWindowFixURL(bundleID: bundleID,
+                                           extensionID: Self.installedExtensionID(bundleID: bundleID))
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+            NSWorkspace.shared.open(url)
+            return
+        }
+        NSWorkspace.shared.open([url], withApplicationAt: app,
+                                configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            if let error { NSLog("[Hisn] could not open the extensions page: %@", error.localizedDescription) }
+        }
+    }
+
     private func close(_ app: NSRunningApplication) {
         let pid = app.processIdentifier
         guard closing[pid] == nil else { return }
@@ -973,11 +1196,19 @@ public final class BrowserGuard: ObservableObject {
             let notBefore = BrowserGuardPolicy.forceRecoveryDeadline(
                 requestedAt: requestedAt, awakeSince: self.awakeSince,
                 warningDeadline: self.alerts.first(where: { $0.id == pid })?.closeAt)
+            // Re-read the private-window answer now: allowing Incognito in the
+            // last ten seconds must save the browser from a forced quit.
+            let privateEnforced = coverage == .needsExtension &&
+                BrowserGuardPolicy.privateWindowsReason(
+                    self.privateWindowEvidence(browser: id, processID: pid,
+                                               launchedAt: launchDate, now: Date()),
+                    locked: EffectiveLock.isLocked) != nil
             if BrowserGuardPolicy.shouldForceClose(
                 active: BrowserGuardPolicy.isActive(),
                 coverage: coverage, lastSeen: seen, now: Date(),
                 profileLoss: currentProfileLoss, notBefore: notBefore,
-                checkInsTrustworthy: !FilterSync.shared.guardCheckInsUnavailable) {
+                checkInsTrustworthy: !FilterSync.shared.guardCheckInsUnavailable,
+                privateWindowsEnforced: privateEnforced) {
                 app.forceTerminate()
             }
         }
@@ -1015,6 +1246,41 @@ public final class BrowserGuard: ObservableObject {
                 \(name) has a standard browser profile with Hisn removed or disabled. \
                 Restore the extension in every listed profile or \(name) will close.
                 """)
+        case .privateWindowsNotAllowed:
+            return String(localized: """
+                Hisn is not allowed in \(name)’s private windows, so a private \
+                window would open with no protection. Turn on “Allow in Incognito” \
+                in Hisn’s details on \(name)’s extensions page, or \(name) will close.
+                """)
+        case .privateWindowsUnconfirmed:
+            return String(localized: """
+                Hisn cannot confirm it runs in \(name)’s private windows: this \
+                extension version does not report it. Update the Hisn extension and \
+                turn on “Allow in Incognito”, or \(name) will close.
+                """)
+        }
+    }
+
+    /// A private-window gap without a countdown (an older extension outside
+    /// a lock): shown, not enforced.
+    public static func privateGapMessage(name: String) -> String {
+        String(localized: """
+            Hisn cannot confirm it runs in \(name)’s private windows: this \
+            extension version does not report it. Update the Hisn extension and \
+            turn on “Allow in Incognito” in its details. During a lock, \(name) \
+            will close until this is fixed.
+            """)
+    }
+
+    private func notifyPrivateGap(name: String) {
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = String(localized: "Private windows in \(name) are not covered")
+            content.body = Self.privateGapMessage(name: name)
+            center.add(UNNotificationRequest(identifier: "guard.private.\(name)",
+                                             content: content, trigger: nil))
         }
     }
 
@@ -1088,6 +1354,9 @@ struct GuardAlertView: View {
                         GuardAlertCard(alert: alert, now: context.date) {
                             NSRunningApplication(processIdentifier: alert.id)?
                                 .activate(options: [.activateAllWindows])
+                            if alert.reason.isPrivateWindows, let bundleID = alert.bundleID {
+                                guardian.openPrivateWindowSettings(bundleID: bundleID)
+                            }
                         }
                     }
                 }
@@ -1158,7 +1427,15 @@ struct GuardAlertCard: View {
             .accessibilityLabel(Text("Closes in \(remaining) seconds"))
 
             Button(action: open) {
-                Label("Open \(alert.name)", systemImage: "arrow.up.forward.app")
+                Label {
+                    if alert.reason.isPrivateWindows {
+                        Text("Allow Hisn in \(alert.name)’s private windows")
+                    } else {
+                        Text("Open \(alert.name)")
+                    }
+                } icon: {
+                    Image(systemName: alert.reason.isPrivateWindows ? "eye.slash" : "arrow.up.forward.app")
+                }
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
@@ -1167,7 +1444,13 @@ struct GuardAlertCard: View {
             }
             .buttonStyle(.plain)
 
-            Text("Restoring the extension cancels the close.")
+            Group {
+                if alert.reason.isPrivateWindows {
+                    Text("Allowing Hisn in private windows cancels the close.")
+                } else {
+                    Text("Restoring the extension cancels the close.")
+                }
+            }
                 .font(.caption)
                 .foregroundStyle(HnPalette.muted)
                 .fixedSize(horizontal: false, vertical: true)

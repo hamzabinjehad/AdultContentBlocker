@@ -64,7 +64,7 @@ if [ "$REMOVE_AGENT" -eq 1 ]; then
     sudo launchctl bootout system/app.hisn.guardian 2>/dev/null || true
     sudo rm -f /Library/LaunchDaemons/app.hisn.guardian.plist
     sudo rm -f "/Library/Application Support/Hisn/hisn-guardian"         "/Library/Application Support/Hisn/guardian.conf"
-    echo "LaunchAgent and guardian daemon removed. Hisn will no longer start at login or come back when quit."
+    echo "LaunchAgent and guardian daemon removed. Hisn will no longer start at login from this agent. If Firm mode is on, the app still comes back when quit: turn it off in Settings first."
     exit 0
 fi
 
@@ -91,6 +91,7 @@ if [ -z "$BUILT" ]; then
         # Seal the local bundle so the installer can verify the staged copy.
         # Ad-hoc signing grants no Network Extension entitlement or notarization.
         codesign --force --sign - "$BUILT/Contents/MacOS/HisnBridge"
+        codesign --force --sign - "$BUILT/Contents/MacOS/HisnRelaunch"
         codesign --force --sign - "$BUILT/Contents/Library/SystemExtensions/HisnFilter.systemextension"
         for APPEX in "$BUILT"/Contents/PlugIns/*.appex; do
             if [ -e "$APPEX" ]; then codesign --force --sign - "$APPEX"; fi
@@ -115,14 +116,30 @@ fi
 # ---- 4. first launch ----------------------------------------------------------
 step "Registering the browser link"
 sleep 3
+# A browser loads one manifest and refuses any extension it does not list, so
+# each link must point into this app AND admit every id the app lists (Hisn
+# and Unrot). The app writes a user-level link wherever the admin-owned one is
+# missing or stale; with the --profile below, only the admin-owned one counts.
 for f in "$HOME/Library/Application Support"/*/NativeMessagingHosts/app.hisn.bridge.json \
          "$HOME/Library/Application Support"/*/*/NativeMessagingHosts/app.hisn.bridge.json; do
     [ -f "$f" ] || continue
-    path=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['path'])" "$f")
-    case "$path" in
-        "$APP"/*) echo "  ok  $(dirname "$(dirname "$f")" | sed "s#$HOME/Library/Application Support/##")" ;;
-        *)        echo "  !!  $f still points at $path" ;;
-    esac
+    problem=$(python3 -c '
+import json, plistlib, sys
+manifest = json.load(open(sys.argv[1]))
+ids = plistlib.load(open(sys.argv[2], "rb")).get("HisnExtensionIDs", [])
+origins = manifest.get("allowed_origins") or []
+missing = [i for i in ids if "chrome-extension://%s/" % i not in origins]
+path = manifest.get("path", "")
+if not path.startswith(sys.argv[3] + "/"):
+    print("points at " + path)
+elif missing:
+    print("does not admit " + ", ".join(missing))
+' "$f" "$APP/Contents/Info.plist" "$APP" 2>&1 || echo "unreadable")
+    if [ -z "$problem" ]; then
+        echo "  ok  $(dirname "$(dirname "$f")" | sed "s#$HOME/Library/Application Support/##")"
+    else
+        echo "  !!  $f $problem"
+    fi
 done
 
 # ---- 5. optional layers --------------------------------------------------------

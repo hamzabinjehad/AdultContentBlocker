@@ -59,8 +59,196 @@ final class DistractionPanelTests: XCTestCase {
     func testPanelCoversARealWindowNotAPalette() {
         let tooltip = CGRect(x: 10, y: 10, width: 200, height: 40)
         let window = CGRect(x: 100, y: 80, width: 1200, height: 800)
-        XCTAssertEqual(FrontWindowFrame.pick([tooltip, window]), window)
-        XCTAssertNil(FrontWindowFrame.pick([tooltip]))
+        XCTAssertEqual(WindowCover.pick([tooltip, window]), window)
+        XCTAssertNil(WindowCover.pick([tooltip]))
+    }
+
+    // MARK: Covering every window
+
+    private let discord: pid_t = 501
+    private let other: pid_t = 777
+
+    func testEveryWindowOfTheAppIsCoveredAndOnlyThatApp() {
+        let list = [
+            WindowInfo(id: 1, pid: other, bounds: CGRect(x: 0, y: 0, width: 1400, height: 900)),      // another app in front
+            WindowInfo(id: 2, pid: discord, bounds: CGRect(x: 40, y: 60, width: 220, height: 48)),    // a small chat pop-out
+            WindowInfo(id: 3, pid: discord, bounds: CGRect(x: 100, y: 80, width: 1200, height: 800)), // main window
+            WindowInfo(id: 4, pid: discord, bounds: CGRect(x: 1400, y: 80, width: 600, height: 700)), // second window
+            WindowInfo(id: 5, pid: discord, layer: 3, bounds: CGRect(x: 10, y: 10, width: 320, height: 180)), // pop-out video
+            WindowInfo(id: 6, pid: discord, layer: 25, bounds: CGRect(x: 0, y: 0, width: 400, height: 400)), // status-bar level
+            WindowInfo(id: 7, pid: discord, alpha: 0, bounds: CGRect(x: 0, y: 0, width: 800, height: 600)),  // invisible helper
+            WindowInfo(id: 8, pid: discord, bounds: CGRect(x: 0, y: 0, width: 30, height: 30)),          // drag handle
+        ]
+        let plan = WindowCover.plan(list, pid: discord)
+        XCTAssertEqual(plan.card?.id, 3, "the card goes over the front-most real window")
+        XCTAssertEqual(plan.panes.map(\.id), [2, 4, 5], "every other visible window gets a pane, front to back")
+        XCTAssertTrue(WindowCover.plan(list, pid: 999).card == nil, "an app with no windows on screen gets none")
+    }
+
+    func testCardFallsBackToTheLargestWindowAndGrowsAroundIt() {
+        let mini = WindowInfo(id: 9, pid: discord, bounds: CGRect(x: 500, y: 500, width: 300, height: 120))
+        let tiny = WindowInfo(id: 10, pid: discord, bounds: CGRect(x: 0, y: 0, width: 60, height: 60))
+        let plan = WindowCover.plan([tiny, mini], pid: discord)
+        XCTAssertEqual(plan.card?.id, 9)
+        XCTAssertEqual(plan.panes.map(\.id), [10])
+
+        let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        // A big window: the glass is exactly the window.
+        let big = CGRect(x: 100, y: 100, width: 1000, height: 700)
+        XCTAssertEqual(WindowCover.cardFrame(around: big, screens: [screen], fallback: screen), big)
+        // A mini player: grown to the card's size, centred on it.
+        let small = CGRect(x: 600, y: 400, width: 300, height: 120)
+        let grown = WindowCover.cardFrame(around: small, screens: [screen], fallback: screen)
+        XCTAssertEqual(grown.size, WindowCover.cardSize)
+        XCTAssertEqual(grown.midX, small.midX, accuracy: 0.5)
+        XCTAssertEqual(grown.midY, small.midY, accuracy: 0.5)
+        // In a corner: grown, then kept on its screen.
+        let corner = WindowCover.cardFrame(around: CGRect(x: 0, y: 0, width: 200, height: 100), screens: [screen],
+                                           fallback: screen)
+        XCTAssertTrue(screen.contains(corner))
+        // No window at all: the card alone, centred.
+        let alone = WindowCover.cardFrame(around: nil, screens: [screen], fallback: screen)
+        XCTAssertEqual(alone.size, WindowCover.cardSize)
+        XCTAssertEqual(alone.midX, screen.midX, accuracy: 1)
+    }
+
+    func testWindowServerEntriesAndCoordinates() {
+        let bounds = CGRect(x: 100, y: 50, width: 800, height: 600)
+        let entry: [String: Any] = [kCGWindowNumber as String: 42, kCGWindowOwnerPID as String: 501,
+                                    kCGWindowLayer as String: 0, kCGWindowAlpha as String: 1.0,
+                                    kCGWindowBounds as String: bounds.dictionaryRepresentation as NSDictionary]
+        XCTAssertEqual(WindowInfo(entry), WindowInfo(id: 42, pid: 501, bounds: bounds))
+        XCTAssertNil(WindowInfo([kCGWindowNumber as String: 42]))
+        // Top-left (window server) to bottom-left (AppKit) on a 1000-point-high main display.
+        XCTAssertEqual(WindowCover.flip(bounds, mainHeight: 1000), CGRect(x: 100, y: 350, width: 800, height: 600))
+    }
+
+    func testPanesFollowMovesNewWindowsAndClosedOnes() {
+        let a = CGRect(x: 0, y: 0, width: 500, height: 400)
+        let b = CGRect(x: 600, y: 0, width: 500, height: 400)
+        let current: [CGWindowID: CGRect] = [1: a, 2: b, 3: a]
+        let wanted: [CGWindowID: CGRect] = [1: a.offsetBy(dx: 0.2, dy: 0), // jitter: left alone
+                                            2: b.offsetBy(dx: 40, dy: -10), // dragged
+                                            4: b]                            // a new window
+        let changes = WindowCover.changes(current: current, wanted: wanted)
+        XCTAssertEqual(changes.move, [2])
+        XCTAssertEqual(changes.add, [4])
+        XCTAssertEqual(changes.remove, [3], "a closed window's pane goes")
+        XCTAssertEqual(WindowCover.changes(current: wanted, wanted: wanted), WindowCover.Changes())
+        XCTAssertTrue(WindowCover.moved(a, a.insetBy(dx: 0, dy: -5)), "a resize is a move")
+    }
+
+    // MARK: When it decides
+
+    private func decider(_ rules: [DistractionRule], focus: FocusSessionState? = nil) -> (String) -> RuleDecision {
+        { id in
+            DistractionEngine.decide(.app(id), at: self.now, rules: rules, day: RuleDay(), focus: focus,
+                                     calendar: Calendar(identifier: .gregorian))
+        }
+    }
+
+    func testComingToTheFrontDecidesAtOnce() {
+        let rule = DistractionRule(name: "Chat", targets: [.app("com.hnc.Discord")], action: .block)
+        let decide = decider([rule])
+        func verdict(_ id: String, pid: pid_t = 501, passed: Set<pid_t> = [], locked: Bool = false) -> RuleDecision? {
+            DistractionWatch.decision(bundleID: id, pid: pid, ownBundleID: "app.hisn.Hisn", ownPID: 10,
+                                      passed: passed, screenLocked: locked, decide: decide)
+        }
+        XCTAssertEqual(verdict("com.hnc.Discord"), .block(rule: rule.id, reason: .blocked, until: nil))
+        XCTAssertNil(verdict("app.hisn.Hisn"), "Unrot's own windows are never covered")
+        XCTAssertNil(verdict("com.hnc.Discord", pid: 10), "nor anything in Unrot's own process")
+        XCTAssertNil(verdict("com.hnc.Discord", passed: [501]), "let through for this activation")
+        XCTAssertNil(verdict("com.hnc.Discord", locked: true), "nothing is laid over the lock screen")
+        XCTAssertEqual(verdict("com.apple.Music"), .allow)
+    }
+
+    func testNeverCoversSettingsTheLoginWindowOrAlwaysAllowedApps() {
+        // Even a Focus that closes everything not chosen.
+        let focus = FocusSessionState(startedAt: now - 60, until: now + 1500, intent: "", targets: [.app("com.apple.dt.Xcode")],
+                                      allowOnly: true, strictness: .locked)
+        let decide = decider([], focus: focus)
+        for id in ["com.apple.systempreferences", "com.apple.Settings", "com.apple.loginwindow",
+                   "com.apple.SecurityAgent", "com.apple.finder", "com.apple.Passwords", "app.hisn.Hisn"] {
+            XCTAssertEqual(decide(id), .allow, id)
+        }
+        XCTAssertEqual(decide("com.apple.dt.Xcode"), .allow, "the chosen app stays open in allow-only Focus")
+        XCTAssertEqual(decide("com.hnc.Discord"),
+                       .block(rule: DistractionEngine.focusRuleID, reason: .focus, until: now + 1500))
+    }
+
+    func testLeavingAnUnansweredPanelKeepsTheAppClosed() {
+        XCTAssertTrue(DistractionWatch.hideOnLeave(covered: 501, newFront: 777))
+        XCTAssertTrue(DistractionWatch.hideOnLeave(covered: 501, newFront: nil))
+        XCTAssertFalse(DistractionWatch.hideOnLeave(covered: 501, newFront: 501), "coming back is not leaving")
+        XCTAssertFalse(DistractionWatch.hideOnLeave(covered: nil, newFront: 777), "no panel, nothing to keep closed")
+    }
+
+    func testRuledAppsBehindOthersAreHidden() {
+        let rule = DistractionRule(name: "Chat", targets: [.app("com.hnc.Discord"), .app("com.tinyspeck.slackmacgap")],
+                                   action: .wait(seconds: 10, grows: false, opensPerDay: nil, openMinutes: 10))
+        let apps = [
+            DistractionWatch.Running(bundleID: "com.hnc.Discord", pid: 501, regular: true, hidden: false),
+            DistractionWatch.Running(bundleID: "com.tinyspeck.slackmacgap", pid: 502, regular: true, hidden: false), // no window here
+            DistractionWatch.Running(bundleID: "com.hnc.Discord.helper", pid: 503, regular: false, hidden: false),
+            DistractionWatch.Running(bundleID: "com.apple.Music", pid: 504, regular: true, hidden: false),
+            DistractionWatch.Running(bundleID: "app.hisn.Hisn", pid: 10, regular: true, hidden: false),
+            DistractionWatch.Running(bundleID: "com.apple.systempreferences", pid: 505, regular: true, hidden: false),
+        ]
+        let visible: Set<pid_t> = [501, 503, 504, 10, 505]
+        func hide(front: pid_t?, passed: Set<pid_t> = []) -> [pid_t] {
+            DistractionWatch.backgroundToHide(apps, visible: visible, frontPID: front, ownBundleID: "app.hisn.Hisn",
+                                              ownPID: 10, passed: passed, decide: decider([rule]))
+        }
+        XCTAssertEqual(hide(front: 504), [501])
+        XCTAssertEqual(hide(front: 501), [], "the front app gets the panel, not hidden")
+        XCTAssertEqual(hide(front: 504, passed: [501]), [])
+        var hiddenDiscord = apps
+        hiddenDiscord[0].hidden = true
+        XCTAssertEqual(DistractionWatch.backgroundToHide(hiddenDiscord, visible: visible, frontPID: 504,
+                                                         ownBundleID: "app.hisn.Hisn", ownPID: 10, passed: [],
+                                                         decide: decider([rule])), [])
+    }
+
+    func testNothingIsReadWhileNoRuleRuns() {
+        var book = RuleBook()
+        let calendar = Calendar(identifier: .gregorian)
+        XCTAssertFalse(DistractionWatch.anyRuleRunning(book, at: now, calendar: calendar))
+        var off = DistractionRule(name: "Chat", targets: [.app("com.hnc.Discord")], action: .block)
+        off.enabled = false
+        book.rules = [off]
+        XCTAssertFalse(DistractionWatch.anyRuleRunning(book, at: now, calendar: calendar))
+        book.focus = FocusSessionState(startedAt: now - 60, until: now + 60, intent: "", targets: [])
+        XCTAssertTrue(DistractionWatch.anyRuleRunning(book, at: now, calendar: calendar))
+        book.focus = nil
+        book.rules = [DistractionRule(name: "Chat", targets: [.app("com.hnc.Discord")], action: .block)]
+        XCTAssertTrue(DistractionWatch.anyRuleRunning(book, at: now, calendar: calendar))
+    }
+
+    // MARK: The question on the wait panel
+
+    func testChipsUseTheBrowsersAnswerKeys() {
+        XCTAssertEqual(DistractionPanelModel.answers.map(\.rawValue), ["need", "bored", "break", "habit"])
+        XCTAssertEqual(DistractionPanelModel.answers.map(DistractionPanelModel.title),
+                       ["Something I need", "Bored", "A break", "Just habit"])
+        XCTAssertEqual(DistractionPanelModel.answers.filter(DistractionPanelModel.offersBreathe), [.bored, .habit])
+        XCTAssertFalse(DistractionPanelModel.offersBreathe(nil))
+    }
+
+    func testPanelAnswersLandInTheDaysTally() throws {
+        let suite = "unrot.tests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = DistractionStore(defaults: defaults)
+        store.lockUntil = { nil }
+        let rule = DistractionRule(name: "Chat", targets: [.app("com.hnc.Discord")],
+                                   action: .wait(seconds: 10, grows: false, opensPerDay: nil, openMinutes: 10))
+        XCTAssertEqual(store.propose(rule, replacing: nil), .applied)
+        store.recordAnswer(.bored, rule: rule.id)
+        store.recordAnswer(.bored, rule: rule.id)
+        store.recordAnswer(.rest, rule: rule.id)
+        store.recordAnswer(.need, rule: UUID())  // a rule that is gone: not counted
+        XCTAssertEqual(store.book.answersToday?[rule.id.uuidString], ["bored": 2, "break": 1])
+        XCTAssertEqual(store.book.answerTotalsToday, ["bored": 2, "break": 1])
     }
 
     func testRuleWordsSayWhatIsLeft() {
@@ -222,7 +410,9 @@ final class DistractionPanelTests: XCTestCase {
         XCTAssertEqual(UnrotOnboarding.daysBack(minutesPerDay: 105), 13)
         XCTAssertEqual(UnrotOnboarding.daysAYear(minutesPerDay: 1440), 365)
         XCTAssertEqual(UnrotOnboarding.daysAYear(minutesPerDay: 0), 0)
-        XCTAssertEqual(UnrotOnboarding.yearsOfLife(minutesPerDay: 105), "3.6")
+        // Shown in the person's own number format: "3.6" in English, "3,6" in German.
+        XCTAssertEqual(UnrotOnboarding.yearsOfLife(minutesPerDay: 105),
+                       (3.6).formatted(.number.precision(.fractionLength(1))))
         // The person's own words reach the panel, and only when they gave some.
         var book = RuleBook()
         XCTAssertNil(DistractionPanelModel.own(book))

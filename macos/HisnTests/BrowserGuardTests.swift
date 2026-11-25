@@ -943,3 +943,237 @@ final class BrowserProfileEvidenceTests: XCTestCase {
         }
     }
 }
+
+/// Private (Incognito) windows in a linked browser whose extension is healthy.
+///
+/// The extension cannot run inside a private window it is not allowed in, and
+/// nothing can see whether one is open, so the guard judges the open door: the
+/// extension's own per-process "Allow in Incognito" answer, unless a managed
+/// policy turns private windows off.
+final class BrowserGuardPrivateWindowTests: XCTestCase {
+
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private typealias P = BrowserGuardPolicy
+
+    /// A connected extension (checked in five seconds ago) with the given
+    /// private-window evidence.
+    private func verdict(_ privateWindows: P.PrivateWindows, locked: Bool,
+                         firstViolationAgo: TimeInterval? = nil,
+                         graceStartAgo: TimeInterval? = nil,
+                         shownDeadlineIn: TimeInterval? = nil,
+                         lastSeenAgo: TimeInterval? = 5) -> P.Verdict {
+        P.verdict(coverage: .needsExtension,
+                  lastSeen: lastSeenAgo.map { now.addingTimeInterval(-$0) },
+                  now: now,
+                  graceStart: graceStartAgo.map { now.addingTimeInterval(-$0) },
+                  firstViolation: firstViolationAgo.map { now.addingTimeInterval(-$0) },
+                  privateWindows: privateWindows, locked: locked,
+                  shownDeadline: shownDeadlineIn.map { now.addingTimeInterval($0) })
+    }
+
+    // MARK: Evidence
+
+    func testAllowedFromThisProcessIsCoverage() {
+        XCTAssertEqual(P.privateWindows(answer: true, answeredAt: now.addingTimeInterval(-10),
+                                        launchedAt: now.addingTimeInterval(-600), now: now,
+                                        policyDisables: false), .allowed)
+        XCTAssertEqual(P.privateWindows(answer: false, answeredAt: now.addingTimeInterval(-10),
+                                        launchedAt: now.addingTimeInterval(-600), now: now,
+                                        policyDisables: false), .notAllowed)
+    }
+
+    func testAPolicyThatDisablesPrivateWindowsLeavesNothingToEnforce() {
+        for answer in [false, true, nil] as [Bool?] {
+            XCTAssertEqual(P.privateWindows(answer: answer, answeredAt: now, launchedAt: nil,
+                                            now: now, policyDisables: true), .disabledByPolicy)
+        }
+        XCTAssertEqual(verdict(.disabledByPolicy, locked: true), .ok)
+        XCTAssertEqual(verdict(.disabledByPolicy, locked: false), .ok)
+    }
+
+    func testAMissingAnswerIsUnknownNeverAllowed() {
+        // An older extension sends no field: no answer, no time.
+        XCTAssertEqual(P.privateWindows(answer: nil, answeredAt: nil, launchedAt: nil,
+                                        now: now, policyDisables: false), .unknown)
+        // A value with no stamp (a bridge from before the stamp existed).
+        XCTAssertEqual(P.privateWindows(answer: true, answeredAt: nil, launchedAt: nil,
+                                        now: now, policyDisables: false), .unknown)
+        XCTAssertTrue(P.PrivateWindows.unknown.isGap)
+        XCTAssertFalse(P.PrivateWindows.allowed.isGap)
+        XCTAssertFalse(P.PrivateWindows.disabledByPolicy.isGap)
+    }
+
+    func testAStaleOrFutureAnswerIsUnknown() {
+        XCTAssertEqual(P.privateWindows(answer: true, answeredAt: now.addingTimeInterval(-(P.staleAfter + 1)),
+                                        launchedAt: nil, now: now, policyDisables: false), .unknown,
+                       "heartbeats that stopped carrying the answer leave it to expire")
+        XCTAssertEqual(P.privateWindows(answer: true, answeredAt: now.addingTimeInterval(P.clockSkewTolerance + 60),
+                                        launchedAt: nil, now: now, policyDisables: false), .unknown,
+                       "a clock wound back cannot keep an old answer fresh")
+    }
+
+    func testARestartedBrowserCannotBorrowThePreviousProcessAnswer() {
+        // Same PID reused: the stamp predates this process's launch.
+        XCTAssertEqual(P.privateWindows(answer: true, answeredAt: now.addingTimeInterval(-20),
+                                        launchedAt: now.addingTimeInterval(-10), now: now,
+                                        policyDisables: false), .unknown)
+    }
+
+    func testTheAnswerIsRecordedPerProcessWithItsTime() throws {
+        let name = TestNamespace.make()
+        defer { TestNamespace.dispose(name) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        ExtensionPresence.record(browser: "com.google.Chrome", processID: 42,
+                                 at: now, incognitoAllowed: true, in: defaults)
+        let answer = try XCTUnwrap(ExtensionPresence.incognitoAnswer(
+            browser: "com.google.Chrome", processID: 42, in: defaults))
+        XCTAssertTrue(answer.allowed)
+        XCTAssertEqual(answer.at, now)
+        XCTAssertNil(ExtensionPresence.incognitoAnswer(browser: "com.google.Chrome", processID: 43,
+                                                       in: defaults),
+                     "a restarted browser (new process) starts with no answer")
+        XCTAssertNil(ExtensionPresence.incognitoAnswer(browser: "com.microsoft.edgemac", processID: 42,
+                                                       in: defaults))
+    }
+
+    func testAHeartbeatWithoutTheFieldLeavesNoAnswerAndDoesNotRefreshAnOldOne() throws {
+        let name = TestNamespace.make()
+        defer { TestNamespace.dispose(name) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        // Older extension: check-ins arrive, the field never does.
+        ExtensionPresence.record(browser: "com.google.Chrome", processID: 7, at: now, in: defaults)
+        XCTAssertNil(ExtensionPresence.incognitoAnswer(browser: "com.google.Chrome", processID: 7,
+                                                       in: defaults))
+        // An answer, then heartbeats without it: the answer keeps its own time
+        // and expires instead of riding on the newer heartbeats.
+        ExtensionPresence.record(browser: "com.google.Chrome", processID: 8, at: now,
+                                 incognitoAllowed: true, in: defaults)
+        let later = now.addingTimeInterval(P.staleAfter + 30)
+        ExtensionPresence.record(browser: "com.google.Chrome", processID: 8, at: later, in: defaults)
+        let answer = try XCTUnwrap(ExtensionPresence.incognitoAnswer(
+            browser: "com.google.Chrome", processID: 8, in: defaults))
+        XCTAssertEqual(answer.at, now)
+        XCTAssertEqual(P.privateWindows(answer: answer.allowed, answeredAt: answer.at, launchedAt: nil,
+                                        now: later, policyDisables: false), .unknown)
+    }
+
+    // MARK: Verdicts
+
+    func testAllowedIsLeftAlone() {
+        XCTAssertEqual(verdict(.allowed, locked: false), .ok)
+        XCTAssertEqual(verdict(.allowed, locked: true), .ok)
+    }
+
+    func testNotAllowedOutsideALockWarnsForFiveMinutesThenCloses() {
+        XCTAssertEqual(verdict(.notAllowed, locked: false),
+                       .warn(.privateWindowsNotAllowed, closeAt: now.addingTimeInterval(P.warnPrivateWindows)))
+        XCTAssertEqual(verdict(.notAllowed, locked: false, firstViolationAgo: P.warnPrivateWindows - 1),
+                       .warn(.privateWindowsNotAllowed, closeAt: now.addingTimeInterval(1)))
+        XCTAssertEqual(verdict(.notAllowed, locked: false, firstViolationAgo: P.warnPrivateWindows),
+                       .close(.privateWindowsNotAllowed))
+    }
+
+    func testNotAllowedDuringALockGetsTheShorterCountdown() {
+        XCTAssertLessThan(P.warnPrivateWindowsLocked, P.warnPrivateWindows)
+        XCTAssertGreaterThanOrEqual(P.warnPrivateWindowsLocked, P.launchGrace + 30,
+            "room for the reload and the next thirty-second heartbeat that proves the fix")
+        XCTAssertEqual(verdict(.notAllowed, locked: true),
+                       .warn(.privateWindowsNotAllowed, closeAt: now.addingTimeInterval(P.warnPrivateWindowsLocked)))
+        XCTAssertEqual(verdict(.notAllowed, locked: true, firstViolationAgo: P.warnPrivateWindowsLocked),
+                       .close(.privateWindowsNotAllowed))
+    }
+
+    func testUnknownIsShownOutsideALockAndEnforcedDuringOne() {
+        XCTAssertEqual(verdict(.unknown, locked: false), .ok,
+                       "an older extension outside a lock is a visible gap, not a closure")
+        XCTAssertNil(P.privateWindowsReason(.unknown, locked: false))
+        XCTAssertEqual(verdict(.unknown, locked: true),
+                       .warn(.privateWindowsUnconfirmed, closeAt: now.addingTimeInterval(P.warnPrivateWindows)))
+        XCTAssertEqual(verdict(.unknown, locked: true, firstViolationAgo: P.warnPrivateWindows),
+                       .close(.privateWindowsUnconfirmed))
+    }
+
+    func testASilentExtensionIsJudgedAsSilenceNotAsPrivateWindows() {
+        XCTAssertEqual(verdict(.notAllowed, locked: true, lastSeenAgo: nil),
+                       .warn(.extensionSilent, closeAt: now.addingTimeInterval(P.warnSilent)))
+    }
+
+    func testAFreshlyLaunchedBrowserKeepsTimeToReachTheSwitch() {
+        // A relaunch after a closure inherits an old violation but still gets
+        // the launch grace to open the extensions page.
+        XCTAssertEqual(verdict(.notAllowed, locked: true, firstViolationAgo: 1_000, graceStartAgo: 0),
+                       .warn(.privateWindowsNotAllowed, closeAt: now.addingTimeInterval(P.launchGrace)))
+    }
+
+    func testALockStartingMidCountdownDoesNotCloseAtOnce() {
+        // 200 s into a five-minute warning a lock begins: the two-minute
+        // countdown has already run out, but the person was shown 100 s more.
+        XCTAssertEqual(verdict(.notAllowed, locked: true, firstViolationAgo: 200, shownDeadlineIn: 100),
+                       .warn(.privateWindowsNotAllowed, closeAt: now.addingTimeInterval(P.launchGrace)))
+        // And never later than what was shown.
+        XCTAssertEqual(verdict(.notAllowed, locked: true, firstViolationAgo: 200, shownDeadlineIn: 20),
+                       .warn(.privateWindowsNotAllowed, closeAt: now.addingTimeInterval(20)))
+    }
+
+    func testAlternatingReasonsBuysNoTime() {
+        // Switching the extension off near the end of a private-window
+        // warning: silence would close at once, the shown deadline still holds.
+        let shown = now.addingTimeInterval(10)
+        XCTAssertEqual(P.verdict(coverage: .needsExtension, lastSeen: nil, now: now,
+                                 firstViolation: now.addingTimeInterval(-290),
+                                 shownDeadline: shown),
+                       .warn(.extensionSilent, closeAt: shown))
+    }
+
+    func testTheSessionRemembersTheShownDeadlineForTheCurrentViolationOnly() {
+        var session = P.Session()
+        let closeAt = now.addingTimeInterval(P.warnPrivateWindows)
+        session.observe(.warn(.privateWindowsNotAllowed, closeAt: closeAt), browser: "b", at: now)
+        XCTAssertEqual(session.shownDeadline(browser: "b"), closeAt)
+        session.observe(.ok, browser: "b", at: now.addingTimeInterval(5))
+        XCTAssertNil(session.shownDeadline(browser: "b"), "a fixed browser starts clean")
+        session.observe(.warn(.privateWindowsNotAllowed, closeAt: closeAt), browser: "b", at: now)
+        session.reset()
+        XCTAssertNil(session.shownDeadline(browser: "b"))
+    }
+
+    func testForceCloseRechecksPrivateWindows() {
+        let alive = now.addingTimeInterval(-5)
+        XCTAssertTrue(P.shouldForceClose(active: true, coverage: .needsExtension, lastSeen: alive,
+                                         now: now, privateWindowsEnforced: true))
+        XCTAssertFalse(P.shouldForceClose(active: true, coverage: .needsExtension, lastSeen: alive,
+                                          now: now, privateWindowsEnforced: false),
+                       "allowing Incognito in the last seconds saves the browser")
+        XCTAssertFalse(P.shouldForceClose(active: true, coverage: .needsExtension, lastSeen: alive,
+                                          now: now, checkInsTrustworthy: false,
+                                          privateWindowsEnforced: true))
+    }
+
+    // MARK: What the person sees
+
+    func testTheFixOpensHisnInThatBrowsersExtensionsPage() {
+        let id = "hfhaffbmoeepcdolgejeidkgaoapcjig"
+        XCTAssertEqual(BrowserGuard.privateWindowFixURL(bundleID: "com.google.Chrome", extensionID: id)
+                        .absoluteString, "chrome://extensions/?id=\(id)")
+        XCTAssertEqual(BrowserGuard.privateWindowFixURL(bundleID: "com.microsoft.edgemac", extensionID: id)
+                        .absoluteString, "edge://extensions/?id=\(id)")
+        XCTAssertEqual(BrowserGuard.privateWindowFixURL(bundleID: "com.microsoft.edgemac.Beta", extensionID: id)
+                        .absoluteString, "edge://extensions/?id=\(id)")
+        XCTAssertEqual(BrowserGuard.privateWindowFixURL(bundleID: "com.brave.Browser", extensionID: nil)
+                        .absoluteString, "chrome://extensions/")
+        XCTAssertEqual(BrowserGuard.privateWindowFixURL(bundleID: "com.google.Chrome", extensionID: "x&y=1")
+                        .absoluteString, "chrome://extensions/", "only a real extension id goes in the link")
+    }
+
+    @MainActor
+    func testTheMessagesNameTheBrowserAndTheSwitch() {
+        for reason in [P.Reason.privateWindowsNotAllowed, .privateWindowsUnconfirmed] {
+            XCTAssertTrue(reason.isPrivateWindows)
+            let text = BrowserGuard.message(name: "Chrome", reason: reason)
+            XCTAssertTrue(text.contains("Chrome"))
+            XCTAssertTrue(text.contains("Allow in Incognito"))
+        }
+        XCTAssertFalse(P.Reason.extensionSilent.isPrivateWindows)
+        XCTAssertTrue(BrowserGuard.privateGapMessage(name: "Brave").contains("Brave"))
+    }
+}

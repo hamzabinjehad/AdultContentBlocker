@@ -1043,6 +1043,26 @@
         }
       }
     },
+    "Allow Hisn in %@’s private windows" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسمح لحصن بالعمل في النوافذ الخاصة في %@"
+          }
+        }
+      }
+    },
+    "Allowing Hisn in private windows cancels the close." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السماح لحصن في النوافذ الخاصة يُلغي الإغلاق."
+          }
+        }
+      }
+    },
     "Always blocked, with every subdomain. Paste several at once." : {
       "localizations" : {
         "ar" : {
@@ -1096,6 +1116,144 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "الإغراء موجة"
+          }
+        }
+      }
+    },
+    "Fix: on the extensions page, open Hisn’s details and turn on “Allow in Incognito”." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحل: في صفحة الإضافات افتح تفاصيل حصن وفعّل «السماح في وضع التصفح المتخفي»."
+          }
+        }
+      }
+    },
+    "Fix: update the Hisn extension, then turn on “Allow in Incognito” in its details." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحل: حدّث إضافة حصن، ثم فعّل «السماح في وضع التصفح المتخفي» في تفاصيلها."
+          }
+        }
+      }
+    },
+    "Hisn cannot confirm it runs in %@’s private windows: this extension version does not report it. Update the Hisn extension and turn on “Allow in Incognito” in its details. During a lock, %@ will close until this is fixed." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستطيع حصن التأكد من أنه يعمل في النوافذ الخاصة في %1$@: إصدار الإضافة هذا لا يُبلغ بذلك. حدّث إضافة حصن وفعّل «السماح في وضع التصفح المتخفي» في تفاصيلها. أثناء القفل سيُغلق %2$@ حتى يُصلَح هذا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hisn cannot confirm it runs in %1$@’s private windows: this extension version does not report it. Update the Hisn extension and turn on “Allow in Incognito” in its details. During a lock, %2$@ will close until this is fixed."
+          }
+        }
+      }
+    },
+    "Hisn cannot confirm it runs in %@’s private windows: this extension version does not report it. Update the Hisn extension and turn on “Allow in Incognito”, or %@ will close." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستطيع حصن التأكد من أنه يعمل في النوافذ الخاصة في %1$@: إصدار الإضافة هذا لا يُبلغ بذلك. حدّث إضافة حصن وفعّل «السماح في وضع التصفح المتخفي»، وإلا سيُغلق %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hisn cannot confirm it runs in %1$@’s private windows: this extension version does not report it. Update the Hisn extension and turn on “Allow in Incognito”, or %2$@ will close."
+          }
+        }
+      }
+    },
+    "Hisn is not allowed in %@’s private windows, so a private window would open with no protection. Turn on “Allow in Incognito” in Hisn’s details on %@’s extensions page, or %@ will close." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حصن غير مسموح له بالعمل في النوافذ الخاصة في %1$@، لذلك ستُفتح أي نافذة خاصة بلا حماية. فعّل «السماح في وضع التصفح المتخفي» في تفاصيل حصن بصفحة الإضافات في %2$@، وإلا سيُغلق %3$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hisn is not allowed in %1$@’s private windows, so a private window would open with no protection. Turn on “Allow in Incognito” in Hisn’s details on %2$@’s extensions page, or %3$@ will close."
+          }
+        }
+      }
+    },
+    "Open extensions page" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح صفحة الإضافات"
+          }
+        }
+      }
+    },
+    "Private windows are turned off by policy" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النوافذ الخاصة معطّلة بسياسة مُدارة"
+          }
+        }
+      }
+    },
+    "Private windows covered" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النوافذ الخاصة محمية"
+          }
+        }
+      }
+    },
+    "Private windows in %@ are not covered" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النوافذ الخاصة في %@ غير محمية"
+          }
+        }
+      }
+    },
+    "Private windows not confirmed: this extension version does not report Incognito access" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النوافذ الخاصة غير مؤكدة: إصدار الإضافة هذا لا يُبلغ عن الوصول إلى وضع التصفح المتخفي"
+          }
+        }
+      }
+    },
+    "Private windows not covered: Hisn is not allowed in Incognito" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النوافذ الخاصة غير محمية: حصن غير مسموح له في وضع التصفح المتخفي"
+          }
+        }
+      }
+    },
+    "Turn off private windows instead" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عطّل النوافذ الخاصة بدلًا من ذلك"
           }
         }
       }
@@ -16819,6 +16977,836 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "كلماتك وتطبيقاتك"
+          }
+        }
+      }
+    },
+    "Browser link to Hisn" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ربط المتصفح بحصن"
+          }
+        }
+      }
+    },
+    "%@ only use the administrator’s browser link, and it does not let every Hisn extension reach the app. An administrator must run this in the Hisn folder." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم %@ رابط المتصفح الذي ثبّته المسؤول فقط، وهذا الرابط لا يسمح لكل إضافات حصن بالوصول إلى التطبيق. يجب أن يشغّل المسؤول هذا الأمر في مجلد حصن."
+          }
+        }
+      }
+    },
+    "Hisn could not write the browser link for %@, so its extension there cannot reach the app. Quit and reopen Hisn, then check again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر على حصن كتابة رابط المتصفح في %@، لذا لا تستطيع الإضافة هناك الوصول إلى التطبيق. أغلق حصن وأعد فتحه، ثم افحص مرة أخرى."
+          }
+        }
+      }
+    },
+    "Protect your browsers" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احمِ متصفحاتك"
+          }
+        }
+      }
+    },
+    "Hisn is installed by policy in %@." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حصن مثبّت بسياسة في %@."
+          }
+        }
+      }
+    },
+    "Unrot is installed by policy in %@." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unrot مثبّت بسياسة في %@."
+          }
+        }
+      }
+    },
+    "Private windows are off in %@." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النوافذ الخاصة معطّلة في %@."
+          }
+        }
+      }
+    },
+    "One approval installs Hisn in %@ and turns off private windows there." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موافقة واحدة تثبّت حصن في %@ وتعطّل النوافذ الخاصة فيها."
+          }
+        }
+      }
+    },
+    "One approval installs Unrot in %@ and turns off private windows there." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موافقة واحدة تثبّت Unrot في %@ وتعطّل النوافذ الخاصة فيها."
+          }
+        }
+      }
+    },
+    "One approval turns off private windows in %@." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موافقة واحدة تعطّل النوافذ الخاصة في %@."
+          }
+        }
+      }
+    },
+    "You approve it with your password in System Settings › General › Device Management." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توافق عليها بكلمة السر في إعدادات النظام › عام › إدارة الأجهزة."
+          }
+        }
+      }
+    },
+    "Installing the extension automatically starts when Hisn is in the Chrome Web Store." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبدأ تثبيت الإضافة تلقائيًا عندما يصبح حصن في سوق Chrome الإلكتروني."
+          }
+        }
+      }
+    },
+    "Installing the extension automatically starts when Unrot is in the Chrome Web Store." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبدأ تثبيت الإضافة تلقائيًا عندما يصبح Unrot في سوق Chrome الإلكتروني."
+          }
+        }
+      }
+    },
+    "Edge gets Hisn automatically once it is in Microsoft Edge Add-ons." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصل Edge على حصن تلقائيًا عندما يصبح في متجر إضافات Microsoft Edge."
+          }
+        }
+      }
+    },
+    "Edge gets Unrot automatically once it is in Microsoft Edge Add-ons." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصل Edge على Unrot تلقائيًا عندما يصبح في متجر إضافات Microsoft Edge."
+          }
+        }
+      }
+    },
+    "No Chromium or Firefox browser is installed, so there is nothing to protect yet." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد متصفح Chromium أو Firefox مثبّت، لذا لا يوجد ما تحميه بعد."
+          }
+        }
+      }
+    },
+    "Hisn saves a profile and opens System Settings." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحفظ حصن ملف تعريف ويفتح إعدادات النظام."
+          }
+        }
+      }
+    },
+    "Unrot saves a profile and opens System Settings." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحفظ Unrot ملف تعريف ويفتح إعدادات النظام."
+          }
+        }
+      }
+    },
+    "In General › Device Management, open the profile, choose Install and type your password." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في عام › إدارة الأجهزة، افتح ملف التعريف واختر «تثبيت» ثم اكتب كلمة السر."
+          }
+        }
+      }
+    },
+    "Come back here. Hisn reads the policy again on its own." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ارجع إلى هنا، وسيقرأ حصن السياسة من جديد وحده."
+          }
+        }
+      }
+    },
+    "Come back here. Unrot reads the policy again on its own." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ارجع إلى هنا، وسيقرأ Unrot السياسة من جديد وحده."
+          }
+        }
+      }
+    },
+    "macOS installs a profile only after you approve it. You can remove it there at any time." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يثبّت macOS ملف التعريف إلا بعد موافقتك، ويمكنك إزالته من هناك في أي وقت."
+          }
+        }
+      }
+    },
+    "Every browser here is protected." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كل متصفح هنا محمي."
+          }
+        }
+      }
+    },
+    "Install the profile" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ثبّت ملف التعريف"
+          }
+        }
+      }
+    },
+    "Waiting for your approval in System Settings › General › Device Management." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بانتظار موافقتك في إعدادات النظام › عام › إدارة الأجهزة."
+          }
+        }
+      }
+    },
+    "Private windows off" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النوافذ الخاصة معطّلة"
+          }
+        }
+      }
+    },
+    "Private windows on" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النوافذ الخاصة مفتوحة"
+          }
+        }
+      }
+    },
+    "Installed by policy" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مثبّتة بسياسة"
+          }
+        }
+      }
+    },
+    "Not installed yet" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غير مثبّتة بعد"
+          }
+        }
+      }
+    },
+    "Waiting for the store" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بانتظار المتجر"
+          }
+        }
+      }
+    },
+    "Private windows and browsers without Hisn are the ways around it." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النوافذ الخاصة والمتصفحات التي ليس فيها حصن هي طرق الالتفاف عليه."
+          }
+        }
+      }
+    },
+    "Your browsers are protected and their private windows are off." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "متصفحاتك محمية ونوافذها الخاصة معطّلة."
+          }
+        }
+      }
+    },
+    "One approval adds Unrot to your browsers and turns off their private windows." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موافقة واحدة تضيف Unrot إلى متصفحاتك وتعطّل نوافذها الخاصة."
+          }
+        }
+      }
+    },
+    "One approval turns off private windows in your browsers. Unrot is added too once it is in the Chrome Web Store." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موافقة واحدة تعطّل النوافذ الخاصة في متصفحاتك، ويُضاف Unrot أيضًا عندما يصبح في سوق Chrome الإلكتروني."
+          }
+        }
+      }
+    },
+    "Set up" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعداد"
+          }
+        }
+      }
+    },
+    "Close window" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إغلاق النافذة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close window"
+          }
+        }
+      }
+    },
+    "Unknown helper status" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حالة المساعد غير معروفة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown helper status"
+          }
+        }
+      }
+    },
+    "If the app is force-quit, it opens again within seconds." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا أُغلق التطبيق قسرًا، يُفتح من جديد خلال ثوانٍ."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the app is force-quit, it opens again within seconds."
+          }
+        }
+      }
+    },
+    "macOS needs your OK once: in System Settings, General, Login Items, turn on this app under Allow in the Background." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحتاج macOS إلى موافقتك مرة واحدة: في إعدادات النظام › عام › عناصر تسجيل الدخول، فعّل هذا التطبيق ضمن «السماح في الخلفية»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS needs your OK once: in System Settings, General, Login Items, turn on this app under Allow in the Background."
+          }
+        }
+      }
+    },
+    "The helper that reopens the app is missing from this copy. Install the app again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المساعد الذي يعيد فتح التطبيق مفقود من هذه النسخة. ثبّت التطبيق من جديد."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The helper that reopens the app is missing from this copy. Install the app again."
+          }
+        }
+      }
+    },
+    "This copy is not signed with a developer certificate, so macOS will not run the helper that reopens it after a force-quit. Quit is still removed." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذه النسخة غير موقّعة بشهادة مطوّر، لذلك لن يشغّل macOS المساعد الذي يعيد فتحها بعد الإغلاق القسري. ويبقى أمر الإنهاء محذوفًا من القائمة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This copy is not signed with a developer certificate, so macOS will not run the helper that reopens it after a force-quit. Quit is still removed."
+          }
+        }
+      }
+    },
+    "Reopening after a force-quit needs macOS 13 or later. Quit is still removed." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة الفتح بعد الإغلاق القسري تتطلب macOS 13 أو أحدث. ويبقى أمر الإنهاء محذوفًا من القائمة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reopening after a force-quit needs macOS 13 or later. Quit is still removed."
+          }
+        }
+      }
+    },
+    "macOS did not start the helper that reopens the app: %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يشغّل macOS المساعد الذي يعيد فتح التطبيق: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS did not start the helper that reopens the app: %@"
+          }
+        }
+      }
+    },
+    "Firm mode" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الوضع الحازم"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firm mode"
+          }
+        }
+      }
+    },
+    "The app keeps running. There is no Quit in its menu, a force-quit is undone within seconds, it opens at login, and the Dock icon shows only while the window is open. The menu bar item always opens it." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبقى التطبيق يعمل: لا يوجد أمر إنهاء في قائمته، ويُلغى الإغلاق القسري خلال ثوانٍ، ويُفتح عند تسجيل الدخول، ولا تظهر أيقونته في Dock إلا والنافذة مفتوحة. عنصر شريط القوائم يفتحه دائمًا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app keeps running. There is no Quit in its menu, a force-quit is undone within seconds, it opens at login, and the Dock icon shows only while the window is open. The menu bar item always opens it."
+          }
+        }
+      }
+    },
+    "Keep the app running" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إبقاء التطبيق يعمل"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the app running"
+          }
+        }
+      }
+    },
+    "A lock is running. Firm mode stays on until it ends." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يوجد قفل قيد التشغيل. يبقى الوضع الحازم مفعّلًا حتى ينتهي."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A lock is running. Firm mode stays on until it ends."
+          }
+        }
+      }
+    },
+    "Managed by %@. Firm mode stays on while the organization manages this Mac." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مُدار بواسطة %@. يبقى الوضع الحازم مفعّلًا ما دامت المؤسسة تدير هذا الجهاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Managed by %@. Firm mode stays on while the organization manages this Mac."
+          }
+        }
+      }
+    },
+    "Firm mode turns off %@." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتوقف الوضع الحازم في %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firm mode turns off %@."
+          }
+        }
+      }
+    },
+    "Keep it on" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أبقِه مفعّلًا"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep it on"
+          }
+        }
+      }
+    },
+    "Turning it off waits a day, the same wait as a weaker daily lock." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إيقافه ينتظر يومًا، وهو الانتظار نفسه لجعل القفل اليومي أضعف."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning it off waits a day, the same wait as a weaker daily lock."
+          }
+        }
+      }
+    },
+    "The login agent installed by the setup script already reopens the app, so the helper stands back." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وكيل تسجيل الدخول الذي ثبّته سكربت الإعداد يعيد فتح التطبيق أصلًا، لذلك يتنحّى المساعد."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The login agent installed by the setup script already reopens the app, so the helper stands back."
+          }
+        }
+      }
+    },
+    "Allow it in the background" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسمح به في الخلفية"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow it in the background"
+          }
+        }
+      }
+    },
+    "Open Login Items" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح عناصر تسجيل الدخول"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Login Items"
+          }
+        }
+      }
+    },
+    "Not during a lock." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ليس أثناء القفل."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not during a lock."
+          }
+        }
+      }
+    },
+    "Not while the organization manages this Mac." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ليس ما دامت المؤسسة تدير هذا الجهاز."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not while the organization manages this Mac."
+          }
+        }
+      }
+    },
+    "Turn off Firm mode first." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أوقف الوضع الحازم أولًا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off Firm mode first."
+          }
+        }
+      }
+    },
+    "Quit and remove" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإنهاء والإزالة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit and remove"
+          }
+        }
+      }
+    },
+    "The app quits and Finder shows it, ready to drag to the Trash. Nothing is deleted." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُنهى التطبيق ويعرضه Finder جاهزًا لسحبه إلى سلة المهملات. لا يُحذف شيء."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app quits and Finder shows it, ready to drag to the Trash. Nothing is deleted."
+          }
+        }
+      }
+    },
+    "Quit…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إنهاء…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit…"
+          }
+        }
+      }
+    },
+    "Quit and remove?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإنهاء والإزالة؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit and remove?"
+          }
+        }
+      }
+    },
+    "Protection stops when the app quits. Finder then shows it; drag it to the Trash to remove it. Your lists, settings and history stay on this Mac — nothing is deleted." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتوقف الحماية عند إنهاء التطبيق. ثم يعرضه Finder؛ اسحبه إلى سلة المهملات لإزالته. تبقى قوائمك وإعداداتك وسجلّك على هذا الجهاز — لا يُحذف شيء."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protection stops when the app quits. Finder then shows it; drag it to the Trash to remove it. Your lists, settings and history stay on this Mac — nothing is deleted."
+          }
+        }
+      }
+    },
+    "It was installed with the setup script, so it opens again at the next login until an administrator runs macos/install.sh --remove-agent." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ثُبّت بسكربت الإعداد، لذلك يُفتح من جديد عند تسجيل الدخول التالي حتى يشغّل مسؤول الجهاز الأمر macos/install.sh --remove-agent."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was installed with the setup script, so it opens again at the next login until an administrator runs macos/install.sh --remove-agent."
+          }
+        }
+      }
+    },
+    "Quit and show in Finder" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإنهاء والعرض في Finder"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit and show in Finder"
+          }
+        }
+      }
+    },
+    "Turns off %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتوقف في %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns off %@"
           }
         }
       }

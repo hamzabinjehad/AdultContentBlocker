@@ -82,7 +82,7 @@ def check_source(root: Path = ROOT, public: bool = False) -> list[str]:
     import json
     objects = json.loads(project.stdout)["objects"]
     for obj in objects.values():
-        if obj.get("isa") != "PBXNativeTarget" or obj.get("name") not in ("Hisn", "HisnFilter", "HisnBridge"):
+        if obj.get("isa") != "PBXNativeTarget" or obj.get("name") not in ("Hisn", "HisnFilter", "HisnBridge", "HisnRelaunch"):
             continue
         configs = objects[obj["buildConfigurationList"]]["buildConfigurations"]
         config = next((objects[c] for c in configs if objects[c]["name"] == "DeveloperID"), None)
@@ -92,7 +92,7 @@ def check_source(root: Path = ROOT, public: bool = False) -> list[str]:
         settings = config["buildSettings"]
         if settings.get("ENABLE_HARDENED_RUNTIME") != "YES":
             problems.append(f"{obj['name']}: hardened runtime is required")
-        if obj["name"] != "HisnBridge":
+        if obj["name"] not in ("HisnBridge", "HisnRelaunch"):
             expected = f"{obj['name']}/{obj['name']}.DeveloperID.entitlements"
             if settings.get("CODE_SIGN_ENTITLEMENTS") != expected:
                 problems.append(f"{obj['name']}: DeveloperID selects the wrong entitlements")
@@ -104,11 +104,18 @@ def check_bundle(app: Path, signed: bool = True, public: bool = False) -> list[s
     problems = check_browser_config(info, public)
     extension = app / "Contents/Library/SystemExtensions/HisnFilter.systemextension"
     bridge = app / "Contents/MacOS/HisnBridge"
+    # Firm mode's helper and the LaunchAgent plist SMAppService registers.
+    relaunch = app / "Contents/MacOS/HisnRelaunch"
+    agent = app / "Contents/Library/LaunchAgents/app.hisn.Hisn.relaunch.plist"
     if info.get("CFBundleIdentifier") != "app.hisn.Hisn":
         problems.append("Unexpected app bundle identifier")
-    for executable in (app / "Contents/MacOS/Hisn", bridge, extension / "Contents/MacOS/HisnFilter"):
+    for executable in (app / "Contents/MacOS/Hisn", bridge, relaunch, extension / "Contents/MacOS/HisnFilter"):
         if not executable.is_file() or not executable.stat().st_mode & 0o111:
             problems.append(f"Missing executable: {executable}")
+    agent_plist = read_plist(agent) if agent.is_file() else {}
+    if (agent_plist.get("BundleProgram") != "Contents/MacOS/HisnRelaunch"
+            or agent_plist.get("AssociatedBundleIdentifiers") != ["app.hisn.Hisn"]):
+        problems.append("Firm mode helper agent plist is missing or does not name the helper and app")
     filter_info = read_plist(extension / "Contents/Info.plist")
     if filter_info.get("CFBundleIdentifier") != "app.hisn.Hisn.HisnFilter":
         problems.append("Unexpected filter bundle identifier")
@@ -121,7 +128,7 @@ def check_bundle(app: Path, signed: bool = True, public: bool = False) -> list[s
     if signed:
         entitlements = []
         teams = []
-        for path in (app, extension, bridge):
+        for path in (app, extension, bridge, relaunch):
             subprocess.run(["codesign", "--verify", "--strict", str(path)], check=True, capture_output=True)
             signature = subprocess.run(["codesign", "-d", "--verbose=4", str(path)],
                                        check=True, capture_output=True, text=True).stderr
@@ -135,16 +142,18 @@ def check_bundle(app: Path, signed: bool = True, public: bool = False) -> list[s
             if values.get("com.apple.security.get-task-allow"):
                 problems.append(f"{path.name}: debugging entitlement must not ship")
             entitlements.append(values)
-        for executable in (app / "Contents/MacOS/Hisn", bridge, extension / "Contents/MacOS/HisnFilter"):
+        for executable in (app / "Contents/MacOS/Hisn", bridge, relaunch, extension / "Contents/MacOS/HisnFilter"):
             architectures = subprocess.run(["lipo", "-archs", str(executable)],
                                           check=True, capture_output=True, text=True).stdout.split()
             if not {"arm64", "x86_64"}.issubset(architectures):
                 problems.append(f"{executable.name}: Intel and Apple silicon builds are required")
         problems += check_entitlements(entitlements[0], entitlements[1])
         if not teams[0] or teams[0] == "not set" or len(set(teams)) != 1:
-            problems.append("App, filter and bridge must be signed by the same team")
+            problems.append("App, filter, bridge and Firm mode helper must be signed by the same team")
         if entitlements[2].get(GROUPS) != entitlements[0].get(GROUPS):
             problems.append("Bridge application groups differ from the app")
+        if entitlements[3].get(GROUPS) != entitlements[0].get(GROUPS):
+            problems.append("Firm mode helper application groups differ from the app")
         prefix = f"{teams[0]}.app.hisn"
         if prefix not in entitlements[0].get(GROUPS, []):
             problems.append("Missing expanded team-prefixed application group")

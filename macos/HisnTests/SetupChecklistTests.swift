@@ -436,6 +436,10 @@ final class SetupChecklistTests: XCTestCase {
 
     func testEdgeKeepsItsPolicyUnderItsOwnDomain() {
         XCTAssertEqual(SetupEvidence.policyDomain("com.microsoft.edgemac"), "com.microsoft.Edge")
+        // Every Edge channel reads the one com.microsoft.Edge domain.
+        for channel in ["Beta", "Dev", "Canary"] {
+            XCTAssertEqual(SetupEvidence.policyDomain("com.microsoft.edgemac.\(channel)"), "com.microsoft.Edge")
+        }
         XCTAssertEqual(SetupEvidence.policyDomain("net.imput.helium"), "net.imput.helium")
     }
 

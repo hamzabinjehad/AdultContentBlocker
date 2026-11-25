@@ -139,6 +139,44 @@ final class ProtectedSetupTests: XCTestCase {
         XCTAssertFalse(try matches())
         XCTAssertFalse(SetupEvidence.bridgeManifestMatches(Data("{}".utf8), ids: [id]))
     }
+
+    /// A protected link that admits Hisn but not Unrot is still a closed door
+    /// for Unrot: the browser loads only that file and refuses unlisted ids.
+    func testProtectedLinkMustAdmitEveryExtension() throws {
+        let unrot = "inkdolhdgjpddnbhngemilhnffmfmeep"
+        var manifest: [String: Any] = ["name": "app.hisn.bridge", "type": "stdio",
+            "path": "/Applications/Hisn.app/Contents/MacOS/HisnBridge",
+            "allowed_origins": ["chrome-extension://\(id)/"]]
+        func matches() throws -> Bool {
+            SetupEvidence.bridgeManifestMatches(try JSONSerialization.data(withJSONObject: manifest),
+                                                ids: [id, unrot])
+        }
+        XCTAssertFalse(try matches())
+        manifest["allowed_origins"] = ["chrome-extension://\(id)/", "chrome-extension://\(unrot)/"]
+        XCTAssertTrue(try matches())
+    }
+
+    /// A link only an administrator can fix is part of installation, with the
+    /// exact command; a healthy link adds no step.
+    func testBrokenBrowserLinkBlocksInstallationWithTheAdministratorCommand() throws {
+        var e = evidence()
+        XCTAssertNil(SetupChecklist(e).steps.first { $0.id == .browserLink })
+        e.browsers[0].nativeLink = .needsAdministrator
+        let checklist = SetupChecklist(e)
+        let step = try XCTUnwrap(checklist.steps.first { $0.id == .browserLink })
+        XCTAssertEqual(step.state, .todo)
+        XCTAssertEqual(step.action, .command(NativeMessagingInstaller.administratorFixCommand))
+        XCTAssertTrue(step.detail.contains("Chrome"), step.detail)
+        let protected = setup(e)
+        XCTAssertFalse(protected.isComplete)
+        XCTAssertEqual(protected.nextStage?.id, .installation)
+        XCTAssertEqual(protected.nextStep?.id, .browserLink)
+
+        e.browsers[0].nativeLink = .appCanRepair
+        let repairable = try XCTUnwrap(SetupChecklist(e).steps.first { $0.id == .browserLink })
+        XCTAssertEqual(repairable.state, .todo)
+        XCTAssertNil(repairable.action)
+    }
 }
 
 /// Functional setup is computed from this session's evidence, independently

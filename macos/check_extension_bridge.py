@@ -8,8 +8,10 @@
 What it checks:
 
   1. `/Applications/Hisn.app` and its `HisnBridge` executable exist.
-  2. The app's `Info.plist` lists the extension IDs, and every installed
-     Chromium browser's `app.hisn.bridge` manifest allows each of them.
+  2. The app's `Info.plist` lists the extension IDs, and the one
+     `app.hisn.bridge` manifest each installed Chromium browser will actually
+     load (the first that exists, in that browser's lookup order) allows
+     every one of them.
   3. The bridge answers a framed `getLockState` message with a valid reply.
   4. With `--require-managed`, a Chromium policy file force-installs the
      extension (which is what makes it non-removable for a standard user).
@@ -35,24 +37,40 @@ from pathlib import Path
 
 DEFAULT_APP = Path("/Applications/Hisn.app")
 HOST = "app.hisn.bridge"
+CHROME_SYSTEM = "/Library/Google/Chrome/NativeMessagingHosts"
+CHROMIUM_SYSTEM = "/Library/Application Support/Chromium/NativeMessagingHosts"
+EDGE_SYSTEM = "/Library/Microsoft/Edge/NativeMessagingHosts"
+# name, app bundle, user host dirs (under ~/Library/Application Support) and
+# system host dirs, each in the browser's own lookup order, policy domain.
+# Mirrors NativeMessagingInstaller.browsers; sources are in that file's header.
+# Brave reads Chrome's folders; Helium its own, then Chrome's / Chromium's.
 BROWSERS = [
-    # name, app bundle, system native-host directory, user data directory, policy domain
-    ("Chrome", "Google Chrome.app", "/Library/Google/Chrome/NativeMessagingHosts",
-     "Google/Chrome", "com.google.Chrome"),
-    ("Edge", "Microsoft Edge.app", "/Library/Microsoft/Edge/NativeMessagingHosts",
-     "Microsoft Edge", "com.microsoft.Edge"),
-    ("Brave", "Brave Browser.app", "/Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts",
-     "BraveSoftware/Brave-Browser", "com.brave.Browser"),
-    ("Vivaldi", "Vivaldi.app", "/Library/Application Support/Vivaldi/NativeMessagingHosts",
-     "Vivaldi", "com.vivaldi.Vivaldi"),
-    ("Opera", "Opera.app", "/Library/Application Support/com.operasoftware.Opera/NativeMessagingHosts",
-     "com.operasoftware.Opera", "com.operasoftware.Opera"),
-    ("Arc", "Arc.app", "/Library/Application Support/Arc/User Data/NativeMessagingHosts",
-     "Arc/User Data", "company.thebrowser.Browser"),
-    ("Chromium", "Chromium.app", "/Library/Application Support/Chromium/NativeMessagingHosts",
-     "Chromium", "org.chromium.Chromium"),
-    ("Helium", "Helium.app", "/Library/Application Support/net.imput.helium/NativeMessagingHosts",
-     "net.imput.helium", "net.imput.helium"),
+    ("Chrome", "Google Chrome.app", ["Google/Chrome"], [CHROME_SYSTEM], "com.google.Chrome"),
+    ("Chrome Beta", "Google Chrome Beta.app", ["Google/Chrome Beta"], [CHROME_SYSTEM],
+     "com.google.Chrome.beta"),
+    ("Chrome Dev", "Google Chrome Dev.app", ["Google/Chrome Dev"], [CHROME_SYSTEM],
+     "com.google.Chrome.dev"),
+    ("Chrome Canary", "Google Chrome Canary.app", ["Google/Chrome Canary"], [CHROME_SYSTEM],
+     "com.google.Chrome.canary"),
+    ("Edge", "Microsoft Edge.app", ["Microsoft Edge"], [EDGE_SYSTEM], "com.microsoft.Edge"),
+    ("Edge Beta", "Microsoft Edge Beta.app", ["Microsoft Edge Beta"], [EDGE_SYSTEM],
+     "com.microsoft.Edge"),
+    ("Edge Dev", "Microsoft Edge Dev.app", ["Microsoft Edge Dev"], [EDGE_SYSTEM],
+     "com.microsoft.Edge"),
+    ("Edge Canary", "Microsoft Edge Canary.app", ["Microsoft Edge Canary"], [EDGE_SYSTEM],
+     "com.microsoft.Edge"),
+    ("Brave", "Brave Browser.app", ["Google/Chrome"], [CHROME_SYSTEM], "com.brave.Browser"),
+    ("Vivaldi", "Vivaldi.app", ["Vivaldi"],
+     ["/Library/Application Support/Vivaldi/NativeMessagingHosts"], "com.vivaldi.Vivaldi"),
+    ("Opera", "Opera.app", ["com.operasoftware.Opera"],
+     ["/Library/Application Support/com.operasoftware.Opera/NativeMessagingHosts"],
+     "com.operasoftware.Opera"),
+    ("Arc", "Arc.app", ["Arc/User Data"],
+     ["/Library/Application Support/Arc/User Data/NativeMessagingHosts"],
+     "company.thebrowser.Browser"),
+    ("Chromium", "Chromium.app", ["Chromium"], [CHROMIUM_SYSTEM], "org.chromium.Chromium"),
+    ("Helium", "Helium.app", ["net.imput.helium", "Google/Chrome"],
+     [CHROMIUM_SYSTEM, CHROME_SYSTEM], "net.imput.helium"),
 ]
 MANAGED_DIRS = [Path("/Library/Managed Preferences"), Path.home() / "Library/Managed Preferences"]
 
@@ -70,9 +88,30 @@ def read_extension_ids(app: Path) -> list[str]:
     return ids
 
 
-def manifest_candidates(system_dir: str, user_dir: str) -> list[Path]:
-    return [Path(system_dir) / f"{HOST}.json",
-            Path.home() / "Library/Application Support" / user_dir / "NativeMessagingHosts" / f"{HOST}.json"]
+def effective_manifest(user_dirs: list[str], system_dirs: list[str],
+                       user_level: bool) -> Path | None:
+    """The one file the browser loads: the first that exists, user-level
+    folders first unless policy turns them off (Chromium's FindManifest).
+    It does not fall back to another file when this one is wrong."""
+    candidates = []
+    if user_level:
+        candidates += [Path.home() / "Library/Application Support" / d / "NativeMessagingHosts"
+                       / f"{HOST}.json" for d in user_dirs]
+    candidates += [Path(d) / f"{HOST}.json" for d in system_dirs]
+    return next((path for path in candidates if path.exists()), None)
+
+
+def user_level_hosts_allowed(domain: str) -> bool:
+    """Only a managed NativeMessagingUserLevelHosts=false turns them off."""
+    for base in MANAGED_DIRS:
+        path = base / f"{domain}.plist"
+        try:
+            with path.open("rb") as handle:
+                if plistlib.load(handle).get("NativeMessagingUserLevelHosts") is False:
+                    return False
+        except (OSError, plistlib.InvalidFileException):
+            continue
+    return True
 
 
 def allowed_origins(path: Path) -> list[str]:
@@ -143,7 +182,7 @@ def ask_bridge(app: Path, timeout: float = 8.0) -> tuple[dict | None, str]:
 
 def managed_evidence(ids: list[str]) -> list[dict]:
     found = []
-    for domain in sorted({browser[4] for browser in BROWSERS}):
+    for domain in sorted({browser[-1] for browser in BROWSERS}):
         for base in MANAGED_DIRS:
             path = base / f"{domain}.plist"
             if not path.is_file():
@@ -188,21 +227,20 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("extension IDs must be 32 Chrome Web Store letters a-p")
 
     browser_rows = []
-    for name, bundle, system_dir, user_dir, _domain in BROWSERS:
+    for name, bundle, user_dirs, system_dirs, domain in BROWSERS:
         installed = (Path("/Applications") / bundle).exists()
         if not installed:
             continue
-        candidates = manifest_candidates(system_dir, user_dir)
-        existing = [path for path in candidates if path.is_file()]
-        if not existing:
+        manifest = effective_manifest(user_dirs, system_dirs, user_level_hosts_allowed(domain))
+        if manifest is None:
             problems.append(f"{name}: no {HOST} native-messaging manifest")
             browser_rows.append({"browser": name, "manifest": None, "missing_ids": ids})
             continue
-        origins = [origin for path in existing for origin in allowed_origins(path)]
+        origins = allowed_origins(manifest)
         missing = [i for i in ids if f"chrome-extension://{i}/" not in origins]
         if missing:
-            problems.append(f"{name}: manifest does not allow {', '.join(missing)}")
-        browser_rows.append({"browser": name, "manifest": str(existing[0]), "missing_ids": missing})
+            problems.append(f"{name}: {manifest} does not allow {', '.join(missing)}")
+        browser_rows.append({"browser": name, "manifest": str(manifest), "missing_ids": missing})
 
     reply, bridge_error = ask_bridge(app)
     if reply is None:
@@ -222,11 +260,12 @@ def main(argv: list[str] | None = None) -> int:
         print("\nBrowser native-messaging manifests:")
         for row in browser_rows:
             if row["manifest"] is None:
-                print(f"  {row['browser']:<9} MISSING")
+                print(f"  {row['browser']:<13} MISSING")
             elif row["missing_ids"]:
-                print(f"  {row['browser']:<9} present, does not allow {', '.join(row['missing_ids'])}")
+                print(f"  {row['browser']:<13} {row['manifest']} does not allow "
+                      f"{', '.join(row['missing_ids'])}")
             else:
-                print(f"  {row['browser']:<9} allows every ID")
+                print(f"  {row['browser']:<13} allows every ID ({row['manifest']})")
         print("\nBridge reply:")
         if reply is None:
             print(f"  FAILED: {bridge_error}")
@@ -246,9 +285,11 @@ def main(argv: list[str] | None = None) -> int:
             print("\nProblems:")
             for problem in problems:
                 print(f"  - {problem}")
-            if any("native-messaging manifest" in p for p in problems):
-                print("\nFix a missing manifest with:")
-                print(f"  sudo macos/install_native_host.sh --extension-id {ids[0]}")
+            if any(row["manifest"] is None or row["missing_ids"] for row in browser_rows):
+                print("\nA user-level manifest is rewritten by launching Hisn (when the")
+                print("profile allows user-level hosts). For the admin-owned one, run:")
+                print("  sudo macos/install_native_host.sh "
+                      + " ".join(f"--extension-id {i}" for i in ids))
             return 1
         print("\nOK: the app bridge answers and every installed browser is connected.")
         print("Policy presence is not proof the browser accepted it; check chrome://policy,")

@@ -11,8 +11,6 @@ struct WelcomeView: View {
     @AppStorage("hisn.welcome.completed") private var welcomeCompleted = false
     @ObservedObject private var lock = LockManager.shared
     @State private var step = 0
-    @State private var showPrivateBrowsing = false
-    @State private var privateStatus = PrivateBrowsingStatus.current(force: true)
     @State private var managed = ManagedMode.current()
     @State private var extraBlocks: [String] = []
     @State private var extraError: String?
@@ -84,15 +82,8 @@ struct WelcomeView: View {
         }
         .frame(width: 600, height: 560)
         .background(HnPalette.canvas)
-        .sheet(isPresented: $showPrivateBrowsing) {
-            PrivateBrowsingSheet()
-        }
         .onAppear {
             extraBlocks = SiteLists.customBlocks()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            PrivateBrowsingStatus.invalidateCache()
-            privateStatus = PrivateBrowsingStatus.current(force: true)
         }
         .onDisappear {
             // The render tests host the app; closing their throwaway window
@@ -194,68 +185,20 @@ struct WelcomeView: View {
         }
     }
 
-    // MARK: Step 3 — the private-window decision
+    // MARK: Step 3 — protect every browser with one approval
 
+    /// One approval in System Settings installs Hisn in every Chromium
+    /// browser (once it is in a store) and turns private windows off. The
+    /// panel reads the policy back, so the step shows what is really in effect.
     private var privateWindows: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HnPageHeader(eyebrow: "First run", title: "One gap to close",
-                         caption: "Private windows skip the extension.")
-
-            if privateStatus.controllable.isEmpty {
-                Text("No Chromium or Firefox browser is installed, so there is nothing to disable here.")
-                    .font(.hnBody())
+            HnPageHeader(eyebrow: "First run", title: "Protect your browsers",
+                         caption: "Private windows and browsers without Hisn are the ways around it.")
+            BrowserProtectionPanel(showsTitle: false)
+            if managed.isManaged {
+                Text("Managed by \(managed.displayName).")
+                    .font(.hnCaption())
                     .foregroundStyle(HnPalette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                HnCard(padding: 0) {
-                    VStack(spacing: 0) {
-                        ForEach(privateStatus.controllable) { browser in
-                            HStack(spacing: 9) {
-                                Image(systemName: browser.family == .firefox ? "flame" : "globe")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(browser.isCovered ? HnPalette.calm : HnPalette.ember)
-                                    .frame(width: 18)
-                                    .accessibilityHidden(true)
-                                Text(browser.name).font(.system(size: 13, weight: .medium))
-                                Spacer(minLength: 8)
-                                Text(browser.stateKey)
-                                    .font(.hnCaption())
-                                    .foregroundStyle(browser.isCovered ? HnPalette.muted : HnPalette.ember)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
-                            if browser.id != privateStatus.controllable.last?.id {
-                                HnHairline(inset: 43)
-                            }
-                        }
-                    }
-                }
-
-                if privateStatus.open.isEmpty {
-                    HStack(spacing: 6) {
-                        Image(systemName: "checkmark.shield.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(HnPalette.calm)
-                        Text(MacEdition.isUnrot ? "Private windows are covered in every browser Unrot can control."
-                                                : "Private windows are covered in every browser Hisn can control.")
-                            .font(.hnCallout())
-                            .foregroundStyle(HnPalette.calm)
-                    }
-                } else {
-                    HStack(spacing: 10) {
-                        HnButton(title: "Prevent private browsing", systemImage: "eye.slash") {
-                            showPrivateBrowsing = true
-                        }
-                        if managed.isManaged {
-                            Text("Managed by \(managed.displayName).")
-                                .font(.hnCaption())
-                                .foregroundStyle(HnPalette.muted)
-                        } else {
-                            HnButton(title: "Not now", kind: .quiet) { finish() }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                }
             }
         }
     }

@@ -115,12 +115,16 @@ enum MainWindow {
         // Keep the browser guard's warning panel visible above other apps.
         // Hiding the entire application would hide that countdown too.
         all.forEach { $0.orderOut(nil) }
+        // Firm mode: no Dock icon while no window is open.
+        FirmModeController.shared.updateDock(windowVisible: false)
     }
 
     /// Bring the existing window forward. It is hidden, not gone, so there is
     /// no window to create — on any supported macOS.
     @MainActor static func show(_ page: ContentView.Page, retrying: Bool = true) {
         AppNavigation.shared.open(page)
+        // Back in the Dock before activating, so the app menu comes with it.
+        FirmModeController.shared.updateDock(windowVisible: true)
         NSApp.activate(ignoringOtherApps: true)
         if let window = adoptedWindow ?? all.first {
             if window.isMiniaturized { window.deminiaturize(nil) }
@@ -150,6 +154,7 @@ final class MainWindowCloseProxy: NSObject, NSWindowDelegate {
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         sender.orderOut(nil)
+        Task { @MainActor in FirmModeController.shared.updateDock() }
         return false
     }
 
@@ -370,6 +375,8 @@ struct StatusMenuState: Equatable {
     var grayscale: Grayscale?
     /// Unrot only: the sprout's line and Focus, at the head of the menu.
     var unrot: Unrot? = nil
+    /// Firm mode is on: the hide command is called Close window.
+    var firm = false
 
     struct Unrot: Equatable {
         var givenBack: String
@@ -438,7 +445,8 @@ enum StatusMenuModel {
             blockedToday: blocked,
             lockLengths: QuickLock.lengths,
             grayscale: grayscaleState,
-            unrot: unrotState())
+            unrot: unrotState(),
+            firm: FirmModeController.shared.isOn)
     }
 
     /// Everything the menu shows, in order, from the state it shows it for.
@@ -503,7 +511,7 @@ enum StatusMenuModel {
         entries.append(.action(.openSetup, title: String(localized: "Setup"),
                                symbol: "checklist"))
         entries.append(.separator)
-        entries.append(.action(.hide, title: String(localized: "Hide Hisn"),
+        entries.append(.action(.hide, title: AppMenuPolicy.terminationTitle(firm: state.firm),
                                symbol: "eye.slash"))
         return entries
     }

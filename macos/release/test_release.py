@@ -68,9 +68,12 @@ class ReleaseTests(unittest.TestCase):
             (directory / "Contents/MacOS").mkdir(parents=True)
             (directory / "Contents/Info.plist").write_bytes(plistlib.dumps(values))
         for executable in (app / "Contents/MacOS/Hisn", app / "Contents/MacOS/HisnBridge",
-                           extension / "Contents/MacOS/HisnFilter"):
+                           app / "Contents/MacOS/HisnRelaunch", extension / "Contents/MacOS/HisnFilter"):
             executable.write_bytes(b"fixture")
             executable.chmod(0o755)
+        (app / "Contents/Library/LaunchAgents").mkdir(parents=True)
+        (app / "Contents/Library/LaunchAgents/app.hisn.Hisn.relaunch.plist").write_bytes(
+            (release.ROOT / "HisnRelaunch/app.hisn.Hisn.relaunch.plist").read_bytes())
         for language in ("en", "ar"):
             (app / f"Contents/Resources/{language}.lproj").mkdir(parents=True)
         return app, extension
@@ -81,6 +84,17 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(release.check_bundle(app, signed=False), [])
             (app / "Contents/MacOS/HisnBridge").unlink()
             self.assertTrue(release.check_bundle(app, signed=False))
+
+    def test_missing_firm_mode_helper_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app, _ = self.make_bundle(Path(directory))
+            (app / "Contents/MacOS/HisnRelaunch").unlink()
+            self.assertTrue(release.check_bundle(app, signed=False))
+        with tempfile.TemporaryDirectory() as directory:
+            app, _ = self.make_bundle(Path(directory))
+            (app / "Contents/Library/LaunchAgents/app.hisn.Hisn.relaunch.plist").unlink()
+            self.assertIn("Firm mode helper agent plist is missing or does not name the helper and app",
+                          release.check_bundle(app, signed=False))
 
     def test_mismatched_filter_version_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

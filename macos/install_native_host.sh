@@ -9,8 +9,15 @@
 # link — it looks like the extension blocking everything, for a reason nothing
 # in the UI explains.
 #
-#   sudo ./install_native_host.sh --extension-id <chrome-web-store-id>
+#   sudo ./install_native_host.sh                     # every id in the app's Info.plist
+#   sudo ./install_native_host.sh --extension-id <id> [--extension-id <id> ...]
 #   ./install_native_host.sh --user --print-targets  # read-only inventory
+#
+# Every manifest must admit EVERY Hisn extension id (Hisn and Unrot, plus any
+# store ids). A browser loads exactly one manifest — the first that exists —
+# and refuses an extension that manifest does not list, so one missing id cuts
+# that extension off from the app. With no --extension-id, the ids are read
+# from HisnExtensionIDs in the app at --app-path.
 #
 # System scope (the default) writes to /Library, which needs administrator
 # rights to install *and to remove*. That is the point: under the setup this
@@ -39,7 +46,7 @@ while [[ $# -gt 0 ]]; do
         --user)         SCOPE="user"; shift ;;
         --print-manifest) PRINT_MANIFEST=1; shift ;;
         --print-targets) PRINT_TARGETS=1; shift ;;
-        -h|--help)      sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help)      sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *)              echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done
@@ -49,9 +56,19 @@ if [[ "$APP_PATH" != /* ]]; then
     exit 2
 fi
 
+# No ids given: admit exactly what the app admits, so the admin-owned link
+# can never lag behind Info.plist (the failure that cut Unrot off).
 if [[ ${#EXTENSION_IDS[@]} -eq 0 && "$PRINT_TARGETS" -eq 0 ]]; then
-    echo "error: --extension-id is required (the Chrome Web Store id; repeat for several)" >&2
-    exit 2
+    INFO="$APP_PATH/Contents/Info.plist"
+    INDEX=0
+    while ID=$(/usr/libexec/PlistBuddy -c "Print :HisnExtensionIDs:$INDEX" "$INFO" 2>/dev/null); do
+        EXTENSION_IDS+=("$ID")
+        INDEX=$((INDEX + 1))
+    done
+    if [[ ${#EXTENSION_IDS[@]} -eq 0 ]]; then
+        echo "error: no --extension-id given and no HisnExtensionIDs in $INFO" >&2
+        exit 2
+    fi
 fi
 # macOS's Bash 3 treats an empty array expansion as unset under nounset.
 # Inventory-only mode intentionally has no extension IDs.
@@ -70,21 +87,34 @@ fi
 
 # Configured native-host destinations, not a claim that all Chromium forks
 # support Hisn or accept managed force-installation. This list mirrors
-# NATIVE_LINKED_BROWSER_IDS in profile/make_profile.py. The additional policy
-# candidates have no native registration here. Chrome channels share a system
-# destination but have separate user-data directories. Fork paths follow their
-# configured product directory and still need live acceptance checks. These must stay
-# byte-for-byte identical to NativeMessagingInstaller.browsers — a test asserts
-# each systemDir appears here (testSystemPathsMatchTheShellInstaller).
+# NATIVE_LINKED_BROWSER_IDS in profile/make_profile.py. These must stay
+# identical to NativeMessagingInstaller.browsers — a test asserts every
+# systemHostDirs/userHostDirs entry appears here and nothing else does
+# (testSystemPathsMatchTheShellInstaller, testUserPathsMatchTheShellInstaller).
+#
+# System scope: Chromium has no per-product system folder. Google-branded
+# builds read /Library/Google/Chrome, every other build reads
+# /Library/Application Support/Chromium unless the fork patches it
+# (chrome/common/chrome_paths.cc). So:
+#   Chrome + its channels, Brave (all channels)   -> /Library/Google/Chrome
+#   Edge (all channels)                           -> /Library/Microsoft/Edge
+#   Chromium; Helium (then /Library/Google/Chrome) -> .../Chromium
+#   Vivaldi, Opera, Arc: their product folder — unverified (closed source).
+# User scope: the browser's data folder, except Brave, which reads Chrome's.
 if [[ "$SCOPE" == "system" ]]; then
     TARGETS=(
         "/Library/Google/Chrome/NativeMessagingHosts"
         "/Library/Microsoft/Edge/NativeMessagingHosts"
-        "/Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts"
         "/Library/Application Support/Vivaldi/NativeMessagingHosts"
         "/Library/Application Support/com.operasoftware.Opera/NativeMessagingHosts"
         "/Library/Application Support/Arc/User Data/NativeMessagingHosts"
         "/Library/Application Support/Chromium/NativeMessagingHosts"
+    )
+    # Written by earlier versions of this script; no browser reads them
+    # (Brave reads /Library/Google/Chrome, Helium the Chromium folder). Only
+    # our own host file is removed, never the folder or anything else in it.
+    OBSOLETE=(
+        "/Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts"
         "/Library/Application Support/net.imput.helium/NativeMessagingHosts"
     )
 else
@@ -94,13 +124,16 @@ else
         "$HOME/Library/Application Support/Google/Chrome Dev/NativeMessagingHosts"
         "$HOME/Library/Application Support/Google/Chrome Canary/NativeMessagingHosts"
         "$HOME/Library/Application Support/Microsoft Edge/NativeMessagingHosts"
-        "$HOME/Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts"
+        "$HOME/Library/Application Support/Microsoft Edge Beta/NativeMessagingHosts"
+        "$HOME/Library/Application Support/Microsoft Edge Dev/NativeMessagingHosts"
+        "$HOME/Library/Application Support/Microsoft Edge Canary/NativeMessagingHosts"
         "$HOME/Library/Application Support/Vivaldi/NativeMessagingHosts"
         "$HOME/Library/Application Support/com.operasoftware.Opera/NativeMessagingHosts"
         "$HOME/Library/Application Support/Arc/User Data/NativeMessagingHosts"
         "$HOME/Library/Application Support/Chromium/NativeMessagingHosts"
         "$HOME/Library/Application Support/net.imput.helium/NativeMessagingHosts"
     )
+    OBSOLETE=()
 fi
 
 # Read-only destination inventory for setup planning and regression tests.
@@ -148,6 +181,15 @@ for dir in "${TARGETS[@]}"; do
     PENDING=""
     echo "installed $dir/app.hisn.bridge.json"
 done
+
+if [[ ${#OBSOLETE[@]} -gt 0 ]]; then
+    for dir in "${OBSOLETE[@]}"; do
+        if [ -f "$dir/app.hisn.bridge.json" ]; then
+            rm -f "$dir/app.hisn.bridge.json"
+            echo "removed unused $dir/app.hisn.bridge.json"
+        fi
+    done
+fi
 
 echo
 echo "Restart the browser, then confirm the link is up: the extension's popup"

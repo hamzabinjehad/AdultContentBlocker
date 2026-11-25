@@ -38,10 +38,11 @@ validate_bundle() {
     [[ "$(plist_value "$filter_info" CFBundleIdentifier)" = app.hisn.Hisn.HisnFilter ]] || fail "Unexpected filter identity."
     [[ "$(plist_value "$info" CFBundleVersion)" = "$(plist_value "$filter_info" CFBundleVersion)" ]] || fail "App and filter build numbers differ."
     [[ "$(plist_value "$info" CFBundleShortVersionString)" = "$(plist_value "$filter_info" CFBundleShortVersionString)" ]] || fail "App and filter versions differ."
-    [[ -x "$bundle/Contents/MacOS/Hisn" && -x "$bundle/Contents/MacOS/HisnBridge" && -x "$filter/Contents/MacOS/HisnFilter" ]] || fail "Incomplete app bundle."
+    [[ -x "$bundle/Contents/MacOS/Hisn" && -x "$bundle/Contents/MacOS/HisnBridge" && -x "$bundle/Contents/MacOS/HisnRelaunch" && -x "$filter/Contents/MacOS/HisnFilter" ]] || fail "Incomplete app bundle."
     /usr/bin/codesign --verify --deep --strict "$bundle" || fail "App signature validation failed."
     app_team="$(signing_team "$bundle")"
-    [[ "$(signing_team "$filter")" = "$app_team" && "$(signing_team "$bundle/Contents/MacOS/HisnBridge")" = "$app_team" ]] || fail "App, filter and bridge signing teams differ."
+    [[ "$(signing_team "$filter")" = "$app_team" && "$(signing_team "$bundle/Contents/MacOS/HisnBridge")" = "$app_team" \
+       && "$(signing_team "$bundle/Contents/MacOS/HisnRelaunch")" = "$app_team" ]] || fail "App, filter, bridge and relaunch helper signing teams differ."
 }
 secure_agent_permissions() {
     [[ "$1" = 0 && "$2" =~ ^[0-7]{3,4}$ ]] || return 1

@@ -780,6 +780,16 @@ private struct OverviewPage: View {
                          systemImage: "antenna.radiowaves.left.and.right.slash",
                          level: .caution)
             }
+            // Private windows not confirmed and not counting down (an older
+            // extension outside a lock). A gap with a countdown is an alert above.
+            ForEach(guardian.privateWindowGaps) { connection in
+                HnNotice(title: nil,
+                         verbatim: BrowserGuard.privateGapMessage(name: connection.name),
+                         systemImage: "eye.slash", level: .caution,
+                         action: ("Open extensions page", {
+                             guardian.openPrivateWindowSettings(bundleID: connection.bundleID)
+                         }))
+            }
 
             // Warnings stay one line and sit under the state they qualify.
             if clockAssessment != .consistent {
@@ -1948,6 +1958,8 @@ struct SetupPage: View {
             HnButton(title: "Open Applications", kind: .quiet, compact: true) {
                 NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications", isDirectory: true))
             }
+        case .protectBrowsers:
+            BrowserProtectionStepButton()
         case .command, .none:
             EmptyView()
         }
@@ -3593,6 +3605,10 @@ struct BrowsersSection: View {
                 Label("browser.live.exempt", systemImage: "info.circle")
                     .foregroundStyle(.secondary)
             }
+            if let privateWindows = connection.privateWindows,
+               connection.state == .connected {
+                privateWindowsRow(privateWindows, connection: connection)
+            }
             if let lastSeen = connection.lastSeen {
                 HStack {
                     Text("browser.live.lastReply")
@@ -3617,6 +3633,51 @@ struct BrowsersSection: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(HnPalette.soft,
                     in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+    }
+
+    /// Private (Incognito) windows for one connected browser, in plain words:
+    /// what is missing and the one switch that fixes it.
+    @ViewBuilder
+    private func privateWindowsRow(_ privateWindows: BrowserGuardPolicy.PrivateWindows,
+                                   connection: BrowserGuard.Connection) -> some View {
+        switch privateWindows {
+        case .allowed:
+            Label("Private windows covered", systemImage: "eye.slash")
+                .foregroundStyle(.secondary)
+        case .disabledByPolicy:
+            Label("Private windows are turned off by policy", systemImage: "eye.slash")
+                .foregroundStyle(.secondary)
+        case .notAllowed, .unknown:
+            VStack(alignment: .leading, spacing: 6) {
+                if privateWindows == .notAllowed {
+                    Label("Private windows not covered: Hisn is not allowed in Incognito",
+                          systemImage: "exclamationmark.shield")
+                        .foregroundStyle(.orange)
+                    Text("Fix: on the extensions page, open Hisn’s details and turn on “Allow in Incognito”.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Label("Private windows not confirmed: this extension version does not report Incognito access",
+                          systemImage: "exclamationmark.shield")
+                        .foregroundStyle(.orange)
+                    Text("Fix: update the Hisn extension, then turn on “Allow in Incognito” in its details.")
+                        .foregroundStyle(.secondary)
+                }
+                HStack(spacing: 8) {
+                    HnButton(title: "Open extensions page", systemImage: "arrow.up.forward.app",
+                             kind: .quiet, compact: true) {
+                        guardian.openPrivateWindowSettings(bundleID: connection.bundleID)
+                    }
+                    if let browser = PrivateBrowsingStatus.current().browsers
+                        .first(where: { $0.bundleID == connection.bundleID && $0.canDisable }) {
+                        HnButton(title: "Turn off private windows instead", systemImage: "nosign",
+                                 kind: .quiet, compact: true) {
+                            do { try PrivateWindowsProfile.openForInstallation(browsers: [browser]) }
+                            catch { self.error = error.localizedDescription }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private func profileIssueRow(_ issue: BrowserGuard.ProfileIssue) -> some View {
@@ -3840,6 +3901,7 @@ struct SettingsPage: View {
     /// Set by the render tests to capture one topic.
     static var initialPane: UnrotPane?
     @ObservedObject private var grayscale = ScreenGrayscale.shared
+    @ObservedObject private var firm = FirmModeController.shared
 
     var body: some View {
         Group {
@@ -3852,7 +3914,7 @@ struct SettingsPage: View {
     // MARK: Unrot: a short list of topics, each on its own page
 
     enum UnrotPane: String, CaseIterable, Identifiable {
-        case checking, browsers, mac, partner, gray, device, language, about
+        case checking, browsers, mac, partner, gray, firm, device, language, about
         var id: String { rawValue }
         var emoji: String {
             switch self {
@@ -3861,6 +3923,7 @@ struct SettingsPage: View {
             case .mac: return "⚡️"
             case .partner: return "🤝"
             case .gray: return "🌫️"
+            case .firm: return "🔒"
             case .device: return "🏢"
             case .language: return "🌐"
             case .about: return "📄"
@@ -3873,6 +3936,7 @@ struct SettingsPage: View {
             case .mac: return "Works with your Mac"
             case .partner: return "Accountability partner"
             case .gray: return "Gray screen"
+            case .firm: return "Firm mode"
             case .device: return "Device management"
             case .language: return "Language"
             case .about: return "Details"
@@ -3889,6 +3953,11 @@ struct SettingsPage: View {
         case .mac: return String(localized: "macOS Focus, Shortcuts and Spotlight")
         case .partner: return String(localized: "Someone you trust holds the way out")
         case .gray: return grayscale.isOn ? String(localized: "On") : String(localized: "Off")
+        case .firm:
+            if let offAt = firm.offAt, firm.isOn {
+                return String(localized: "Turns off \(offAt.formatted(date: .abbreviated, time: .shortened))")
+            }
+            return firm.isOn ? String(localized: "On") : String(localized: "Off")
         case .device: return String(localized: "For a Mac enrolled by an organization")
         case .language: return Locale.current.localizedString(forIdentifier: Locale.current.identifier) ?? ""
         case .about: return String(localized: "List version, updates and how protection works")
@@ -3970,6 +4039,7 @@ struct SettingsPage: View {
         case .mac: unrotMac
         case .partner: PartnerSection(isLocked: isLocked, managed: managed)
         case .gray: GrayscaleSection(isLocked: isLocked, managed: managed)
+        case .firm: FirmModeSection(isLocked: isLocked, managed: managed)
         case .device: DeviceManagementSection()
         case .language: LanguageSection()
         case .about:
@@ -4195,6 +4265,7 @@ struct SettingsPage: View {
 
             PartnerSection(isLocked: isLocked, managed: managed)
             GrayscaleSection(isLocked: isLocked, managed: managed)
+            FirmModeSection(isLocked: isLocked, managed: managed)
             DeviceManagementSection()
             LanguageSection()
             DetailsSection()

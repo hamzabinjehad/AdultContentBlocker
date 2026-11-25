@@ -203,6 +203,18 @@
 			path = FilterXPC.swift;
 			sourceTree = "<group>";
 		};
+		8CBD0C2247184135A8D928AD /* FirmMode.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = FirmMode.swift;
+			sourceTree = "<group>";
+		};
+		C91CFA5FF4D228AB14C8EA54 /* FirmModeView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = FirmModeView.swift;
+			sourceTree = "<group>";
+		};
 		9A6E6986B5708EE973E65C96 /* Hisn.DeveloperID.entitlements */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.entitlements;
@@ -357,6 +369,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = ProtectionStatus.swift;
+			sourceTree = "<group>";
+		};
+		D7918F4B5B43C7A554BC6C9E /* RelaunchPolicy.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = RelaunchPolicy.swift;
 			sourceTree = "<group>";
 		};
 		6BF2D2CFC1ED5ED50A4CB11B /* RouterDiscovery.swift */ = {
@@ -527,6 +545,24 @@
 			path = main.swift;
 			sourceTree = "<group>";
 		};
+		EC7CE8A59539BE3F51DE75C6 /* HisnRelaunch.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = HisnRelaunch.entitlements;
+			sourceTree = "<group>";
+		};
+		3DC76052B66D06DA54520C45 /* app.hisn.Hisn.relaunch.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = app.hisn.Hisn.relaunch.plist;
+			sourceTree = "<group>";
+		};
+		2A542A996287B6B47B013723 /* main.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = main.swift;
+			sourceTree = "<group>";
+		};
 		3932A948FF869CD5BB63789F /* HisnSafariExtension.entitlements */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.entitlements;
@@ -597,6 +633,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = FilterActivationTests.swift;
+			sourceTree = "<group>";
+		};
+		60DEC8E7C3ABE850C3C7D03C /* FirmModeTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = FirmModeTests.swift;
 			sourceTree = "<group>";
 		};
 		5CEF7A7205FB28ED41D63CB3 /* InspectionTests.swift */ = {
@@ -819,6 +861,13 @@
 			path = HisnSafariExtension.appex;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
+		E3E70C40F6F731A6D1B25E1F /* HisnRelaunch */ = {
+			isa = PBXFileReference;
+			explicitFileType = "compiled.mach-o.executable";
+			includeInIndex = 0;
+			path = HisnRelaunch;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
 		2F2920DDE73E55C7EC03FFD3 /* HisnTests.xctest */ = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.cfbundle;
@@ -851,6 +900,8 @@
 				B0B6292AA4BDDFD544B5C34F,
 				A568FFA9D31BF93387C7D5E1,
 				C3AFAA71CCFB961E2BEFD521,
+				8CBD0C2247184135A8D928AD,
+				C91CFA5FF4D228AB14C8EA54,
 				9A6E6986B5708EE973E65C96,
 				72164236627E5336E7EFBABC,
 				07AFF5599709FBC667EAC9DC,
@@ -877,6 +928,7 @@
 				4A10C00F6A373FD534F725A3,
 				6151ACEC3813F8DDB9D11983,
 				53D7D153B4628D493F051EA9,
+				D7918F4B5B43C7A554BC6C9E,
 				6BF2D2CFC1ED5ED50A4CB11B,
 				F067F7A8C9A78FADDF06095F,
 				646E3673F30C9F64F8C58CC7,
@@ -933,6 +985,16 @@
 			path = HisnSafariExtension;
 			sourceTree = "<group>";
 		};
+		F8C6FDB590C3E9270B40B7EB /* HisnRelaunch */ = {
+			isa = PBXGroup;
+			children = (
+				EC7CE8A59539BE3F51DE75C6,
+				3DC76052B66D06DA54520C45,
+				2A542A996287B6B47B013723,
+			);
+			path = HisnRelaunch;
+			sourceTree = "<group>";
+		};
 		17AF22E3634A3628D8708404 /* HisnTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -945,6 +1007,7 @@
 				9799D1391742441D7016CA9F,
 				B020FF3DA9D3038B39BDB467,
 				2098ACD4010E242DD587819B,
+				60DEC8E7C3ABE850C3C7D03C,
 				5CEF7A7205FB28ED41D63CB3,
 				28A03C0E33E9129984BFCEA4,
 				09D27CA16F8B80B7CB3DA2D0,
@@ -1043,6 +1106,7 @@
 				9C9FFA6603EF912D8A28480B,
 				91B7F1CE86382AA4D7074255,
 				89C8E7DE44D4DE1BF8424249,
+				E3E70C40F6F731A6D1B25E1F,
 				2F2920DDE73E55C7EC03FFD3,
 			);
 			name = Products;
@@ -1055,6 +1119,7 @@
 				952370683EBE372EA84D0EBC,
 				CFCAD78C75934B02F892B6CA,
 				3E255FB56424F71EF82109FC,
+				F8C6FDB590C3E9270B40B7EB,
 				17AF22E3634A3628D8708404,
 				CF6B3F23FBD4DF90032D28E3,
 				4AE5F9167CD9118FCD9F6644,
@@ -1302,7 +1367,7 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				CODE_SIGN_ENTITLEMENTS = HisnFilter/HisnFilter.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = HisnFilter/Info.plist;
@@ -1338,7 +1403,7 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				CODE_SIGN_ENTITLEMENTS = HisnFilter/HisnFilter.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = HisnFilter/Info.plist;
@@ -1374,7 +1439,7 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				CODE_SIGN_ENTITLEMENTS = HisnFilter/HisnFilter.DeveloperID.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = HisnFilter/Info.plist;
@@ -1548,7 +1613,7 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				CODE_SIGN_ENTITLEMENTS = HisnBridge/HisnBridge.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1579,7 +1644,7 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				CODE_SIGN_ENTITLEMENTS = HisnBridge/HisnBridge.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1610,7 +1675,7 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				CODE_SIGN_ENTITLEMENTS = HisnBridge/HisnBridge.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1643,6 +1708,157 @@
 			name = HisnBridge;
 			productName = HisnBridge;
 			productReference = 91B7F1CE86382AA4D7074255;
+			productType = "com.apple.product-type.tool";
+		};
+		60366D854737CEF6FCC2A9A7 /* RelaunchPolicy.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = D7918F4B5B43C7A554BC6C9E;
+		};
+		7BEA0181EF42D7BE216EF843 /* main.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 2A542A996287B6B47B013723;
+		};
+		25EA991CAB215F9ED0D10C54 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				60366D854737CEF6FCC2A9A7,
+				7BEA0181EF42D7BE216EF843,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BC082A3D05D13506F23E74E4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B4CB821FAB5FB4823355BE9F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				CODE_SIGN_ENTITLEMENTS = HisnRelaunch/HisnRelaunch.entitlements;
+				CURRENT_PROJECT_VERSION = 35;
+				MARKETING_VERSION = 1.1.18;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.Hisn.relaunch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		17AC544B50A4084FDF219C6C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				CODE_SIGN_ENTITLEMENTS = HisnRelaunch/HisnRelaunch.entitlements;
+				CURRENT_PROJECT_VERSION = 35;
+				MARKETING_VERSION = 1.1.18;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.Hisn.relaunch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		76B49976C9EC3571EE2593E4 /* DeveloperID */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				CODE_SIGN_ENTITLEMENTS = HisnRelaunch/HisnRelaunch.entitlements;
+				CURRENT_PROJECT_VERSION = 35;
+				MARKETING_VERSION = 1.1.18;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.Hisn.relaunch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = DeveloperID;
+		};
+		A079109E432B276D40680291 /* Build configuration list for HisnRelaunch */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B4CB821FAB5FB4823355BE9F,
+				17AC544B50A4084FDF219C6C,
+				76B49976C9EC3571EE2593E4,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0CC377300759AE9A4BDF76E7 /* HisnRelaunch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A079109E432B276D40680291;
+			buildPhases = (
+				25EA991CAB215F9ED0D10C54,
+				BC082A3D05D13506F23E74E4,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HisnRelaunch;
+			productName = HisnRelaunch;
+			productReference = E3E70C40F6F731A6D1B25E1F;
 			productType = "com.apple.product-type.tool";
 		};
 		3883BBFD1C990D2AADBBB979 /* Stage Safari scanner */ = {
@@ -1701,7 +1917,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = HisnSafariExtension/HisnSafariExtension.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = HisnSafariExtension/Info.plist;
@@ -1734,7 +1950,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = HisnSafariExtension/HisnSafariExtension.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = HisnSafariExtension/Info.plist;
@@ -1767,7 +1983,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = HisnSafariExtension/HisnSafariExtension.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = HisnSafariExtension/Info.plist;
@@ -1852,6 +2068,37 @@
 			name = "Embed Safari Extension";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B0EFC1CD02672814EE3D3112 /* HisnRelaunch in Embed Relaunch Helper */ = {
+			isa = PBXBuildFile;
+			fileRef = E3E70C40F6F731A6D1B25E1F;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };
+		};
+		A00723000F60AA0ADF77F249 /* Embed Relaunch Helper */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "Contents/MacOS";
+			dstSubfolderSpec = 1;
+			files = (
+				B0EFC1CD02672814EE3D3112,
+			);
+			name = "Embed Relaunch Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		765846B5993EA2F6757195DF /* app.hisn.Hisn.relaunch.plist in Copy Launch Agent */ = {
+			isa = PBXBuildFile;
+			fileRef = 3DC76052B66D06DA54520C45;
+		};
+		D55C9281E18179F76E0C6328 /* Copy Launch Agent */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "Contents/Library/LaunchAgents";
+			dstSubfolderSpec = 1;
+			files = (
+				765846B5993EA2F6757195DF,
+			);
+			name = "Copy Launch Agent";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		BDF8914226C025CC49ED6309 /* Localizable.xcstrings in Resources */ = {
 			isa = PBXBuildFile;
 			fileRef = A482D83B66E8C74486144AD2;
@@ -1934,6 +2181,18 @@
 			isa = PBXTargetDependency;
 			target = 3376B7E3F5CEC149EF3BD3E2;
 			targetProxy = 14FCEFCA3CE7F3213821BF05;
+		};
+		0198688CB973ACF2BB3AC306 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 85D368FE68C556A9B7942C75;
+			proxyType = 1;
+			remoteGlobalIDString = 0CC377300759AE9A4BDF76E7;
+			remoteInfo = HisnRelaunch;
+		};
+		701368AE5A7471A881122F8D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0CC377300759AE9A4BDF76E7;
+			targetProxy = 0198688CB973ACF2BB3AC306;
 		};
 		B5CDF5FE56AB22C285DCE9AF /* AdultTldGuard.swift in Sources */ = {
 			isa = PBXBuildFile;
@@ -2203,6 +2462,18 @@
 			isa = PBXBuildFile;
 			fileRef = 9F24EC91C8ABD6510E12E7AD;
 		};
+		C6B9638F8559E0D0C9F8636A /* RelaunchPolicy.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = D7918F4B5B43C7A554BC6C9E;
+		};
+		C3BFD68EF92ECFE65CB4E8C5 /* FirmMode.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 8CBD0C2247184135A8D928AD;
+		};
+		CCDB4CBF9B1C7852519650DE /* FirmModeView.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = C91CFA5FF4D228AB14C8EA54;
+		};
 		079A944B3E87101645898B0C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -2274,6 +2545,9 @@
 				5932A835FC390FDAD07DD493,
 				4C519ED3F211172A59B09935,
 				66FB66F53809223B3414B070,
+				C6B9638F8559E0D0C9F8636A,
+				C3BFD68EF92ECFE65CB4E8C5,
+				CCDB4CBF9B1C7852519650DE,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2309,7 +2583,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Hisn/Hisn.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Hisn/Info.plist;
@@ -2346,7 +2620,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Hisn/Hisn.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Hisn/Info.plist;
@@ -2383,7 +2657,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Hisn/Hisn.DeveloperID.entitlements;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				MARKETING_VERSION = 1.1.18;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Hisn/Info.plist;
@@ -2417,6 +2691,8 @@
 				0C0FD9E698FB375310304AE7,
 				C78F4DDFC37208B7186FF56D,
 				44D38C0A0092AF7919D61859,
+				A00723000F60AA0ADF77F249,
+				D55C9281E18179F76E0C6328,
 			);
 			buildRules = (
 			);
@@ -2424,6 +2700,7 @@
 				4D3C8E960720F808B094000F,
 				DA4B9EB09FB2AF0F02FDC0B8,
 				42D1259D2C551E97EA8A7AD7,
+				701368AE5A7471A881122F8D,
 			);
 			name = Hisn;
 			productName = Hisn;
@@ -2622,6 +2899,10 @@
 			isa = PBXBuildFile;
 			fileRef = D27A7FF4F10618EFED8837AA;
 		};
+		B6B72669C3B9FD818C6B4F45 /* FirmModeTests.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 60DEC8E7C3ABE850C3C7D03C;
+		};
 		3139C6D825483E39B3F44E88 /* MirroredRuleStoreTests.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 8C9F5FB3A60642BE7E7C2530;
@@ -2662,6 +2943,7 @@
 				0DB6DC25129D35047897F85A,
 				53D608E7AC4AFF9F1F2C69A3,
 				EBD9A7FBC79D548A74AF6516,
+				B6B72669C3B9FD818C6B4F45,
 				3139C6D825483E39B3F44E88,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2818,6 +3100,7 @@
 				5AA25C4F72E5F502DB22DE8F,
 				85E375A773CC2286FFC7A2E0,
 				3376B7E3F5CEC149EF3BD3E2,
+				0CC377300759AE9A4BDF76E7,
 				CCEFF62698B14A0B5AE19BC1,
 			);
 		};

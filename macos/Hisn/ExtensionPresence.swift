@@ -41,6 +41,17 @@ public enum ExtensionPresence {
             .map { "extensionIncognito.\($0)" }
     }
 
+    /// When THIS process's extension last answered the incognito question.
+    /// The answer itself carries no time, so without this stamp a value left
+    /// by an earlier process with the same PID, or by heartbeats that stopped
+    /// carrying the field, would look current. The browser guard requires a
+    /// fresh stamp from after the process launched; anything else is "no
+    /// answer", never "allowed".
+    public static func incognitoSeenKey(forBrowser bundleID: String, processID: Int32) -> String? {
+        BrowserCheckInIdentity.key(browser: bundleID, processID: processID)
+            .map { "extensionIncognitoSeen.\($0)" }
+    }
+
     public static let incognitoFreshFor: TimeInterval = 90
 
     /// When an extension last said "I am running, but this browser only lets
@@ -90,6 +101,9 @@ public enum ExtensionPresence {
                 defaults?.set(incognitoAllowed, forKey: incognitoKey(forBrowser: bundleID))
                 if let processID, let processKey = incognitoKey(forBrowser: bundleID, processID: processID) {
                     defaults?.set(incognitoAllowed, forKey: processKey)
+                    if let seenKey = incognitoSeenKey(forBrowser: bundleID, processID: processID) {
+                        defaults?.set(now, forKey: seenKey)
+                    }
                 }
             }
         }
@@ -121,6 +135,19 @@ public enum ExtensionPresence {
               let value = defaults.object(forKey: incognitoKey(forBrowser: bundleID)) as? Bool
         else { return nil }
         return value
+    }
+
+    /// This process's own incognito answer and when it was given. Nil when
+    /// the process never answered (an older extension, or a bridge from
+    /// before the stamp existed) — the caller must not read that as allowed.
+    public static func incognitoAnswer(browser bundleID: String, processID: Int32,
+                                       in defaults: UserDefaults?) -> (allowed: Bool, at: Date)? {
+        guard let defaults,
+              let valueKey = incognitoKey(forBrowser: bundleID, processID: processID),
+              let seenKey = incognitoSeenKey(forBrowser: bundleID, processID: processID),
+              let value = defaults.object(forKey: valueKey) as? Bool,
+              let at = defaults.object(forKey: seenKey) as? Date else { return nil }
+        return (value, at)
     }
 
     public static func launchingBrowserPID() -> Int32? {

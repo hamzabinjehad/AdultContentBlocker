@@ -56,6 +56,9 @@ Chrome Beta|com.google.Chrome.beta|Google/Chrome Beta
 Chrome Dev|com.google.Chrome.dev|Google/Chrome Dev
 Chrome Canary|com.google.Chrome.canary|Google/Chrome Canary
 Edge|com.microsoft.Edge|Microsoft Edge
+Edge Beta|com.microsoft.Edge|Microsoft Edge Beta
+Edge Dev|com.microsoft.Edge|Microsoft Edge Dev
+Edge Canary|com.microsoft.Edge|Microsoft Edge Canary
 Brave|com.brave.Browser|BraveSoftware/Brave-Browser
 Vivaldi|com.vivaldi.Vivaldi|Vivaldi
 Opera|com.operasoftware.Opera|com.operasoftware.Opera
@@ -63,14 +66,27 @@ Arc|company.thebrowser.Browser|Arc/User Data
 Chromium|org.chromium.Chromium|Chromium
 Helium|net.imput.helium|net.imput.helium"
 
-# System-scope native-messaging host dirs are branded exceptions for Chrome and
-# Edge; every other fork resolves to /Library/Application Support/<product>/…
-# (matches NativeMessagingInstaller.Browser.fork and install_native_host.sh).
+# The FIRST system-scope host dir each browser checks (matches
+# NativeMessagingInstaller.browsers and install_native_host.sh). Chromium has
+# no per-product system dir: Google builds read /Library/Google/Chrome, other
+# builds /Library/Application Support/Chromium unless patched. Brave patches it
+# to Chrome's; Helium reads Chromium's, then Chrome's. Vivaldi, Opera and Arc
+# follow their product folder (unverified).
 nm_system_dir() {
     case "$1" in
-        Chrome|"Chrome Beta"|"Chrome Dev"|"Chrome Canary") echo "/Library/Google/Chrome/NativeMessagingHosts" ;;
-        Edge)   echo "/Library/Microsoft/Edge/NativeMessagingHosts" ;;
+        Chrome|"Chrome Beta"|"Chrome Dev"|"Chrome Canary"|Brave) echo "/Library/Google/Chrome/NativeMessagingHosts" ;;
+        Edge|"Edge Beta"|"Edge Dev"|"Edge Canary") echo "/Library/Microsoft/Edge/NativeMessagingHosts" ;;
+        Helium) echo "/Library/Application Support/Chromium/NativeMessagingHosts" ;;
         *)      echo "/Library/Application Support/$2/NativeMessagingHosts" ;;
+    esac
+}
+
+# The first user-scope host dir: the browser's own data folder, except Brave,
+# which reads Chrome's (brave-core app/brave_main_delegate.cc).
+nm_user_dir() {
+    case "$1" in
+        Brave)  echo "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts" ;;
+        *)      echo "$HOME/Library/Application Support/$2/NativeMessagingHosts" ;;
     esac
 }
 
@@ -81,7 +97,12 @@ browser_installed() {   # product-dir policy-domain -> is the browser installed?
     # its policy domain. Only when Spotlight indexing is off does the data
     # folder decide.
     local id="$2"
-    [ "$id" = "com.microsoft.Edge" ] && id="com.microsoft.edgemac"
+    case "$1" in   # every Edge channel shares one policy domain
+        "Microsoft Edge")        id="com.microsoft.edgemac" ;;
+        "Microsoft Edge Beta")   id="com.microsoft.edgemac.Beta" ;;
+        "Microsoft Edge Dev")    id="com.microsoft.edgemac.Dev" ;;
+        "Microsoft Edge Canary") id="com.microsoft.edgemac.Canary" ;;
+    esac
     [ -n "$(mdfind "kMDItemCFBundleIdentifier == '$id'" 2>/dev/null | head -1)" ] && return 0
     mdutil -s / 2>/dev/null | grep -q "Indexing enabled" && return 1
     [ -d "$HOME/Library/Application Support/$1" ]
@@ -277,13 +298,33 @@ PY
     [ "$ext_state" = "on" ] || ext_off="$ext_off $name($ext_state)"
 
     sysman="$(nm_system_dir "$name" "$product")/app.hisn.bridge.json"
-    userman="$HOME/Library/Application Support/$product/NativeMessagingHosts/app.hisn.bridge.json"
-    # With the profile's NativeMessagingUserLevelHosts off, the browser ignores
-    # the user-level copy, so only the admin-owned one counts.
+    userman="$(nm_user_dir "$name" "$product")/app.hisn.bridge.json"
+    # Helium falls back to Chrome's folders when its own has no file
+    # (helium patches/helium/core/scan-chrome-native-messaging-hosts.patch).
+    if [ "$name" = Helium ]; then
+        [ -f "$userman" ] || userman="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts/app.hisn.bridge.json"
+        [ -f "$sysman" ] || sysman="/Library/Google/Chrome/NativeMessagingHosts/app.hisn.bridge.json"
+    fi
+    # The browser loads the first file that exists — user-level first unless
+    # the profile's NativeMessagingUserLevelHosts is off — and refuses any
+    # extension that file does not list. So judge that one file, for every id.
     if [ "$(managed_pref "$domain" NativeMessagingUserLevelHosts || echo "")" = "0" ]; then
-        [ -f "$sysman" ] || link_missing="$link_missing $name(needs the admin-owned link)"
+        effective="$sysman"; label="$name(needs the admin-owned link)"
+    elif [ -f "$userman" ]; then
+        effective="$userman"; label="$name"
     else
-        { [ -f "$sysman" ] || [ -f "$userman" ]; } || link_missing="$link_missing $name"
+        effective="$sysman"; label="$name"
+    fi
+    if [ ! -f "$effective" ]; then
+        link_missing="$link_missing $label"
+    else
+        missing_ids=$(python3 -c '
+import json, sys
+try: origins = json.load(open(sys.argv[1])).get("allowed_origins") or []
+except Exception: origins = []
+print(" ".join(i for i in sys.argv[2].split() if "chrome-extension://%s/" % i not in origins))
+' "$effective" "$EXT_IDS" 2>/dev/null || echo "unreadable")
+        [ -z "$missing_ids" ] || link_missing="$link_missing $label(admits no $missing_ids)"
     fi
 done <<EOF
 $CHROMIUM_BROWSERS

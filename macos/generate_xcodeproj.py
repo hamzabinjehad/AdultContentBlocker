@@ -33,6 +33,7 @@ APP = "Hisn"
 FILTER = "HisnFilter"
 BRIDGE = "HisnBridge"
 SAFARI = "HisnSafariExtension"
+RELAUNCH = "HisnRelaunch"
 TESTS = "HisnTests"
 
 APP_BUNDLE_ID = "app.hisn.Hisn"
@@ -41,6 +42,10 @@ APP_BUNDLE_ID = "app.hisn.Hisn"
 # activation time with an error that does not name the cause.
 FILTER_BUNDLE_ID = "app.hisn.Hisn.HisnFilter"
 SAFARI_BUNDLE_ID = "app.hisn.Hisn.HisnSafari"
+# Firm mode's helper. Its LaunchAgent plist is named after this identifier and
+# must match `RelaunchFacts.plistName` / `.label`.
+RELAUNCH_BUNDLE_ID = "app.hisn.Hisn.relaunch"
+RELAUNCH_PLIST = f"{RELAUNCH}/{RELAUNCH_BUNDLE_ID}.plist"
 TESTS_BUNDLE_ID = "app.hisn.HisnTests"
 
 # Sources shared between targets. The app owns them; the other two compile the
@@ -142,6 +147,11 @@ APP_SOURCES = SHARED + [
     "Hisn/UnrotMenuPanel.swift",
     "Hisn/UnrotWelcome.swift",
     "Hisn/UnrotIntents.swift",
+    # Firm mode: no Quit, the relaunch helper's registration, the Dock icon,
+    # and the honest way out. `RelaunchPolicy` is shared with the helper.
+    "Hisn/RelaunchPolicy.swift",
+    "Hisn/FirmMode.swift",
+    "Hisn/FirmModeView.swift",
 ]
 
 # Every string the app shows, in English and Arabic. A String Catalog: Xcode
@@ -162,6 +172,9 @@ BRIDGE_SOURCES = SHARED + ["HisnBridge/main.swift", "Hisn/ExtensionPresence.swif
                            # Page decisions for the extensions, and their reports.
                            "Hisn/DistractionRules.swift", "Hisn/DistractionStore.swift",
                            "Hisn/DistractionBridge.swift"]
+# Firm mode's helper: a login agent inside the app that opens it again after a
+# force-quit. Foundation and AppKit only; the decision is `RelaunchPolicy`.
+RELAUNCH_SOURCES = ["Hisn/RelaunchPolicy.swift", "HisnRelaunch/main.swift"]
 # Safari Web Extension target: the handler is native; the scanner itself is
 # staged from the shared extension by a build phase.
 SAFARI_SOURCES = ["HisnSafariExtension/SafariWebExtensionHandler.swift"]
@@ -199,6 +212,7 @@ TEST_SOURCES = ["HisnTests/BlocklistStoreTests.swift",
                 "HisnTests/ListUpdaterTests.swift",
                 # Layout captures for the Mac UI pass (not pixel assertions).
                 "HisnTests/MacUIRefreshTests.swift",
+                "HisnTests/FirmModeTests.swift",
                 "../shared/tests/MirroredRuleStoreTests.swift"]
 
 # The signed seed list, bundled into the extension so a machine that has never
@@ -223,12 +237,14 @@ TEST_RESOURCES = ["../blocklist/terms/normalize_cases.json",
                   # cross-checked from the test bundle for the same reason.
                   "install_native_host.sh"]
 
-ALL_FILES = sorted(set(APP_SOURCES + FILTER_SOURCES + BRIDGE_SOURCES + SAFARI_SOURCES + TEST_SOURCES) | {
+ALL_FILES = sorted(set(APP_SOURCES + FILTER_SOURCES + BRIDGE_SOURCES + SAFARI_SOURCES
+                      + RELAUNCH_SOURCES + TEST_SOURCES) | {
     "Hisn/Info.plist", "Hisn/Hisn.entitlements",
     "Hisn/Hisn.DeveloperID.entitlements",
     "HisnFilter/Info.plist", "HisnFilter/HisnFilter.entitlements",
     "HisnFilter/HisnFilter.DeveloperID.entitlements",
     "HisnBridge/HisnBridge.entitlements",
+    "HisnRelaunch/HisnRelaunch.entitlements", RELAUNCH_PLIST,
     "HisnSafariExtension/Info.plist", "HisnSafariExtension/HisnSafariExtension.entitlements",
 } | set(APP_RESOURCES)) + FILTER_RESOURCES + TEST_RESOURCES
 
@@ -338,6 +354,7 @@ def main() -> int:
                  '"wrapper.system-extension"'),
         BRIDGE: (oid("product", BRIDGE), BRIDGE, '"compiled.mach-o.executable"'),
         SAFARI: (oid("product", SAFARI), f"{SAFARI}.appex", "wrapper.cfbundle"),
+        RELAUNCH: (oid("product", RELAUNCH), RELAUNCH, '"compiled.mach-o.executable"'),
         TESTS: (oid("product", TESTS), f"{TESTS}.xctest", "wrapper.cfbundle"),
     }
     for name, (ref, filename, kind) in products.items():
@@ -361,7 +378,7 @@ def main() -> int:
         return p.add(ident, "PBXGroup", body, name or path or "")
 
     dir_groups = []
-    for folder in (APP, FILTER, BRIDGE, SAFARI, TESTS):
+    for folder in (APP, FILTER, BRIDGE, SAFARI, RELAUNCH, TESTS):
         members = [file_refs[f] for f in ALL_FILES if f.startswith(folder + "/")]
         dir_groups.append(group(oid("group", folder), members, None, folder))
     dir_groups.append(group(oid("group", "shared-apple"),
@@ -449,7 +466,7 @@ def main() -> int:
     app_settings = {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "CODE_SIGN_ENTITLEMENTS": "Hisn/Hisn.entitlements",
-        "CURRENT_PROJECT_VERSION": "34",
+        "CURRENT_PROJECT_VERSION": "35",
         "MARKETING_VERSION": "1.1.18",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "INFOPLIST_FILE": "Hisn/Info.plist",
@@ -461,7 +478,7 @@ def main() -> int:
     }
     filter_settings = {
         "CODE_SIGN_ENTITLEMENTS": "HisnFilter/HisnFilter.entitlements",
-        "CURRENT_PROJECT_VERSION": "34",
+        "CURRENT_PROJECT_VERSION": "35",
         "MARKETING_VERSION": "1.1.18",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "INFOPLIST_FILE": "HisnFilter/Info.plist",
@@ -472,17 +489,30 @@ def main() -> int:
     }
     bridge_settings = {
         "CODE_SIGN_ENTITLEMENTS": "HisnBridge/HisnBridge.entitlements",
-        "CURRENT_PROJECT_VERSION": "34",
+        "CURRENT_PROJECT_VERSION": "35",
         "MARKETING_VERSION": "1.1.18",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "PRODUCT_NAME": '"$(TARGET_NAME)"',
         "SKIP_INSTALL": "YES",
     }
+    relaunch_settings = {
+        "CODE_SIGN_ENTITLEMENTS": "HisnRelaunch/HisnRelaunch.entitlements",
+        "CURRENT_PROJECT_VERSION": "35",
+        "MARKETING_VERSION": "1.1.18",
+        "ENABLE_HARDENED_RUNTIME": "YES",
+        # A bare executable has no Info.plist file beside it; its identity is
+        # this section inside the binary.
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "CREATE_INFOPLIST_SECTION_IN_BINARY": "YES",
+        "PRODUCT_BUNDLE_IDENTIFIER": RELAUNCH_BUNDLE_ID,
+        "PRODUCT_NAME": '"$(TARGET_NAME)"',
+        "SKIP_INSTALL": "YES",
+    }
     safari_settings = {
         "APPLICATION_EXTENSION_API_ONLY": "YES",
         "CODE_SIGN_ENTITLEMENTS": "HisnSafariExtension/HisnSafariExtension.entitlements",
-        "CURRENT_PROJECT_VERSION": "34",
+        "CURRENT_PROJECT_VERSION": "35",
         "MARKETING_VERSION": "1.1.18",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "INFOPLIST_FILE": "HisnSafariExtension/Info.plist",
@@ -591,6 +621,8 @@ def main() -> int:
                   [phase_resources(FILTER, FILTER_RESOURCES)], [])
     native_target(BRIDGE, "com.apple.product-type.tool",
                   BRIDGE_SOURCES, bridge_settings, [], [])
+    native_target(RELAUNCH, "com.apple.product-type.tool",
+                  RELAUNCH_SOURCES, relaunch_settings, [], [])
 
     # The Safari target's resources are not Xcode file references: the shared
     # scanner is staged only after the signed seed terms and visual assets have
@@ -624,11 +656,27 @@ def main() -> int:
     embed_bridge = phase_copy("Embed Bridge", "Contents/MacOS", 1, [BRIDGE])
     embed_safari = phase_copy("Embed Safari Extension",
                               "Contents/PlugIns", 1, [SAFARI])
+    # Firm mode's helper beside the app binary, and the agent plist where
+    # `SMAppService.agent(plistName:)` looks: Contents/Library/LaunchAgents.
+    embed_relaunch = phase_copy("Embed Relaunch Helper", "Contents/MacOS", 1, [RELAUNCH])
+    relaunch_plist = p.add(oid("copyfile", "LaunchAgents", RELAUNCH_PLIST), "PBXBuildFile", {
+        "fileRef": file_refs[RELAUNCH_PLIST],
+    }, f"{Path(RELAUNCH_PLIST).name} in Copy Launch Agent")
+    copy_agent = p.add(oid("phase-copy", "Copy Launch Agent"), "PBXCopyFilesBuildPhase", {
+        "buildActionMask": "2147483647",
+        "dstPath": q("Contents/Library/LaunchAgents"),
+        "dstSubfolderSpec": "1",
+        "files": f"(\n\t\t\t\t{relaunch_plist},\n\t\t\t)",
+        "name": q("Copy Launch Agent"),
+        "runOnlyForDeploymentPostprocessing": "0",
+    }, "Copy Launch Agent")
 
     native_target(APP, "com.apple.product-type.application", APP_SOURCES,
                   app_settings,
-                  [phase_resources(APP, APP_RESOURCES), embed_sysext, embed_bridge, embed_safari],
-                  [dependency(APP, FILTER), dependency(APP, BRIDGE), dependency(APP, SAFARI)])
+                  [phase_resources(APP, APP_RESOURCES), embed_sysext, embed_bridge, embed_safari,
+                   embed_relaunch, copy_agent],
+                  [dependency(APP, FILTER), dependency(APP, BRIDGE), dependency(APP, SAFARI),
+                   dependency(APP, RELAUNCH)])
     # The tests get the seed too, so they can assert that the artifacts actually
     # committed to this repo verify against the key actually shipped in the app.
     native_target(TESTS, "com.apple.product-type.bundle.unit-test", TEST_SOURCES,
@@ -636,7 +684,7 @@ def main() -> int:
                   [phase_resources(TESTS, FILTER_RESOURCES + TEST_RESOURCES)],
                   [dependency(TESTS, APP)])
 
-    target_ids = [oid("target", n) for n in (APP, FILTER, BRIDGE, SAFARI, TESTS)]
+    target_ids = [oid("target", n) for n in (APP, FILTER, BRIDGE, SAFARI, RELAUNCH, TESTS)]
     p.add(project_id, "PBXProject", {
         "attributes": "{\n\t\t\t\tBuildIndependentTargetsInParallel = 1;\n"
                       "\t\t\t\tLastSwiftUpdateCheck = 1600;\n"
@@ -666,7 +714,8 @@ def main() -> int:
 
     print(f"wrote {PROJECT.relative_to(ROOT.parent)}")
     print(f"  targets: {APP} (app), {FILTER} (system extension), "
-          f"{BRIDGE} (tool), {SAFARI} (Safari web extension), {TESTS} (unit tests)")
+          f"{BRIDGE} (tool), {SAFARI} (Safari web extension), {RELAUNCH} (Firm mode helper), "
+          f"{TESTS} (unit tests)")
     return 0
 
 

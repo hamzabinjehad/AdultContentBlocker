@@ -34,6 +34,36 @@ public struct RuleBook: Codable, Equatable, Sendable {
     public var ownReason: String?
     /// Set while a session was started by the Mac's own Focus, so only that session ends with it.
     public var systemFocusUntil: Date?
+    /// Today's walk-aways: a pause closed instead of opened, or a block page
+    /// left for somewhere better. Keyed like the ledger ("site:<host>",
+    /// "app:<id>"), and "" when the page named nothing (the adult block page).
+    /// Optional so books saved before it existed load.
+    public var walkAwaysToday: [String: Int]?
+    /// Today's answers on the pause page, by rule id, then answer key
+    /// (`DistractionBridge.WaitAnswer`). Only the key and the rule, never the page.
+    public var answersToday: [String: [String: Int]]?
+
+    /// Every walk-away today, on any site or app.
+    public var walkedAwayToday: Int { (walkAwaysToday ?? [:]).values.reduce(0, +) }
+
+    public mutating func recordWalkAway(subject: String?) {
+        var counts = walkAwaysToday ?? [:]
+        counts[subject ?? "", default: 0] += 1
+        walkAwaysToday = counts
+    }
+
+    public mutating func recordAnswer(_ answer: DistractionBridge.WaitAnswer, rule id: UUID) {
+        var all = answersToday ?? [:]
+        all[id.uuidString, default: [:]][answer.rawValue, default: 0] += 1
+        answersToday = all
+    }
+
+    /// Today's answers summed over the rules, for a "what pulled you" line.
+    public var answerTotalsToday: [String: Int] {
+        (answersToday ?? [:]).values.reduce(into: [:]) { totals, perRule in
+            for (key, count) in perRule { totals[key, default: 0] += count }
+        }
+    }
 
     public var exceptions: Set<String> { exceptionHosts ?? [] }
     public static let maxExceptions = 100
@@ -69,6 +99,9 @@ public struct RuleBook: Codable, Equatable, Sendable {
         public var feedSeconds: Double
         public var pauses: Int
         public var closed: Int
+        /// Optional so history saved before they existed still loads.
+        public var walkedAway: Int? = nil
+        public var answers: [String: Int]? = nil
     }
 
     public static let maxRules = 100
@@ -140,8 +173,10 @@ public struct RuleBook: Codable, Equatable, Sendable {
         guard key != dayKey else { return }
         if !dayKey.isEmpty, !rules.isEmpty {
             let feedSeconds = ledger.day == dayKey ? feedSecondsToday() : 0
+            let answers = answerTotalsToday
             history.append(DayTotal(day: dayKey, feedSeconds: feedSeconds,
-                                    pauses: day.opens.values.reduce(0, +), closed: closedToday))
+                                    pauses: day.opens.values.reduce(0, +), closed: closedToday,
+                                    walkedAway: walkedAwayToday, answers: answers.isEmpty ? nil : answers))
             if history.count > Self.maxHistory { history.removeFirst(history.count - Self.maxHistory) }
         }
         if !dayKey.isEmpty, ledger.day == dayKey {
@@ -158,6 +193,8 @@ public struct RuleBook: Codable, Equatable, Sendable {
         ledger = UsageLedger(day: key)
         closedToday = 0
         pausesToday = 0
+        walkAwaysToday = nil
+        answersToday = nil
     }
 
     /// How many times today a rule closed something, and how many waits were shown.
@@ -315,6 +352,21 @@ public final class DistractionStore: ObservableObject {
     }
 
     public func recordPause() { mutate { $0.pausesToday += 1 } }
+
+    /// A walk-away on this Mac: the wait panel closed instead of opened. The
+    /// browser's walk-aways arrive through the inbox and land in the same count.
+    /// `subject` is keyed like the ledger: "app:<bundle id>" or "site:<host>".
+    public func recordWalkAway(subject: String?) {
+        tick()
+        mutate { $0.recordWalkAway(subject: subject) }
+    }
+    /// The answer picked on this Mac's wait panel, in the same per-day tally
+    /// as the browser's pause page. Only the key and the rule are kept.
+    public func recordAnswer(_ answer: DistractionBridge.WaitAnswer, rule id: UUID) {
+        tick()
+        guard book.rules.contains(where: { $0.id == id }) else { return }
+        mutate { $0.recordAnswer(answer, rule: id) }
+    }
     public func recordClosed() { mutate { $0.closedToday += 1 } }
 
     public func snooze(rule id: UUID) {

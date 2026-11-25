@@ -21,10 +21,47 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- unrot:// and hisn:// (AppLink): open, focus?minutes=25, breathe, rules, pass.
+	     The bridge opens them with this bundle by path; anything unknown just opens the app. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.hisn.applink</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLSchemes</key>
+			<array><string>unrot</string><string>hisn</string></array>
+		</dict>
+	</array>
 	<!-- Exact browser IDs shared by the app and the packaged installer.
 	     Add store IDs and HisnChromeStoreURL / HisnEdgeStoreURL after publication. -->
 	<key>HisnExtensionIDs</key>
-	<array><string>hfhaffbmoeepcdolgejeidkgaoapcjig</string></array>
+	<array><string>hfhaffbmoeepcdolgejeidkgaoapcjig</string><string>inkdolhdgjpddnbhngemilhnffmfmeep</string></array>
+	<!-- Store listings per edition, read by ExtensionStoreListing for "Protect your browsers".
+	     hisn / unrot → chrome: the Chrome Web Store id (Chrome, Brave, Helium and other Chromium browsers);
+	     edge: the Microsoft Edge Add-ons id (Edge's id differs, and Edge on a Mac without MDM
+	     force-installs only from Edge Add-ons). Empty until the extension is published: an empty or
+	     malformed id (not 32 letters a–p) means the profile only turns private windows off and never
+	     writes an extension entry. When you add an id here, also add it to HisnExtensionIDs above,
+	     or the store copy cannot reach the app. See docs/EXTENSION_STORE.md. -->
+	<key>HisnExtensionStores</key>
+	<dict>
+		<key>hisn</key>
+		<dict>
+			<key>chrome</key>
+			<string></string>
+			<key>edge</key>
+			<string></string>
+		</dict>
+		<key>unrot</key>
+		<dict>
+			<key>chrome</key>
+			<string></string>
+			<key>edge</key>
+			<string></string>
+		</dict>
+	</dict>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSHumanReadableCopyright</key>

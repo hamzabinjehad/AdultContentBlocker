@@ -131,6 +131,8 @@ func handle(_ message: [String: Any]) -> [String: Any] {
         return reply
 
     case "distraction":
+        // Bringing the app forward: Focus, Breathe, the rules, the pass.
+        if message["op"] as? String == "open" { return openApp(message) }
         // Unrot's limits, waits and Focus for pages: a decision for a URL, or a
         // report of what the person did. Read-only on the rules themselves.
         return DistractionBridge.handle(message, defaults: defaults, now: LockStore.trustedNow())
@@ -141,6 +143,44 @@ func handle(_ message: [String: Any]) -> [String: Any] {
     default:
         return ["ok": false, "reason": "unknown-message"]
     }
+}
+
+// MARK: - Opening the app
+
+/// The app this bridge ships inside: `X.app/Contents/MacOS/HisnBridge`.
+func enclosingApp() -> URL? {
+    guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else { return nil }
+    let app = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    guard app.pathExtension == "app", Bundle(url: app)?.bundleIdentifier != nil else { return nil }
+    return app
+}
+
+/// `{"op":"open","what":"app"|"focus"|"breathe"|"rules"|"pass","minutes":25}`.
+///
+/// A browser can open a custom address only behind its own "Open Unrot?"
+/// prompt, and only from a page the person clicked in. The bridge instead asks
+/// macOS to open one of `AppLink`'s fixed addresses with exactly this app
+/// bundle (`open -a`), so no other app that claims `unrot://` can receive it.
+/// Nothing from the message reaches the address but a whitelisted action and
+/// a whole number of minutes in range: never a URL, a path or text.
+func openApp(_ message: [String: Any]) -> [String: Any] {
+    guard let link = AppLink.from(message: message) else { return ["ok": false, "reason": "bad-what"] }
+    guard let app = enclosingApp() else { return ["ok": false, "reason": "no-app"] }
+    let edition = Bundle(url: app)?.object(forInfoDictionaryKey: "HisnEdition") as? String
+    let url = link.url(scheme: edition == "hisn" ? "hisn" : "unrot")
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+    process.arguments = (link.inBackground ? ["-g"] : []) + ["-a", app.path, url.absoluteString]
+    process.standardInput = FileHandle.nullDevice
+    process.standardOutput = FileHandle.nullDevice     // stdout is the extension's channel
+    process.standardError = FileHandle.nullDevice
+    do { try process.run() } catch { return ["ok": false, "reason": "not-opened"] }
+    // `open` hands the address to Launch Services and exits; a cold launch of
+    // the app can take a moment, which the reply need not wait for.
+    let deadline = Date().addingTimeInterval(3)
+    while process.isRunning && Date() < deadline { usleep(20_000) }
+    if process.isRunning { return ["ok": true, "opened": true] }
+    return process.terminationStatus == 0 ? ["ok": true, "opened": true] : ["ok": false, "reason": "not-opened"]
 }
 
 // MARK: - Loop

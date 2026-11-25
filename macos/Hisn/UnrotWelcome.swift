@@ -62,8 +62,8 @@ struct UnrotWelcomeView: View {
     @State private var made: [UnrotOnboarding.Goal: UUID] = [:]
     @State private var error: String?
     @State private var reason: String
-    @State private var showPrivateBrowsing = false
-    @State private var privateStatus = PrivateBrowsingStatus.current(force: true)
+    @State private var showBrowserProtection = false
+    @State private var browserProtection = BrowserProtectionStatus.read()
 
     static let stepCount = 6
 
@@ -130,11 +130,15 @@ struct UnrotWelcomeView: View {
         }
         .frame(width: 680, height: 620)
         .background(HnPalette.canvas)
-        .sheet(isPresented: $showPrivateBrowsing) { PrivateBrowsingSheet() }
+        .sheet(isPresented: $showBrowserProtection, onDismiss: refreshBrowserProtection) { BrowserProtectionSheet() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            PrivateBrowsingStatus.invalidateCache()
-            privateStatus = PrivateBrowsingStatus.current(force: true)
+            refreshBrowserProtection()
         }
+    }
+
+    private func refreshBrowserProtection() {
+        PrivateBrowsingStatus.invalidateCache()
+        browserProtection = BrowserProtectionStatus.read()
     }
 
     private func finish(_ page: ContentView.Page) {
@@ -459,11 +463,17 @@ struct UnrotWelcomeView: View {
                     finish(.settings)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) { SettingsPage.initialPane = nil }
                 }
-                if privateStatus.open.isEmpty {
-                    todo(3, "🕶️", "Private windows", "Covered in every browser Unrot can control.", button: nil) {}
+                if browserProtection.isComplete {
+                    todo(3, "🕶️", "Protect your browsers", "Your browsers are protected and their private windows are off.",
+                         button: nil) {}
+                } else if browserProtection.installsExtension {
+                    todo(3, "🕶️", "Protect your browsers",
+                         "One approval adds Unrot to your browsers and turns off their private windows.",
+                         button: "Set up") { showBrowserProtection = true }
                 } else {
-                    todo(3, "🕶️", "Close the private-window gap", "Private windows skip the extension until you turn them off.",
-                         button: "Fix") { showPrivateBrowsing = true }
+                    todo(3, "🕶️", "Protect your browsers",
+                         "One approval turns off private windows in your browsers. Unrot is added too once it is in the Chrome Web Store.",
+                         button: "Set up") { showBrowserProtection = true }
                 }
             }
             Text("When it pulls anyway: Breathe, from the menu bar or Today.")

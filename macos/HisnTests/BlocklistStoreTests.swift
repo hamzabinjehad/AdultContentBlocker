@@ -569,6 +569,66 @@ final class NetworkFlowPolicyTests: XCTestCase {
 /// `background.js`'s `pollNative()` fails on every attempt, forever, and the
 /// extension never learns a lock is running — see `NativeMessagingInstaller`.
 final class NativeMessagingInstallerTests: XCTestCase {
+    private typealias NMI = NativeMessagingInstaller
+    private let hisnID = "hfhaffbmoeepcdolgejeidkgaoapcjig"
+    private let unrotID = "inkdolhdgjpddnbhngemilhnffmfmeep"
+
+    /// A scratch Mac: `support` stands in for ~/Library/Application Support
+    /// (with the browser's data folder, so it counts as installed) and
+    /// `system` for a /Library host folder.
+    private struct Scratch {
+        let base, support, system, fallbackSystem: URL
+        var systemManifest: URL { system.appendingPathComponent("app.hisn.bridge.json") }
+        var userManifest: URL { support.appendingPathComponent("Test/NativeMessagingHosts/app.hisn.bridge.json") }
+        /// An executable that stands in for an older install's bridge.
+        let otherBridge: URL
+    }
+
+    private func scratch() throws -> Scratch {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let s = Scratch(base: base, support: base.appendingPathComponent("support"),
+                        system: base.appendingPathComponent("system"),
+                        fallbackSystem: base.appendingPathComponent("system2"),
+                        otherBridge: base.appendingPathComponent("Old.app/HisnBridge"))
+        for dir in [s.support.appendingPathComponent("Test"), s.system, s.fallbackSystem,
+                    s.otherBridge.deletingLastPathComponent()] {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        XCTAssertTrue(FileManager.default.createFile(atPath: s.otherBridge.path, contents: Data("#!/bin/sh\n".utf8),
+                                                     attributes: [.posixPermissions: 0o755]))
+        addTeardownBlock { try? FileManager.default.removeItem(at: base) }
+        return s
+    }
+
+    private func browser(_ s: Scratch, verified: Bool = true,
+                         userHostDirs: [String]? = nil) -> NMI.Browser {
+        NMI.Browser(name: "Test", systemDir: s.system.path, userSupportDir: "Test",
+                    bundleID: "test.browser", userHostDirs: userHostDirs,
+                    fallbackSystemDirs: [s.fallbackSystem.path], lookupVerified: verified)
+    }
+
+    private func write(_ object: [String: Any], to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: object).write(to: url)
+    }
+
+    /// What an earlier `sudo install_native_host.sh --extension-id <hisn>`
+    /// left on this Mac: a live bridge, Hisn's id only.
+    private func hisnOnly(path: String) -> [String: Any] {
+        ["name": "app.hisn.bridge", "description": "Hisn lock-state bridge", "path": path,
+         "type": "stdio", "allowed_origins": ["chrome-extension://\(hisnID)/"]]
+    }
+
+    private func object(at url: URL) throws -> [String: Any] {
+        try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    }
+
+    private func bridge() throws -> String {
+        try XCTUnwrap(NMI.bridgeExecutablePath(), "tests run hosted in Hisn.app with its bridge")
+    }
+
+    // MARK: Manifest content
 
     func testOldUserManifestDoesNotShadowSystemInstallation() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -578,34 +638,31 @@ final class NativeMessagingInstallerTests: XCTestCase {
         let unrelated = directory.appendingPathComponent("other.host.json")
         try Data("old user copy".utf8).write(to: oldManifest)
         try Data("another host".utf8).write(to: unrelated)
-        try NativeMessagingInstaller.removeRedundantUserManifest(at: oldManifest)
+        try NMI.removeRedundantUserManifest(at: oldManifest)
         XCTAssertFalse(FileManager.default.fileExists(atPath: oldManifest.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: unrelated.path))
-        try NativeMessagingInstaller.removeRedundantUserManifest(at: oldManifest)
+        try NMI.removeRedundantUserManifest(at: oldManifest)
     }
 
     func testManifestShapeIsWhatChromeExpects() {
-        let manifest = NativeMessagingInstaller.hostManifest(bridgePath: "/tmp/HisnBridge")
+        let manifest = NMI.hostManifest(bridgePath: "/tmp/HisnBridge")
         XCTAssertEqual(manifest["name"] as? String, "app.hisn.bridge")
         XCTAssertEqual(manifest["type"] as? String, "stdio",
                        "Chrome native messaging only speaks stdio")
         XCTAssertEqual(manifest["path"] as? String, "/tmp/HisnBridge")
+        // Hisn's unpacked extension, then Unrot's (its own key, extension/unrot/manifest.overlay.json).
         XCTAssertEqual(manifest["allowed_origins"] as? [String],
-                       ["chrome-extension://hfhaffbmoeepcdolgejeidkgaoapcjig/"])
+                       ["chrome-extension://hfhaffbmoeepcdolgejeidkgaoapcjig/",
+                        "chrome-extension://inkdolhdgjpddnbhngemilhnffmfmeep/"])
     }
     // The extension id ↔ manifest key cross-check lives in blocklist/test_build.py
     // (TestClientConfig), which can read both files without a privacy prompt.
 
-    /// THE regression test for the actual bug: an earlier `generate_xcodeproj.py`
-    /// embedded `HisnBridge` with a copy-files destination that built cleanly
-    /// and copied nothing, so this returned nil in production too, silently —
-    /// no crash, no error, the browser extension just never heard from the
-    /// app. `HisnTests` runs hosted inside the built `Hisn.app` (`TEST_HOST`),
-    /// so `Bundle.main` here is the real app bundle and this exercises the
-    /// exact path production uses, rather than asserting something true only
-    /// of the test runner's own bundle.
+    /// THE regression test for the embed bug: an earlier `generate_xcodeproj.py`
+    /// copied nothing, so this returned nil in production too. `HisnTests`
+    /// runs hosted inside the built `Hisn.app`, so this is the real path.
     func testFindsTheRealEmbeddedBridge() {
-        guard let path = NativeMessagingInstaller.bridgeExecutablePath() else {
+        guard let path = NMI.bridgeExecutablePath() else {
             return XCTFail("HisnBridge was not found embedded in this test's "
                 + "own app host — the Embed Bridge copy phase is not doing "
                 + "what NativeMessagingInstaller expects")
@@ -614,186 +671,331 @@ final class NativeMessagingInstallerTests: XCTestCase {
         XCTAssertTrue(FileManager.default.isExecutableFile(atPath: path))
     }
 
-    /// The two installers must never disagree about where the hardened,
-    /// admin-only manifest lives — `hasSystemManifest` checks exactly that
-    /// path to decide whether to defer, so a drift here silently reintroduces
-    /// the bug this file exists to close: a user-writable copy sitting next
-    /// to (or in place of) the admin-owned one, undoing the one property
-    /// `install_native_host.sh` exists for.
+    func testAdministratorFixCommandAdmitsEveryExtension() {
+        XCTAssertEqual(NMI.administratorFixCommand,
+            "sudo macos/install_native_host.sh --extension-id \(hisnID) --extension-id \(unrotID)")
+    }
+
+    // MARK: Which file the browser loads, and whether it works
+
+    /// This Mac's Helium: the admin-owned link from an older install admits
+    /// Hisn only. It still names a live bridge, so the old path-only check
+    /// called it usable, deferred to it and deleted the app's user copy —
+    /// and Unrot could never reach the app. Chromium refuses an origin the
+    /// loaded manifest does not list, with no fallback.
+    func testStaleSystemManifestMissingAnIDIsUnusable() throws {
+        let s = try scratch()
+        let b = browser(s)
+        try write(hisnOnly(path: s.otherBridge.path), to: s.systemManifest)
+
+        XCTAssertFalse(NMI.systemManifestIsUsable(at: s.systemManifest))
+        XCTAssertFalse(NMI.hasUsableSystemManifest(for: b))
+        for allowed in [true, false] {
+            XCTAssertFalse(NMI.linkIsUsable(for: b, appSupport: s.support,
+                                            userLevelAllowed: allowed, bridgePath: try bridge()))
+        }
+        XCTAssertEqual(NMI.linkHealth(for: b, appSupport: s.support, userLevelAllowed: true,
+                                      bridgePath: try bridge()), .appCanRepair)
+        XCTAssertEqual(NMI.linkHealth(for: b, appSupport: s.support, userLevelAllowed: false,
+                                      bridgePath: try bridge()), .needsAdministrator)
+    }
+
+    /// Without the policy the user-level file is loaded first, so the app can
+    /// fix a stale admin file alone — and must leave that file untouched.
+    func testRepairAdmitsEveryIDWithoutTouchingTheSystemFile() throws {
+        let s = try scratch()
+        let b = browser(s)
+        try write(hisnOnly(path: s.otherBridge.path), to: s.systemManifest)
+        let before = try Data(contentsOf: s.systemManifest)
+
+        XCTAssertTrue(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: true,
+                                    bridgePath: try bridge()))
+        let written = try object(at: s.userManifest)
+        XCTAssertEqual(Set(written["allowed_origins"] as? [String] ?? []),
+                       ["chrome-extension://\(hisnID)/", "chrome-extension://\(unrotID)/"])
+        XCTAssertEqual(written["path"] as? String, try bridge())
+        XCTAssertEqual(try Data(contentsOf: s.systemManifest), before, "never rewrites the admin's file")
+        XCTAssertEqual(NMI.resolve(b, appSupport: s.support, userLevelAllowed: true)?.url.path,
+                       s.userManifest.path)
+        XCTAssertEqual(NMI.linkHealth(for: b, appSupport: s.support, userLevelAllowed: true,
+                                      bridgePath: try bridge()), .working)
+    }
+
+    /// An earlier app version's user copy admitted Hisn only; it is mine,
+    /// points at a live bridge, and is still wrong.
+    func testOutdatedUserCopyIsRewrittenForTheNewID() throws {
+        let s = try scratch()
+        let b = browser(s)
+        try write(hisnOnly(path: try bridge()), to: s.userManifest)
+        XCTAssertFalse(NMI.linkIsUsable(for: b, appSupport: s.support, userLevelAllowed: true,
+                                        bridgePath: try bridge()))
+        XCTAssertTrue(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: true,
+                                    bridgePath: try bridge()))
+        XCTAssertEqual((try object(at: s.userManifest)["allowed_origins"] as? [String])?.count, 2)
+    }
+
+    /// The app was moved or replaced: the admin file's bridge is gone.
+    func testSystemManifestWithAMissingBridgeFallsBackToAUserLink() throws {
+        let s = try scratch()
+        let b = browser(s)
+        try write(NMI.hostManifest(bridgePath: s.base.appendingPathComponent("gone/HisnBridge").path),
+                  to: s.systemManifest)
+        XCTAssertTrue(NMI.hasSystemManifest(for: b))
+        XCTAssertFalse(NMI.hasUsableSystemManifest(for: b))
+        XCTAssertTrue(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: true,
+                                    bridgePath: try bridge()))
+        XCTAssertEqual(try object(at: s.userManifest)["path"] as? String, try bridge())
+    }
+
+    /// The protection the old deletion gave, kept: when the admin-owned file
+    /// the browser would read is correct, the app's user copy goes, so the
+    /// admin file decides and no user-writable copy shadows it.
+    func testCorrectSystemLinkRemovesTheAppsUserCopy() throws {
+        let s = try scratch()
+        let b = browser(s)
+        try write(NMI.hostManifest(bridgePath: s.otherBridge.path), to: s.systemManifest)
+        try write(NMI.hostManifest(bridgePath: try bridge()), to: s.userManifest)
+
+        XCTAssertTrue(NMI.hasUsableSystemManifest(for: b))
+        XCTAssertTrue(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: true,
+                                    bridgePath: try bridge()))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: s.userManifest.path))
+        XCTAssertEqual(NMI.resolve(b, appSupport: s.support, userLevelAllowed: true)?.scope, .system)
+    }
+
+    /// The bridge-hijack invariant: a user-writable manifest pointing at
+    /// anything but this app's own bridge — even one admitting every id — is
+    /// never trusted. It is replaced (or, beside a correct admin file,
+    /// removed), and the app only ever writes its own bridge path.
+    func testAUserManifestPointingElsewhereIsNeverTrusted() throws {
+        let s = try scratch()
+        let b = browser(s)
+        var foreign = NMI.hostManifest(bridgePath: s.otherBridge.path)
+        try write(foreign, to: s.userManifest)
+        XCTAssertFalse(NMI.userManifestIsUsable(at: s.userManifest, bridgePath: try bridge()))
+        XCTAssertFalse(NMI.linkIsUsable(for: b, appSupport: s.support, userLevelAllowed: true,
+                                        bridgePath: try bridge()))
+        XCTAssertTrue(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: true,
+                                    bridgePath: try bridge()))
+        XCTAssertEqual(try object(at: s.userManifest)["path"] as? String, try bridge())
+
+        // An extra origin would let another extension drive the bridge.
+        foreign = NMI.hostManifest(bridgePath: try bridge())
+        foreign["allowed_origins"] = NMI.expectedOrigins + ["chrome-extension://\(String(repeating: "a", count: 32))/"]
+        try write(foreign, to: s.userManifest)
+        XCTAssertFalse(NMI.userManifestIsUsable(at: s.userManifest, bridgePath: try bridge()))
+
+        // Beside a correct admin file, the planted one is removed outright.
+        try write(NMI.hostManifest(bridgePath: s.otherBridge.path), to: s.systemManifest)
+        try write(NMI.hostManifest(bridgePath: s.otherBridge.path), to: s.userManifest)
+        XCTAssertTrue(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: true,
+                                    bridgePath: try bridge()))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: s.userManifest.path))
+    }
+
+    /// With `NativeMessagingUserLevelHosts` off (the hardening profile) the
+    /// browser never reads user-level files: the app writes none, counts none,
+    /// and reports that only an administrator can fix a stale admin file.
+    func testWithUserLevelHostsOffOnlyTheAdminFileCounts() throws {
+        let s = try scratch()
+        let b = browser(s)
+        try write(hisnOnly(path: s.otherBridge.path), to: s.systemManifest)
+        XCTAssertFalse(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: false,
+                                     bridgePath: try bridge()))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: s.userManifest.path))
+
+        try write(NMI.hostManifest(bridgePath: try bridge()), to: s.userManifest)
+        XCTAssertFalse(NMI.linkIsUsable(for: b, appSupport: s.support, userLevelAllowed: false,
+                                        bridgePath: try bridge()),
+                       "a correct user-level file is ignored under the policy")
+        XCTAssertEqual(NMI.linkHealth(for: b, appSupport: s.support, userLevelAllowed: false,
+                                      bridgePath: try bridge()), .needsAdministrator)
+
+        try write(NMI.hostManifest(bridgePath: s.otherBridge.path), to: s.systemManifest)
+        XCTAssertTrue(NMI.linkIsUsable(for: b, appSupport: s.support, userLevelAllowed: false,
+                                       bridgePath: try bridge()))
+    }
+
+    /// Chromium cannot use a manifest it cannot parse, and it runs as the
+    /// same user as this app. Deferring to such a file only guaranteed a dead
+    /// link; it is treated as broken, and the user-level route repairs it.
+    func testMalformedSystemManifestIsNotDeferredTo() throws {
+        let s = try scratch()
+        let b = browser(s)
+        try Data("not a manifest".utf8).write(to: s.systemManifest)
+        XCTAssertTrue(NMI.hasSystemManifest(for: b))
+        XCTAssertFalse(NMI.hasUsableSystemManifest(for: b))
+        XCTAssertTrue(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: true,
+                                    bridgePath: try bridge()))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: s.userManifest.path))
+    }
+
+    func testWrongNameTypeOrRelativePathIsUnusable() throws {
+        let s = try scratch()
+        for (key, value) in [("name", "other.host"), ("type", "socket"), ("path", "HisnBridge")] {
+            var manifest = NMI.hostManifest(bridgePath: s.otherBridge.path)
+            manifest[key] = value
+            try write(manifest, to: s.systemManifest)
+            XCTAssertFalse(NMI.systemManifestIsUsable(at: s.systemManifest), key)
+        }
+    }
+
+    /// An unverified system folder (Vivaldi, Opera, Arc) may not be the one
+    /// the browser reads, so a working user link is never deleted for it.
+    func testUnverifiedLookupKeepsTheUserLink() throws {
+        let s = try scratch()
+        let b = browser(s, verified: false)
+        try write(NMI.hostManifest(bridgePath: s.otherBridge.path), to: s.systemManifest)
+        XCTAssertTrue(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: true,
+                                    bridgePath: try bridge()))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: s.userManifest.path))
+    }
+
+    /// Lookup order with fallbacks, as Helium does it: first existing file
+    /// wins, user before system; a bad fallback user file is outranked by
+    /// writing the browser's own first folder.
+    func testFirstExistingFileWinsAcrossFallbacks() throws {
+        let s = try scratch()
+        let b = browser(s, userHostDirs: ["Test/NativeMessagingHosts", "Fallback/NativeMessagingHosts"])
+        let fallbackUser = s.support.appendingPathComponent("Fallback/NativeMessagingHosts/app.hisn.bridge.json")
+        let fallbackSystem = s.fallbackSystem.appendingPathComponent("app.hisn.bridge.json")
+
+        XCTAssertNil(NMI.resolve(b, appSupport: s.support, userLevelAllowed: true))
+        try write(NMI.hostManifest(bridgePath: s.otherBridge.path), to: fallbackSystem)
+        XCTAssertEqual(NMI.resolve(b, appSupport: s.support, userLevelAllowed: true)?.url.path,
+                       fallbackSystem.path)
+        XCTAssertTrue(NMI.hasUsableSystemManifest(for: b))
+        try write(hisnOnly(path: s.otherBridge.path), to: s.systemManifest)
+        XCTAssertEqual(NMI.resolve(b, appSupport: s.support, userLevelAllowed: true)?.url.path,
+                       s.systemManifest.path, "the first system folder outranks the second")
+        XCTAssertFalse(NMI.hasUsableSystemManifest(for: b),
+                       "a stale first file is final: there is no fallback after it")
+
+        try write(hisnOnly(path: try bridge()), to: fallbackUser)
+        XCTAssertEqual(NMI.resolve(b, appSupport: s.support, userLevelAllowed: true)?.url.path,
+                       fallbackUser.path)
+        XCTAssertTrue(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: true,
+                                    bridgePath: try bridge()))
+        XCTAssertEqual(NMI.resolve(b, appSupport: s.support, userLevelAllowed: true)?.url.path,
+                       s.userManifest.path)
+    }
+
+    /// A browser that is not installed gets nothing written.
+    func testAbsentBrowserGetsNoFiles() throws {
+        let s = try scratch()
+        let b = NMI.Browser(name: "Absent", systemDir: s.system.path, userSupportDir: "Absent",
+                            bundleID: "absent.browser")
+        XCTAssertFalse(NMI.reconcile(b, appSupport: s.support, userLevelAllowed: true,
+                                     bridgePath: try bridge()))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: s.support.appendingPathComponent("Absent").path))
+    }
+
+    // MARK: The catalog
+
+    /// The two installers must never disagree about where links live: every
+    /// folder the app judges or writes is one the shell script writes, and
+    /// the script writes nothing the app does not know about.
     func testSystemPathsMatchTheShellInstaller() throws {
+        let (system, user) = try shellTargets()
+        XCTAssertEqual(Set(NMI.browsers.flatMap(\.systemHostDirs)), Set(system))
+        XCTAssertEqual(system.count, Set(system).count)
+        XCTAssertEqual(Set(NMI.browsers.compactMap(\.userHostDirs.first)), Set(user))
+        XCTAssertEqual(user.count, Set(user).count)
+    }
+
+    private func shellTargets() throws -> (system: [String], user: [String]) {
         let scriptPath = try XCTUnwrap(Bundle(for: NativeMessagingInstallerTests.self)
             .url(forResource: "install_native_host", withExtension: "sh"))
         let script = try String(contentsOf: scriptPath, encoding: .utf8)
-
-        for browser in NativeMessagingInstaller.browsers {
-            XCTAssertTrue(script.contains(browser.systemDir),
-                "install_native_host.sh no longer mentions \(browser.systemDir) "
-                + "— confirm it moved intentionally and update both places")
+        func array(after marker: String) throws -> [String] {
+            let start = try XCTUnwrap(script.range(of: marker), marker)
+            let rest = script[start.upperBound...]
+            let end = try XCTUnwrap(rest.range(of: "\n    )"))
+            return rest[..<end.lowerBound].split(separator: "\n").compactMap { line in
+                let t = line.trimmingCharacters(in: .whitespaces)
+                guard t.hasPrefix("\""), t.hasSuffix("\""), t.count > 2 else { return nil }
+                return String(t.dropFirst().dropLast())
+            }
         }
+        let system = try array(after: "if [[ \"$SCOPE\" == \"system\" ]]; then\n    TARGETS=(")
+        let prefix = "$HOME/Library/Application Support/"
+        let user = try array(after: "else\n    TARGETS=(").map { line -> String in
+            XCTAssertTrue(line.hasPrefix(prefix), line)
+            return String(line.dropFirst(prefix.count))
+        }
+        XCTAssertFalse(system.isEmpty)
+        XCTAssertFalse(user.isEmpty)
+        return (system, user)
     }
 
-    /// The load-bearing guard: an admin has already run the hardened
-    /// installer, so this must not also write a user-scope copy — Chrome
-    /// checks user-scope first, so doing so anyway would silently hand back
-    /// exactly the protection `install_native_host.sh` exists to provide.
+    /// Pins the real /Library path `hasSystemManifest` reads for Chrome.
     func testDefersCompletelyWhenASystemManifestExists() {
-        let chrome = NativeMessagingInstaller.browsers[0]
+        let chrome = NMI.browsers[0]
         XCTAssertEqual(chrome.name, "Chrome")
-
-        // This machine's real /Library/Google/Chrome/NativeMessagingHosts is
-        // not writable by this test (that is the entire point), so the
-        // meaningful assertion is behavioural: whatever hasSystemManifest
-        // reports for the real path, installIfNeeded's per-browser branch is
-        // provably gated on it (see `hasUsableSystemManifest` in
-        // installIfNeeded) — this test pins that the check itself is
-        // reading the same path a `sudo install_native_host.sh` run would
-        // have written to, not a path that happens to always be empty.
-        XCTAssertEqual(chrome.systemDir,
-                       "/Library/Google/Chrome/NativeMessagingHosts")
+        XCTAssertEqual(chrome.systemHostDirs, ["/Library/Google/Chrome/NativeMessagingHosts"])
         let exists = FileManager.default.fileExists(
             atPath: "\(chrome.systemDir)/app.hisn.bridge.json")
-        XCTAssertEqual(NativeMessagingInstaller.hasSystemManifest(for: chrome),
-                       exists)
+        XCTAssertEqual(NMI.hasSystemManifest(for: chrome), exists)
     }
 
-    /// The app was replaced under a different name on this Mac, and the
-    /// admin-owned manifest still named the old bundle: the extension could
-    /// not reach the app, while the app deleted the working user-scope copy
-    /// merely because a system file existed. A system link whose bridge is
-    /// gone must fall through to a user-scope link instead.
-    func testStaleSystemManifestFallsBackToAUserScopeLink() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let browser = NativeMessagingInstaller.Browser(name: "Test", systemDir: directory.path,
-            userSupportDir: "Test", bundleID: "test.browser")
-        let manifestPath = directory.appendingPathComponent("app.hisn.bridge.json")
-        let missingBridge = directory.appendingPathComponent("gone/HisnBridge")
-        try JSONSerialization.data(withJSONObject:
-            NativeMessagingInstaller.hostManifest(bridgePath: missingBridge.path))
-            .write(to: manifestPath)
-
-        XCTAssertTrue(NativeMessagingInstaller.hasSystemManifest(for: browser))
-        XCTAssertFalse(NativeMessagingInstaller.hasUsableSystemManifest(for: browser))
-
-        let liveBridge = directory.appendingPathComponent("HisnBridge")
-        XCTAssertTrue(FileManager.default.createFile(atPath: liveBridge.path, contents: Data(),
-            attributes: [.posixPermissions: 0o755]))
-        try JSONSerialization.data(withJSONObject:
-            NativeMessagingInstaller.hostManifest(bridgePath: liveBridge.path))
-            .write(to: manifestPath)
-        XCTAssertTrue(NativeMessagingInstaller.hasUsableSystemManifest(for: browser),
-            "a system link to a live bridge must still be deferred to, not shadowed")
-    }
-
-    /// Runtime repair: a linked browser with no usable route can never check
-    /// in, so the guard rebuilds the user-scope link instead of closing it and
-    /// looping. The system file is never written.
-    func testRuntimeRepairRebuildsAUserLinkWhenTheSystemLinkIsBroken() throws {
-        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let system = base.appendingPathComponent("system")
-        let user = base.appendingPathComponent("user")
-        try FileManager.default.createDirectory(at: system, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: user, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: base) }
-        let browser = NativeMessagingInstaller.Browser(name: "Test", systemDir: system.path,
-            userSupportDir: "Test", bundleID: "test.browser")
-        let stale = system.appendingPathComponent("app.hisn.bridge.json")
-        try JSONSerialization.data(withJSONObject:
-            NativeMessagingInstaller.hostManifest(bridgePath: system.appendingPathComponent("gone").path))
-            .write(to: stale)
-
-        XCTAssertFalse(NativeMessagingInstaller.linkIsUsable(for: browser, userSupport: user))
-        XCTAssertTrue(NativeMessagingInstaller.repairLinkIfNeeded(for: browser, userSupport: user))
-        XCTAssertTrue(NativeMessagingInstaller.linkIsUsable(for: browser, userSupport: user))
-
-        let userManifest = user.appendingPathComponent("NativeMessagingHosts/app.hisn.bridge.json")
-        let data = try Data(contentsOf: userManifest)
-        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        XCTAssertEqual(object["path"] as? String, NativeMessagingInstaller.bridgeExecutablePath())
-    }
-
-    /// A working system link means there is nothing to repair: do not shadow
-    /// it with a user-writable copy.
-    func testRuntimeRepairLeavesAWorkingSystemLinkAlone() throws {
-        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let system = base.appendingPathComponent("system")
-        let user = base.appendingPathComponent("user")
-        try FileManager.default.createDirectory(at: system, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: user, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: base) }
-        let browser = NativeMessagingInstaller.Browser(name: "Test", systemDir: system.path,
-            userSupportDir: "Test", bundleID: "test.browser")
-        let liveBridge = system.appendingPathComponent("HisnBridge")
-        XCTAssertTrue(FileManager.default.createFile(atPath: liveBridge.path, contents: Data(),
-            attributes: [.posixPermissions: 0o755]))
-        try JSONSerialization.data(withJSONObject:
-            NativeMessagingInstaller.hostManifest(bridgePath: liveBridge.path))
-            .write(to: system.appendingPathComponent("app.hisn.bridge.json"))
-
-        XCTAssertTrue(NativeMessagingInstaller.linkIsUsable(for: browser, userSupport: user))
-        XCTAssertTrue(NativeMessagingInstaller.repairLinkIfNeeded(for: browser, userSupport: user))
-        XCTAssertFalse(FileManager.default.fileExists(atPath:
-            user.appendingPathComponent("NativeMessagingHosts/app.hisn.bridge.json").path))
-    }
-
-    /// A present-but-unreadable system file is not proof of a broken install:
-    /// leaving it alone keeps a local file from impersonating the admin copy.
-    func testUnreadableSystemManifestIsStillDeferredTo() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let browser = NativeMessagingInstaller.Browser(name: "Test", systemDir: directory.path,
-            userSupportDir: "Test", bundleID: "test.browser")
-        try Data("not a manifest".utf8)
-            .write(to: directory.appendingPathComponent("app.hisn.bridge.json"))
-        XCTAssertTrue(NativeMessagingInstaller.hasSystemManifest(for: browser))
-        XCTAssertTrue(NativeMessagingInstaller.hasUsableSystemManifest(for: browser))
-    }
-
-    /// The gap this change closes. Helium is the one non-Safari browser the
-    /// user actually runs; the profile force-installs the extension there, so
-    /// the extension MUST also be able to reach the app there or it fails
-    /// closed to strict for a reason nothing surfaces. Covering only Chrome and
-    /// Edge left exactly that hole. Pins the folder Helium genuinely scans:
-    /// `net.imput.helium/NativeMessagingHosts`, alongside its `Default/`
-    /// profile, verified against a live install on the dev machine.
-    func testHeliumIsCovered() {
-        guard let helium = NativeMessagingInstaller.browsers
-            .first(where: { $0.name == "Helium" }) else {
-            return XCTFail("Helium dropped from the native-messaging family — "
-                + "the extension can no longer reach the app on the one "
-                + "non-Safari browser the user runs")
-        }
+    /// Helium is the browser the owner runs. It never reads
+    /// /Library/Application Support/net.imput.helium (where earlier versions
+    /// wrote); its order is its own folder, Chrome's user folder, then the
+    /// Chromium and Chrome system folders (helium
+    /// scan-chrome-native-messaging-hosts.patch; Helium 0.22.2.1's binary).
+    func testHeliumLookupOrder() throws {
+        let helium = try XCTUnwrap(NMI.browsers.first { $0.name == "Helium" })
         XCTAssertEqual(helium.userSupportDir, "net.imput.helium")
-        XCTAssertEqual(helium.systemDir,
-            "/Library/Application Support/net.imput.helium/NativeMessagingHosts")
+        XCTAssertEqual(helium.userHostDirs, ["net.imput.helium/NativeMessagingHosts",
+                                             "Google/Chrome/NativeMessagingHosts"])
+        XCTAssertEqual(helium.systemHostDirs, ["/Library/Application Support/Chromium/NativeMessagingHosts",
+                                               "/Library/Google/Chrome/NativeMessagingHosts"])
+        XCTAssertTrue(helium.lookupVerified)
+        XCTAssertFalse(NMI.browsers.flatMap(\.systemHostDirs).contains {
+            $0.contains("net.imput.helium") })
+    }
+
+    /// Brave (every channel) overrides both folders to Chrome's in
+    /// BraveMainDelegate::PreSandboxStartup; BraveSoftware/… is never read.
+    func testBraveReadsChromesFolders() throws {
+        let brave = try XCTUnwrap(NMI.browsers.first { $0.name == "Brave" })
+        XCTAssertEqual(brave.userSupportDir, "BraveSoftware/Brave-Browser")
+        XCTAssertEqual(brave.userHostDirs, ["Google/Chrome/NativeMessagingHosts"])
+        XCTAssertEqual(brave.systemHostDirs, ["/Library/Google/Chrome/NativeMessagingHosts"])
+        XCTAssertFalse(NMI.browsers.flatMap { $0.userHostDirs + $0.systemHostDirs }
+            .contains { $0.contains("BraveSoftware") })
+    }
+
+    /// Microsoft's native-messaging guide: one system folder for every
+    /// channel, "Microsoft Edge {Channel}" user folders; every channel reads
+    /// policy from com.microsoft.Edge.
+    func testEdgeChannelsAreLinked() throws {
+        for (id, folder) in [("com.microsoft.edgemac", "Microsoft Edge"),
+                             ("com.microsoft.edgemac.Beta", "Microsoft Edge Beta"),
+                             ("com.microsoft.edgemac.Dev", "Microsoft Edge Dev"),
+                             ("com.microsoft.edgemac.Canary", "Microsoft Edge Canary")] {
+            let edge = try XCTUnwrap(NMI.browsers.first { $0.bundleID == id }, id)
+            XCTAssertEqual(edge.userSupportDir, folder)
+            XCTAssertEqual(edge.userHostDirs, ["\(folder)/NativeMessagingHosts"])
+            XCTAssertEqual(edge.systemHostDirs, ["/Library/Microsoft/Edge/NativeMessagingHosts"])
+            XCTAssertEqual(edge.policyDomain, "com.microsoft.Edge")
+        }
+    }
+
+    func testOnlyUnconfirmedLookupsAreMarkedUnverified() {
+        XCTAssertEqual(Set(NMI.browsers.filter { !$0.lookupVerified }.map(\.name)),
+                       ["Vivaldi", "Opera", "Arc"])
     }
 
     /// The configured native-link subset must stay aligned with the Python
-    /// profile catalog. Policy candidates without a host remain distinct;
-    /// this test is not proof of live managed installation in every fork.
+    /// profile catalog.
     func testFamilyMatchesTheForceInstallProfile() {
-        let linked = Set(NativeMessagingInstaller.browsers.map(\.name))
-        for name in ["Chrome", "Edge", "Brave", "Vivaldi", "Opera",
-                     "Arc", "Chromium", "Helium", "Chrome Beta", "Chrome Dev", "Chrome Canary"] {
+        let linked = Set(NMI.browsers.map(\.name))
+        for name in ["Chrome", "Edge", "Brave", "Vivaldi", "Opera", "Arc", "Chromium", "Helium",
+                     "Chrome Beta", "Chrome Dev", "Chrome Canary",
+                     "Edge Beta", "Edge Dev", "Edge Canary"] {
             XCTAssertTrue(linked.contains(name),
                 "\(name) is missing from the configured native-link catalog")
-        }
-    }
-
-    /// A fork's system-scope and user-scope directories must name the same
-    /// product folder — `hasSystemManifest` and the user-scope write both key
-    /// off it, and a mismatch would mean the app checks one browser's admin
-    /// directory while writing another's user file. Chrome and Edge are the two
-    /// branded exceptions Chromium hard-codes and are checked separately.
-    func testForkSystemPathsFollowTheConvention() {
-        for browser in NativeMessagingInstaller.browsers
-            where !browser.bundleID.hasPrefix("com.google.Chrome") && browser.name != "Edge" {
-            XCTAssertEqual(browser.systemDir,
-                "/Library/Application Support/\(browser.userSupportDir)/NativeMessagingHosts",
-                "\(browser.name)'s system and user directories name different "
-                + "product folders")
         }
     }
 
@@ -801,22 +1003,20 @@ final class NativeMessagingInstallerTests: XCTestCase {
         for (id, suffix) in [("com.google.Chrome.beta", "Beta"),
                              ("com.google.Chrome.dev", "Dev"),
                              ("com.google.Chrome.canary", "Canary")] {
-            let browser = try XCTUnwrap(NativeMessagingInstaller.browsers.first { $0.bundleID == id })
-            XCTAssertEqual(browser.systemDir, "/Library/Google/Chrome/NativeMessagingHosts")
+            let browser = try XCTUnwrap(NMI.browsers.first { $0.bundleID == id })
+            XCTAssertEqual(browser.systemHostDirs, ["/Library/Google/Chrome/NativeMessagingHosts"])
             XCTAssertEqual(browser.userSupportDir, "Google/Chrome \(suffix)")
             XCTAssertEqual(browser.policyDomain, id)
         }
-        XCTAssertEqual(Set(NativeMessagingInstaller.browsers.map(\.bundleID)).count,
-                       NativeMessagingInstaller.browsers.count)
-        XCTAssertEqual(Set(NativeMessagingInstaller.browsers.map(\.userSupportDir)).count,
-                       NativeMessagingInstaller.browsers.count)
+        XCTAssertEqual(Set(NMI.browsers.map(\.bundleID)).count, NMI.browsers.count)
+        XCTAssertEqual(Set(NMI.browsers.map(\.userSupportDir)).count, NMI.browsers.count)
     }
 
     func testPolicyDomainIsNotConfusedWithEdgeApplicationIdentity() throws {
-        let edge = try XCTUnwrap(NativeMessagingInstaller.browsers.first { $0.name == "Edge" })
+        let edge = try XCTUnwrap(NMI.browsers.first { $0.name == "Edge" })
         XCTAssertEqual(edge.bundleID, "com.microsoft.edgemac")
         XCTAssertEqual(edge.policyDomain, "com.microsoft.Edge")
-        XCTAssertEqual(NativeMessagingInstaller.browsers.first { $0.name == "Helium" }?.policyDomain,
+        XCTAssertEqual(NMI.browsers.first { $0.name == "Helium" }?.policyDomain,
                        "net.imput.helium")
     }
 }

@@ -121,7 +121,7 @@ struct ProtectedSetup: Equatable {
         self.administratorConfirmed = administratorConfirmed
         self.recoveryConfirmed = recoveryConfirmed
         let groups: [(Stage.ID, [SetupChecklist.Step.ID], Bool)] = [
-            (.installation, [.systemFilter, .appFiles, .browsers], true),
+            (.installation, [.systemFilter, .appFiles, .protectBrowsers, .browsers, .browserLink], true),
             (.browser, [.extensionManagement, .domains, .profile, .safeSearch, .screenTime], true),
             (.recovery, [.partner], recoveryConfirmed),
             (.accounts, [.accounts], administratorConfirmed || checklist.authority?.isVerified == true),

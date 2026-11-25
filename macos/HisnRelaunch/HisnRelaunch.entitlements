@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Configured like the app and the bridge, so all three resolve the app
+	  group the same way: the helper reads Firm mode and the last clean exit
+	  from it and writes nothing.
+	-->
+	<key>com.apple.security.app-sandbox</key>
+	<false/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(TeamIdentifierPrefix)app.hisn</string>
+		<string>group.app.hisn</string>
+	</array>
+</dict>
+</plist>

@@ -26,11 +26,15 @@ public struct BrowserSetup: Equatable {
     public var profilesChecked: Bool
     public var extensionManaged: Bool
     public var nativeLinkProtected: Bool
+    /// Whether the one host manifest this browser actually loads lets every
+    /// Hisn extension reach the app (see `NativeMessagingInstaller`).
+    public var nativeLink: NativeMessagingInstaller.LinkHealth
 
     public init(name: String, extensionOffIn: [String] = [], incognitoLocked: Bool = false,
                 guestLocked: Bool = false, dnsLocked: Bool = false,
                 profilesChecked: Bool = true, extensionManaged: Bool = false,
-                nativeLinkProtected: Bool = false) {
+                nativeLinkProtected: Bool = false,
+                nativeLink: NativeMessagingInstaller.LinkHealth = .working) {
         self.name = name
         self.extensionOffIn = extensionOffIn
         self.incognitoLocked = incognitoLocked
@@ -39,6 +43,7 @@ public struct BrowserSetup: Equatable {
         self.profilesChecked = profilesChecked
         self.extensionManaged = extensionManaged
         self.nativeLinkProtected = nativeLinkProtected
+        self.nativeLink = nativeLink
     }
 }
 
@@ -85,13 +90,21 @@ public struct SetupEvidence: Equatable {
     /// Who can change protection at the OS level. nil in tests that do not
     /// model it; a real read supplies it.
     public var authority: MacAuthority?
+    /// The administrator command that rewrites every system-level browser
+    /// link to admit every Hisn extension id.
+    public var nativeLinkFixCommand: String
+    /// "Protect your browsers": the edition's browser profile, read as
+    /// forced policy. nil in tests that do not model it, and then the step
+    /// is not shown.
+    var browserProtection: BrowserProtectionStatus?
 
     public init(isAdmin: Bool?, hostsEntries: Int?, dnsBypassesBlocked: Bool = true,
                 safeSearch: SafeSearchDNS = SafeSearchDNS(),
                 partnerKeySet: Bool, browsers: [BrowserSetup], privateRelayOff: Bool,
                 screenTimeAdultFilter: Bool, systemFilterRunning: Bool,
                 filterBlock: FilterBuildBlock? = nil,
-                appFilesProtected: Bool? = true, authority: MacAuthority? = nil) {
+                appFilesProtected: Bool? = true, authority: MacAuthority? = nil,
+                nativeLinkFixCommand: String = NativeMessagingInstaller.administratorFixCommand) {
         self.isAdmin = isAdmin
         self.hostsEntries = hostsEntries
         self.dnsBypassesBlocked = dnsBypassesBlocked
@@ -104,6 +117,8 @@ public struct SetupEvidence: Equatable {
         self.filterBlock = filterBlock
         self.appFilesProtected = appFilesProtected
         self.authority = authority
+        self.nativeLinkFixCommand = nativeLinkFixCommand
+        self.browserProtection = nil
     }
 }
 
@@ -127,13 +142,15 @@ public struct SetupChecklist: Equatable {
         case deviceManagementSettings
         case accountsSettings
         case applicationsFolder
+        /// Write the browser-protection profile and open Device Management.
+        case protectBrowsers
         /// A command to run from the Hisn folder in Terminal.
         case command(String)
     }
 
     public struct Step: Identifiable, Equatable {
         public enum ID: String {
-            case browsers, extensionManagement, domains, safeSearch, partner, profile, screenTime, appFiles, accounts, systemFilter
+            case browsers, browserLink, protectBrowsers, extensionManagement, domains, safeSearch, partner, profile, screenTime, appFiles, accounts, systemFilter
         }
         public let id: ID
         public let title: String
@@ -185,6 +202,28 @@ public struct SetupChecklist: Equatable {
             steps.append(Step(id: .browsers, title: String(localized: "Browser extension"),
                               detail: String(localized: "Missing or switched off in: \(places). A profile without it is a way around it."),
                               state: .todo, action: .browserHelp))
+        }
+
+        // 1a. The link each browser's extension uses to reach the app. Only
+        //     shown when broken: a browser loads exactly one host manifest,
+        //     and one that does not admit every Hisn extension cuts that
+        //     extension off, so the browser guard closes the browser.
+        let adminOnly = e.browsers.filter { $0.nativeLink == .needsAdministrator }.map(\.name)
+        let repairable = e.browsers.filter { $0.nativeLink == .appCanRepair }.map(\.name)
+        if !adminOnly.isEmpty {
+            steps.append(Step(id: .browserLink, title: String(localized: "Browser link to Hisn"),
+                              detail: String(localized: "\(adminOnly.formatted(.list(type: .and))) only use the administrator’s browser link, and it does not let every Hisn extension reach the app. An administrator must run this in the Hisn folder."),
+                              state: .todo, action: .command(e.nativeLinkFixCommand)))
+        } else if !repairable.isEmpty {
+            steps.append(Step(id: .browserLink, title: String(localized: "Browser link to Hisn"),
+                              detail: String(localized: "Hisn could not write the browser link for \(repairable.formatted(.list(type: .and))), so its extension there cannot reach the app. Quit and reopen Hisn, then check again."),
+                              state: .todo, action: nil))
+        }
+
+        // 1b. One approval for every browser: the extension installed by
+        //     policy (once it is in a store) and private windows off.
+        if let protection = e.browserProtection, protection.hasBrowser {
+            steps.append(Self.protectBrowsersStep(protection, edition: MacEdition.current))
         }
 
         let removable = e.browsers.filter { !$0.extensionManaged || !$0.nativeLinkProtected }
@@ -350,6 +389,43 @@ public struct SetupChecklist: Equatable {
     }
 }
 
+extension SetupChecklist {
+    /// The "Protect your browsers" step, in the edition's own words.
+    static func protectBrowsersStep(_ p: BrowserProtectionStatus, edition: MacEdition) -> Step {
+        let unrot = edition == .unrot
+        var parts: [String] = []
+        if p.isComplete {
+            let installed = p.browsers.filter { $0.extensionID != nil }.map(\.name)
+            if !installed.isEmpty {
+                let names = installed.formatted(.list(type: .and))
+                parts.append(unrot ? String(localized: "Unrot is installed by policy in \(names).")
+                                   : String(localized: "Hisn is installed by policy in \(names)."))
+            }
+            parts.append(String(localized: "Private windows are off in \(p.browsers.map(\.name).formatted(.list(type: .and)))."))
+        } else {
+            let names = p.unprotected.map(\.name).formatted(.list(type: .and))
+            if p.unprotected.contains(where: { $0.extensionID != nil }) {
+                parts.append(unrot ? String(localized: "One approval installs Unrot in \(names) and turns off private windows there.")
+                                   : String(localized: "One approval installs Hisn in \(names) and turns off private windows there."))
+            } else {
+                parts.append(String(localized: "One approval turns off private windows in \(names)."))
+            }
+            parts.append(String(localized: "You approve it with your password in System Settings › General › Device Management."))
+        }
+        if p.waitingForChromeStore {
+            parts.append(unrot ? String(localized: "Installing the extension automatically starts when Unrot is in the Chrome Web Store.")
+                               : String(localized: "Installing the extension automatically starts when Hisn is in the Chrome Web Store."))
+        } else if p.waitingForEdgeStore {
+            parts.append(unrot ? String(localized: "Edge gets Unrot automatically once it is in Microsoft Edge Add-ons.")
+                               : String(localized: "Edge gets Hisn automatically once it is in Microsoft Edge Add-ons."))
+        }
+        return Step(id: .protectBrowsers, title: String(localized: "Protect your browsers"),
+                    detail: parts.joined(separator: " "),
+                    state: p.isComplete ? .done : .todo,
+                    action: p.isComplete ? nil : .protectBrowsers)
+    }
+}
+
 // MARK: - Reading this Mac
 
 extension SetupEvidence {
@@ -364,7 +440,7 @@ extension SetupEvidence {
         let browsers = NativeMessagingInstaller.browsers.compactMap { b -> BrowserSetup? in
             guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: b.bundleID) != nil
             else { return nil }
-            let domain = policyDomain(b.bundleID)
+            let domain = b.policyDomain
             let root = support.appendingPathComponent(b.userSupportDir)
             let profiles = inspectBrowserProfiles(in: root, ids: ids)
             let managedIDs = ids.filter { extensionIsManaged(ids: [$0],
@@ -382,10 +458,12 @@ extension SetupEvidence {
                 extensionManaged: !managedIDs.isEmpty && managedProfiles.checked
                     && managedProfiles.missing.isEmpty,
                 nativeLinkProtected: forced("NativeMessagingUserLevelHosts", domain) as? Bool == false
-                    && protectedBrowserLink(directory: b.systemDir, ids: ids))
+                    && protectedBrowserLink(directory: NativeMessagingInstaller.effectiveSystemDir(for: b),
+                                            ids: ids),
+                nativeLink: NativeMessagingInstaller.linkHealth(for: b))
         }
         let hosts = try? String(contentsOfFile: "/etc/hosts", encoding: .utf8)
-        return SetupEvidence(
+        var evidence = SetupEvidence(
             isAdmin: isAdministrator(NSUserName()),
             hostsEntries: HostsFile.blockingEntries(),
             dnsBypassesBlocked: dnsBypassesBlocked(hosts: hosts),
@@ -398,6 +476,8 @@ extension SetupEvidence {
             filterBlock: filterBlock,
             appFilesProtected: appFilesProtected(),
             authority: MacAuthority.current(lockActive: lockActive))
+        evidence.browserProtection = BrowserProtectionStatus.read()
+        return evidence
     }
 
     /// One name per engine, and the host whose address it should carry —
@@ -563,7 +643,7 @@ extension SetupEvidence {
     /// Where a configuration profile puts a browser's policy. The bundle id,
     /// except for Edge, whose app and policy domain differ.
     static func policyDomain(_ bundleID: String) -> String {
-        bundleID == "com.microsoft.edgemac" ? "com.microsoft.Edge" : bundleID
+        NativeMessagingInstaller.policyDomain(bundleID)
     }
 
     /// A value only when a profile forces it: a preference the person set
@@ -634,7 +714,11 @@ extension SetupEvidence {
               manifest["type"] as? String == "stdio",
               manifest["path"] as? String == "/Applications/Hisn.app/Contents/MacOS/HisnBridge",
               let origins = manifest["allowed_origins"] as? [String], !origins.isEmpty,
-              origins.allSatisfy({ origin in ids.contains { origin == "chrome-extension://\($0)/" } })
+              origins.allSatisfy({ origin in ids.contains { origin == "chrome-extension://\($0)/" } }),
+              // Every id, not just some: the browser refuses an extension the
+              // manifest does not list, so a link admitting Hisn but not Unrot
+              // is a closed door for Unrot however well it is protected.
+              ids.allSatisfy({ id in origins.contains("chrome-extension://\(id)/") })
         else { return false }
         return true
     }

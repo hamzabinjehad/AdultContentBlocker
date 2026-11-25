@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Firm mode's helper. Registered by the app with
+	  SMAppService.agent(plistName:) while Firm mode is on, approved once by
+	  the person in System Settings > General > Login Items, and unregistered
+	  when Firm mode turns off. No administrator is involved.
+	  The file name must match RelaunchFacts.plistName.
+	-->
+	<key>Label</key>
+	<string>app.hisn.Hisn.relaunch</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/HisnRelaunch</string>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>app.hisn.Hisn</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+</dict>
+</plist>

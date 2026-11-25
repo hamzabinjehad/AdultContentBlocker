@@ -293,3 +293,256 @@ struct PrivateBrowsingSheet: View {
         }
     }
 }
+
+// MARK: - Protect your browsers
+
+/// The lead sentence and store notes for "Protect your browsers", shared by
+/// the first run, the sheet and the setup step so they always agree.
+enum BrowserProtectionWords {
+    static func lead(_ status: BrowserProtectionStatus, edition: MacEdition = .current) -> String {
+        let withExtension = status.browsers.filter { $0.extensionID != nil }.map(\.name)
+        if !withExtension.isEmpty {
+            let names = withExtension.formatted(.list(type: .and))
+            return edition == .unrot
+                ? String(localized: "One approval installs Unrot in \(names) and turns off private windows there.")
+                : String(localized: "One approval installs Hisn in \(names) and turns off private windows there.")
+        }
+        return String(localized: "One approval turns off private windows in \(status.browsers.map(\.name).formatted(.list(type: .and))).")
+    }
+
+    static func storeNote(_ status: BrowserProtectionStatus, edition: MacEdition = .current) -> String? {
+        let unrot = edition == .unrot
+        if status.waitingForChromeStore {
+            return unrot ? String(localized: "Installing the extension automatically starts when Unrot is in the Chrome Web Store.")
+                         : String(localized: "Installing the extension automatically starts when Hisn is in the Chrome Web Store.")
+        }
+        if status.waitingForEdgeStore {
+            return unrot ? String(localized: "Edge gets Unrot automatically once it is in Microsoft Edge Add-ons.")
+                         : String(localized: "Edge gets Hisn automatically once it is in Microsoft Edge Add-ons.")
+        }
+        return nil
+    }
+}
+
+/// What "Protect your browsers" does, the browsers it covers and their state
+/// read from managed policy, and the one button that starts the approval.
+struct BrowserProtectionPanel: View {
+    var showsTitle = true
+    @State private var status = BrowserProtectionStatus.read()
+    @State private var waiting = false
+    @State private var error: String?
+
+    private var unrot: Bool { MacEdition.isUnrot }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if showsTitle {
+                Text("Protect your browsers")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(HnPalette.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if !status.hasBrowser {
+                Text("No Chromium or Firefox browser is installed, so there is nothing to protect yet.")
+                    .font(.hnCallout())
+                    .foregroundStyle(HnPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(verbatim: BrowserProtectionWords.lead(status))
+                    .font(.hnBody())
+                    .foregroundStyle(HnPalette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HnCard(padding: 0) {
+                    VStack(spacing: 0) {
+                        ForEach(status.browsers) { browser in
+                            row(browser)
+                            if browser.id != status.browsers.last?.id { HnHairline(inset: 43) }
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    stepLine(1, unrot ? "Unrot saves a profile and opens System Settings."
+                                      : "Hisn saves a profile and opens System Settings.")
+                    stepLine(2, "In General › Device Management, open the profile, choose Install and type your password.")
+                    stepLine(3, unrot ? "Come back here. Unrot reads the policy again on its own."
+                                      : "Come back here. Hisn reads the policy again on its own.")
+                }
+
+                Text("macOS installs a profile only after you approve it. You can remove it there at any time.")
+                    .font(.hnCaption())
+                    .foregroundStyle(HnPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let note = BrowserProtectionWords.storeNote(status) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "clock")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(HnPalette.accentText)
+                            .accessibilityHidden(true)
+                        Text(verbatim: note)
+                            .font(.hnCaption())
+                            .foregroundStyle(HnPalette.accentText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                if status.isComplete {
+                    Label("Every browser here is protected.", systemImage: "checkmark.shield.fill")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(HnPalette.calm)
+                } else {
+                    HStack(spacing: 10) {
+                        HnButton(title: "Install the profile", systemImage: "checkmark.shield", kind: .filled) {
+                            install()
+                        }
+                        if waiting {
+                            HnButton(title: "Open Device Management", kind: .quiet) {
+                                BrowserProtectionProfile.openDeviceManagement()
+                            }
+                            HnButton(title: "Check again", systemImage: "arrow.clockwise", kind: .quiet) {
+                                refresh()
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    if waiting {
+                        Text("Waiting for your approval in System Settings › General › Device Management.")
+                            .font(.hnCaption())
+                            .foregroundStyle(HnPalette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if let error {
+                    Text(verbatim: error)
+                        .font(.hnCaption())
+                        .foregroundStyle(HnPalette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refresh()
+        }
+    }
+
+    private func row(_ browser: BrowserProtectionStatus.Browser) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: browser.isProtected ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(browser.isProtected ? HnPalette.calm : HnPalette.faint)
+                .frame(width: 18)
+                .accessibilityHidden(true)
+            Text(browser.name).font(.system(size: 13, weight: .medium))
+                .foregroundStyle(HnPalette.ink)
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(browser.privateWindowsOff ? "Private windows off" : "Private windows on")
+                    .foregroundStyle(browser.privateWindowsOff ? HnPalette.muted : HnPalette.ember)
+                if browser.extensionID != nil {
+                    Text(browser.extensionForced ? "Installed by policy" : "Not installed yet")
+                        .foregroundStyle(browser.extensionForced ? HnPalette.muted : HnPalette.ember)
+                } else if browser.family == .chromium {
+                    Text("Waiting for the store")
+                        .foregroundStyle(HnPalette.faint)
+                }
+            }
+            .font(.hnCaption())
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func stepLine(_ number: Int, _ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: "\(number)")
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(HnPalette.accentText)
+                .frame(width: 14)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.hnCallout())
+                .foregroundStyle(HnPalette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func install() {
+        do {
+            try BrowserProtectionProfile.openForInstallation()
+            waiting = true
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func refresh() {
+        PrivateBrowsingStatus.invalidateCache()
+        status = BrowserProtectionStatus.read()
+        if status.isComplete { waiting = false }
+    }
+}
+
+/// The panel in a sheet, for places that have no room for it inline.
+struct BrowserProtectionSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark.shield")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(HnPalette.accent)
+                    .accessibilityHidden(true)
+                Text("Protect your browsers")
+                    .font(.system(size: 22, weight: .semibold, design: MacEdition.isUnrot ? .default : .serif))
+                    .foregroundStyle(HnPalette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 17))
+                        .foregroundStyle(HnPalette.faint)
+                }
+                .buttonStyle(.plain)
+                .help("Close")
+                .accessibilityLabel(Text("Close"))
+            }
+            ScrollView { BrowserProtectionPanel(showsTitle: false) }
+            HStack {
+                Spacer()
+                HnButton(title: "Done", kind: .quiet) { dismiss() }
+            }
+        }
+        .padding(24)
+        .frame(width: 600, height: 560)
+        .background(HnPalette.canvas)
+    }
+}
+
+/// The setup step's button: writes the profile and opens Device Management.
+struct BrowserProtectionStepButton: View {
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HnButton(title: "Install the profile", kind: .quiet, compact: true) {
+                do {
+                    try BrowserProtectionProfile.openForInstallation()
+                    error = nil
+                } catch {
+                    self.error = error.localizedDescription
+                }
+            }
+            if let error {
+                Text(verbatim: error)
+                    .font(.hnCaption())
+                    .foregroundStyle(HnPalette.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
