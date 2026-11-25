@@ -129,7 +129,7 @@
       "runtimeExecutable": "/bin/sh",
       "runtimeArgs": [
         "-c",
-        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/5a27e69a-953a-4b53-bab6-777a4aabb33e/scratchpad/sitebuild && exec /usr/bin/python3 -m http.server 8751 --bind 127.0.0.1"
+        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/5a27e69a-953a-4b53-bab6-777a4aabb33e/scratchpad/sitebuild && exec /usr/bin/python3 -m http.server ${PORT:-8751} --bind 127.0.0.1"
       ],
       "port": 8751
     },
@@ -141,6 +141,25 @@
         "cd /private/tmp/claude-501/-Users-x--claude-spares-spare-KYoHRA/ac7a14e0-de3b-4c85-ab64-460ebdc58537/scratchpad/proto && exec /usr/bin/python3 -m http.server 8752 --bind 127.0.0.1"
       ],
       "port": 8752,
+      "autoPort": false
+    },
+    {
+      "name": "hisn-proto-shots",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/5a27e69a-953a-4b53-bab6-777a4aabb33e/scratchpad/proto && exec /usr/bin/python3 -m http.server 8762 --bind 127.0.0.1"
+      ],
+      "port": 8762
+    },
+    {
+      "name": "design-repo",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/x/Desktop/GitHub/AdultContentBlocker/design && exec /usr/bin/python3 -m http.server 8753 --bind 127.0.0.1"
+      ],
+      "port": 8753,
       "autoPort": false
     }
   ]

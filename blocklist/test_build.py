@@ -455,6 +455,12 @@ class TestClientConfig(unittest.TestCase):
         ids = plistlib.loads((self.repo / "macos" / "Hisn" / "Info.plist").read_bytes())["HisnExtensionIDs"]
         self.assertIn(ext_id, ids, "extension/manifest.json's key no longer derives an id "
                       "the app admits — native messaging would silently stop")
+        # Unrot is its own extension with its own key; the same app admits it.
+        overlay = json.loads((self.repo / "extension" / "unrot" / "manifest.overlay.json").read_text())
+        digest = hashlib.sha256(base64.b64decode(overlay["key"])).hexdigest()[:32]
+        unrot_id = "".join("abcdefghijklmnop"[int(c, 16)] for c in digest)
+        self.assertIn(unrot_id, ids, "extension/unrot/manifest.overlay.json's key no longer derives an id "
+                      "the app admits — the Unrot extension could not reach the app")
 
     def test_generation_artifacts_are_what_the_build_produces(self):
         """Every artifact a client asks for as part of a generation must be one

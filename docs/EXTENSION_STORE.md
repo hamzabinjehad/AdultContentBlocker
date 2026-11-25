@@ -126,6 +126,92 @@ The extension cannot detect policy installation without a broad `management`
 permission. Its settings page states that policy controls removal; it does not
 claim to verify it.
 
+## One approval in the Mac app ("Protect your browsers")
+
+The Mac app's first run and Setup page have a **Protect your browsers** step for
+each edition. It writes one configuration profile for the browsers installed on
+that Mac (`BrowserProtectionProfile` in `macos/Hisn/PrivateBrowsing.swift`) and
+opens it, then System Settings › General › Device Management. Nothing is
+installed until the person opens the profile there, chooses Install and types
+their password: macOS has no silent install without MDM.
+
+The profile has one payload per browser policy domain (Edge's channels share
+`com.microsoft.Edge`):
+
+- always: private windows off (`IncognitoModeAvailability = 1`; Firefox
+  `EnterprisePoliciesEnabled` + `DisablePrivateBrowsing`), the same keys as
+  the narrow private-windows profile;
+- only when the edition has a real store id: `ExtensionInstallForcelist`
+  `["<id>;<update_url>"]` and `ExtensionSettings` `{<id>: force_installed,
+  update_url, toolbar_pin: force_pinned}` — the per-id shape of
+  `profile/make_profile.py`, without its `"*": blocked` entry, which is an
+  administrator's choice and not part of one person's approval. The extension
+  is forced only in browsers with a native link to the app (Chrome and its
+  channels, Edge, Brave, Vivaldi, Opera, Arc, Chromium, Helium); elsewhere it
+  would fail closed during a lock.
+
+Identifiers are fixed per edition (`app.hisn.profile.browsers.hisn` /
+`.unrot`, with name-based UUIDs), so approving a newer copy — for example after
+the store ids are added — replaces the old one. The step reads the effective
+managed values back (`CFPreferencesAppValueIsForced`), so it turns green only
+when the policy is really in force.
+
+Until a store id exists the step offers only the private-window part and says:
+"Installing the extension automatically starts when Hisn (or Unrot) is in the
+Chrome Web Store."
+
+### Where the store ids go
+
+In `macos/Hisn/Info.plist`:
+
+```xml
+<key>HisnExtensionStores</key>
+<dict>
+  <key>hisn</key>  <dict><key>chrome</key><string>CWS id</string><key>edge</key><string>Edge Add-ons id</string></dict>
+  <key>unrot</key> <dict><key>chrome</key><string>CWS id</string><key>edge</key><string>Edge Add-ons id</string></dict>
+</dict>
+```
+
+Add the same ids to `HisnExtensionIDs` as well, or the store copy cannot reach
+the app through the native link (a test fails if one is missing). An empty or
+malformed id (not 32 letters a–p) is treated as unpublished.
+
+- **chrome** — the Chrome Web Store id, installed with
+  `https://clients2.google.com/service/update2/crx` in Chrome, its channels,
+  Brave, Helium and the other linked Chromium browsers.
+- **edge** — the Microsoft Edge Add-ons id (it differs from the Chrome id),
+  installed with `https://edge.microsoft.com/extensionwebstorebase/v1/crx`.
+  Edge never gets the Chrome Web Store entry.
+
+### What was verified (2026-11-25)
+
+- Chrome's `ExtensionInstallForcelist` definition
+  (chromium `components/policy/resources/templates/policy_definitions/Extensions/ExtensionInstallForcelist.yaml`,
+  the source of chromeenterprise.google/policies): on macOS, extensions from
+  outside the Chrome Web Store "can only be force installed if the instance is
+  managed via MDM, joined to a domain via MCX or enrolled in Chrome Enterprise
+  Core". Chromium's `base/enterprise_util_mac.mm` counts a Mac as managed only
+  for an MDM enrollment (`profiles status -type enrollment`), so a profile the
+  person approves by hand does not qualify — store ids are required.
+- Microsoft's `ExtensionInstallForcelist` page
+  (learn.microsoft.com/deployedge/microsoft-edge-browser-policies/extensioninstallforcelist):
+  on macOS, extensions "from outside the Microsoft Edge Add-ons website can only
+  be force installed if the instance is managed via MDM, or joined to a domain
+  via MCX". A Chrome Web Store update URL in Edge is outside Edge Add-ons, so
+  Edge needs its own listing.
+- Helium reads platform policy through upstream's `PolicyLoaderMac` for its
+  bundle id `net.imput.helium` (`patches/helium/core/prioritize-platform-policy-loading.patch`)
+  and rewrites the Chrome Web Store update host to its own proxy
+  (`proxy-extension-downloads.patch`); store downloads need Helium's extension
+  downloads switched on in its services settings.
+- Brave reads policy from `com.brave.Browser` (upstream's loader uses the app's
+  bundle id). An end-to-end force-install in Brave and Helium has not been run;
+  do it on a clean Mac after publication.
+- If an administrator's hardening profile also sets `ExtensionSettings` or
+  `ExtensionInstallForcelist` for the same browser, the two profiles set the
+  same key and only one value takes effect (not verified which); keep one
+  source for those keys on a managed Mac.
+
 ## Reviewer test steps
 
 No account, sign-in, adult content or special network is needed:
@@ -157,7 +243,9 @@ the previous generation on failure.
 
 1. Copy the real store ID from the dashboard.
 2. Add it to `macos/Hisn/Info.plist` `HisnExtensionIDs` and the native-host
-   installer call; the unpacked ID is not the store ID.
+   installer call; the unpacked ID is not the store ID. Put it in
+   `HisnExtensionStores` (`chrome` or `edge`, under the edition) too: that
+   turns on the extension half of the app's "Protect your browsers" step.
 3. Generate the Mac profile with `--extension-id <STORE_ID>` and the Windows
    policy with the same ID.
 4. Test the store build in a clean profile: native messaging, lock handover,

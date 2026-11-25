@@ -421,7 +421,11 @@ class TestNativeBrowserCatalog(unittest.TestCase):
     def test_native_linked_policy_domains_match_swift_catalog_not_all_candidates(self):
         source = (Path(__file__).parents[1] / "macos/Hisn/NativeMessagingInstaller.swift").read_text()
         app_ids = set(re.findall(r'bundleID:\s*"([^"\n]+)"', source))
-        policy_ids = {"com.microsoft.Edge" if value == "com.microsoft.edgemac" else value for value in app_ids}
+        # Every Edge channel (com.microsoft.edgemac[.Beta|.Dev|.Canary]) reads
+        # policy from com.microsoft.Edge (Microsoft, "Configure Microsoft Edge
+        # for macOS").
+        policy_ids = {"com.microsoft.Edge" if value.startswith("com.microsoft.edgemac") else value
+                      for value in app_ids}
         self.assertEqual(policy_ids, make_profile.NATIVE_LINKED_BROWSER_IDS)
         self.assertTrue(policy_ids <= make_profile.BROWSER_POLICY_IDS)
         self.assertNotIn("org.chromium.Thorium", policy_ids,
@@ -432,7 +436,7 @@ class TestNativeBrowserCatalog(unittest.TestCase):
         result = subprocess.run(["bash", str(script), "--user", "--print-targets"],
                                 capture_output=True, text=True, check=True)
         paths = result.stdout.splitlines()
-        self.assertEqual(len(paths), 11)
+        self.assertEqual(len(paths), 13)
         for suffix in ("", " Beta", " Dev", " Canary"):
             self.assertIn(str(Path.home() / f"Library/Application Support/Google/Chrome{suffix}/NativeMessagingHosts"), paths)
         system = subprocess.run(["bash", str(script), "--print-targets"], capture_output=True, text=True, check=True).stdout.splitlines()
@@ -445,13 +449,19 @@ class TestNativeBrowserCatalog(unittest.TestCase):
         catalog = re.search(r'CHROMIUM_BROWSERS="\\\n(.*?)"', source, re.DOTALL)
         self.assertIsNotNone(catalog)
         rows = [line.split("|") for line in catalog.group(1).splitlines()]
-        self.assertEqual(len(rows), 11)
+        self.assertEqual(len(rows), 14)
         self.assertEqual({domain for _, domain, _ in rows}, make_profile.NATIVE_LINKED_BROWSER_IDS)
         targets = subprocess.run(["bash", str(root / "macos/install_native_host.sh"),
                                   "--user", "--print-targets"], capture_output=True,
                                  text=True, check=True).stdout.splitlines()
-        self.assertEqual(set(targets), {str(Path.home() / f"Library/Application Support/{product}/NativeMessagingHosts")
-                                        for _, _, product in rows})
+        # Brave reads Chrome's user folder, so the verifier resolves the user
+        # host folder per browser rather than from the product folder.
+        user_function = re.search(r'nm_user_dir\(\) \{\n.*?\n\}', source, re.DOTALL).group(0)
+        user_resolved = {subprocess.run(["bash", "-c", user_function + '\nnm_user_dir "$1" "$2"',
+                                         "inventory", name, product], capture_output=True,
+                                        text=True, check=True).stdout.strip()
+                         for name, _, product in rows}
+        self.assertEqual(set(targets), user_resolved)
         function = re.search(r'nm_system_dir\(\) \{\n.*?\n\}', source, re.DOTALL).group(0)
         resolved = set()
         for name, _, product in rows:

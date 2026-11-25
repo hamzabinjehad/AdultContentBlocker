@@ -63,6 +63,109 @@ distinction an IPC hiccup would close every linked browser on the Mac. A
 standard profile that independently confirms loss still counts during an
 outage.
 
+## Private windows (added 25 November 2026)
+
+### The hole
+
+Chromium keeps an extension out of Incognito windows until the person turns on
+"Allow in Incognito" on the extension's details page. Hisn's extension is
+`"incognito": "spanning"`, so when it is allowed one worker covers both kinds of
+window; when it is not, a private window has no Hisn inside it while the
+extension keeps checking in from the normal windows. Before this change the
+guard read that heartbeat as full coverage. A linked browser one shortcut away
+from an unprotected window was "connected".
+
+### The evidence
+
+On every heartbeat the extension sends `incognitoAllowed`
+(`chrome.extension.isAllowedIncognitoAccess`, `extension/worker/native.js`),
+omitted when the API is missing or does not answer in a second. The bridge
+records it per browser process (`ExtensionPresence.record`), and now also
+stamps WHEN this process gave that answer (`extensionIncognitoSeen.process:…`).
+The guard reads only the exact process's answer and requires the stamp to be
+as fresh as a live heartbeat (`staleAfter`) and later than the process's launch.
+
+Neither side can see whether a private window is actually open: the extension
+is not inside a window it is not allowed in, and the app has no window-level
+view of a browser without new Accessibility/Automation permissions. So the
+rule judges the open door, not the window.
+
+| Evidence for this process | Outside a lock | During a lock |
+|---|---|---|
+| allowed in Incognito | nothing | nothing |
+| a managed policy turns private windows off (`IncognitoModeAvailability = 1`, read with `CFPreferencesAppValueIsForced`) | nothing — there are no private windows | nothing |
+| explicitly NOT allowed | 5-minute countdown (`warnPrivateWindows`), then close | 2-minute countdown (`warnPrivateWindowsLocked`), then close |
+| no answer (older extension, stale or pre-launch answer, pre-stamp bridge) | shown as a gap with a notification, no closure | 5-minute countdown, then close |
+
+All private-window countdowns are floored at `launchGrace` after a launch or
+wake, like the silent-extension countdown, because the fix is a switch inside
+the browser and a closed browser cannot be fixed.
+
+A silent or removed extension is judged first; the private-window rule applies
+only while the extension is otherwise healthy.
+
+### Why these timings
+
+- **Explicit "not allowed" is always enforced.** The guard is continuous, not a
+  lock feature: switching the extension off closes the browser at any time,
+  and a private window without the extension is the same escape. The fix is
+  one switch, and the panel's button opens Hisn's page in that browser's
+  extensions settings (`chrome://extensions/?id=<id>`, `edge://` for Edge), so
+  enforcing it costs the person one click.
+- **Five minutes outside a lock**, the same as confirmed profile loss: the
+  browser works for normal windows, closing it costs the person their tabs, and
+  the person may be mid-task.
+- **Two minutes during a lock**, not one: turning the switch on reloads the
+  extension, and the heartbeat that proves the fix can take up to thirty
+  seconds to arrive (`BOOT_POLL_AFTER_MS`, the 30-second alarm). One minute
+  leaves too little for "read the panel, click, flip the switch, wait".
+- **No answer is not "allowed"**, but it is not "refused" either. Outside a
+  lock it is usually an extension a version behind the app — a store update
+  the person cannot make on the spot — and closing the browser every five
+  minutes for that would make normal use miserable. During a lock it is
+  enforced with the longer countdown. The person can always remove the
+  question entirely with the private-windows profile ("Turn off private
+  windows instead" on the Browsers page).
+- **A deadline already shown is never pulled in abruptly.** When a lock starts
+  in the middle of a five-minute warning, or the extension goes silent near the
+  end of one, the shorter countdown would close at once. The session remembers
+  the deadline on screen (`Session.shownDeadline`); a new, earlier deadline
+  still leaves `launchGrace` from that moment, and never later than the
+  deadline already shown — so alternating between reasons buys no time.
+
+The delayed force-quit re-reads the private-window answer; allowing Incognito
+in the ten seconds after a polite quit cancels the force-quit.
+
+### What the person sees
+
+- The floating countdown panel and the Overview: "Hisn is not allowed in
+  Chrome's private windows, so a private window would open with no protection.
+  Turn on "Allow in Incognito" in Hisn's details on Chrome's extensions page, or
+  Chrome will close." The panel's button is "Allow Hisn in Chrome's private
+  windows"; it brings Chrome forward and opens Hisn's details page.
+- The Overview, for a gap without a countdown: a notice naming the browser and
+  an "Open extensions page" action, plus one system notification per process.
+- Browsers → open browsers: each connected linked browser has a private-window
+  line — covered, turned off by policy, or not covered / not confirmed with the
+  exact fix, "Open extensions page", and "Turn off private windows instead"
+  (hands the existing narrow profile to System Settings for approval).
+
+### Limits
+
+- The incognito answer travels only through the app-group defaults, not the
+  filter's code-signed check-in channel (that operation carries no field for
+  it). A `defaults write` can forge "allowed" for a running process; the
+  check-in itself is still verified by the authority when one is configured.
+  Carrying the answer in `FilterLink`'s check-in is the next step.
+- The extension id in the fix link is read from the default profile's
+  preference files; when it cannot be read the link opens the extensions list.
+- Edge Beta, Dev and Canary are linked browsers that read the stable
+  `com.microsoft.Edge` policy domain; they are now in the private-window
+  catalogue, and the narrow profile writes one payload per domain so two
+  installed Edge channels cannot produce duplicate payload identifiers.
+- Not exercised on hardware: opening `chrome://extensions/?id=…` from the app
+  in each Chromium fork, and a real Incognito toggle reaching the guard.
+
 ## Verification
 
 - `./test.sh macos`: policy, profile-evidence, authority and UI tests pass.
