@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot settings</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<div class="shell">
+<nav class="side" aria-label="Settings">
+  <div class="brand"><img src="icons/sprout.webp" alt="">Unrot</div>
+  <a href="#browser" data-view="browser">This browser</a>
+  <a href="#places" data-view="places">Your places</a>
+  <a href="#calm" data-view="calm">Calm pages</a>
+  <a href="#language" data-view="language">Language</a>
+  <a href="#about" data-view="about">About</a>
+  <div class="side-foot"><span class="u-status" id="sideStatus" hidden></span></div>
+</nav>
+
+<main>
+<!-- This browser -->
+<section class="view" id="browser" aria-labelledby="browserTitle">
+  <h1 id="browserTitle">This browser</h1>
+  <p class="lead" id="browserLead">What Unrot does here. Rules, lists and checks are edited in the Mac app.</p>
+  <div class="rows">
+    <div class="row">
+      <img class="e" src="icons/shield.webp" alt="">
+      <div class="txt"><b>Adult content</b><small id="adultDetail">Checking…</small></div>
+      <span class="u-status" id="adultState" hidden></span>
+    </div>
+    <div class="row">
+      <img class="e" src="icons/bolt.webp" alt="">
+      <div class="txt"><b>Connected to the Unrot app</b><small id="appDetail">Checking…</small></div>
+      <span class="u-status" id="appState" hidden></span>
+    </div>
+    <a class="row link" href="#places">
+      <img class="e" src="icons/notebook.webp" alt="">
+      <div class="txt"><b>Your places</b><small>Where a closed page sends you. The first one is the gold button.</small></div>
+      <span class="v" id="placesSummary">New tab</span><span class="u-chev" aria-hidden="true">›</span>
+    </a>
+    <label class="row">
+      <img class="e" src="icons/hourglass.webp" alt="">
+      <div class="txt"><b>Time left, in the corner</b><small>On sites that have a limit</small></div>
+      <input type="checkbox" class="u-switch" id="timePill" disabled>
+    </label>
+    <label class="row">
+      <img class="e" src="icons/phone.webp" alt="">
+      <div class="txt"><b>Short videos</b><small id="shortDetail">Shorts, Reels and Spotlight closed everywhere</small></div>
+      <input type="checkbox" class="u-switch" id="blockShortVideo" disabled>
+    </label>
+    <p class="msg" id="msgBrowser" role="status"></p>
+    <div class="dashed" id="aloneNote">Without the Mac app this page also shows your block list, words and strictness, so the extension still works on its own.</div>
+  </div>
+
+  <!-- Only while no app has ever connected: this browser authors its own lists. -->
+  <div class="alone" id="alone" hidden>
+    <div class="u-eb"><span>On this browser alone</span><em id="aloneScope">Saved here</em></div>
+    <p class="dashed lock-note" id="lockNote" hidden>A commitment is running. You can add to these lists and make checks stricter, but nothing can be removed until it ends.</p>
+    <div class="rows">
+      <div class="row">
+        <img class="e" src="icons/lock.webp" alt="">
+        <div class="txt"><b>Strictness</b><small id="modeDetail">Standard closes known adult sites and checks the words on a page.</small></div>
+        <div class="u-seg seg-mode" role="group" aria-label="Strictness">
+          <button type="button" data-mode="blocklist" aria-pressed="false">Standard</button>
+          <button type="button" data-mode="strict" aria-pressed="false">Strict</button>
+        </div>
+      </div>
+      <label class="row">
+        <img class="e" src="icons/eye.webp" alt="">
+        <div class="txt"><b>Pictures and video</b><small>Checked on this Mac, nothing uploaded. Adult media stays covered.</small></div>
+        <input type="checkbox" class="u-switch" id="inspectVisual">
+      </label>
+      <div class="row col">
+        <div class="head">
+          <img class="e" src="icons/book.webp" alt="">
+          <div class="txt"><b>Words on the page</b><small>Reads the page itself, so it catches adult text on an ordinary site.</small></div>
+          <input type="checkbox" class="u-switch" id="inspectText" aria-label="Check the words on a page">
+        </div>
+        <div class="range">
+          <label for="textSensitivity">How strict</label>
+          <input type="range" id="textSensitivity" min="0" max="100" step="5">
+          <output id="sensitivityValue" for="textSensitivity">50</output>
+        </div>
+        <small class="hint">Higher catches more, and closes more pages that turn out to be harmless.</small>
+      </div>
+      <div class="row col">
+        <div class="head">
+          <img class="e" src="icons/globe.webp" alt="">
+          <div class="txt"><b>Your block list</b><small>One site per line. example.com also covers its subdomains.</small></div>
+        </div>
+        <textarea id="customBlocks" dir="ltr" spellcheck="false" rows="4" placeholder="example.com" aria-label="Sites you block"></textarea>
+        <div class="acts"><button type="button" class="u-btn gold small" data-save="customBlocks">Save block list</button><span class="msg" id="msgCustomBlocks" role="status"></span></div>
+      </div>
+      <div class="row col">
+        <div class="head">
+          <img class="e" src="icons/notebook.webp" alt="">
+          <div class="txt"><b>Your words</b><small>One word or phrase per line, 4 to 100 characters. Checked with Unrot’s own list.</small></div>
+        </div>
+        <textarea id="customTerms" spellcheck="false" rows="4" aria-label="Your words"></textarea>
+        <div class="acts"><button type="button" class="u-btn gold small" data-save="customTerms">Save words</button><span class="msg" id="msgCustomTerms" role="status"></span></div>
+      </div>
+      <div class="row col">
+        <div class="head">
+          <img class="e" src="icons/shield.webp" alt="">
+          <div class="txt"><b>Always allowed</b><small>Sites that always open. In Strict, the only sites that open. The word check still runs.</small></div>
+        </div>
+        <textarea id="allowlist" dir="ltr" spellcheck="false" rows="3" placeholder="example.org" aria-label="Sites always allowed"></textarea>
+        <div class="acts"><button type="button" class="u-btn gold small" data-save="allowlist">Save allowed sites</button><span class="msg" id="msgAllowlist" role="status"></span></div>
+      </div>
+      <p class="msg" id="msgAlone" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<!-- Your places -->
+<section class="view" id="places" hidden aria-labelledby="placesTitle">
+  <h1 id="placesTitle">Your places</h1>
+  <p class="lead">Where a closed page sends you. The first one is the gold button, the others sit under it. Every place is checked by the same protection.</p>
+  <ol class="place-list" id="placeList"></ol>
+  <div class="place-acts">
+    <button type="button" class="u-btn small" id="addPlace">Add a place</button>
+    <span class="count" id="placeCount"></span>
+  </div>
+  <div class="preview" aria-hidden="true">
+    <span class="u-eb"><span>On a closed page</span></span>
+    <div class="preview-acts" id="placePreview"></div>
+  </div>
+  <div class="save-line">
+    <button type="button" class="u-btn gold" id="savePlaces">Save places</button>
+    <button type="button" class="u-btn quiet" id="resetPlaces">Undo changes</button>
+    <span class="msg" id="msgPlaces" role="status"></span>
+  </div>
+</section>
+
+<!-- Calm pages -->
+<section class="view" id="calm" hidden aria-labelledby="calmTitle">
+  <h1 id="calmTitle">Calm pages</h1>
+  <p class="lead">Parts of a site Unrot hides for you, set per site from the Unrot button. Switching one off brings it back at once. The video or post you came for always stays.</p>
+  <div class="calm-list" id="calmList"></div>
+  <form class="add-site" id="addSite">
+    <input type="text" id="addSiteHost" dir="ltr" spellcheck="false" autocomplete="off" placeholder="Add a site, like youtube.com" aria-label="Add a site">
+    <button type="submit" class="u-btn small">Add</button>
+    <span class="msg" id="msgCalm" role="status"></span>
+  </form>
+  <p class="quiet-line">Hiding parts works on YouTube, Instagram, Facebook, X, Reddit and TikTok. Gray works on every site.</p>
+</section>
+
+<!-- Language -->
+<section class="view" id="language" hidden aria-labelledby="languageTitle">
+  <h1 id="languageTitle">Language</h1>
+  <p class="lead">For Unrot’s pages in this browser.</p>
+  <div class="rows">
+    <div class="row">
+      <img class="e" src="icons/globe.webp" alt="">
+      <div class="txt"><b>Language</b><small id="languageDetail">Follows the browser</small></div>
+      <div class="u-seg seg-lang" role="group" aria-label="Language">
+        <button type="button" data-lang="auto" aria-pressed="false">Automatic</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+        <button type="button" data-lang="ar" lang="ar" aria-pressed="false">العربية</button>
+      </div>
+    </div>
+  </div>
+  <p class="quiet-line">Unrot’s own words are in English for now. With العربية the pages already read from right to left.</p>
+</section>
+
+<!-- About -->
+<section class="view" id="about" hidden aria-labelledby="aboutTitle">
+  <h1 id="aboutTitle">About</h1>
+  <p class="lead">Unrot for this browser. The Unrot app on your Mac decides every rule; this extension sees and acts inside the page.</p>
+  <div class="rows">
+    <div class="row">
+      <img class="e" src="icons/sprout.webp" alt="">
+      <div class="txt"><b>Unrot extension</b><small>Version <span id="version">—</span></small></div>
+    </div>
+    <div class="row">
+      <img class="e" src="icons/lock.webp" alt="">
+      <div class="txt"><b>No page text, title or history leaves this browser</b><small>Pictures are checked on this Mac. Only a site’s name is shared, and only with the Unrot app on this Mac, to count time and apply your rules.</small></div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
+<!-- One picker, moved under whichever place asked for it. -->
+<div class="picker" id="picker" role="dialog" aria-label="Choose an object" hidden><div class="picker-grid" id="pickerGrid"></div></div>
+
+<script src="calm-sites.js"></script>
+<script type="module" src="settings.js"></script>
+</body></html>

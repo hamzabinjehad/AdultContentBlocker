@@ -269,7 +269,58 @@ def validate(folder: Path, files=None) -> None:
                 require(resource, relative)
 
 
-def prepare(output: Path, source: Path = SOURCE) -> Path:
+EDITIONS = ("hisn", "unrot")
+# What moment.html, moment.css and moment.js load from unrot/ (moment.js
+# imports unrot/blocked.js for places and the breath).
+HISN_KEEPS_FROM_UNROT = ("unrot/common.css", "unrot/pages.css", "unrot/blocked.js",
+                         "unrot/glass-sprout.jpg", "unrot/icons/*.webp")
+
+
+def _apply_edition(output: Path, edition: str) -> None:
+    """Turn a copied tree into one product. Hisn drops the Unrot folder; Unrot
+    merges its manifest overlay (name, icon, popup, its own key and id) and
+    replaces edition.js. The shared code is identical in both."""
+    unrot = output / "unrot"
+    if edition == "hisn":
+        # The moment page (worker/distraction.js is shared, so Hisn shows it
+        # too) is drawn with Unrot's page look and objects. Keep exactly what
+        # it loads; drop the popup, settings, block page and in-page script.
+        if unrot.exists():
+            for path in sorted(unrot.rglob("*"), reverse=True):
+                relative = path.relative_to(output).as_posix()
+                if path.is_dir():
+                    if not any(path.iterdir()):
+                        path.rmdir()
+                elif not any(fnmatch.fnmatchcase(relative, keep) for keep in HISN_KEEPS_FROM_UNROT):
+                    path.unlink()
+            if unrot.exists() and not any(unrot.iterdir()):
+                unrot.rmdir()
+        return
+    manifest_path = output / "manifest.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    overlay = json.loads((unrot / "manifest.overlay.json").read_bytes())
+    for key, value in overlay.items():
+        if key.startswith("_"):
+            continue
+        if isinstance(value, dict) and isinstance(manifest.get(key), dict):
+            manifest[key] = {**manifest[key], **value}
+        else:
+            manifest[key] = value
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    shutil.copyfile(unrot / "edition.js", output / "edition.js")
+    # Unrot's block page takes the place of Hisn's: every rule already points
+    # at /blocked.html, so the page is swapped instead of a hundred redirects.
+    # It is kept as .page in the source so the shared tree never has two pages
+    # claiming the same address.
+    page = unrot / "blocked.page"
+    if page.exists():
+        shutil.copyfile(page, output / "blocked.html")
+        page.unlink()
+    (unrot / "manifest.overlay.json").unlink()
+    (unrot / "edition.js").unlink()
+
+
+def prepare(output: Path, source: Path = SOURCE, edition: str = "hisn") -> Path:
     source = _path_without_symlinks(Path(source))
     output = _path_without_symlinks(Path(output))
     if not source.is_dir():
@@ -294,6 +345,9 @@ def prepare(output: Path, source: Path = SOURCE) -> Path:
             target = output / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             _copy_file(source / relative, target)
+        if edition not in EDITIONS:
+            raise PreparationError(f"unknown edition: {edition}")
+        _apply_edition(output, edition)
         validate(output)
         return output
     except (OSError, ValueError, TypeError, AttributeError) as exc:
@@ -303,9 +357,11 @@ def prepare(output: Path, source: Path = SOURCE) -> Path:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path, help="fresh, nonexistent output folder")
+    parser.add_argument("--edition", choices=EDITIONS, default="hisn",
+                        help="hisn (default) or unrot: its own name, icon, popup and extension id")
     args = parser.parse_args(argv)
     try:
-        output = prepare(args.out)
+        output = prepare(args.out, edition=args.edition)
     except (PreparationError, OSError, ValueError, TypeError, AttributeError) as exc:
         print(f"cannot prepare unpacked extension: {exc}", file=sys.stderr)
         return 1

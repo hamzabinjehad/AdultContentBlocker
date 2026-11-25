@@ -5,30 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title data-i18n="moment.docTitle">A moment</title>
+<link rel="stylesheet" href="unrot/common.css">
+<link rel="stylesheet" href="unrot/pages.css">
 <link rel="stylesheet" href="moment.css">
 </head>
-<body>
-  <main class="moment" id="moment" data-mode="loading">
-    <p class="brand"><span class="leaf" aria-hidden="true">🌱</span><span>Unrot</span></p>
-    <p class="eyebrow" id="eyebrow"></p>
-    <div class="ring" id="ring" role="timer" aria-live="off" hidden>
-      <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="fill" id="ringFill" cx="60" cy="60" r="52"/></svg>
-      <span id="ringNumber"></span>
-    </div>
-    <div class="glyph" id="glyph" aria-hidden="true" hidden>🌙</div>
-    <h1 id="title"></h1>
-    <p class="detail" id="detail"></p>
-    <p class="own" id="own" hidden></p>
-    <div class="breath" id="breath" hidden>
-      <div class="breath-dot" aria-hidden="true"></div>
-      <p id="breathWord" role="status"></p>
-    </div>
-    <div class="actions">
-      <button type="button" class="primary" id="primary"></button>
-      <button type="button" id="secondary" hidden></button>
-      <button type="button" class="quiet" id="breathe" data-i18n="moment.breathe" hidden>Breathe instead</button>
-    </div>
-    <p class="foot" id="foot" role="status"></p>
+<body class="mo-page">
+  <main class="mo" id="moment" data-mode="loading">
+    <p class="mo-top"><img src="unrot/icons/sprout.webp" alt=""><span>Unrot</span><em id="rule"></em></p>
+
+    <section class="mo-txt" aria-labelledby="title">
+      <img class="mo-obj" id="obj" src="unrot/icons/moon.webp" alt="">
+      <h1 class="mo-t" id="title"></h1>
+      <p class="mo-d" id="detail"></p>
+
+      <figure class="mo-own" id="own" hidden>
+        <small id="ownLabel"></small>
+        <q id="ownText" dir="auto"></q>
+      </figure>
+
+      <div class="mo-row ans" id="answers" role="group" aria-labelledby="title" hidden></div>
+
+      <div class="mo-acts">
+        <button type="button" class="mo-btn pri" id="primary"></button>
+        <button type="button" class="mo-btn" id="snooze" hidden></button>
+        <button type="button" class="mo-btn q" id="open" hidden></button>
+        <button type="button" class="mo-btn q" id="breathe" data-i18n="moment.breatheFirst" hidden>Breathe first</button>
+      </div>
+
+      <p class="mo-f" id="foot" role="status"></p>
+
+      <nav class="mo-row go" id="places" aria-labelledby="placesLabel" hidden>
+        <small id="placesLabel"></small>
+      </nav>
+    </section>
+
+    <aside class="mo-side" id="side">
+      <div class="mo-ring" id="ring" role="timer" aria-labelledby="ringNumber ringUnit" hidden>
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="52"/><circle class="fi" id="ringFill" cx="60" cy="60" r="52"/></svg>
+        <span id="ringNumber"></span>
+      </div>
+      <small id="ringUnit" data-i18n="moment.wait.seconds" hidden>seconds</small>
+      <span class="mo-big" id="factBig" hidden></span>
+      <small id="factSmall" hidden></small>
+      <img class="mo-art" id="art" src="unrot/glass-sprout.jpg" alt="" hidden>
+    </aside>
   </main>
 <script type="module" src="moment.js"></script>
 </body>

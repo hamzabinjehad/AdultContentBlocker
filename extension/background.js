@@ -31,6 +31,7 @@ import {
 import { injectScannerIntoOpenTabs, syncVisualScanning } from "./worker/scanners.js";
 import { ensureBlocked } from "./worker/tabs.js";
 import { distractionMessage, distractionTick, startDistraction } from "./worker/distraction.js";
+import { startUnrot, unrotMessage } from "./worker/unrot.js";
 
 // The worker's single write transaction. Taken at the entry points (messages,
 // alarms, lifecycle events), never inside the functions they call, so a
@@ -41,6 +42,7 @@ const transaction = createLock();
 // Unrot's limits, waits and Focus for pages. Separate from the adult layers
 // above and below: it never relaxes them, and its failures leave pages open.
 startDistraction();
+startUnrot();
 
 // --------------------------------------------------------------------------
 // Lifecycle
@@ -161,6 +163,11 @@ function fromExtensionPage(sender) {
 
 function senderAllowed(type, sender) {
   if (PAGE_MESSAGES.has(type)) return fromExtensionPage(sender);
+  // Unrot's own messages: its pages, and its in-page script on a tab.
+  // worker/unrot.js decides which sender may ask for what.
+  if (typeof type === "string" && type.startsWith("unrot")) {
+    return fromExtensionPage(sender) || (sender?.id === chrome.runtime.id && !!sender.tab);
+  }
   if (type === "scoreText" || type === "scoreFeedItem") return sender?.id === chrome.runtime.id && !!sender.tab;
   if (["getVisualSettings", "inspectVisualMedia", "cancelVisualMedia", "warmVisualEngine"].includes(type)) {
     return sender?.id === chrome.runtime.id && Number.isInteger(sender?.tab?.id)
@@ -178,6 +185,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return false;
   }
   (async () => {
+    if (typeof msg?.type === "string" && msg.type.startsWith("unrot")) {
+      sendResponse(await unrotMessage(msg, _sender, fromExtensionPage(_sender)));
+      return;
+    }
     switch (msg?.type) {
       case "getState":
         sendResponse(await getState());

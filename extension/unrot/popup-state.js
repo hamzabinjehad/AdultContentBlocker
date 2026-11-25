@@ -1,0 +1,155 @@
+/**
+ * What Unrot's popup shows, decided without `chrome` so the tests can pin it.
+ * popup.js only puts these answers on the page.
+ *
+ * One rule from the design: the Shield (adult content) is always the first
+ * thing. Time, rules and Focus come after it, and only on web pages.
+ */
+
+/** The layout for the site part of the popup. */
+export function chooseView(reply) {
+  if (!reply || reply.ok !== true || !reply.tab?.host || !reply.site) return "nonweb";
+  if (reply.focus && Number.isFinite(reply.focus.until)) return "focus";
+  if (reply.site.rule) return "limited";
+  if (reply.site.distracting) return "suggest";
+  return "plain";
+}
+
+/**
+ * The one status line under "Unrot". Adult protection problems come first,
+ * then the app, then private windows. `tone` is ok (green), warn (amber) or
+ * wait (quiet, while the worker re-reads its rules after a restart).
+ */
+export function statusLine(reply, state) {
+  const shield = reply?.shield;
+  if (!shield) {
+    return state && state.ok !== false
+      ? { tone: "wait", text: "Checking protection" }
+      : { tone: "warn", text: "Status unavailable" };
+  }
+  if (shield.status === "limited") return { tone: "warn", text: "Unrot can’t see every site" };
+  if (shield.status === "failed") return { tone: "warn", text: "Adult protection needs repair" };
+  const needs = (reply.needs ?? []).map((n) => n.kind);
+  if (needs.includes("app")) return { tone: "warn", text: "Page checks need the app" };
+  if (needs.includes("private")) return { tone: "warn", text: "Private windows need you" };
+  if (!shield.on) return { tone: "wait", text: "Checking protection" };
+  return { tone: "ok", text: "Adult content blocked" };
+}
+
+/** "40 s", "12 m", "1 h", "1 h 5 m". */
+export function duration(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  if (total < 60) return `${total} s`;
+  const minutes = Math.floor(total / 60);
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  if (!h) return `${m} m`;
+  return m ? `${h} h ${m} m` : `${h} h`;
+}
+
+/** Ring text: minutes up to 99, then whole hours, so it always fits the ring. */
+export function ringText(seconds) {
+  const minutes = Math.floor(Math.max(0, Number(seconds) || 0) / 60);
+  return minutes < 100 ? `${minutes} m` : `${Math.floor(minutes / 60)} h`;
+}
+
+/** "15:32" or "1:05:32" until `until`. */
+export function countdown(until, now) {
+  const total = Math.max(0, Math.ceil((until - now) / 1000));
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+  const ss = String(s).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/** "3:25 PM" in the browser's own clock style. */
+export function clockTime(ms, locale) {
+  try {
+    return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(new Date(ms));
+  } catch {
+    const d = new Date(ms);
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+}
+
+/** The ring and the two lines for a site with a rule. */
+export function ruleSummary(site) {
+  const rule = site?.rule;
+  if (!rule) return null;
+  const today = Number.isFinite(site.todaySeconds) ? site.todaySeconds : null;
+  const name = rule.name ? `${rule.name} rule` : "A rule";
+  const KIND = { wait: "pause before it opens", feeds: "feeds hidden", closed: "closed all day",
+                 schedule: "closed at set hours" };
+  if (rule.kind === "limit" && Number.isFinite(rule.limitSeconds) && rule.limitSeconds > 0) {
+    const used = today ?? 0;
+    const left = rule.limitSeconds - used;
+    return {
+      fraction: Math.min(1, used / rule.limitSeconds),
+      ring: ringText(used),
+      title: today == null ? `${duration(rule.limitSeconds)} a day` : left > 0 ? `${duration(left)} left today` : "Limit reached today",
+      detail: `${name} · ${duration(rule.limitSeconds)} a day`,
+    };
+  }
+  return {
+    fraction: 0,
+    ring: ringText(today ?? 0),
+    title: today == null ? "Time not known yet" : `${duration(today)} today`,
+    detail: KIND[rule.kind] ? `${name} · ${KIND[rule.kind]}` : name,
+  };
+}
+
+export const CALM_LABELS = Object.freeze({
+  feed: "Home feed", shorts: "Short videos", suggestions: "Suggestions beside a video",
+  autoplay: "Autoplay next", comments: "Comments", gray: "Gray for this site",
+});
+const CALM_SHORT = { feed: "Home feed", shorts: "Shorts", suggestions: "suggestions", autoplay: "autoplay",
+                     comments: "comments", gray: "gray" };
+
+/** "3 / 6" and "Home feed, Shorts, suggestions". */
+export function calmSummary(calm) {
+  const parts = Object.keys(CALM_LABELS);
+  const on = parts.filter((part) => calm?.[part] === true);
+  const words = on.map((part, i) => (i === 0 ? CALM_SHORT[part][0].toUpperCase() + CALM_SHORT[part].slice(1) : CALM_SHORT[part]));
+  return { count: `${on.length} / ${parts.length}`, text: on.length ? words.join(", ") : "Hide the feed, Shorts and more" };
+}
+
+export const PEOPLE_CHOICES = Object.freeze({
+  personBlur: { label: "Who", options: [["off", "Off"], ["female", "Women"], ["male", "Men"], ["all", "Everyone"]] },
+  personRegion: { label: "Area", options: [["faces", "Faces only"], ["full", "Whole picture"]] },
+  personEffect: { label: "Effect", options: [["blur", "Strong blur"], ["solid", "Solid cover"]] },
+});
+
+/** "Off" or "women, faces, blur" for the Hide people row. */
+export function peopleSummary(people) {
+  const who = { female: "women", male: "men", all: "everyone" }[people?.personBlur];
+  if (!who) return "A viewing choice · off";
+  const area = people.personRegion === "faces" ? "faces" : "whole picture";
+  const effect = people.personEffect === "blur" ? "blur" : "solid cover";
+  return `A viewing choice · ${who}, ${area}, ${effect}`;
+}
+
+/** "458,000 adult sites", rounded down so it never claims more. */
+export function sitesText(sites) {
+  if (!Number.isFinite(sites) || sites <= 0) return "Unrot’s adult site list";
+  const rounded = sites >= 10000 ? Math.floor(sites / 1000) * 1000 : sites;
+  return `${rounded.toLocaleString("en-US")} adult sites`;
+}
+
+/** What the pictures row says on the right. */
+export function hiddenText(count, picturesOn) {
+  if (!picturesOn) return { kind: "off", text: "Off" };
+  if (!Number.isInteger(count)) return { kind: "ok", text: "On" };
+  if (count === 0) return { kind: "ok", text: "Clear" };
+  return { kind: "count", text: `${count} hidden` };
+}
+
+/** The message under the quick rules after the app answered. */
+export function quickRuleError(reason) {
+  if (reason === "no-feed") return "This site has no feed Unrot can hide.";
+  if (reason === "no-app" || reason === "unavailable") return "Unrot did not answer. Nothing was added.";
+  return "Unrot could not add that rule.";
+}
+
+/** The popup's `?tab=<id>` override, for testing a page from a tab of its own. */
+export function tabOverride(search) {
+  const match = /[?&]tab=(\d{1,10})(?:&|$)/.exec(String(search ?? ""));
+  return match ? Number(match[1]) : null;
+}

@@ -40,20 +40,33 @@ function adultSquare(bytes, width, height) {
   finally { source.width = source.height = square.width = square.height = 0; }
 }
 
-// The face detector has the same cost per input shape. Each capture is padded,
-// never resampled, into the smallest of these squares that holds it: the
-// detector sees exactly the pixels it saw before, and compiles for at most six
-// shapes instead of one per picture size. Neighbouring sizes differ by at most
-// a quarter, so a picture fills at least 80% of its square. (Scaling every
-// capture up to one square was tried: the second resampling lost borderline
-// faces that the padded original found.)
-const FACE_EDGES = Object.freeze([128, 160, 192, 240, 288, 384]);
+// The face detector has the same cost per input shape, and so does every
+// tensor operation in front of it: measured in Helium, even a padding step
+// whose input size changed per picture brought back most of the delay. So the
+// square is built here, outside the model, and is always FACE_EDGE wide: the
+// capture scaled to fit and centered on black. The detector, FaceRes and the
+// appearance crop then each compile once.
+const FACE_EDGE = 384;
 
-function faceFrame(width, height) {
-  const frame = squareFrame(width, height);
-  if (!frame) return null;
-  const edge = FACE_EDGES.find(candidate => candidate >= frame.edge) ?? frame.edge;
-  return { edge, x: Math.floor((edge - width) / 2), y: Math.floor((edge - height) / 2) };
+function faceSquare(bytes, width, height) {
+  if (typeof OffscreenCanvas !== 'function' || typeof ImageData !== 'function') return null;
+  const scale = FACE_EDGE / Math.max(width, height);
+  const drawnWidth = Math.max(1, Math.round(width * scale)), drawnHeight = Math.max(1, Math.round(height * scale));
+  const x = Math.floor((FACE_EDGE - drawnWidth) / 2), y = Math.floor((FACE_EDGE - drawnHeight) / 2);
+  const source = new OffscreenCanvas(width, height), square = new OffscreenCanvas(FACE_EDGE, FACE_EDGE);
+  try {
+    // Both canvases read back exactly: a GPU-backed source shifted colours by
+    // up to 2 levels on the way through.
+    const from = source.getContext('2d', { willReadFrequently: true }), to = square.getContext('2d', { willReadFrequently: true });
+    if (!from || !to) return null;
+    from.putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.length), width, height), 0, 0);
+    to.fillStyle = '#000'; to.fillRect(0, 0, FACE_EDGE, FACE_EDGE);
+    to.imageSmoothingEnabled = true; to.imageSmoothingQuality = 'high';
+    to.drawImage(source, x, y, drawnWidth, drawnHeight);
+    const pixels = to.getImageData(0, 0, FACE_EDGE, FACE_EDGE).data;
+    return { pixels: new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength), x, y, scale };
+  } catch { return null; }
+  finally { source.width = source.height = square.width = square.height = 0; }
 }
 
 export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
@@ -138,10 +151,10 @@ export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
           body: { enabled: false }, hand: { enabled: false }, object: { enabled: false },
           segmentation: { enabled: false } });
         await candidate.load();
-        // Compile the detector for the largest square, the one most captures use.
+        // Compile the detector for the one square shape now.
         let warm;
         try {
-          warm = tf.tidy(() => tf.zeros([FACE_EDGES.at(-1), FACE_EDGES.at(-1), 3], 'int32'));
+          warm = tf.tidy(() => tf.zeros([FACE_EDGE, FACE_EDGE, 3], 'int32'));
           await candidate.detect(warm);
         } catch { /* warm-up only */ } finally { warm?.dispose(); }
         // Human can resolve load() after a swallowed asset error. Do not
@@ -202,9 +215,14 @@ export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
         if (!human || (needsOarriaga(prefs) && !gender) || (needsFaceres(prefs) && !humanDescription)) {
           return { state: 'unknown', reason: 'model-load-failed', adult: adultResult };
         }
-        const frame = faceFrame(capture.width, capture.height);
-        faceTensor = tf.tidy(() => tf.pad(whole(), [[frame.y, frame.edge - capture.height - frame.y],
-          [frame.x, frame.edge - capture.width - frame.x], [0, 0]]));
+        const fixed = faceSquare(bytes, capture.width, capture.height);
+        const frame = fixed ? { edge: FACE_EDGE, x: fixed.x, y: fixed.y, scale: fixed.scale }
+          : { ...squareFrame(capture.width, capture.height), scale: 1 };
+        try {
+          faceTensor = fixed ? tf.tidy(() => tf.tensor3d(fixed.pixels, [FACE_EDGE, FACE_EDGE, 4], 'int32').slice([0, 0, 0], [-1, -1, 3]))
+            : tf.tidy(() => tf.pad(whole(), [[frame.y, frame.edge - capture.height - frame.y],
+              [frame.x, frame.edge - capture.width - frame.x], [0, 0]]));
+        } finally { fixed?.pixels.fill(0); }
         // Human's default detector resizes to a square. Our own letterbox keeps
         // face proportions without depending on its square-coordinate path.
         const result = await human.detect(faceTensor);
@@ -236,7 +254,11 @@ export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
             }
           }
         }
-        persons = personDecision(unpadFaces(faces, frame, capture.width, capture.height), [],
+        // Back from the square to the capture's own coordinates.
+        const placed = frame.scale === 1 ? faces : faces.map(face => ({ ...face,
+          box: [frame.x + (face.box[0] - frame.x) / frame.scale, frame.y + (face.box[1] - frame.y) / frame.scale,
+            face.box[2] / frame.scale, face.box[3] / frame.scale] }));
+        persons = personDecision(unpadFaces(placed, frame, capture.width, capture.height), [],
           prefs.personBlur, capture.width, capture.height);
         if (evaluation) persons.evaluation = evaluation;
       }

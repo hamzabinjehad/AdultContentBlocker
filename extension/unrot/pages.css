@@ -1,0 +1,153 @@
+/* Unrot's full-tab pages: the adult block page and the moment page (a pause,
+   closed for now, a limit used, Focus). Taken from the approved prototype's
+   `.mo` screens (design/extension-unrot-2026-11-24), where sizes are in cqw of
+   a stage. Here the page fills a real tab, so one unit, --u, stands for 1cqw:
+   the tab's width in hundredths, held between a floor that keeps text
+   readable and a ceiling that stops a wide screen from shouting. Text sizes
+   carry their own floors on top of that.
+
+   Two columns: the words on the left, one picture on the right (the painted
+   glass, the wait ring, or a fact). Below 760px they stack. */
+
+.mo-page {
+  --u: clamp(9.5px, min(1vw, 1.62vh), 13.5px);
+  min-height: 100vh;
+  background:
+    radial-gradient(calc(var(--u) * 90) calc(var(--u) * 40) at 12% -10%, rgba(240, 185, 60, .17), transparent 62%),
+    var(--page);
+  background-attachment: fixed;
+  font-size: max(13px, calc(var(--u) * 1.12));
+}
+
+.mo {
+  min-height: 100vh;
+  max-width: calc(var(--u) * 118);
+  margin: 0 auto;
+  padding: calc(var(--u) * 2.4) calc(var(--u) * 4.2) calc(var(--u) * 2.6);
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: calc(var(--u) * 4);
+}
+/* Until the worker has answered, only the brand line shows: no flash of empty
+   buttons, no flash of the wrong page. */
+.mo[data-mode="loading"] > :not(.mo-top) { visibility: hidden; }
+
+/* Brand line: the sprout, the name, and on the far side the rule or layer. */
+.mo-top { grid-column: 1 / -1; display: flex; align-items: center; gap: calc(var(--u) * .7); padding-bottom: calc(var(--u) * 2.2);
+          font-size: max(13px, calc(var(--u) * 1.1)); font-weight: 700; margin: 0; }
+.mo-top img { width: max(22px, calc(var(--u) * 2.1)); height: max(22px, calc(var(--u) * 2.1)); object-fit: contain; }
+.mo-top em { margin-inline-start: auto; font-style: normal; font-size: max(10.5px, calc(var(--u) * .88)); font-weight: 650;
+             letter-spacing: .07em; text-transform: uppercase; color: var(--quiet); text-align: end;
+             overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+
+/* The words. */
+.mo-txt { align-self: center; display: grid; gap: calc(var(--u) * 1); justify-items: start; min-width: 0; }
+.mo-obj { width: max(48px, calc(var(--u) * 5.2)); height: max(48px, calc(var(--u) * 5.2)); object-fit: contain;
+          margin-inline-start: calc(var(--u) * -.5); filter: drop-shadow(0 calc(var(--u) * .8) calc(var(--u) * 1.2) rgba(0, 0, 0, .5)); }
+.mo-t { margin: 0; font: 600 max(27px, calc(var(--u) * 3.1))/1.08 var(--serif); letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
+.mo-d { margin: 0; font-size: max(14px, calc(var(--u) * 1.25)); line-height: 1.45; color: var(--body-quiet); max-width: max(320px, calc(var(--u) * 34)); }
+
+/* The person's own words, from earlier. */
+.mo-own { display: grid; gap: calc(var(--u) * .35); width: 100%;
+          padding: max(10px, calc(var(--u) * 1)) max(13px, calc(var(--u) * 1.2)); border-radius: max(10px, calc(var(--u) * 1));
+          background: #1b1a17; box-shadow: 0 0 0 1px var(--line); margin: 0; }
+.mo-own small, .mo-row > small { font-size: max(10px, calc(var(--u) * .82)); font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--quiet); }
+.mo-own q { font: 500 max(18px, calc(var(--u) * 1.65))/1.25 var(--serif); color: var(--gold-text); quotes: "“" "”"; overflow-wrap: anywhere; }
+:root[dir="rtl"] .mo-own q { quotes: "«" "»"; }
+
+/* Buttons. The gold one is the safe way out and always comes first. */
+.mo-acts { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * .7); margin-top: calc(var(--u) * .5); }
+.mo-btn { font: 600 max(13.5px, calc(var(--u) * 1.12)) var(--rounded); height: max(40px, calc(var(--u) * 3.3)); padding: 0 max(16px, calc(var(--u) * 1.5));
+          border-radius: max(10px, calc(var(--u) * .9)); border: 0; background: var(--card); box-shadow: 0 0 0 1px var(--line-strong);
+          color: var(--text); cursor: pointer; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: calc(var(--u) * .35); }
+.mo-btn:hover:not([disabled]) { background: #26262a; }
+.mo-btn.pri { background: var(--gold); color: var(--gold-ink); box-shadow: none; }
+.mo-btn.pri:hover:not([disabled]) { background: #f5c552; }
+.mo-btn.pri img { width: max(20px, calc(var(--u) * 1.7)); height: max(20px, calc(var(--u) * 1.7)); object-fit: contain; margin-inline-start: calc(var(--u) * -.3); }
+.mo-btn.q { background: none; box-shadow: none; color: var(--gold-text); padding: 0 max(8px, calc(var(--u) * .7)); }
+.mo-btn.q:hover:not([disabled]) { background: rgba(240, 185, 60, .08); }
+.mo-btn[disabled] { opacity: .45; cursor: default; }
+
+.mo-f { margin: 0; font-size: max(12px, calc(var(--u) * 1)); color: var(--quiet); }
+.mo-f:empty { display: none; }
+.mo-f button { font: inherit; color: var(--quiet); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(163, 161, 155, .4); text-underline-offset: 3px; }
+.mo-f button:hover { color: var(--text); }
+
+/* A row of small chips under a label: answers, matched words, places, reasons. */
+.mo-row { display: flex; flex-wrap: wrap; align-items: center; gap: max(5px, calc(var(--u) * .45)); margin: calc(var(--u) * .3) 0 0; padding: 0; list-style: none; }
+.mo-row > small { width: 100%; }
+.mo-chip { font: 560 max(12px, calc(var(--u) * .95)) var(--rounded); height: max(28px, calc(var(--u) * 2.2)); padding: 0 max(10px, calc(var(--u) * .8));
+           border-radius: max(7px, calc(var(--u) * .6)); border: 0; background: none; box-shadow: 0 0 0 1px var(--line-strong); color: var(--body-quiet);
+           display: inline-flex; align-items: center; gap: calc(var(--u) * .4); }
+button.mo-chip { cursor: pointer; }
+button.mo-chip:hover:not([disabled]) { background: rgba(255, 255, 255, .04); }
+.mo-chip[aria-pressed="true"], .mo-chip[aria-current="true"] { background: var(--gold-soft); box-shadow: 0 0 0 1px rgba(240, 185, 60, .45); color: var(--gold-text); }
+.mo-chip img { width: max(18px, calc(var(--u) * 1.5)); height: max(18px, calc(var(--u) * 1.5)); object-fit: contain; }
+.mo-row.ans { margin: 0 0 calc(var(--u) * .3); }
+.mo-row.ans .mo-chip { height: max(32px, calc(var(--u) * 2.6)); font-size: max(13px, calc(var(--u) * 1.05)); color: var(--text); }
+.mo-row.ans kbd { font: 600 max(10px, calc(var(--u) * .78)) var(--rounded); color: var(--quiet); }
+.mo-row.go .mo-chip { color: var(--text); }
+.mo-row.go .mo-chip.chg { box-shadow: none; color: var(--gold-text); padding: 0 max(5px, calc(var(--u) * .4)); }
+/* Matched words: a word marked fine is struck through, a word waiting for a
+   lock to end is dashed. */
+.mo-row.words .mo-chip { color: var(--text); }
+.mo-row.words .mo-chip.done { text-decoration: line-through; color: var(--quiet); box-shadow: 0 0 0 1px var(--hair); }
+.mo-row.words .mo-chip.waits { box-shadow: 0 0 0 1px rgba(240, 185, 60, .45); border: 1px dashed transparent; }
+/* The four checks are an explanation, not a choice: only the real one is lit. */
+.mo-row.why .mo-chip { opacity: .62; }
+.mo-row.why .mo-chip[aria-current="true"] { opacity: 1; }
+
+.mo-status { margin: 0; font-size: max(12.5px, calc(var(--u) * 1)); color: var(--body-quiet); max-width: max(340px, calc(var(--u) * 40)); }
+.mo-status.ok { color: var(--safe); }
+.mo-status.locked { color: var(--gold-text); }
+.mo-status a { color: var(--gold-text); }
+
+/* "Was this a mistake?" opens a short note right under the buttons. */
+.mo-panel { display: grid; gap: calc(var(--u) * .7); justify-items: start; width: 100%; max-width: max(360px, calc(var(--u) * 42));
+            padding: max(12px, calc(var(--u) * 1.1)) max(14px, calc(var(--u) * 1.3)); border-radius: max(10px, calc(var(--u) * 1));
+            background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.mo-panel p { margin: 0; font-size: max(13px, calc(var(--u) * 1.02)); color: var(--body-quiet); }
+.mo-panel .mo-btn { height: max(34px, calc(var(--u) * 2.7)); font-size: max(12.5px, calc(var(--u) * 1)); }
+
+/* The right column. */
+.mo-side { align-self: center; justify-self: center; display: grid; justify-items: center; gap: calc(var(--u) * .8); text-align: center; min-width: 0; }
+.mo-art { width: max(200px, calc(var(--u) * 19)); height: max(200px, calc(var(--u) * 19)); object-fit: cover; border-radius: max(18px, calc(var(--u) * 2));
+          box-shadow: 0 0 0 1px rgba(240, 185, 60, .3), 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(0, 0, 0, .5); }
+.mo-big { font: 600 max(46px, calc(var(--u) * 5.4))/1 var(--serif); color: var(--gold-text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.mo-side small { font-size: max(12.5px, calc(var(--u) * 1.05)); color: var(--quiet); }
+
+/* The ring: the wait counting down, or a breath. Filled by stroke-dashoffset
+   on a 52-radius circle (326.7 around). */
+.mo-ring { position: relative; width: max(150px, calc(var(--u) * 15)); height: max(150px, calc(var(--u) * 15)); display: grid; place-items: center; }
+.mo-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.mo-ring circle { fill: none; stroke-width: 5; }
+.mo-ring .tr { stroke: rgba(255, 255, 255, .1); }
+.mo-ring .fi { stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 326.7; stroke-dashoffset: 326.7; transition: stroke-dashoffset 1s linear; }
+.mo-ring span { font: 600 max(46px, calc(var(--u) * 5))/1 var(--serif); font-variant-numeric: tabular-nums; }
+
+/* A breath: the ring fills over the in-breath and empties over the out-breath.
+   Its duration is set from the script for each half. */
+.mo-breath .fi { transition-property: stroke-dashoffset; transition-timing-function: ease-in-out; }
+.mo-breath.full .fi { stroke-dashoffset: 0; }
+.mo-breath span { font: 600 max(18px, calc(var(--u) * 1.6))/1.15 var(--serif); color: var(--gold-text); white-space: nowrap; }
+.mo-breath-steps { display: flex; gap: 6px; justify-content: center; }
+.mo-breath-steps i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .16); }
+.mo-breath-steps i.done { background: var(--gold); }
+
+/* Narrow windows: one column, the picture under the words, a little smaller. */
+@media (max-width: 760px) {
+  .mo-page { --u: 10.5px; }
+  .mo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; row-gap: 28px; padding: 18px 20px 28px; min-height: 0; }
+  .mo-txt { align-self: start; }
+  .mo-side { padding-bottom: 8px; }
+  .mo-art { width: 180px; height: 180px; }
+  .mo-ring { width: 140px; height: 140px; }
+}
+@media (max-width: 420px) {
+  .mo { padding: 16px 16px 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mo-ring .fi, .mo-breath .fi { transition: none !important; }
+}

@@ -1,0 +1,26 @@
+/* Unrot's in-page layer: the only rule Unrot puts in a page's own stylesheet
+   scope. Everything Unrot draws (the time pill, the corner notes, the gray
+   veil) lives in a closed shadow root inside <unrot-layer>, styled from
+   unrot/page.js, so a page can neither restyle it nor read it. This sheet
+   only makes sure the page's CSS cannot hide, shrink, move or blur the host
+   itself. Calm's hiding rules are added by page.js per site and per page. */
+unrot-layer {
+  all: initial !important;
+  display: block !important;
+  position: fixed !important;
+  inset: 0 auto auto 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: visible !important;
+  z-index: 2147483647 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  filter: none !important;
+  clip-path: none !important;
+  pointer-events: none !important;
+}
+@media print { unrot-layer { display: none !important; } }

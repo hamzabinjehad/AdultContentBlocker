@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title data-i18n="moment.block.docTitle">Closed</title>
+<link rel="stylesheet" href="unrot/common.css">
+<link rel="stylesheet" href="unrot/pages.css">
+</head>
+<body class="mo-page" id="unrot-blocked">
+  <main class="mo" id="mo" data-mode="loading">
+    <p class="mo-top"><img src="unrot/icons/sprout.webp" alt=""><span>Unrot</span><em data-i18n="moment.block.eyebrow">Adult protection</em></p>
+
+    <section class="mo-txt" aria-labelledby="title">
+      <img class="mo-obj" src="unrot/icons/shield.webp" alt="">
+      <h1 class="mo-t" id="title" data-i18n="moment.block.title">This page stays closed.</h1>
+      <p class="mo-d"><span id="reason"></span> <span data-i18n="moment.block.noWay">There are no extra minutes and no way through.</span></p>
+
+      <div class="mo-acts">
+        <button type="button" class="mo-btn pri" id="goPlace"></button>
+        <button type="button" class="mo-btn" id="breathe" data-i18n="moment.breatheFirst">Breathe first</button>
+        <button type="button" class="mo-btn q" id="mistake" aria-expanded="false" aria-controls="mistakePanel" data-i18n="moment.block.mistake" hidden>Was this a mistake?</button>
+      </div>
+
+      <div class="mo-panel" id="mistakePanel" hidden>
+        <p id="mistakeText"></p>
+        <button type="button" class="mo-btn" id="siteFine" data-i18n="moment.block.siteFine" hidden>This whole site is fine</button>
+        <button type="button" class="mo-btn" id="openSettings" data-i18n="moment.block.openSettings" hidden>Open settings</button>
+      </div>
+
+      <div class="mo-row words" id="words" role="group" aria-labelledby="wordsLabel" hidden>
+        <small id="wordsLabel" data-i18n="moment.block.matched">Matched here · tap a word that is fine</small>
+      </div>
+      <p class="mo-status" id="status" role="status" hidden></p>
+
+      <nav class="mo-row go" id="places" aria-labelledby="placesLabel" hidden>
+        <small id="placesLabel"></small>
+      </nav>
+
+      <div class="mo-row why" id="why" role="list" aria-labelledby="whyLabel" hidden>
+        <small id="whyLabel" data-i18n="moment.block.why">Which check closed it</small>
+      </div>
+
+      <p class="mo-f"><span id="foot" role="status"></span> <button type="button" id="closeTab" data-i18n="moment.block.closeTab">Close this tab</button></p>
+    </section>
+
+    <aside class="mo-side" id="side">
+      <img class="mo-art" id="art" src="unrot/glass-sprout.jpg" alt="">
+    </aside>
+  </main>
+<script type="module" src="unrot/blocked.js"></script>
+</body>
+</html>

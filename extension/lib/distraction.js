@@ -68,6 +68,19 @@ export function feedCSS(surface, label) {
 
 const REASONS = new Set(["focus", "limitReached", "noOpensLeft", "scheduled", "blocked"]);
 
+/** The answers on the pause page, as the app stores them. Stable keys. */
+export const ANSWER_KEYS = Object.freeze(["need", "bored", "break", "habit"]);
+
+const HOST_RE = /^[a-z0-9.-]{1,253}$/;
+
+/** "Which sites used the hour": at most three hosts with whole seconds, largest first as sent. */
+function limitHosts(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((entry) => entry && typeof entry.host === "string" && HOST_RE.test(entry.host)
+                                && Number.isFinite(entry.seconds) && entry.seconds >= 0)
+    .slice(0, 3).map((entry) => ({ host: entry.host, seconds: Math.round(entry.seconds) }));
+}
+
 /**
  * What to do with a page, from the app's reply. Anything malformed is "allow":
  * a distraction rule that cannot be read must never close a page by accident.
@@ -88,13 +101,40 @@ export function plan(reply, url) {
     return { kind: "hideFeed", surface: reply.surface };
   }
   if (reply.action === "block" || reply.action === "hideFeed") {
-    return { kind: "moment", info: { ...base, mode: "closed",
-      reason: REASONS.has(reply.reason) ? reply.reason : "blocked",
+    const reason = REASONS.has(reply.reason) ? reply.reason : "blocked";
+    const info = { ...base, mode: "closed", reason,
       until: Number.isFinite(reply.until) ? reply.until : null,
       snoozeDelay: Number.isFinite(reply.snoozeDelay) ? Math.max(0, Math.round(reply.snoozeDelay)) : null,
-      intent: typeof reply.intent === "string" ? reply.intent.slice(0, 140) : "" } };
+      intent: typeof reply.intent === "string" ? reply.intent.slice(0, 140) : "",
+      // The weekly emergency pass is unused. It is used in the app, behind its confirmation.
+      pass: reply.pass === true };
+    // A used limit says how much of how much, and which sites used it.
+    if (reason === "limitReached" && Number.isFinite(reply.limitSeconds) && reply.limitSeconds > 0
+        && Number.isFinite(reply.usedSeconds) && reply.usedSeconds >= 0) {
+      info.limitSeconds = Math.round(reply.limitSeconds);
+      info.usedSeconds = Math.round(reply.usedSeconds);
+      info.hosts = limitHosts(reply.hosts);
+    }
+    return { kind: "moment", info };
   }
   return { kind: "allow" };
+}
+
+/**
+ * What the pause page tells the app when the person leaves it: the answer
+ * they picked (its key and the rule, nothing else), and for a walk-away the
+ * rule and the host. Empty when there is nothing true to report.
+ */
+export function momentReports(info, action, answer) {
+  if (!info || info.mode !== "wait" || typeof info.rule !== "string" || !info.rule) return [];
+  const out = [];
+  if (ANSWER_KEYS.includes(answer) && !info.answered) out.push({ op: "answer", rule: info.rule, answer });
+  if (action === "walkAway" && !info.walkedAway) {
+    const report = { op: "walkedAway", rule: info.rule };
+    if (typeof info.host === "string" && HOST_RE.test(info.host)) report.host = info.host;
+    out.push(report);
+  }
+  return out;
 }
 
 /**
