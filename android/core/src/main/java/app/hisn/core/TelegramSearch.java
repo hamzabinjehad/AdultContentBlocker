@@ -22,13 +22,15 @@ import java.util.Set;
  *   <li>an inline bot query typed into the message box ("@SearcheeBot #adult sex") and the
  *       results above it: only text that starts with "@username " is read from the box;</li>
  *   <li>the whole screen of a chat with a bot, such as a search bot with an "Adult" category:
- *       a bot is a service, not a person.</li>
+ *       a bot is a service, not a person;</li>
+ *   <li>the whole screen of a channel ("N subscribers" under its title): a channel is a
+ *       broadcast to its subscribers, not a conversation, so an adult channel with an innocent
+ *       name is caught by what it posts.</li>
  * </ul>
  *
  * <p>In a chat with a person or group, message text below the title, an ordinary message being
- * typed and unopened chats are not read. A
- * channel with an innocent name is caught only when Telegram is also chosen under Apps to
- * inspect (whole-screen text and the image layer). Telegram draws its own views and gives them
+ * typed and unopened chats are not read. A post that is only a picture or a video, with no
+ * words, is caught only when Telegram is also chosen under Apps to inspect (the image layer). Telegram draws its own views and gives them
  * no view IDs, so the search field is found by position: an input field in the top band. The
  * composer sits at the bottom and is never in that band.</p>
  */
@@ -100,6 +102,21 @@ public final class TelegramSearch {
             String text = line.trim().toLowerCase(java.util.Locale.ROOT);
             if (text.equals("bot") || text.equals("بوت") || text.matches("^[\\d.,\\s\u066c\u066b]+ monthly users?$")
                     || (text.contains("مستخدم") && text.contains("شهري"))) return true;
+        }
+        return false;
+    }
+
+    /**
+     * True when the header is a channel's: Telegram's subtitle for a channel is "N subscribers"
+     * ("833.4K subscribers", "1 subscriber"), and in Arabic "N مشترك" or "N مشتركين". A group says
+     * "members" and a person "last seen" or "online", so neither is read.
+     */
+    public static boolean channelChat(String header) {
+        if (header == null) return false;
+        for (String line : header.split("\n")) {
+            String text = line.trim().toLowerCase(java.util.Locale.ROOT);
+            if (text.matches("^[\\d.,\\s\u066c\u066b\u0660-\u0669]+[km]?\\s*subscribers?$")
+                    || text.matches("^[\\d.,\\s\u066c\u066b\u0660-\u0669]+[km]?\\s*(مشترك|مشتركين|مشتركًا|مشتركا)$")) return true;
         }
         return false;
     }

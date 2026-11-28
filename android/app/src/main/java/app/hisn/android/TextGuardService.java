@@ -1333,7 +1333,8 @@ public final class TextGuardService extends AccessibilityService {
 
     /**
      * Reads Telegram's search field, the header (chat or channel title) and, while the search
-     * field or an inline "@bot" query is open or the chat is with a bot, the visible results. An
+     * field or an inline "@bot" query is open or the chat is with a bot or a channel, the visible
+     * results (a channel's posts). An
      * ordinary message being typed and a person's messages under the header are never used
      * (rule and tests in core TelegramSearch). Nothing read is kept after this call. On an adult
      * search or channel the query is emptied and BACK leaves it, so the rest of Telegram stays usable.
@@ -1386,8 +1387,10 @@ public final class TextGuardService extends AccessibilityService {
                 } finally { if (!keep) node.recycle(); }
             }
             String headerText = header.toString().trim();
+            // A bot or a channel is a service or a broadcast, not a person: its whole screen is read.
             boolean searching = searchField != null || inline != null
-                    || app.hisn.core.TelegramSearch.botChat(headerText);
+                    || app.hisn.core.TelegramSearch.botChat(headerText)
+                    || app.hisn.core.TelegramSearch.channelChat(headerText);
             String typed = query.toString().trim();
             if (inline != null) typed = typed.isEmpty() ? inline : typed + " " + inline;
             app.hisn.core.TelegramSearch.Sample sample = new app.hisn.core.TelegramSearch.Sample(

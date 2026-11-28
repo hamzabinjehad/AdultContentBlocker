@@ -72,6 +72,19 @@ public final class TelegramSearchTest {
                 "Choose a category or just use the global search.\nTransport\nSales\nReligion\nFamily & Children")),
                 "the bot's ordinary categories");
 
+        // Channels: a broadcast is read in full, a group or a person never is.
+        check(TelegramSearch.channelChat("Daily Clips\n12,345 subscribers") && TelegramSearch.channelChat("PornDrive\n833.4K subscribers")
+                && TelegramSearch.channelChat("News\n1 subscriber") && TelegramSearch.channelChat("قناة\n12٬345 مشترك")
+                && TelegramSearch.channelChat("قناة\n٣٤٥ مشتركين"), "a channel's header, English and Arabic");
+        check(!TelegramSearch.channelChat("Robotics club\n42 members") && !TelegramSearch.channelChat("Family\nlast seen recently")
+                && !TelegramSearch.channelChat("Mom\nonline") && !TelegramSearch.channelChat("Subscribers only")
+                && !TelegramSearch.channelChat(null), "a group, a person, or a name that only says subscribers");
+        // An adult channel with an innocent name, caught by its posts (as the service reads them for a channel).
+        check(TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", "Daily Clips\n12,345 subscribers",
+                "Daily Clips\nNew xxx porn video every day, full HD\n1.2K views")), "an innocent name with adult posts");
+        check(!TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", "City News\n48,210 subscribers",
+                "City News\nThe bridge reopens on Monday\nFootball: the derby ends 2-1")), "an ordinary channel's posts");
+
         // Searches people actually type, in English, Arabic and Franco-Arabic.
         for (String text : new String[] {"porn", "Porn", "p0rn", "xxx", "onlyfans", "onlyfans leaks", "sex videos",
                 "sex chat", "milf", "xnxx", "pornhub", "سكس", "سكسي", "افلام سكس", "سكس عربي", "شرموطه", "sharmota"}) {
