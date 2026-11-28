@@ -76,9 +76,11 @@ import java.time.format.DateTimeFormatter
  */
 
 /** Stage thresholds in time given back: Seed, Sprout, Two leaves, Young plant, Bud, Flower, Tree. */
-internal val glassStageAt = longArrayOf(0L, 5 * 60_000L, 15 * 60_000L, 60 * 60_000L, 3 * 3_600_000L, 8 * 3_600_000L, 24 * 3_600_000L)
+/** Water needed for each stage. The rule lives in core ([app.hisn.core.GlassGrowth]); screens pass water, not time given back. */
+internal val glassStageAt = LongArray(app.hisn.core.GlassGrowth.stages()) { app.hisn.core.GlassGrowth.stageAt(it) }
 
-internal fun glassStage(givenBackMs: Long): Int = glassStageAt.indexOfLast { givenBackMs >= it }.coerceAtLeast(0)
+/** The stage of the plant under the glass for this much water (a planted-out tree starts a new seed). */
+internal fun glassStage(waterMs: Long): Int = app.hisn.core.GlassGrowth.stage(waterMs)
 
 private val glassStageNames = intArrayOf(
     R.string.glass_stage_seed, R.string.glass_stage_sprout, R.string.glass_stage_two_leaves,
@@ -99,7 +101,7 @@ internal fun glassArt(stage: Int): Int = when {
 }
 
 private val GlassGold = Color(0xFFE7C684)
-private val GlassGoldLight = Color(0xFFFFDF8A)
+private val GlassGoldLight = Color(0xFFF7E6BB)
 
 @Composable
 internal fun UnrotGlassHero(givenBackMs: Long, day: Int, quiet: app.hisn.core.DailyAppSchedule? = null, modifier: Modifier = Modifier) {
@@ -445,7 +447,7 @@ private fun HardChoice(icon: androidx.compose.ui.graphics.vector.ImageVector, te
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(Modifier.size(36.dp).background(Color.White.copy(alpha = .06f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            androidx.compose.material3.Icon(icon, contentDescription = null, tint = Color(0xFFFFDF8A), modifier = Modifier.size(20.dp))
+            androidx.compose.material3.Icon(icon, contentDescription = null, tint = Color(0xFFF7E6BB), modifier = Modifier.size(20.dp))
         }
         Text(text, style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.weight(1f))
         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.KeyboardArrowRight,

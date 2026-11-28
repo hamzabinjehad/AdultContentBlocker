@@ -146,10 +146,16 @@ struct UnrotBreatheView: View {
                     .accessibilityLabel(Text("u.breathe.roundOf \(round) \(rounds)"))
                     Spacer()
                 }
-                Flower(open: reduceMotion ? (inhaling ? 1 : 0.3) : eased)
-                    .frame(width: 340, height: 340)
-                    .shadow(color: UPalette.gold.opacity(0.45), radius: 40)
-                    .accessibilityHidden(true)
+                ZStack {
+                    Circle().stroke(Color.white.opacity(0.08), lineWidth: 3)
+                    Circle().trim(from: 0, to: min(1, t / total))
+                        .stroke(UPalette.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    UBreathFlower(open: reduceMotion ? (inhaling ? 1 : 0.3) : eased)
+                        .padding(26)
+                }
+                .frame(width: 300, height: 300)
+                .accessibilityHidden(true)
                 VStack {
                     Spacer()
                     HStack(alignment: .bottom) {
@@ -184,7 +190,7 @@ struct UnrotBreatheView: View {
         VStack(spacing: 16) {
             topBar(title: nil)
             Spacer()
-            Image(sealed ? "glass_gold" : GlassStage.art(stage: GlassStage.stage(givenBackMinutes: store.givenBackMinutes),
+            Image(sealed ? "glass_gold" : TreeRuns.jarArt(stage: store.forest().stage,
                                                          look: store.glass().look, night: false))
                 .resizable().scaledToFit().frame(maxWidth: 260)
                 .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 130))
@@ -229,28 +235,42 @@ struct UnrotBreatheView: View {
     }
 }
 
-/// Eight gold petals that open with the breath.
-private struct Flower: View {
+/// Unrot's breath flower, the one the owner chose and asked to keep (Android `drawBreathPetals`):
+/// five solid gold layers with five soft lobes each, deep gold outside to pale gold at the heart,
+/// swelling on the in-breath and sinking on the out-breath. [open] runs from 0 to 1.
+struct UBreathFlower: View {
     let open: Double
 
+    private static let layers: [(Double, Color)] = [
+        (1.0, Color(red: 0.788, green: 0.553, blue: 0.133)),
+        (0.8, Color(red: 0.878, green: 0.659, blue: 0.196)),
+        (0.6, Color(red: 0.906, green: 0.776, blue: 0.518)),
+        (0.41, Color(red: 1.0, green: 0.851, blue: 0.471)),
+        (0.22, Color(red: 1.0, green: 0.945, blue: 0.769)),
+    ]
+
     var body: some View {
-        ZStack {
-            ForEach(0..<8, id: \.self) { i in
-                Ellipse()
-                    .fill(LinearGradient(colors: [Color(red: 1, green: 0.89, blue: 0.6).opacity(0.85),
-                                                  UPalette.goldDeep.opacity(0.35)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .overlay { Ellipse().strokeBorder(Color.white.opacity(0.25), lineWidth: 1) }
-                    .frame(width: 70 + 40 * open, height: 120 + 30 * open)
-                    .offset(y: -(20 + 70 * open))
-                    .rotationEffect(.degrees(Double(i) * 45 + 22.5 * open))
-                    .blendMode(.plusLighter)
+        Canvas { context, size in
+            let c = CGPoint(x: size.width / 2, y: size.height / 2)
+            let radius = min(size.width, size.height) / 2 / 1.05
+            let scale = min(max(open, 0), 1)
+            let glow = Path(ellipseIn: CGRect(x: c.x - radius * 1.05, y: c.y - radius * 1.05,
+                                              width: radius * 2.1, height: radius * 2.1))
+            context.fill(glow, with: .radialGradient(
+                Gradient(colors: [UPalette.gold.opacity(0.35 * max(0.4, scale)), .clear]),
+                center: c, startRadius: 0, endRadius: radius * 1.05))
+            for (r, colour) in Self.layers {
+                let big = radius * r * (0.62 + 0.38 * scale)
+                var path = Path()
+                for deg in stride(from: 0, through: 360, by: 3) {
+                    let t = Double(deg) * .pi / 180
+                    let rr = big * (0.8 + 0.2 * pow(abs(cos(2.5 * t)), 0.55))
+                    let p = CGPoint(x: c.x + rr * cos(t - .pi / 2), y: c.y + rr * sin(t - .pi / 2))
+                    if deg == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                }
+                path.closeSubpath()
+                context.fill(path, with: .color(colour))
             }
-            Circle()
-                .fill(RadialGradient(colors: [Color(red: 1, green: 0.97, blue: 0.9), UPalette.gold],
-                                     center: .center, startRadius: 0, endRadius: 40))
-                .frame(width: 44 + 20 * open, height: 44 + 20 * open)
         }
-        .scaleEffect(0.6 + 0.4 * open)
     }
 }

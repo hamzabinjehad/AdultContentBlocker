@@ -1,0 +1,32 @@
+/* Prototype additions (26 Nov 2026) */
+.proto { min-height: 100vh; display: grid; place-items: center; }
+.stagewrap { display: flex; gap: 56px; align-items: center; padding: 28px 24px; flex-wrap: wrap; justify-content: center; }
+.side { max-width: 300px; display: grid; gap: 16px; justify-items: start; }
+.side h1 { font: 400 30px/1.12 var(--serif); letter-spacing: -.02em; }
+.try { padding-left: 18px; color: var(--mut); line-height: 1.55; display: grid; gap: 8px; font-size: 14.5px; } .try b { color: var(--ink); font-weight: 600; }
+.reset { color: var(--gold); font-weight: 600; font-size: 14px; padding: 6px 0; }
+.phone [data-act]:not([data-act=""]), .phone [data-tab], .phone [data-range], .phone [data-day] { cursor: pointer; }
+.swap { animation: swap .38s cubic-bezier(.2,.8,.2,1) both; } @keyframes swap { from { opacity: 0; transform: translateY(10px); } }
+.day.pick small { color: var(--ink); } .day.pick img { filter: drop-shadow(0 0 10px rgba(231,198,132,.75)); }
+.slab:active, .gold:active { transform: scale(.975); } .slab, .gold { transition: transform .16s; }
+
+.plus { position: absolute; left: 50%; top: 560px; z-index: 40; font: 400 30px var(--serif); color: var(--goldHi); pointer-events: none; text-shadow: 0 0 18px rgba(231,198,132,.8); animation: plus 1.5s cubic-bezier(.3,.7,.2,1) forwards; }
+@keyframes plus { 0% { opacity: 0; transform: translate(-50%, 0) scale(.8); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -330px) scale(1.15); } }
+.jar.lift { animation: lift 1.4s ease-out .7s; } @keyframes lift { 30% { transform: translateY(-9px) scale(1.035); filter: brightness(1.35); } }
+
+.layer { position: absolute; inset: 0; z-index: 50; display: grid; }
+.breath { background: radial-gradient(70% 50% at 50% 42%, #1c160c, #070708 75%); justify-items: center; align-content: center; gap: 26px; text-align: center; animation: swap .4s both; padding: 0 30px; }
+.flower { position: relative; width: 230px; height: 230px; }
+.flower i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, rgba(248,232,192,.34), rgba(197,154,79,.10) 70%); box-shadow: inset 0 0 0 1px rgba(248,232,192,.22); animation: bloom 8s ease-in-out infinite; }
+.flower i:nth-child(2) { animation-delay: -.25s; inset: 26px; } .flower i:nth-child(3) { animation-delay: -.5s; inset: 54px; } .flower i:nth-child(4) { inset: 84px; background: radial-gradient(circle at 50% 35%, var(--goldHi), var(--goldLo)); box-shadow: 0 0 40px rgba(231,198,132,.6); }
+@keyframes bloom { 0%, 100% { transform: scale(.62); } 50% { transform: scale(1.06); } }
+.breath h2 { font: 400 30px/1.15 var(--serif); letter-spacing: -.02em; } .breath p { color: var(--mut); font-size: 15px; line-height: 1.5; }
+.breath .gold { width: 240px; margin-top: 8px; } .breath .textlink { margin-top: -14px; }
+.scrim { background: rgba(0,0,0,.6); align-items: end; animation: fade .25s both; } @keyframes fade { from { opacity: 0; } }
+.sheet { background: linear-gradient(180deg, #1e1e21, #131315); border-radius: 30px 30px 0 0; padding: 12px 22px 30px; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); animation: up .35s cubic-bezier(.2,.8,.2,1) both; display: grid; gap: 12px; }
+@keyframes up { from { transform: translateY(100%); } }
+.sheet::before { content: ""; width: 38px; height: 4px; border-radius: 2px; background: #3a3a3f; justify-self: center; margin-bottom: 8px; }
+.sheet h2 { font: 400 25px/1.15 var(--serif); letter-spacing: -.02em; } .sheet p { color: var(--mut); font-size: 15px; line-height: 1.5; }
+.sheet .quiet { height: 54px; border-radius: 27px; font-weight: 600; background: linear-gradient(180deg, #2a2a2e, #1e1e21); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
+.toast { position: absolute; left: 50%; bottom: 200px; z-index: 55; transform: translateX(-50%); padding: 11px 18px; border-radius: 20px; font-size: 14px; font-weight: 600; white-space: nowrap; background: #2a2a2e; box-shadow: 0 14px 30px -10px #000, inset 0 1px 0 rgba(255,255,255,.12); animation: toast 2.4s both; pointer-events: none; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 8px); } 10%, 82% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }

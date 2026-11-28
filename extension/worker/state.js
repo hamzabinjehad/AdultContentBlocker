@@ -17,6 +17,7 @@
 
 import { createToolbarStatus } from "../lib/toolbar-status.js";
 import { resolveLanguage } from "../lib/i18n.js";
+import { EDITION } from "../edition.js";
 
 // A receipt from a previous worker is historical evidence. This worker must
 // read Chrome's rules and registrations before presenting it as current.
@@ -116,6 +117,9 @@ export async function getState() {
   const stored = await chrome.storage.local.get(["state", "uiLanguage", "appLanguage"]);
   toolbarLanguage = resolveLanguage(stored.uiLanguage, browserLanguage(), stored.appLanguage);
   const state = { ...DEFAULT_STATE, ...(stored.state || {}) };
+  // Unrot covers people with a strong blur unless the person chose the solid cover: a page of
+  // blurred pictures reads as covered, a page of empty boxes reads as broken. Hisn keeps solid.
+  if (EDITION === "unrot" && stored.state?.personEffect === undefined) state.personEffect = "blur";
   if (!receiptIsCurrent(state)) {
     state.enforcement = { version: 1, status: "pending", desiredRevision: state.desiredRevision,
       appliedRevision: state.appliedRevision, layers: {} };

@@ -1,10 +1,12 @@
 import Charts
 import SwiftUI
 
-/// Progress, like CleanPath's analytics with Unrot's garden: the gauge (feed
-/// time against the person's before), two tiles, the garden of the last seven
-/// days, the week's feed bars, the calm meters and the private "kept out" card.
-/// A heavy day is a small plant, never a dead one; nothing here is ever wiped.
+/// Progress, laid out as on Android (UnrotProgress.kt): the wood edge to edge with
+/// the one gold number, Week / Month / All, the next kind of tree, the gauge
+/// (feed time against the person's before), four habits and what was earned.
+/// Below them, what the iPhone keeps on top: the path, the feed chart, the hard
+/// hours, how the week felt and the private "kept out" card. A heavy day is a
+/// small plant, never a dead one; nothing here is ever wiped.
 struct UnrotProgressView: View {
     @AppStorage(ReminderScheduler.enabledKey) private var remindersOn = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -18,12 +20,15 @@ struct UnrotProgressView: View {
     let now: Date
     @State private var explain = false
     @State private var range: ChartRange = .week
-    @State private var gardenMonth = false
+    /// The wood's own switch: 0 week, 1 month, 2 all.
+    @State private var woodRange = 0
+    @State private var seedBox = false
+    @State private var quietNights = 0
     @State private var pathOpen = false
     private static let trendIcons = ["arrow.down.right", "arrow.up.right"]
     @State private var scrubDay: Date?
     @State private var openDay: DayRef?
-    /// The week's plants grow in once, when Progress first appears.
+    /// The habit rings fill once, when Progress first appears.
     @State private var grown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onOpenNotes: (Date) -> Void = { _ in }
@@ -40,7 +45,7 @@ struct UnrotProgressView: View {
 
     /// Growth only: stage, time given back and the day. Never adult numbers.
     @MainActor private var shareImage: Image? {
-        let renderer = ImageRenderer(content: ShareCard(stage: GlassStage.stage(givenBackMinutes: store.givenBackMinutes),
+        let renderer = ImageRenderer(content: ShareCard(stage: store.forest().stage,
                                                         givenBack: store.givenBackMinutes, day: store.day(now)))
         renderer.scale = 3
         return renderer.uiImage.map { Image(uiImage: $0) }
@@ -62,17 +67,44 @@ struct UnrotProgressView: View {
                     }
                     .accessibilityLabel(Text("u.progress.explain"))
                 }
-                // The wood opens the page, as in the prototype: clean days are the main result.
-                UnrotWoodCard(store: store, now: now)
-                // The one big number, the week as one card, then the seed box (see UnrotWood.swift).
-                if store.givenBackMinutes > 0 { UnrotTotalLine(store: store) }
-                UnrotWeekCard(store: store, now: now)
-                UnrotSeedBoxCard(day: max(1, store.day(now)))
+                // The wood opens the page, edge to edge, and carries the one gold number (UnrotWood.swift).
+                // The forest opens the page: clean days in all, and every tree that left the glass.
+                UnrotForestCard(store: store, now: now)
+                // The seed box: kinds open with the time given back.
+                Button { seedBox = true } label: {
+                    HStack(spacing: 12) {
+                        Image("obj_sprout").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("u.seed.title").font(.uDisplay(17, weight: .regular)).foregroundStyle(UPalette.ink)
+                            Group {
+                                if let next = TreeRuns.nextSeed(givenBack: store.givenBackMinutes), let need = TreeRuns.seedMinutes(next) {
+                                    Text("u.seed.progress \(UnrotFormat.short(minutes: store.givenBackMinutes)) \(UnrotFormat.short(minutes: need))")
+                                } else {
+                                    Text("u.seed.allOpen")
+                                }
+                            }
+                            .font(.footnote).foregroundStyle(UPalette.dim)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(UPalette.dim)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(UPressStyle())
+                // Week, month or all time; then the next kind of tree as one row.
+                ProgressRangeSwitch(range: $woodRange)
+                switch woodRange {
+                case 0: UnrotWeekCard(store: store, now: now)
+                case 1: UnrotRangeCard(store: store, now: now, days: 30, feedWatched: facts.feedWatched)
+                default: UnrotRangeCard(store: store, now: now, days: 0, feedWatched: facts.feedWatched)
+                }
                 gauge
-                tiles
-                path
+                habits
+                earned
+                // What the iPhone keeps on top of Android's page, all real records, further down.
                 bars
-                meters
                 pullHours
                 moodWeek
                 keptOut
@@ -84,6 +116,9 @@ struct UnrotProgressView: View {
         }
         .scrollIndicators(.hidden)
         .sheet(isPresented: $explain) { explainer }
+        .sheet(isPresented: $seedBox) {
+            UnrotSeedBoxSheet(store: store, now: now)
+        }
         .sheet(item: $openDay) { ref in
             UnrotDayView(store: store, date: ref.date) {
                 let day = ref.date
@@ -91,172 +126,248 @@ struct UnrotProgressView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onOpenNotes(day) }
             }
         }
+        .onAppear { quietNights = Self.readQuietNights() }
     }
 
     // MARK: - Gauge
 
+    /// "Am I better than before?" as one arc and two lines: before and now. With no
+    /// measured day yet the same card says so in words instead of an empty gauge.
     private var gauge: some View {
         let before = store.answers.beforeMinutes
-        let percent = nowAverage.map { GivenBack.percent(before: before, now: $0) }
-        let nowText = nowAverage.map { UnrotFormat.short(minutes: $0) } ?? "—"
+        let day = max(1, store.day(now))
         return Button { explain = true } label: {
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let percent {
-                        Text(verbatim: "\(abs(percent))").font(.uDisplay(54, weight: .bold))
-                        + Text(verbatim: "%").font(.uDisplay(24))
-                    } else {
-                        Text(verbatim: "—").font(.uDisplay(54, weight: .bold))
+            VStack(spacing: 12) {
+                if before > 0, let nowMinutes = nowAverage {
+                    let percent = GivenBack.percent(before: before, now: nowMinutes)
+                    let part = percent < 0 ? min(1, Double(-percent) / 100) : 0
+                    VStack(spacing: 4) {
+                        ZStack(alignment: .bottom) {
+                            ZStack {
+                                Circle().trim(from: 0.5, to: 1)
+                                    .stroke(Color.white.opacity(0.09), style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                                if part > 0 {
+                                    Circle().trim(from: 0.5, to: 0.5 + 0.5 * part)
+                                        .stroke(LinearGradient(colors: [Color(red: 0.624, green: 0.816, blue: 0.478), Color(red: 0.973, green: 0.91, blue: 0.753)],
+                                                               startPoint: .leading, endPoint: .trailing),
+                                                style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                                }
+                            }
+                            .frame(width: 219, height: 219)
+                            .padding(6.5)
+                            .frame(width: 232, height: 124, alignment: .top)
+                            .clipped()
+                            Text(verbatim: "\(abs(percent))%")
+                                .font(.uDisplay(50, weight: .regular))
+                                .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.965, blue: 0.863),
+                                                                         Color(red: 0.973, green: 0.91, blue: 0.753), UPalette.gold],
+                                                                startPoint: .top, endPoint: .bottom))
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        Text(LocalizedStringKey(percent <= 0 ? "u.pr.lessThanBefore" : "u.pr.moreThanBefore"))
+                            .font(.system(size: 14)).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    // now and before on one line; the bar is what is left of the old time
+                    let nowValue = Text(verbatim: UnrotFormat.short(minutes: nowMinutes)).foregroundColor(UPalette.ink).fontWeight(.semibold)
+                    let beforeValue = Text(verbatim: UnrotFormat.short(minutes: before)).foregroundColor(UPalette.ink).fontWeight(.semibold)
+                    HStack(spacing: 10) {
+                        Text("u.pr.now \(nowValue)")
+                            .lineLimit(1)
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.white.opacity(0.10))
+                                Capsule().fill(LinearGradient(colors: [Color(red: 0.624, green: 0.816, blue: 0.478), Color(red: 0.973, green: 0.91, blue: 0.753)],
+                                                              startPoint: .leading, endPoint: .trailing))
+                                    .frame(width: geo.size.width * min(1, max(0.03, Double(nowMinutes) / Double(before))))
+                            }
+                        }
+                        .frame(height: 6)
+                        Text("u.pr.before \(beforeValue)")
+                            .lineLimit(1)
+                    }
+                    .font(.system(size: 13)).foregroundStyle(UPalette.dim)
+                } else {
+                    HStack(spacing: 14) {
+                        Image("obj_hourglass").resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Group {
+                                if before > 0 { Text("u.pr.firstTitle") }
+                                else if day <= 7 { Text("u.pr.learnTitle \(day)") }
+                                else { Text("u.pr.learnWaitTitle") }
+                            }
+                            .font(.uDisplay(21, weight: .regular)).foregroundStyle(UPalette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                            Group {
+                                if !facts.feedWatched { Text("u.feed.notWatched") }
+                                else if before > 0 { Text("u.pr.firstBody \(UnrotFormat.short(minutes: before))") }
+                                else { Text(LocalizedStringKey(day <= 7 ? "u.pr.learnBody" : "u.pr.learnWaitBody")) }
+                            }
+                            .font(.system(size: 14)).foregroundStyle(UPalette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    // The wait has an end: one bar for each day of the first week, filled as they pass.
+                    if before == 0 && day <= 7 {
+                        HStack(spacing: 6) {
+                            ForEach(1...7, id: \.self) { i in
+                                Capsule()
+                                    .fill(i <= day ? AnyShapeStyle(LinearGradient(colors: [Color(red: 0.773, green: 0.604, blue: 0.31), Color(red: 0.973, green: 0.91, blue: 0.753)],
+                                                                                    startPoint: .leading, endPoint: .trailing))
+                                          : AnyShapeStyle(Color(red: 0.173, green: 0.173, blue: 0.188)))
+                                    .frame(height: 6)
+                            }
+                        }
+                        .accessibilityHidden(true)
                     }
                 }
-                .foregroundStyle(.white)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(percent.map { $0 <= 0 ? "u.gauge.less" : "u.gauge.more" } ?? "u.gauge.waiting")
-                        .font(.caption.weight(.heavy)).tracking(1).textCase(.uppercase).foregroundStyle(.white)
-                    Text("u.gauge.detail \(UnrotFormat.short(minutes: before)) \(nowText)")
-                        .font(.caption).foregroundStyle(Color(red: 0.91, green: 0.86, blue: 0.76))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 24).padding(.vertical, 20)
-            .background(LinearGradient(colors: [Color(red: 0.561, green: 0.878, blue: 0.416).opacity(0.10),
-                                                UPalette.gold.opacity(0.28)],
-                                       startPoint: .leading, endPoint: .trailing), in: Capsule())
-            .overlay { Capsule().strokeBorder(UPalette.gold.opacity(0.3), lineWidth: 1.5) }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .progressLit(corner: 24)
         }
         .buttonStyle(UPressStyle())
         .accessibilityElement(children: .combine)
     }
 
-    private var tiles: some View {
-        HStack(spacing: 10) {
-            tile(value: "\(store.day(now))", label: "u.tile.days")
-            Button(action: onCheckIn) {
-                // ✓ once checked in today; + invites the check-in.
-                tile(value: store.checkedInToday == nil ? "+" : "✓", label: "u.tile.checkin")
-            }
-            .buttonStyle(UPressStyle())
-            tile(value: UnrotFormat.short(minutes: store.givenBackMinutes), label: "u.tile.givenBack")
-        }
+    // MARK: - Habits
+
+    private struct Habit: Identifiable {
+        let id: String
+        let art: String
+        let tint: Color
+        let title: LocalizedStringKey
+        let value: Text
+        let unit: LocalizedStringKey
+        let part: Double
     }
 
-    private func tile(value: String, label: LocalizedStringKey) -> some View {
-        VStack(spacing: 2) {
-            Text(verbatim: value).font(.uDisplay(24)).foregroundStyle(UPalette.ink).lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(.caption2).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, minHeight: 74)
-        .padding(.horizontal, 6)
-        .background(LinearGradient(colors: [Color(red: 0.165, green: 0.149, blue: 0.133),
-                                            Color(red: 0.102, green: 0.090, blue: 0.078)],
-                                   startPoint: .top, endPoint: .bottom),
-                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .accessibilityElement(children: .combine)
+    /// Quiet nights a week from the saved rule (iPhone keeps no history of past rules).
+    private static func readQuietNights() -> Int {
+        guard let defaults = UserDefaults(suiteName: AppUsageConfiguration.group),
+              let config = try? AppUsageConfiguration.load(defaults), config.mode == .quietHours else { return 0 }
+        return (config.days & AppUsageConfiguration.allDays).nonzeroBitCount
     }
 
-    // MARK: - Garden
-
-    private var garden: some View {
-        UCard {
-            HStack {
-                ULabel(gardenMonth ? "u.garden.monthTitle" : "u.garden.title")
-                Spacer()
-                Button {
-                    withAnimation(.easeInOut(duration: 0.25)) { gardenMonth.toggle() }
-                } label: {
-                    Label(gardenMonth ? "u.garden.showWeek" : "u.garden.showMonth",
-                          systemImage: gardenMonth ? "rectangle.split.3x1" : "calendar")
-                        .font(.caption.weight(.bold)).foregroundStyle(UPalette.goldLight)
+    /// Four habits, two by two: a ring round a brass object, one value, a two-word unit.
+    /// With nothing yet, the value is an invitation instead of a zero.
+    private var habits: some View {
+        let breaths = week.reduce(0) { $0 + (store.breaths[UnrotFormat.dayKey($1)] ?? 0) }
+        let tries = store.triesThisWeek(now)
+        let focusLeft = store.focusActive ? max(1, Int((store.focusUntil - now.timeIntervalSince1970) / 60)) : 0
+        let list = [
+            quietNights > 0
+                ? Habit(id: "sleep", art: "obj_moon", tint: Color(red: 0.624, green: 0.69, blue: 1), title: "u.pr.sleep",
+                        value: Text(verbatim: "\(quietNights)/7"), unit: "u.pr.sleepUnit", part: Double(quietNights) / 7)
+                : Habit(id: "sleep", art: "obj_moon", tint: Color(red: 0.624, green: 0.69, blue: 1), title: "u.pr.sleep",
+                        value: Text("u.pr.sleepAdd"), unit: "u.pr.sleepAddUnit", part: 0.04),
+            focusLeft > 0
+                ? Habit(id: "focus", art: "obj_target", tint: UPalette.gold, title: "u.meter.focus",
+                        value: Text(verbatim: UnrotFormat.short(minutes: focusLeft)), unit: "u.pr.focusUnit",
+                        part: min(1, max(0.1, Double(focusLeft) / Double(max(1, store.focusLength)))))
+                : Habit(id: "focus", art: "obj_target", tint: UPalette.gold, title: "u.meter.focus",
+                        value: Text("u.pr.focusStart"), unit: "u.pr.focusStartUnit", part: 0.04),
+            breaths > 0
+                ? Habit(id: "calm", art: "obj_wave", tint: Color(red: 0.561, green: 0.878, blue: 0.416), title: "u.meters.title",
+                        value: Text(verbatim: "\(breaths)"), unit: "u.pr.calmUnit", part: min(1, max(0.04, Double(breaths) / 21)))
+                : Habit(id: "calm", art: "obj_wave", tint: Color(red: 0.561, green: 0.878, blue: 0.416), title: "u.meters.title",
+                        value: Text("u.pr.calmTry"), unit: "u.pr.calmTryUnit", part: 0.04),
+            Habit(id: "kept", art: "obj_shield", tint: Color(red: 0.898, green: 0.561, blue: 0.478), title: "u.pr.kept",
+                  value: Text(verbatim: "\(tries)"), unit: "u.pr.keptUnit", part: tries > 0 ? 1 : 0.04)
+        ]
+        return VStack(spacing: 9) {
+            ForEach(0..<2, id: \.self) { row in
+                HStack(spacing: 9) {
+                    habitTile(list[row * 2]).frame(maxHeight: .infinity)
+                    habitTile(list[row * 2 + 1]).frame(maxHeight: .infinity)
                 }
-            }
-            if gardenMonth { monthGarden } else { weekGarden }
-            Text("u.garden.note").font(.caption).foregroundStyle(UPalette.dim)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    /// The whole month as small pots under their weekdays; tap any past day.
-    private var monthGarden: some View {
-        let cal = Calendar.current
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
-        return VStack(spacing: 6) {
-            Text(now.formatted(.dateTime.month(.wide).year())).font(.footnote.weight(.semibold)).foregroundStyle(UPalette.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(Array(NotesCalendar.weekdaySymbols(calendar: cal).enumerated()), id: \.offset) { _, symbol in
-                    Text(verbatim: symbol).font(.caption2.weight(.bold)).foregroundStyle(UPalette.dim).accessibilityHidden(true)
-                }
-                ForEach(Array(NotesCalendar.monthGrid(for: now, calendar: cal).enumerated()), id: \.offset) { _, day in
-                    if let day {
-                        let key = UnrotFormat.dayKey(day)
-                        let future = key > store.today(now)
-                        Button { openDay = DayRef(date: day) } label: {
-                            VStack(spacing: 1) {
-                                Pot(size: future ? 0 : plantSize(gain: store.gains[key], today: key == store.today(now)))
-                                    .frame(width: 30, height: 30)
-                                    .opacity(future ? 0.25 : beforeStart(key) ? 0.4 : 1)
-                                Text(verbatim: "\(cal.component(.day, from: day))").font(.system(size: 9))
-                                    .foregroundStyle(key == store.today(now) ? UPalette.goldLight : UPalette.dim)
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(future)
-                        .accessibilityLabel(Text(day.formatted(date: .complete, time: .omitted)))
-                        .accessibilityValue(store.gains[key].map { Text("u.garden.gain \(UnrotFormat.short(minutes: $0))") } ?? Text(verbatim: ""))
-                    } else {
-                        Color.clear.frame(height: 40)
-                    }
-                }
             }
         }
     }
 
-    private var weekGarden: some View {
-            HStack(alignment: .bottom, spacing: 6) {
-                ForEach(week, id: \.self) { date in
-                    let key = UnrotFormat.dayKey(date)
-                    let isToday = key == store.today(now)
-                    let gain = store.gains[key]
-                    Button { openDay = DayRef(date: date) } label: {
-                    VStack(spacing: 4) {
-                        Pot(size: grown || reduceMotion ? plantSize(gain: gain, today: isToday) : 0)
-                            .frame(height: 64)
-                            .animation(reduceMotion ? nil : .spring(response: 0.7, dampingFraction: 0.7)
-                                .delay(0.08 * Double(week.firstIndex(of: date) ?? 0)), value: grown)
-                            .opacity(beforeStart(key) ? 0.4 : 1)
-                        Text(date.formatted(.dateTime.weekday(.narrow)))
-                            .font(.caption2.weight(isToday ? .bold : .regular))
-                            .foregroundStyle(isToday ? UPalette.goldLight : UPalette.dim)
+    private func habitTile(_ h: Habit) -> some View {
+        HStack(spacing: 11) {
+            ZStack {
+                Circle().stroke(Color.white.opacity(0.10), lineWidth: 4.5)
+                Circle().trim(from: 0, to: grown || reduceMotion ? h.part : 0)
+                    .stroke(h.tint, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.9).delay(0.25), value: grown)
+                Image(h.art).resizable().scaledToFit().frame(width: 32, height: 32)
+            }
+            .frame(width: 56, height: 56)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(h.title).font(.system(size: 12.5)).foregroundStyle(UPalette.dim).lineLimit(1)
+                h.value.font(.uDisplay(24, weight: .regular)).foregroundStyle(UPalette.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(h.unit).font(.system(size: 11.5)).foregroundStyle(UPalette.dim).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .progressLit(corner: 22)
+        .accessibilityElement(children: .combine)
+        .onAppear { grown = true }
+    }
+
+    // MARK: - Earned
+
+    /// What the days so far have earned: reached in colour, the next ones waiting. Nothing here can be lost.
+    private var earned: some View {
+        let day = max(1, store.day(now))
+        let medals: [(at: Int, art: String, label: Text)] = [
+            (2, "obj_leaf", Text("u.pr.firstTree")), (7, "obj_medal", Text("u.pr.days \(7)")),
+            (14, "obj_trophy", Text("u.pr.days \(14)")), (30, "obj_star", Text("u.pr.days \(30)"))
+        ]
+        return VStack(alignment: .leading, spacing: 9) {
+            Text("u.pr.earned").font(.uDisplay(22, weight: .regular)).foregroundStyle(UPalette.ink)
+                .padding(.leading, 2).padding(.top, 6)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 9) {
+                ForEach(0..<medals.count, id: \.self) { index in
+                    let medal = medals[index]
+                    let won = day >= medal.at
+                    VStack(spacing: 5) {
+                        Image(medal.art).resizable().scaledToFit().frame(width: 40, height: 40)
+                            .saturation(won ? 1 : 0).opacity(won ? 1 : 0.4)
+                        medal.label.font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                            .foregroundStyle(won ? UPalette.ink : UPalette.dim.opacity(0.6))
                     }
+                    .padding(.horizontal, 4).padding(.vertical, 11)
                     .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
+                    .background {
+                        if won {
+                            RadialGradient(colors: [UPalette.gold.opacity(0.20), .clear], center: .center, startRadius: 0, endRadius: 50)
+                        }
                     }
-                    .buttonStyle(UPressStyle())
-                    .accessibilityElement()
-                    .accessibilityLabel(Text(date.formatted(.dateTime.weekday(.wide))))
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityValue(gain.map { Text("u.garden.gain \(UnrotFormat.short(minutes: $0))") }
-                                        ?? Text(isToday ? "u.garden.growing" : beforeStart(key) ? "u.day.beforeStart" : "u.garden.none"))
+                    .progressLit(corner: 20)
+                    .overlay {
+                        if won {
+                            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                .strokeBorder(LinearGradient(colors: [UPalette.gold.opacity(0.55), UPalette.gold.opacity(0.2)],
+                                                             startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(won ? .isSelected : [])
                 }
             }
-            .onAppear { grown = true }
-    }
-
-    /// Days before Unrot began: shown faded, nothing grew there yet.
-    private func beforeStart(_ key: String) -> Bool {
-        guard let start = store.startedAt else { return false }
-        return key < UnrotFormat.dayKey(start)
+        }
     }
 
     // MARK: - Your path
 
     /// The seven stages, the day each was reached (tap opens it) and how far the next is.
     private var path: some View {
-        let steps = StagePath.steps(gains: store.gains, startDay: store.startedAt.map { UnrotFormat.dayKey($0) })
-        let current = GlassStage.stage(givenBackMinutes: store.givenBackMinutes)
-        return UCard {
+        let steps = StagePath.steps(dailyWater: store.dailyWater(now: now), startDay: store.startedAt.map { UnrotFormat.dayKey($0) },
+                                    jarTrees: store.water.jarTrees)
+        let current = store.water.stage
+        return ProgressCardBox {
             HStack {
                 ULabel("u.path.title")
                 Spacer()
@@ -286,7 +397,7 @@ struct UnrotProgressView: View {
                                 if let reachedDate {
                                     Text(reachedDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
                                         .font(.caption).foregroundStyle(UPalette.dim)
-                                } else if step.stage == current + 1, let left = GlassStage.minutesToNext(givenBackMinutes: store.givenBackMinutes) {
+                                } else if step.stage == current + 1, let left = store.water.toNextStage {
                                     Text("u.glass.next \(UnrotFormat.short(minutes: left))").font(.caption).foregroundStyle(UPalette.goldLight)
                                 } else {
                                     Text(verbatim: UnrotFormat.short(minutes: GlassStage.thresholds[step.stage]))
@@ -340,7 +451,7 @@ struct UnrotProgressView: View {
                     }
                 }
                 if !typeSize.isAccessibilitySize { Spacer() }
-                if current < GlassStage.last, let left = GlassStage.minutesToNext(givenBackMinutes: store.givenBackMinutes) {
+                if current < GlassStage.last, let left = store.water.toNextStage {
                     let nextName = Text(LocalizedStringKey(GlassStage.nameKeys[current + 1]))
                     let leftText = UnrotFormat.short(minutes: left)
                     Text("u.stageUp.next \(nextName) \(leftText)").font(.caption.weight(.semibold)).foregroundStyle(UPalette.goldLight)
@@ -348,14 +459,6 @@ struct UnrotProgressView: View {
             }
             .accessibilityElement(children: .combine)
         }
-    }
-
-    /// 0 = empty pot, then up to 1 by the day's gain against the person's before.
-    private func plantSize(gain: Int?, today: Bool) -> Double {
-        if today { return 0.35 }
-        guard let gain else { return 0 }
-        let before = max(1, store.answers.beforeMinutes)
-        return 0.2 + 0.8 * min(1, Double(gain) / Double(before) * 2)
     }
 
     // MARK: - Feed chart (Swift Charts)
@@ -367,7 +470,7 @@ struct UnrotProgressView: View {
         let points = days.map { (date: $0, minutes: store.feed[UnrotFormat.dayKey($0)]) }
         let before = store.answers.beforeMinutes
         let shown = scrubDay.flatMap { d in points.first { Calendar.current.isDate($0.date, inSameDayAs: d) } }
-        return UCard {
+        return ProgressCardBox {
             rowLayout {
                 ULabel(range == .week ? "u.week.title" : "u.range.monthTitle")
                 if !typeSize.isAccessibilitySize { Spacer() }
@@ -514,50 +617,12 @@ struct UnrotProgressView: View {
         return day <= Calendar.current.startOfDay(for: now) ? day : nil
     }
 
-    // MARK: - Meters
-
-    private var meters: some View {
-        let breaths = week.reduce(0) { $0 + (store.breaths[UnrotFormat.dayKey($1)] ?? 0) }
-        let checkIns = week.filter { store.checkIns[UnrotFormat.dayKey($0)] != nil }.count
-        return UCard {
-            ULabel("u.meters.title")
-            meter(icon: "wind", tint: UPalette.gold, title: "u.meter.calm", value: "\(breaths)", part: Double(breaths) / 14)
-            meter(icon: "checkmark.circle", tint: UPalette.leaf, title: "u.meter.checkins",
-                  value: "\(checkIns)/7", part: Double(checkIns) / 7)
-            meter(icon: "scope", tint: UPalette.night, title: "u.meter.focus",
-                  value: UnrotFormat.short(minutes: store.focusMinutes), part: Double(store.focusMinutes) / 600)
-        }
-    }
-
-    private func meter(icon: String, tint: Color, title: LocalizedStringKey, value: String, part: Double) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon).foregroundStyle(tint).font(.body.weight(.semibold))
-                .frame(width: 40, height: 40)
-                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(title).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
-                    Spacer()
-                    Text(verbatim: value).font(.subheadline).foregroundStyle(UPalette.dim)
-                }
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.08))
-                        if part > 0 { Capsule().fill(tint).frame(width: max(8, geo.size.width * min(1, part))) }
-                    }
-                }
-                .frame(height: 8)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
     // MARK: - How the week felt
 
     private var moodWeek: some View {
         let entries = week.map { store.checkIns[UnrotFormat.dayKey($0)] }
         let pull = MoodWeek.topPull(entries.compactMap { $0?.pull })
-        return UCard {
+        return ProgressCardBox {
             ULabel("u.mood.weekTitle")
             HStack(spacing: 6) {
                 ForEach(Array(zip(week, entries)), id: \.0) { date, entry in
@@ -579,6 +644,9 @@ struct UnrotProgressView: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityValue(entry.map { Text(UnrotCheckInSheet.moods[max(0, min(4, $0.mood))].1) } ?? Text("u.garden.none"))
                 }
+            }
+            if store.checkedInToday == nil {
+                UPillButton(title: "u.tool.checkin", action: onCheckIn)
             }
             if let pull {
                 let pullName = Text(uKey("u.pull.", pull))
@@ -603,7 +671,7 @@ struct UnrotProgressView: View {
             let top = max(1, buckets.max() ?? 1)
             let slotKey = PullHours.slot(beforeHour: peak)
             let covered = remindersOn && store.answers.when.contains(slotKey)
-            UCard {
+            ProgressCardBox {
                 ULabel("u.pullHours.title")
                 HStack(alignment: .bottom, spacing: 3) {
                     ForEach(0..<24, id: \.self) { hour in
@@ -668,7 +736,7 @@ struct UnrotProgressView: View {
     }
 
     private var keptOut: some View {
-        UCard {
+        ProgressCardBox {
             HStack(spacing: 8) {
                 Image(systemName: "shield.lefthalf.filled").foregroundStyle(UPalette.leaf)
                 ULabel("u.kept.title")

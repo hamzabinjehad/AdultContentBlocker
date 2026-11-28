@@ -60,87 +60,9 @@ internal fun focusLeftMs(): Long {
     return left
 }
 
-/**
- * "Focus now": the feed apps close for a chosen time, in one tap, with nothing to set up. A
- * running focus shows when it ends and can be ended early; it is the person's own choice, so
- * nothing locks it. Without app access it says what is missing instead of starting a session
- * that would not hold.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** "Focus now": the full-screen Focus (UnrotFocusPlace.kt). The name stays for the shell that opens it. */
 @Composable
-internal fun UnrotFocusSheet(state: HisnState, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val haptics = rememberHisnHaptics()
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val apps = remember { FeedHistories.feedApps(context, state).sorted() }
-    var minutes by rememberSaveable { mutableIntStateOf(FocusMinutes[0]) }
-    val left = focusLeftMs()
-    val gold = if (LocalDarkTheme.current) Color(0xFFF2C94F) else Color(0xFFB07A12)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = LocalHisnStatusColors.current.card) {
-        Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Float3D(app.hisn.android.R.drawable.unrot_3d_target, 88.dp)
-            if (left > 0L) {
-                Text(stringResource(R.string.focus_running_title), style = MaterialTheme.typography.headlineSmall,
-                    textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-                Text(stringResource(R.string.focus_running_body, Wins.short(left)), style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                OutlinedButton(onClick = { haptics.tap(); FocusSession.stop(context); onDismiss() },
-                    modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.focus_end)) }
-                return@Column
-            }
-            Text(stringResource(R.string.focus_title), style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-            Text(stringResource(R.string.focus_body), style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FocusMinutes.forEach { m ->
-                    val picked = m == minutes
-                    val shape = RoundedCornerShape(18.dp)
-                    Box(
-                        Modifier.weight(1f).height(56.dp)
-                            .background(if (picked) chosenFill() else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), shape)
-                            .then(if (picked) Modifier.border(1.5.dp, gold, shape) else Modifier)
-                            .clickable(role = Role.RadioButton) { haptics.tap(); minutes = m }
-                            .semantics { selected = picked },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(stringResource(R.string.focus_minutes, m), style = MaterialTheme.typography.titleMedium,
-                            color = if (picked) gold else MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-            }
-            if (apps.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy((-8).dp), verticalAlignment = Alignment.CenterVertically) {
-                    apps.take(6).forEach { AppIcon(it, size = 32.dp) }
-                }
-                Text(pluralStringResource(R.plurals.focus_apps, apps.size, apps.size), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            when {
-                !state.apps.on -> {
-                    Text(stringResource(R.string.focus_needs_access), style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center)
-                    Button(onClick = { haptics.tap(); state.openPermission("accessibility") },
-                        modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.focus_turn_on)) }
-                }
-                apps.isEmpty() -> Text(stringResource(R.string.focus_no_apps), style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center)
-                else -> Button(
-                    onClick = {
-                        haptics.confirm()
-                        if (FocusSession.start(context, minutes, apps.toSet())) onDismiss()
-                    },
-                    modifier = Modifier.fillMaxWidth().height(56.dp)
-                ) { Text(stringResource(R.string.focus_start, minutes)) }
-            }
-        }
-    }
-}
-
+internal fun UnrotFocusSheet(state: HisnState, onDismiss: () -> Unit) = UnrotFocusPlace(state, onDismiss)
 
 /** Set by the launcher's "Focus" shortcut: Today opens the focus sheet once it is on screen. */
 object FocusRequest {

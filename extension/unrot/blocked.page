@@ -17,6 +17,11 @@
       <h1 class="mo-t" id="title" data-i18n="moment.block.title">This page stays closed.</h1>
       <p class="mo-d"><span id="reason"></span> <span data-i18n="moment.block.noWay">There are no extra minutes and no way through.</span></p>
 
+      <figure class="mo-own" id="own" hidden>
+        <small data-i18n="moment.block.yourReason">Your reason</small>
+        <q id="ownText" dir="auto"></q>
+      </figure>
+
       <div class="mo-acts">
         <button type="button" class="mo-btn pri" id="goPlace"></button>
         <button type="button" class="mo-btn" id="breathe" data-i18n="moment.breatheFirst">Breathe first</button>
@@ -46,9 +51,12 @@
     </section>
 
     <aside class="mo-side" id="side">
-      <img class="mo-art" id="art" src="unrot/glass-sprout.jpg" alt="">
+      <span class="mo-stage u-live" id="art"><span class="u-lamp" aria-hidden="true"></span><span class="halo" aria-hidden="true"></span><img class="u-jar" id="jar" src="unrot/glass-cracked.webp" alt=""><span class="glint" aria-hidden="true"></span></span>
+      <b class="mo-walked" id="walked" hidden></b>
+      <small id="seal" data-i18n="moment.block.seal">A breath seals the crack with gold.</small>
     </aside>
   </main>
 <script type="module" src="unrot/blocked.js"></script>
+<script type="module" src="unrot/blocked-life.js"></script>
 </body>
 </html>

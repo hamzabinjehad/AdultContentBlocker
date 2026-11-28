@@ -124,7 +124,7 @@ internal fun UnrotPlusOffer(minutesADay: Int, onLeave: () -> Unit, onDone: () ->
             modifier = Modifier.semantics { heading() })
         // Their own number: a year of feeds, in whole days.
         val days = (minutesADay.coerceAtLeast(0) * 365) / 1440
-        if (days >= 1) {
+        if (days >= 2) {   // a thin or unmeasured week gives no number worth showing (HonestStart)
             val shape = RoundedCornerShape(22.dp)
             Row(
                 Modifier.fillMaxWidth().clip(shape).background(gold.copy(alpha = .12f)).border(1.dp, gold.copy(alpha = .38f), shape)

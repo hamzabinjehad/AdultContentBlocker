@@ -14,8 +14,35 @@ export const VISUAL_HASH_TIMEOUT_MS = 1000;
 export const MAX_VISUAL_PENDING_REQUESTS = 12;
 export const MAX_VISUAL_FRAME_PENDING_REQUESTS = 6;
 const verdictCache = new VisualVerdictCache();
+
+/**
+ * Which model estimates women and men in this build.
+ *
+ * FaceRes (Human's face description model, the one HaramBlur also relies on)
+ * separates women from men far better than the small 64x64 classifier: on the
+ * 2026-11-19 picture set its AUC was 0.97 against 0.80, and it covered 87% of
+ * women while wrongly covering 25% of men, against 76% and 55%
+ * (docs/ANDROID_VISUAL_ACCURACY_2026-11-19.md). It is 7 MB, so a build may
+ * leave it out; this asks the build itself once, and falls back to the small
+ * classifier when the model is not in the package. Never a setting: a person
+ * cannot pick the weaker model by accident.
+ */
+let appearance = null;
+let probing = null;
+export function resolveAppearance() {
+  probing ??= (async () => {
+    try {
+      const response = await fetch(api().runtime.getURL('visual/models/faceres.json'));
+      appearance = response.ok ? 'faceres' : 'oarriaga';
+    } catch { appearance = 'oarriaga'; }
+    return appearance;
+  })();
+  return probing;
+}
+const withModel = (state) => ({ ...state, appearance: appearance ?? 'oarriaga' });
+
 function cachePolicy(state) {
-  return { ...visualPreferences(state), ...presentationPreferences(state),
+  return { ...visualPreferences(withModel(state)), ...presentationPreferences(state),
     desiredRevision: Number.isSafeInteger(state?.desiredRevision) ? state.desiredRevision : null };
 }
 const requests = new Set();
@@ -199,11 +226,12 @@ export async function disableVisualEngine() {
 // requests never call prepare: opening a popup does not opt into models.
 export function prepareVisualEngine(state = {}) {
   if (!supported() || !enabled(state)) return Promise.resolve(disabled());
+  if (appearance === null) return resolveAppearance().then(() => prepareVisualEngine(state));
   const policy = JSON.stringify(cachePolicy(state));
   if (preparation?.policy === policy) return preparation.promise;
   cancelRequests(request => request.operation === 'prepare');
   const current = { policy };
-  current.promise = relay('prepare', { preferences: visualPreferences(state) })
+  current.promise = relay('prepare', { preferences: visualPreferences(withModel(state)) })
     .catch(() => ({ state: 'failed', reason: 'engine-unreachable' }))
     .finally(() => { if (preparation === current) preparation = undefined; });
   preparation = current;
@@ -220,10 +248,11 @@ export async function cancelVisualTab(tabId) {
   }
 }
 export async function getVisualStatus(state = {}) {
+  await resolveAppearance();
   verdictCache.begin(cachePolicy(state));
   if (!supported()) return { state: 'unavailable', available: false, reason: 'unsupported-runtime', supportedPersonModes: [] };
   if (!enabled(state)) return disabled();
-  try { return await relay('status', { preferences: visualPreferences(state) }); }
+  try { return await relay('status', { preferences: visualPreferences(withModel(state)) }); }
   catch { return { state: 'failed', available: true, reason: 'engine-unreachable' }; }
 }
 export async function handleVisualMessage(message, sender, state = {}) {
@@ -255,7 +284,8 @@ export async function handleVisualMessage(message, sender, state = {}) {
       message = { id: message.id, mediaKind: message.mediaKind, ...fetched };
     }
     if (!validateCapture(message)) return { state: 'unknown', reason: 'invalid-capture' };
-    const preferences = visualPreferences(state), presentation = presentationPreferences(state);
+    await resolveAppearance();
+    const preferences = visualPreferences(withModel(state)), presentation = presentationPreferences(state);
     if (message.mediaKind !== undefined && !['image','video'].includes(message.mediaKind)) return {state:'unknown',reason:'invalid-media-kind'};
     if (message.mediaKind === undefined && presentation.personMedia !== 'both') return {state:'unknown',reason:'missing-media-kind'};
     const kind = message.mediaKind === 'video' ? 'videos' : 'images';

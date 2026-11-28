@@ -196,8 +196,10 @@ internal fun IslamicLookPage() {
     val context = LocalContext.current
     Text(ia("Which look feels right?", "أيّ طابع يريحك؟"), color = look.t.ink, fontSize = 24.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.SemiBold)
     Text(ia("The whole app takes it. You can change it any time in Tools.", "يتلوّن به التطبيق كلّه، ويمكنك تغييره متى شئت من الأدوات."), color = look.t.sub, fontSize = 14.sp)
+    val followsDay = HisnLooks.auto.value
+    FollowDayRow(followsDay) { HisnLooks.followDay(context) }
     HisnLook.entries.forEach { l ->
-        val on = l == look
+        val on = !followsDay && l == look
         val bg = remember(l) { HisnArt.id(context, l.backgroundName) }
         Row(
             Modifier.fillMaxWidth().hisnCard(look, 18.dp)

@@ -6,6 +6,8 @@ import SwiftUI
 /// gold, broken), then the night, then the stage.
 struct UnrotGlassHero: View {
     let givenBack: Int
+    /// The plant's water (GlassGrowth); the stage and the bar are counted on it.
+    var water: Int? = nil
     let glass: GlassState
     let night: Bool
     let nightEnds: String?
@@ -19,7 +21,8 @@ struct UnrotGlassHero: View {
     @State private var counted = false
     @MainActor private static var hasCounted = false
 
-    private var stage: Int { GlassStage.stage(givenBackMinutes: givenBack) }
+    private var grown: Int { water ?? givenBack }
+    private var stage: Int { GlassGrowth.stage(grown) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -170,7 +173,8 @@ struct UnrotGlassHero: View {
         case .broken:
             EmptyView()
         default:
-            if let left = GlassStage.minutesToNext(givenBackMinutes: givenBack) {
+            if stage < GlassStage.last {
+                let left = GlassGrowth.toNext(grown)
                 VStack(spacing: 8) {
                     HStack(spacing: 6) {
                         Text(LocalizedStringKey(GlassStage.nameKeys[stage + 1]))
@@ -194,7 +198,7 @@ struct UnrotGlassHero: View {
 
     /// Six steps between the seven stages: done ones full, the current one part-filled.
     private var segments: some View {
-        let part = GlassStage.part(givenBackMinutes: givenBack)
+        let part = GlassGrowth.part(grown)
         return HStack(spacing: 4) {
             ForEach(0..<GlassStage.last, id: \.self) { i in
                 GeometryReader { geo in

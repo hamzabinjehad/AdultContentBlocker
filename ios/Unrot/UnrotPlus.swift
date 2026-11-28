@@ -249,7 +249,8 @@ struct UnrotPlusRow: View {
             .frame(maxWidth: .infinity, minHeight: 64)
             .background(UPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(UPalette.gold.opacity(0.45), lineWidth: 1)
+                // quiet like its neighbours: on You the gold belongs to the person's own reason, not the sale
+                RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(UPalette.cardLine, lineWidth: 1)
             }
         }
         .buttonStyle(UPressStyle())

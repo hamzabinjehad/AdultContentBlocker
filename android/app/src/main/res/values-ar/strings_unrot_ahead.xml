@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ah_in_minutes">
+        <item quantity="zero">بعد %1$d دقيقة</item>
+        <item quantity="one">بعد دقيقة</item>
+        <item quantity="two">بعد دقيقتين</item>
+        <item quantity="few">بعد %1$d دقائق</item>
+        <item quantity="many">بعد %1$d دقيقة</item>
+        <item quantity="other">بعد %1$d دقيقة</item>
+    </plurals>
+    <string name="ah_now">الآن</string>
+    <string name="ah_card_title">ساعاتك الصعبة تبدأ %1$s</string>
+    <string name="ah_card_body">أغلب وقفاتك تقع بين %1$s و%2$s.</string>
+    <string name="ah_plan_it">خطّط لها</string>
+    <string name="ah_page_title">الساعات القادمة هي الأصعب عليك.</string>
+    <string name="ah_page_sub">%1$d من وقفاتك الـ %2$d وقعت بين %3$s و%4$s. الاختيار الآن أسهل من الاختيار حينها.</string>
+    <string name="ah_page_unknown">الوقفات قليلة حتى الآن لمعرفة ساعاتك الصعبة.</string>
+    <string name="ah_close_feeds">أغلق الخلاصات حتى %1$s</string>
+    <string name="ah_no_feeds">لم تُختر تطبيقات خلاصات بعد، فلا شيء يُغلق.</string>
+    <string name="ah_breathe">دقيقتان من التنفّس</string>
+    <string name="ah_instead">بدلًا من ذلك: %1$s</string>
+    <string name="ah_not_tonight">ليس الليلة</string>
+    <string name="ah_done_closed">الخلاصات مغلقة حتى %1$s.</string>
+    <string name="ah_done_instead">الليلة: %1$s.</string>
+    <string name="ah_planned_title">خطّطت لساعاتك الصعبة</string>
+    <string name="ah_planned_focus">الخلاصات مغلقة خلالها</string>
+    <string name="ah_planned_breathe">نَفَس أولًا</string>
+    <string name="ah_planned_instead">الليلة: %1$s</string>
+    <string name="ah_last_night">البارحة خطّطت لساعاتك الصعبة</string>
+    <plurals name="ah_nights">
+        <item quantity="zero">%1$d ليلة حتى الآن</item>
+        <item quantity="one">ليلة واحدة حتى الآن</item>
+        <item quantity="two">ليلتان حتى الآن</item>
+        <item quantity="few">%1$d ليالٍ حتى الآن</item>
+        <item quantity="many">%1$d ليلة حتى الآن</item>
+        <item quantity="other">%1$d ليلة حتى الآن</item>
+    </plurals>
+    <string name="ah_for_gain">استعدت %1$s أمس</string>
+    <string name="ah_for_new_day">يوم جديد</string>
+    <string name="ah_for_title">لأي شيء وقت اليوم؟</string>
+    <string name="ah_for_skip_water">اسقِها فقط</string>
+    <string name="ah_for_skip">ليس اليوم</string>
+    <string name="ah_for_set">وقت اليوم لـ %1$s</string>
+    <string name="ah_for_set_body">اضغط للتغيير</string>
+    <string name="ah_for_moment">شجرة اليوم لـ %1$s.</string>
+    <string name="ah_tree_for">كانت لـ %1$s.</string>
+    <string name="ah_went_title">أكثر وقتك ذهب إلى %1$s.</string>
+    <plurals name="ah_went_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <plurals name="ah_went_fine">
+        <item quantity="zero">محسوب من %1$d يوم أعطيته غاية.</item>
+        <item quantity="one">محسوب من اليوم الواحد الذي أعطيته غاية.</item>
+        <item quantity="two">محسوب من اليومين اللذين أعطيتهما غاية.</item>
+        <item quantity="few">محسوب من %1$d أيام أعطيتها غاية.</item>
+        <item quantity="many">محسوب من %1$d يومًا أعطيتها غاية.</item>
+        <item quantity="other">محسوب من %1$d يوم أعطيته غاية.</item>
+    </plurals>
+</resources>

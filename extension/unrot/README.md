@@ -93,3 +93,63 @@ the worker has no count.
 | `answer` `{rule, answer}` | a pause answer | `{ ok }` |
 
 Both are in `macos/Hisn/DistractionBridge.swift`. Only hosts cross this channel.
+
+## With or without the Mac app (2026-11-27)
+
+Unrot works alone in a browser. `lib/own-book.js` is a rule book this browser keeps
+itself (limits, a pause before a site, closed until tomorrow, Focus, time per site,
+walk-aways); it answers the same `op`s as the app, in the same shapes. `worker/own.js`
+(`askBoth`) asks the app and the book and merges: the app's rule wins where it has one,
+the browser's own rules hold everywhere else, and a silent app is left alone for 20 s.
+Rule ids of the browser's own rules start with `own:`. A host still goes to the app only
+when the app listed it.
+
+| Type | From | Reply |
+|---|---|---|
+| `unrotQuickRule` `{host, kind, minutes?, own?}` | popup | `kind` also `closed`; `minutes` 5–600 for a limit; `own: true` keeps it in this browser |
+| `unrotOwnRuleRemove` `{rule}` | popup, Your day | removes one `own:` rule; refused during a lock |
+| `unrotFocusEnd` | popup | ends a Focus this browser started |
+| `unrotDay` | Your day, block page | the day this browser counted: `totalSeconds`, `sites`, `hours`, `walked`, `rules`, `focus` |
+
+`unrotPopup` adds `app.alone` (the book answered alone), `site.local`, `focus.own`.
+Prefs gained `nudge` (a word at 5 minutes left) and `reason` (one line, shown on a closed page).
+Storage: `unrotOwn` (the book), `unrotAppSeenAt` (the app has answered at least once).
+
+New pages: `unrot/day.html` (Your day), `unrot/breathe.html` (the app's own breath flower,
+drawn by `flower()` in `unrot/blocked.js`), `unrot/welcome.html` (opened once on install).
+The prototype with the owner's comments: https://claude.ai/artifact/Tz1kDBuVdFKKKmQAB128Ky
+
+## Safari on iPhone and iPad (2026-11-28)
+
+The Unrot iOS app's Safari extension (target `HisnText` in `ios/UnrotMobile.xcodeproj`) is
+staged by `ios/prepare_web_extension.py --edition unrot`: Hisn's scanner unchanged
+(`scanner.js`), plus Unrot's popup, the rule book (`lib/own-book.js`, `worker/own.js`,
+`worker/unrot.js`, `worker/distraction.js`), the pause and closed pages, Your day, Breathe
+and the in-page script (a static content script there). Its own files are
+`ios/UnrotWebExtension/{manifest.json,background.js,background.html}`.
+
+`globalThis.UNROT_NO_APP = true` keeps every question inside the browser: no native
+message is ever opened. The popup is told `state.platform === "safari"` and says only what
+the extension itself does there (words and pictures); adult sites are closed by the app's
+content blockers, which the extension cannot see. Tests: `ios/test_web_extension.py`
+stages the edition, checks every import resolves, and runs `ios/unrot_web_extension.test.js`.
+
+Not there yet: Unrot's own settings page (the scanner's `options.html` is still the
+settings), the Unrot closed page for a text block (`blocked.html` is the scanner's), places
+that lead to the new tab page, and a run in Safari itself.
+
+## The plant is alive, and the pill opens (2026-11-28)
+
+`unrot/alive.js` wakes every jar (`.u-live`): the painted leaves sway (an SVG displacement
+filter over the plant's patch of the picture, a larger patch for the tree, none for a seed),
+dust rises, the jar leans to a mouse. Moods come from real state only: `focus`, `hurt`
+(cracked, still), `night` (22:00 to 06:00). `joy()` is one pulse after a rule, a calm switch,
+a Focus or a breath. All of it is still with "reduce motion".
+
+The plant grows with real days: the book records `since` once, `unrotPopup.life.days` and
+`unrotDay.days` carry whole days since then, and `lifeStage` picks seed (day 0), sapling
+(1 to 6) or tree (7 and more).
+
+The time pill opens on a press or Enter into a card: time left, used of the limit, "Close
+this site" (`unrotLeave`: one walk-away, the tab goes to Your day) and "Breathe"
+(`unrotBreathe`). Both come from the page's own script and act only on the tab that asked.

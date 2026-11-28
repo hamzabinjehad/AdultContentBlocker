@@ -314,7 +314,7 @@ private val SolveRows = listOf(
 @Composable
 internal fun SolveStep() {
     SetupHeader(stringResource(R.string.solve_eyebrow), stringResource(R.string.solve_title), stringResource(R.string.solve_title_mark))
-    val gold = if (LocalDarkTheme.current) Color(0xFFF2C94F) else Color(0xFF9A6E12)
+    val gold = if (LocalDarkTheme.current) Color(0xFFE7C684) else Color(0xFF9A6E12)
     SolveRows.forEachIndexed { i, (art, problem, fix) ->
         Row(
             Modifier.fillMaxWidth().riseIn(i + 1).unrotFrame(MaterialTheme.shapes.large)

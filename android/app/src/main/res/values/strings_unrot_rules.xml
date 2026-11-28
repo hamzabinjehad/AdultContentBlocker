@@ -88,4 +88,19 @@
     <string name="ur_feeds_off_body">Shorts, Reels, Spotlight and TikTok open again in their apps.</string>
     <string name="ur_feeds_off_yes">Open them</string>
     <string name="ur_feeds_off_keep">Keep them closed</string>
+    <string name="ur_day">Your day</string>
+    <string name="ur_day_none">no timed rule yet</string>
+    <string name="ur_day_hint">The outline is quiet hours. Add it and it fills in.</string>
+    <string name="ur_day_quiet_now">quiet hours now</string>
+    <string name="ur_day_quiet_in">quiet hours in %1$s</string>
+    <string name="ur_day_focus">Focus until %1$s</string>
+    <string name="ur_start">Start with one</string>
+    <string name="ur_more_ideas">More ideas</string>
+    <string name="ur_rec_label">Start with this one</string>
+    <string name="ur_rec_sentence_app">When I open [%1$s], I [wait %2$d seconds].</string>
+    <string name="ur_rec_sentence_any">When I open [a feed app], I [wait %1$d seconds].</string>
+    <string name="ur_rec_why">A breath first. Most of the time the urge is gone before the app opens.</string>
+    <string name="ur_rec_go">Write this rule</string>
+    <string name="ur_day_said">Your day from midnight to midnight, with the hours your rules run</string>
+    <string name="ur_for_goal">For your goal</string>
 </resources>

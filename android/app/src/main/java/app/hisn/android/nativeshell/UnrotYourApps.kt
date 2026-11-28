@@ -159,7 +159,7 @@ internal object YourApps {
 
 private val ChipWait = Color(0xFF9CC8E0)
 private val ChipLimit = Color(0xFF9EC39A)
-private val ChipFeed = Color(0xFFF4C34E)
+private val ChipFeed = Color(0xFFE7C684)
 private val ChipBlock = Color(0xFFF2A08F)
 
 /** What the app's current rule is, for its chip and for the sheet's first tab. */
@@ -179,8 +179,11 @@ internal fun UnrotYourAppsScreen(state: HisnState, onBack: () -> Unit, onOpen: (
     val haptics = rememberHisnHaptics()
     var rows by remember { mutableStateOf<List<AppRow>?>(null) }
     var version by remember { mutableIntStateOf(0) }
-    val usageAccess = remember { Usage.hasAccess(context) }
-    LaunchedEffect(Unit) {
+    // Bumped on every return to the page, so coming back from Android's usage access screen re-reads.
+    var resumes by remember { mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
+    val usageAccess = remember(resumes) { Usage.hasAccess(context) }
+    LaunchedEffect(resumes) {
         val ruled = state.blockedApps.toSet() + state.appLimits.keys + app.hisn.android.OpenWaitStore.apps(context) +
             state.appSchedule.let { if (it.enabled && !it.allApps) it.apps else emptySet() }
         rows = withContext(Dispatchers.IO) { YourApps.read(context, ruled - context.packageName) }
@@ -517,7 +520,7 @@ private fun tabBody(tab: AppRule) = when (tab) {
 @Composable
 private fun StepButton(text: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), CircleShape)
+        Modifier.size(48.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), CircleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Text(text, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) }

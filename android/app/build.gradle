@@ -150,6 +150,10 @@ android {
     }
 
     sourceSets.main.java.srcDir '../core/src/main/java'
+    // The on-phone device-owner setup needs an ADB client. Only the direct build carries it;
+    // the Play build compiles a stand-in that says "not available" and ships no ADB code.
+    sourceSets.main.java.srcDir(providers.gradleProperty('hisnDistribution').orNull == 'direct'
+            ? 'src/stayDirect/java' : 'src/stayNone/java')
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/verifiedSeed').get().asFile
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/visualAssets').get().asFile
     buildFeatures {
@@ -212,6 +216,17 @@ dependencies {
     implementation 'androidx.compose.material:material-icons-core'
     implementation 'androidx.compose.material:material-icons-extended'
     implementation 'androidx.activity:activity-compose:1.13.0'
+    if (providers.gradleProperty('hisnDistribution').orNull == 'direct') {
+        // ADB over the phone's own wireless debugging (pairing code, TLS, shell). Dual licensed
+        // GPL-3.0-or-later / Apache-2.0; its SPAKE2 helper (libspake2.so) is LGPL-3.0.
+        implementation 'com.github.MuntashirAkon:libadb-android:3.1.1'
+        // Already used by the library at run time; named here because StayAdb builds its
+        // self-signed certificate with it.
+        implementation 'org.bouncycastle:bcprov-jdk15to18:1.81'
+        // The pairing handshake needs TLS keying-material export, which the platform's own
+        // TLS classes only offer through hidden APIs.
+        implementation 'org.conscrypt:conscrypt-android:2.5.3'
+    }
     // Unrot Plus (general edition only): the Islamic edition ships without billing.
     generalImplementation 'com.android.billingclient:billing:7.1.1'
 

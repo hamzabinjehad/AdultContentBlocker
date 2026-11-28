@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot: the whole app, with what is new</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Noto+Naskh+Arabic:wght@400;600&display=swap">
+<link rel="stylesheet" href="core.css">
+<style>
+body { min-height: 100vh; }
+.app { display: grid; grid-template-columns: 270px auto minmax(260px, 360px); gap: 44px; align-items: center; justify-content: center; padding: 20px 24px; min-height: 100vh; }
+.trail h1 { font: 400 27px/1.14 var(--serif); letter-spacing: -.02em; margin-bottom: 6px; }
+.trail > p { color: var(--mut); font-size: 14px; line-height: 1.5; margin-bottom: 14px; }
+.grp { font-size: 12.5px; color: var(--faint); margin: 10px 0 4px 4px; }
+.stp { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 12px; border-radius: 13px; font: 500 14.5px var(--sans); color: var(--mut); background: none; border: 0; cursor: pointer; transition: background .2s, color .2s; }
+.stp:hover { color: var(--ink); } .stp.on { background: #1d1d20; color: var(--ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+.stp span { flex: 1; } .stp i { font-style: normal; font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 8px; }
+.stp i.new { color: var(--goldInk); background: linear-gradient(180deg, var(--goldHi), var(--goldLo)); }
+.stp i.des { color: var(--gold); box-shadow: inset 0 0 0 1px rgba(231,198,132,.4); } .stp i.built { color: var(--faint); }
+.stp:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.only { margin-top: 16px; font-size: 13.5px; color: var(--mut); display: flex; gap: 8px; align-items: center; cursor: pointer; } .only input { accent-color: #e7c684; width: 16px; height: 16px; }
+.frame { position: relative; } .frame iframe { border: 0; display: block; background: transparent; transition: opacity .25s; }
+.nav { display: flex; justify-content: center; gap: 10px; margin-top: 10px; } .nav button { padding: 8px 18px; border-radius: 12px; background: #17171a; color: var(--mut); font: 600 13.5px var(--sans); border: 0; cursor: pointer; } .nav button:hover { color: var(--ink); }
+.say { font-family: "Noto Naskh Arabic", "Geeza Pro", serif; } .say .tag { display: inline-block; font: 600 12px var(--sans); padding: 4px 10px; border-radius: 9px; margin-bottom: 12px; }
+.say .tag.new { color: var(--goldInk); background: linear-gradient(180deg, var(--goldHi), var(--goldLo)); } .say .tag.des { color: var(--gold); box-shadow: inset 0 0 0 1px rgba(231,198,132,.4); } .say .tag.built { color: var(--mut); background: #1d1d20; }
+.say h2 { font-size: 25px; font-weight: 600; line-height: 1.4; margin-bottom: 10px; } .say p { color: var(--mut); font-size: 16.5px; line-height: 1.9; margin-bottom: 14px; }
+.say h3 { font-size: 15px; font-weight: 600; color: var(--gold); margin: 14px 0 6px; } .say ul { padding: 0 20px 0 0; display: grid; gap: 7px; } .say li { font-size: 16px; line-height: 1.75; color: var(--ink); } .say li::marker { color: var(--gold); }
+.say .from { margin-top: 16px; font-size: 14.5px; color: var(--faint); line-height: 1.7; }
+@media (max-width: 1100px) { .app { grid-template-columns: 1fr; justify-items: center; } .trail, .say { max-width: 420px; width: 100%; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="trail">
+    <h1>The whole app, with what is new</h1>
+    <p>One phone, in the order a person meets it. The five Forest ideas are now built in the Android app. Focus is the next design.</p>
+    <div id="steps"></div>
+    <label class="only"><input type="checkbox" id="only"> Show only what is new</label>
+  </nav>
+  <div class="frame"><iframe id="f" title="Unrot phone"></iframe><div class="nav"><button id="prev">Back</button><button id="next">Next part</button></div></div>
+  <aside class="say" dir="rtl" lang="ar" id="say"></aside>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

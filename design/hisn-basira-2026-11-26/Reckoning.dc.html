@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>إنذار مبكر في محاسبة المساء</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2b1a5e}a:hover{color:#1b0f40}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; box-sizing: border-box; overflow-y: auto; background: #fbf1ec; color: #241640; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; padding: 56px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; gap: 10px">
+    <img src="/_blob/d1c0c05071abe15705f91536252cf12a" alt="" style="width: 48px; height: 48px; object-fit: contain">
+    <div style="display: flex; flex-direction: column">
+      <h1 style="margin: 0; font-family: 'Noto Naskh Arabic', serif; font-size: 24px; font-weight: 700">محاسبة المساء</h1>
+      <span style="font-size: 13px; color: #6d6280">قبل الوقوع علامات. هل مرّ بك شيء منها اليوم؟</span>
+    </div>
+  </div>
+
+  <div style="background: #ffffff; border: 1px solid #efe3ea; border-radius: 18px; padding: 8px; display: flex; flex-direction: column">
+    <sc-for list="{{ signs }}" as="s" hint-placeholder-count="5">
+      <button onClick="{{ s.toggle }}" aria-pressed="{{ s.pressed }}" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; cursor: pointer; font: inherit; color: #241640; text-align: right">
+        <span style="{{ s.boxStyle }}">{{ s.mark }}</span>
+        <span style="font-size: 15px">{{ s.label }}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{ warn }}" hint-placeholder-val="{{ true }}">
+    <div style="background: #fdecd0; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; color: #5a3b00">
+      <span style="font-size: 16px; font-weight: 700">{{ count }} علامات اليوم: انتبه لغدك</span>
+      <span style="font-size: 13.5px; line-height: 1.7">هذه علامات تسبق الوقوع، لا وقوع. من انتبه لها مبكرًا نجا غالبًا. اختر خطوة أو اثنتين للغد:</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{ plan }}" as="p" hint-placeholder-count="4">
+          <button onClick="{{ p.toggle }}" aria-pressed="{{ p.pressed }}" style="{{ p.chipStyle }}">{{ p.label }}</button>
+        </sc-for>
+      </div>
+      <span style="font-size: 12.5px; opacity: 0.85">سنذكّرك بها غدًا بعد العصر، بلطف.</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ calm }}" hint-placeholder-val="{{ false }}">
+    <div style="background: #e3f5ea; border-radius: 18px; padding: 16px; color: #1f5a37; font-size: 14px; line-height: 1.7">يوم متماسك، الحمد لله. أكمل محاسبتك.</div>
+  </sc-if>
+
+  <button style="min-height: 52px; border: 0; border-radius: 99px; background: #2b1a5e; color: #ffffff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: auto">التالي: صلواتك اليوم</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { on: { schedule: true, alone: true }, plan: { phone: true } };
+  }
+  renderVals() {
+    const list = [['schedule', 'قصّرتُ في جدولي'], ['gaze', 'أطلقتُ بصري'], ['alone', 'عزلتُ نفسي عن الناس'], ['sleep', 'نمتُ قليلًا'], ['kept', 'كتمتُ ما أشعر به']];
+    const signs = list.map(([id, label]) => {
+      const on = !!this.state.on[id];
+      return {
+        label, pressed: on ? 'true' : 'false', mark: on ? '✓' : '',
+        boxStyle: 'flex: none; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; ' + (on ? 'background: #2b1a5e; color: #ffffff; border: 0' : 'background: #ffffff; border: 1.5px solid #cfc3d6'),
+        toggle: () => this.setState((s) => ({ on: { ...s.on, [id]: !s.on[id] } }))
+      };
+    });
+    const planList = [['phone', 'الهاتف خارج الغرفة الليلة'], ['masjid', 'العشاء في المسجد'], ['friend', 'أخبر من يعرف حالك'], ['walk', 'عشر دقائق مشي بعد العصر']];
+    const plan = planList.map(([id, label]) => {
+      const on = !!this.state.plan[id];
+      return {
+        label, pressed: on ? 'true' : 'false',
+        chipStyle: 'min-height: 44px; padding: 0 14px; border-radius: 99px; font: inherit; font-size: 13.5px; cursor: pointer; color: #5a3b00; border: 1.5px solid ' + (on ? '#8a5a00' : 'rgba(138,90,0,0.3)') + '; background: ' + (on ? '#ffffff' : 'transparent') + '; font-weight: ' + (on ? '700' : '500'),
+        toggle: () => this.setState((s) => ({ plan: { ...s.plan, [id]: !s.plan[id] } }))
+      };
+    });
+    const count = Object.values(this.state.on).filter(Boolean).length;
+    return { signs, plan, count: String(count), warn: count >= 2, calm: count < 2 };
+  }
+}
+</script>
+</body>
+</html>

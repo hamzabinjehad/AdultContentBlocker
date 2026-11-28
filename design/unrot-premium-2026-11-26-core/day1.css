@@ -1,0 +1,47 @@
+/* First-day prototype, 27 Nov. Only what the "d1" mode adds to home.css. */
+.nowbtn { margin-top: 12px; padding: 9px 16px; border-radius: 18px; font: 600 13.5px var(--sans); color: var(--gold); background: rgba(231,198,132,.09); box-shadow: inset 0 0 0 1px rgba(231,198,132,.3); }
+.nowbtn.on { background: rgba(231,198,132,.2); }
+#nowshot { flex: none; align-self: center; width: 300px; border-radius: 34px; box-shadow: 0 0 0 1px #2a2a2d, 0 40px 80px -30px #000; margin-left: 28px; }
+@media (max-width: 1180px) { #nowshot { width: 230px; margin-left: 14px; } }
+
+/* Today */
+.home.big.d1 .count.top { top: 62px; }
+.home.big.d1 .count.top .n { font-size: 52px; }
+.home.d1 .next b { font-weight: 600; color: var(--goldHi); }
+.slab.okline { cursor: default; margin-top: 12px; box-shadow: inset 0 0 0 1px rgba(231,198,132,.38), 0 20px 30px -20px #000; }
+.slab.okline b { color: var(--goldHi); }
+.three.lead .r button { opacity: .42; transition: opacity .3s; }
+.three.lead .r button.done { opacity: 1; }
+.three.lead.l0 .r button:nth-child(1), .three.lead.l1 .r button:nth-child(2), .three.lead.l2 .r button:nth-child(3) { opacity: 1; }
+.three.lead.l0 .r button:nth-child(1) .ring, .three.lead.l1 .r button:nth-child(2) .ring, .three.lead.l2 .r button:nth-child(3) .ring { box-shadow: 0 0 0 1.5px rgba(231,198,132,.7), 0 0 22px rgba(231,198,132,.28); border-radius: 50%; animation: leadp 2.6s ease-in-out infinite; }
+@keyframes leadp { 50% { box-shadow: 0 0 0 1.5px rgba(231,198,132,.95), 0 0 34px rgba(231,198,132,.42); } }
+@media (prefers-reduced-motion: reduce) { .three.lead .ring { animation: none !important; } }
+
+/* Shield */
+.nums { margin: 14px 20px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nums div { padding: 13px 15px; border-radius: 20px; background: linear-gradient(180deg, #1a1a1c, #131314); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+.nums b { display: block; font: 400 24px var(--serif); } .nums small { font-size: 12.5px; color: var(--mut); }
+
+/* Rules */
+.recrule { margin: 12px 20px 0; padding: 18px 18px 16px; border-radius: 26px; background: linear-gradient(180deg, rgba(231,198,132,.13), rgba(231,198,132,.02) 62%), linear-gradient(180deg, #1e1d1a, #131312); box-shadow: inset 0 1px 0 rgba(248,232,192,.3), inset 0 0 0 1px rgba(231,198,132,.2), 0 26px 40px -24px #000; animation: wordIn .6s cubic-bezier(.2,.8,.2,1) .05s both; }
+.recrule > small { font: 600 12px var(--sans); letter-spacing: .04em; color: var(--gold); }
+.recrule > p { font: 400 29px/1.16 var(--serif); letter-spacing: -.02em; margin: 10px 0 14px; }
+.recrule > p b { font-weight: 400; color: var(--goldHi); border-bottom: 1.5px solid rgba(231,198,132,.5); }
+.recrule .rr { display: flex; gap: 12px; align-items: center; } .recrule .rr img { width: 38px; height: 38px; flex: none; } .recrule .rr span { font-size: 13.5px; line-height: 1.4; color: var(--mut); }
+.list.mini .slab img { width: 34px; height: 34px; }
+.list.mini .slab em { font: 600 13px var(--sans); color: var(--ink); padding: 6px 13px; border-radius: 14px; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.07)); }
+.dock.two .quiet { color: var(--ink); }
+
+/* Progress */
+.wood .big.d1 { font-size: 46px; }
+
+/* You */
+.ask { margin: 18px 20px 0; padding: 18px; border-radius: 26px; background: linear-gradient(180deg, rgba(231,198,132,.12), rgba(231,198,132,.02) 60%), linear-gradient(180deg, #211e19, #151412); box-shadow: inset 0 1px 0 rgba(248,232,192,.28), inset 0 0 0 1px rgba(231,198,132,.2), 0 20px 30px -20px #000; animation: wordIn .6s .2s both; }
+.ask > small { font: 600 12px var(--sans); letter-spacing: .04em; color: var(--gold); display: block; }
+.ask > p { font: 400 27px/1.15 var(--serif); letter-spacing: -.02em; margin: 8px 0 4px; }
+.ask > span { font-size: 14px; color: var(--mut); }
+.addname { font: 400 24px var(--serif); color: var(--mut); border-bottom: 1.5px dashed rgba(231,198,132,.55); padding-bottom: 1px; }
+.sheet textarea { width: 100%; resize: none; padding: 14px 16px; border-radius: 18px; border: 0; outline: 0; font: 400 19px/1.35 var(--serif); color: var(--ink); background: #0d0d0e; box-shadow: inset 0 0 0 1px #2e2e32; caret-color: var(--gold); }
+.sheet textarea:focus { box-shadow: inset 0 0 0 1.5px rgba(231,198,132,.6); }
+.sheet .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet .chips button { padding: 8px 13px; border-radius: 16px; font-size: 13px; color: var(--mut); background: #222225; }

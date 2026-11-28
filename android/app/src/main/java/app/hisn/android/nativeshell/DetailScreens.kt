@@ -2300,7 +2300,8 @@ fun DetailHost(
         detail.startsWith("hisn:") -> IslamicDetail(detail, state, onBack, onNavigate)
         // Unrot's second-pass pages; the Islamic edition keeps the ones below.
         unrotEdition && detail == "apps" -> UnrotYourAppsScreen(state, onBack, onNavigate)
-        unrotEdition && detail == "lock" -> UnrotLockScreen(state, onBack)
+        unrotEdition && detail == "lock" -> UnrotLockScreen(state, onBack, onNavigate)
+        unrotEdition && detail == "stay" -> UnrotStayScreen(state, onBack, onNavigate)
         unrotEdition && detail == "personal" -> UnrotAboutYouScreen(state, onBack)
         unrotEdition && detail == "diagnostics" -> UnrotHealthScreen(state, onBack, onNavigate)
         unrotEdition && detail == "info:how" -> UnrotHowScreen(onBack, onNavigate)
@@ -2308,6 +2309,11 @@ fun DetailHost(
         detail == "lists" -> UnrotListsScreen(state, onBack, onNavigate)
         unrotEdition && detail == "notes" -> UnrotNotesScreen(onBack)
         unrotEdition && detail == "webonly" -> UnrotWebOnlyPage(state, onBack)
+        unrotEdition && detail == "seedbox" -> UnrotSeedBoxPage(state, onBack)
+        unrotEdition && detail == "closeglass" -> UnrotCloseGlassPage(state, onBack, onNavigate)
+        unrotEdition && detail == "yourday" -> UnrotYourDayPage(state, onBack, onNavigate)
+        unrotEdition && detail == "hardhour" -> UnrotHardHourPage(state, onBack)
+        unrotEdition && detail.startsWith("newrule") -> UnrotRuleSentencePage(state, detail.substringAfter("newrule:", "").ifEmpty { null }, onBack, onNavigate)
         unrotEdition && detail == "plus" -> UnrotPlusScreen(onBack)
         unrotEdition && app.hisn.android.BuildConfig.DEBUG && detail == "wood:preview" -> UnrotWoodPreview(onBack)
         // Unrot has no "Check a site"; an old link opens the lists instead.

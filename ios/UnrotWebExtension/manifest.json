@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Unrot",
+  "version": "1.2.0",
+  "description": "On-device checks of a page's words and pictures, and calmer browsing: limits, a pause before a site, Focus and quieter feeds, kept in Safari.",
+  "icons": {"32": "unrot/icons/toolbar-32.png", "128": "unrot/icons/toolbar-128.png"},
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "permissions": ["storage", "alarms"],
+  "background": {"page": "background.html", "persistent": false},
+  "content_scripts": [{
+    "matches": ["http://*/*", "https://*/*"],
+    "js": ["content/feed.js", "content/scan.js", "visual/capture.js", "content/visual-effects.js", "content/visual.js"],
+    "css": ["content/visual-gate.css"],
+    "run_at": "document_start",
+    "all_frames": true
+  }, {
+    "matches": ["*://*.instagram.com/*", "*://*.facebook.com/*", "*://*.reddit.com/*",
+                "*://*.tiktok.com/*", "*://*.threads.net/*", "*://*.threads.com/*",
+                "*://bsky.app/*", "*://*.linkedin.com/*", "*://*.pinterest.com/*",
+                "*://*.tumblr.com/*", "*://*.snapchat.com/*"],
+    "css": ["content/social-media.css"],
+    "run_at": "document_start",
+    "all_frames": false
+  }, {
+    "matches": ["http://*/*", "https://*/*"],
+    "js": ["unrot/calm-sites.js", "unrot/page.js"],
+    "css": ["unrot/page.css"],
+    "run_at": "document_start",
+    "all_frames": false
+  }],
+  "web_accessible_resources": [{
+    "resources": ["blocked.html", "blocked.js", "unrot/icons/*.webp"],
+    "matches": ["http://*/*", "https://*/*"]
+  }],
+  "options_ui": {"page": "options.html", "open_in_tab": true},
+  "action": {"default_title": "Unrot", "default_popup": "unrot/popup.html"},
+  "content_security_policy": {"extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"}
+}

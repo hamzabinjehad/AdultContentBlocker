@@ -59,7 +59,7 @@ internal fun FirstWeekPath(day: Int) {
     val haptics = rememberHisnHaptics()
     val reduce = LocalReduceMotion.current
     val dark = LocalDarkTheme.current
-    val gold = if (dark) Color(0xFFF2C94F) else Color(0xFFC8962A)
+    val gold = if (dark) Color(0xFFE7C684) else Color(0xFFC8962A)
     val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val ink = MaterialTheme.colorScheme.onSurface
     // Each kept day pops in turn; the path fills behind them.

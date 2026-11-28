@@ -1,0 +1,61 @@
+/* Unrot first run, after Forest (26 Nov 2026). Mockup only. */
+.first .fr { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; padding: 50px 24px 34px; animation: pageIn .5s ease both; }
+.fbar { display: flex; gap: 5px; align-items: center; } .fbar button { width: 30px; height: 30px; margin-right: 6px; color: var(--mut); font-size: 20px; }
+.fbar i { flex: 1; height: 3px; border-radius: 2px; background: #2a2a2e; overflow: hidden; } .fbar i.d { background: var(--gold); } .fbar i.c::after { content: ""; display: block; height: 100%; width: 50%; background: var(--gold); border-radius: 2px; }
+.fmid { display: grid; align-content: center; justify-items: center; text-align: center; gap: 14px; position: relative; }
+.fmid h2 { font: 400 31px/1.14 var(--serif); letter-spacing: -.02em; text-wrap: balance; } .fmid > p { color: var(--mut); font-size: 15.5px; line-height: 1.5; max-width: 30ch; }
+.ffoot { display: grid; gap: 8px; justify-items: center; } .ffoot .gold { width: 100%; } .ffoot .textlink { padding: 8px; }
+.ffoot .gold:disabled { opacity: .3; pointer-events: none; }
+/* 1 plant */
+.plant { position: relative; width: 340px; height: 340px; margin: -10px 0 -18px; }
+.plant img { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(52% 54% at 50% 52%, #000 72%, transparent 100%); mask-image: radial-gradient(52% 54% at 50% 52%, #000 72%, transparent 100%); filter: brightness(.28) saturate(.4); transition: filter 1.4s ease; }
+.plant.done img { filter: none; }
+.plant::before { content: ""; position: absolute; left: 50%; top: 40%; width: 380px; height: 380px; margin: -190px 0 0 -190px; border-radius: 50%; background: radial-gradient(closest-side, rgba(231,198,132,.28), transparent); opacity: 0; transition: opacity 1.4s; }
+.plant.done::before { opacity: 1; }
+.seed { position: absolute; left: 50%; top: 22%; width: 26px; height: 32px; margin-left: -13px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 38% 30%, #fff3cf, var(--gold) 55%, var(--goldLo)); box-shadow: 0 0 24px rgba(231,198,132,.8); animation: hover 2.2s ease-in-out infinite; cursor: grab; touch-action: none; z-index: 3; }
+@keyframes hover { 50% { transform: translateY(-9px); } }
+.seed.drop { animation: seedDrop .9s cubic-bezier(.5,0,.8,.4) forwards; } @keyframes seedDrop { to { transform: translateY(150px) scale(.3); opacity: 0; } }
+.arrow { position: absolute; left: 50%; top: 36%; width: 2px; height: 46px; margin-left: -1px; background: linear-gradient(180deg, rgba(231,198,132,.7), transparent); animation: arrow 1.6s ease-in-out infinite; } .arrow::after { content: ""; position: absolute; left: -5px; bottom: 0; width: 10px; height: 10px; border-right: 2px solid rgba(231,198,132,.7); border-bottom: 2px solid rgba(231,198,132,.7); transform: rotate(45deg); }
+@keyframes arrow { 50% { transform: translateY(8px); opacity: .5; } } .plant.done .arrow { display: none; }
+.holdring { position: absolute; left: 50%; top: 22%; width: 58px; height: 58px; margin: -13px 0 0 -29px; border-radius: 50%; background: conic-gradient(var(--gold) calc(var(--h, 0) * 1%), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%); mask: radial-gradient(closest-side, transparent 78%, #000 80%); pointer-events: none; }
+/* 2 the lesson */
+.lesson { position: relative; width: 320px; height: 320px; }
+.lesson img.j { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(52% 54% at 50% 52%, #000 72%, transparent 100%); mask-image: radial-gradient(52% 54% at 50% 52%, #000 72%, transparent 100%); opacity: 0; transition: opacity .9s; }
+.lesson img.j.on { opacity: 1; }
+.lesson .hillp { position: absolute; left: 50%; top: 20px; width: 430px; margin-left: -215px; opacity: 0; transition: opacity .9s; border-radius: 30px; } .lesson .hillp.on { opacity: 1; }
+.lesson .tt { position: absolute; transform: translate(-50%, -100%); opacity: 0; } .lesson .on ~ .tt, .lesson .tt.on { animation: treeIn .7s cubic-bezier(.2,1.5,.4,1) both; animation-delay: var(--d); }
+.beats { display: flex; gap: 6px; } .beats i { width: 26px; height: 3px; border-radius: 2px; background: #2a2a2e; overflow: hidden; } .beats i.d { background: var(--gold); } .beats i.c::after { content: ""; display: block; height: 100%; background: var(--gold); animation: beatFill 4.6s linear both; } @keyframes beatFill { from { width: 0; } to { width: 100%; } }
+.cap2 { min-height: 92px; } .cap2 h2 { animation: wordIn .6s both; } .cap2 p { color: var(--mut); font-size: 15.5px; line-height: 1.5; margin-top: 8px; animation: wordIn .6s .15s both; }
+/* 3 goals */
+.goals { display: grid; gap: 9px; width: 100%; text-align: left; }
+.goal { display: flex; align-items: center; gap: 13px; padding: 13px 15px; border-radius: 20px; background: linear-gradient(180deg, #1c1c1f, #131315); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); transition: box-shadow .25s, transform .16s; }
+.goal:active { transform: scale(.98); } .goal.on { box-shadow: inset 0 0 0 1.6px var(--gold), 0 0 22px -6px rgba(231,198,132,.5); }
+.goal img { width: 36px; height: 36px; object-fit: contain; } .goal b { display: block; font-size: 15.5px; font-weight: 600; } .goal small { display: block; font-size: 12.5px; color: var(--mut); margin-top: 1px; }
+.goal u { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px #3a3a3f; flex: none; text-decoration: none; } .goal.on u { background: var(--gold); box-shadow: none; }
+/* 4 trust */
+.trust { width: 100%; text-align: left; display: grid; gap: 10px; }
+.trust div { padding: 15px 17px; border-radius: 22px; background: linear-gradient(180deg, #1c1c1f, #131315); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.trust h3 { font: 400 18px var(--serif); margin-bottom: 6px; } .trust li { font-size: 14px; line-height: 1.5; color: var(--mut); list-style: none; padding-left: 20px; position: relative; }
+.trust li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); } .trust .never li::before { background: none; box-shadow: inset 0 0 0 2px #6c6861; }
+/* 5 permission */
+.perm { width: 100%; padding: 16px; border-radius: 22px; background: #f4f1ea; color: #1b1b1d; text-align: left; box-shadow: 0 30px 50px -20px #000; }
+.perm small { color: #6a665f; font-size: 12px; } .perm .prow { display: flex; align-items: center; gap: 12px; margin-top: 10px; } .perm .prow b { flex: 1; font-size: 15px; }
+.perm .tog { width: 46px; height: 26px; border-radius: 13px; background: #c9c5bc; position: relative; transition: background .3s; } .perm .tog::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+.perm.on .tog { background: #1f6b4a; } .perm.on .tog::after { transform: translateX(20px); }
+.finger { position: absolute; right: 44px; margin-top: 52px; width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 2px var(--gold), 0 0 0 10px rgba(231,198,132,.2); animation: finger 1.6s ease-in-out infinite; } @keyframes finger { 50% { transform: scale(.8); } }
+/* 6 it starts */
+.steps2 { width: 100%; text-align: left; display: grid; gap: 4px; }
+.steps2 div { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: center; padding: 11px 4px; font-size: 15.5px; color: var(--faint); transition: color .4s; }
+.steps2 div::before { content: ""; width: 14px; height: 14px; border-radius: 50%; justify-self: center; box-shadow: inset 0 0 0 2px #3a3a3f; }
+.steps2 .run { color: var(--ink); } .steps2 .run::before { box-shadow: inset 0 0 0 2px var(--gold); border-top-color: transparent; animation: spin 1s linear infinite; background: conic-gradient(var(--gold) 25%, transparent 0); -webkit-mask: radial-gradient(closest-side, transparent 60%, #000 62%); mask: radial-gradient(closest-side, transparent 60%, #000 62%); }
+.steps2 .ok { color: var(--ink); } .steps2 .ok::before { background: var(--gold); box-shadow: 0 0 10px rgba(231,198,132,.6); }
+.steps2 small { display: block; font-size: 12.5px; color: var(--mut); }
+.seal { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 20px; font-weight: 600; font-size: 14px; color: #b9dc98; background: rgba(159,208,112,.12); box-shadow: inset 0 0 0 1px rgba(159,208,112,.4); animation: pop .6s cubic-bezier(.2,1.5,.4,1) both; }
+.seal::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #9fd07a; box-shadow: 0 0 10px #9fd07a; }
+
+.ticks { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 7px; justify-items: center; font-size: 14.5px; color: var(--ink); }
+.ticks.left { justify-items: start; text-align: left; width: 100%; padding: 0 6px; }
+.ticks li { padding-left: 26px; position: relative; } .ticks li::before { content: ""; position: absolute; left: 0; top: 2px; width: 17px; height: 17px; border-radius: 50%; background: var(--gold); }
+.ticks li::after { content: ""; position: absolute; left: 5.500px; top: 6px; width: 6px; height: 3.500px; border-left: 2px solid #1c1404; border-bottom: 2px solid #1c1404; transform: rotate(-45deg); }
+.notif { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; padding: 13px 15px; border-radius: 22px; background: rgba(245,241,233,.10); backdrop-filter: blur(12px); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 24px 40px -18px #000; margin-top: 8px; animation: pop .7s cubic-bezier(.2,1.4,.4,1) .3s both; }
+.notif img { width: 38px; height: 38px; object-fit: contain; flex: none; } .notif b { display: flex; justify-content: space-between; font-size: 14px; } .notif b small { font-weight: 400; color: var(--mut); } .notif span { font-size: 13.5px; color: var(--mut); line-height: 1.4; }

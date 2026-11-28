@@ -567,6 +567,53 @@ enum SiteCategory: String, CaseIterable, Identifiable {
     var targets: Set<RuleTarget> { Set(sites.compactMap(RuleTarget.normalizedSite).map(RuleTarget.site)) }
 }
 
+/// One of Unrot's brass objects in place of an emoji. A rule still stores the
+/// emoji a person picked, so nothing saved changes; an emoji with no object of
+/// its own is drawn as it is.
+struct UnrotObject: View {
+    let emoji: String
+    let size: CGFloat
+
+    init(_ emoji: String, size: CGFloat) { self.emoji = emoji; self.size = size }
+
+    private static let names: [String: String] = [
+        "\u{1F6E1}": "shield", "\u{1F4CB}": "notebook", "\u{1F9E9}": "apps", "\u{1F576}": "incognito",
+        "\u{1F3E2}": "briefcase", "\u{1F512}": "lock", "\u{1F513}": "key", "\u{1F50E}": "magnifier",
+        "\u{26A1}": "bolt", "\u{1F91D}": "people", "\u{1F32B}": "eye", "\u{1F310}": "globe",
+        "\u{1F4C4}": "bulb", "\u{1F319}": "moon", "\u{1F9ED}": "compass", "\u{23F3}": "hourglass",
+        "\u{1F32C}": "wave", "\u{1F4BB}": "laptop", "\u{1F4F0}": "news", "\u{1F6AB}": "hand",
+        "\u{1F3AF}": "target", "\u{1F4DA}": "book", "\u{1F3AE}": "game", "\u{1F4AC}": "chat",
+        "\u{1F6CD}": "gift", "\u{1F3AC}": "frame", "\u{2600}": "sun", "\u{1F3CB}": "trophy",
+        "\u{1F9D8}": "leaf", "\u{270D}": "pencil", "\u{1F6B6}": "shoe", "\u{1F4A7}": "drop",
+        "\u{1F4D6}": "book", "\u{1F4F5}": "phone", "\u{2705}": "tick", "\u{1F331}": "sprout"
+    ]
+
+    /// The catalogue name of the object that stands for this emoji, if any.
+    static func asset(for emoji: String) -> String? {
+        let plain = String(String.UnicodeScalarView(emoji.unicodeScalars.filter { $0.value != 0xFE0F }))
+        return names[plain].map { "UnrotObj_" + $0 }
+    }
+
+    /// The object at menu size, for the picture picker.
+    static func menuImage(for emoji: String) -> NSImage? {
+        guard let name = asset(for: emoji), let source = NSImage(named: name) else { return nil }
+        let image = NSImage(size: NSSize(width: 20, height: 20), flipped: false) { rect in
+            source.draw(in: rect); return true
+        }
+        image.accessibilityDescription = String(name.dropFirst("UnrotObj_".count))
+        return image
+    }
+
+    var body: some View {
+        if let name = Self.asset(for: emoji) {
+            Image(name).resizable().interpolation(.high).scaledToFit()
+                .frame(width: size * 1.2, height: size * 1.2)
+        } else {
+            Text(verbatim: emoji).font(.system(size: size))
+        }
+    }
+}
+
 /// A rule's picture: its emoji when it has one, as Opal shows its blocks,
 /// otherwise the coloured symbol tile.
 struct RuleGlyph: View {
@@ -575,7 +622,7 @@ struct RuleGlyph: View {
 
     var body: some View {
         if let emoji = rule.emoji, !emoji.isEmpty {
-            Text(verbatim: emoji).font(.system(size: size * 0.82))
+            UnrotObject(emoji, size: size * 0.82)
                 .frame(width: size, height: size)
                 .accessibilityHidden(true)
         } else {
@@ -714,7 +761,9 @@ struct RuleEditor: View {
             HStack(spacing: 10) {
                 Menu {
                     ForEach(RuleGlyph.choices, id: \.self) { choice in
-                        Button(choice) { rule.emoji = choice }
+                        Button { rule.emoji = choice } label: {
+                            if let image = UnrotObject.menuImage(for: choice) { Image(nsImage: image) } else { Text(verbatim: choice) }
+                        }
                     }
                     Divider()
                     Button("No picture") { rule.emoji = nil }
@@ -1024,7 +1073,7 @@ struct RuleTemplateSheet: View {
                 ForEach(RuleTemplate.allCases) { template in
                     Button { choose(template) } label: {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(verbatim: template.emoji).font(.system(size: 30)).accessibilityHidden(true)
+                            UnrotObject(template.emoji, size: 30).accessibilityHidden(true)
                             Text(verbatim: template.title).font(.system(size: 14, weight: .medium)).foregroundStyle(HnPalette.ink)
                             Text(verbatim: template.blurb).font(.hnCaption()).foregroundStyle(HnPalette.muted)
                                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -1070,7 +1119,7 @@ struct FocusStartSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                Text(verbatim: "🎯").font(.system(size: 32)).accessibilityHidden(true)
+                UnrotObject("🎯", size: 32).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Start Focus").font(.hnTitle())
                     Text("Everything in your rules, and the big feeds, close until it ends.")

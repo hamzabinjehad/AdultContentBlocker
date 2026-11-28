@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot's tree runs (design/unrot-concept-2026-11-28, core rule in app.hisn.core.TreeRuns). Unrot only. -->
+<resources>
+    <string name="tab_forest">الغابة</string>
+
+    <!-- Today: the tree's day -->
+    <string name="tr_day">اليوم %1$d</string>
+    <plurals name="tr_until_safe">
+        <item quantity="zero">من هذه الشجرة · %1$d يوم حتى تصبح في أمان</item>
+        <item quantity="one">من هذه الشجرة · يوم واحد حتى تصبح في أمان</item>
+        <item quantity="two">من هذه الشجرة · يومان حتى تصبح في أمان</item>
+        <item quantity="few">من هذه الشجرة · %1$d أيام حتى تصبح في أمان</item>
+        <item quantity="many">من هذه الشجرة · %1$d يومًا حتى تصبح في أمان</item>
+        <item quantity="other">من هذه الشجرة · %1$d يوم حتى تصبح في أمان</item>
+    </plurals>
+    <string name="tr_line_planted_tomorrow">من هذه الشجرة · تُغرس حيّة غدًا</string>
+    <string name="tr_new_seed">بذرة جديدة</string>
+    <string name="tr_new_seed_line">يومها الأول غدًا</string>
+
+    <!-- The five stages -->
+    <string name="tr_stage_seed">بذرة</string>
+    <string name="tr_stage_sprout">برعم</string>
+    <string name="tr_stage_sapling">شتلة</string>
+    <string name="tr_stage_young">شجرة فتية</string>
+    <string name="tr_stage_full">شجرة كاملة</string>
+    <string name="tr_next_sprout">برعم في اليوم %1$d</string>
+    <string name="tr_next_sapling">شتلة في اليوم %1$d</string>
+    <string name="tr_next_young">شجرة فتية في اليوم %1$d</string>
+    <string name="tr_next_full">شجرة كاملة في اليوم %1$d</string>
+    <string name="tr_stage_next">%1$s · %2$s</string>
+    <string name="tr_planted_tomorrow">تُغرس حيّة غدًا</string>
+    <string name="tr_full_today">امتلأ اليوم بنسبة %1$d%%</string>
+
+    <!-- The forest row under the jar -->
+    <plurals name="tr_forest_safe">
+        <item quantity="zero">%1$d شجرة في أمان في غابتك</item>
+        <item quantity="one">شجرة واحدة في أمان في غابتك</item>
+        <item quantity="two">شجرتان في أمان في غابتك</item>
+        <item quantity="few">%1$d أشجار في أمان في غابتك</item>
+        <item quantity="many">%1$d شجرة في أمان في غابتك</item>
+        <item quantity="other">%1$d شجرة في أمان في غابتك</item>
+    </plurals>
+    <string name="tr_forest_title">غابتك</string>
+    <plurals name="tr_clean_days_all">
+        <item quantity="zero">%1$d يوم نظيف في المجموع</item>
+        <item quantity="one">يوم نظيف واحد في المجموع</item>
+        <item quantity="two">يومان نظيفان في المجموع</item>
+        <item quantity="few">%1$d أيام نظيفة في المجموع</item>
+        <item quantity="many">%1$d يومًا نظيفًا في المجموع</item>
+        <item quantity="other">%1$d يوم نظيف في المجموع</item>
+    </plurals>
+
+    <!-- The stages sheet -->
+    <string name="tr_stages_open">انظر كيف تنمو الشجرة</string>
+    <string name="tr_stages_title">كيف تنمو الشجرة</string>
+    <string name="tr_stages_body">شجرة واحدة تنمو تحت الزجاج، يومًا نظيفًا بعد يوم.</string>
+    <string name="tr_stages_day">اليوم %1$d</string>
+    <string name="tr_stages_rule">الشجرة التي تثبت %1$d يومًا نظيفًا تُغرس حيّة في صباح اليوم التالي، وتبقى في أمان إلى الأبد.</string>
+
+    <!-- The slip -->
+    <string name="tr_slip_title">جفّت هذه الشجرة</string>
+    <plurals name="tr_slip_lived">
+        <item quantity="zero">عاشت %1$d يوم.</item>
+        <item quantity="one">عاشت يومًا واحدًا.</item>
+        <item quantity="two">عاشت يومين.</item>
+        <item quantity="few">عاشت %1$d أيام.</item>
+        <item quantity="many">عاشت %1$d يومًا.</item>
+        <item quantity="other">عاشت %1$d يوم.</item>
+    </plurals>
+    <string name="tr_slip_seed">لم تنبت البذرة هذه المرة.</string>
+    <string name="tr_slip_body">تذهب إلى غابتك كما هي، سجلًّا للأيام التي صمدت فيها.</string>
+    <plurals name="tr_slip_safe">
+        <item quantity="zero">أشجارك الآمنة الـ %1$d لم يمسّها شيء.</item>
+        <item quantity="one">شجرتك الآمنة لم يمسّها شيء.</item>
+        <item quantity="two">شجرتاك الآمنتان لم يمسّهما شيء.</item>
+        <item quantity="few">أشجارك الآمنة الـ %1$d لم يمسّها شيء.</item>
+        <item quantity="many">أشجارك الآمنة الـ %1$d لم يمسّها شيء.</item>
+        <item quantity="other">أشجارك الآمنة الـ %1$d لم يمسّها شيء.</item>
+    </plurals>
+    <plurals name="tr_slip_clean">
+        <item quantity="zero">أيامك النظيفة الـ %1$d باقية في العدّ.</item>
+        <item quantity="one">يومك النظيف باقٍ في العدّ.</item>
+        <item quantity="two">يوماك النظيفان باقيان في العدّ.</item>
+        <item quantity="few">أيامك النظيفة الـ %1$d باقية في العدّ.</item>
+        <item quantity="many">أيامك النظيفة الـ %1$d باقية في العدّ.</item>
+        <item quantity="other">أيامك النظيفة الـ %1$d باقية في العدّ.</item>
+    </plurals>
+    <string name="tr_slip_plant">ازرع بذرة جديدة</string>
+    <string name="tr_slip_close">أغلق اللوح الذي سمح بمروره</string>
+
+    <!-- The willow morning -->
+    <string name="tr_willow_title">بدأت صفصافة</string>
+    <string name="tr_willow_body">شجرة العودة. اليوم 1 من مسيرة جديدة.</string>
+    <string name="tr_willow_start">ابدأ اليوم</string>
+
+    <!-- Planted alive -->
+    <string name="tr_planted_title">غُرست شجرتك</string>
+    <string name="tr_planted_body">%1$d يومًا نظيفًا. تقف الآن في غابتك وهي في أمان إلى الأبد. وتحت الزجاج بذرة جديدة.</string>
+    <string name="tr_planted_see">انظر غابتك</string>
+
+    <!-- A stage reached -->
+    <string name="tr_reached_body">اليوم %1$d من هذه الشجرة.</string>
+
+    <!-- The Forest page -->
+    <plurals name="tr_clean_days_label">
+        <item quantity="zero">يوم نظيف في المجموع</item>
+        <item quantity="one">يوم نظيف في المجموع</item>
+        <item quantity="two">يومان نظيفان في المجموع</item>
+        <item quantity="few">أيام نظيفة في المجموع</item>
+        <item quantity="many">يومًا نظيفًا في المجموع</item>
+        <item quantity="other">يوم نظيف في المجموع</item>
+    </plurals>
+    <string name="tr_tree_days">%1$d ي</string>
+    <string name="tr_forest_desc">غابتك: %1$d يوم نظيف في المجموع، %2$d شجرة في أمان، %3$d شجرة جافة.</string>
+    <string name="tr_pick_safe">%1$s، غُرست حيّة بعد %2$d يومًا نظيفًا</string>
+    <plurals name="tr_pick_dry">
+        <item quantity="zero">شجرة جافة. عاشت %1$d يوم.</item>
+        <item quantity="one">شجرة جافة. عاشت يومًا واحدًا.</item>
+        <item quantity="two">شجرة جافة. عاشت يومين.</item>
+        <item quantity="few">شجرة جافة. عاشت %1$d أيام.</item>
+        <item quantity="many">شجرة جافة. عاشت %1$d يومًا.</item>
+        <item quantity="other">شجرة جافة. عاشت %1$d يوم.</item>
+    </plurals>
+    <string name="tr_pick_now">تحت الزجاج: اليوم %1$d من هذه الشجرة</string>
+    <string name="tr_kind_oak">بلوط</string>
+    <string name="tr_kind_pine">صنوبر</string>
+    <string name="tr_kind_cherry">كرز</string>
+    <string name="tr_kind_maple">قيقب</string>
+    <string name="tr_kind_olive">زيتون</string>
+    <string name="tr_kind_lemon">ليمون</string>
+    <string name="tr_kind_willow">صفصاف</string>
+    <string name="tr_tree_now">الآن</string>
+    <string name="tr_act_walked">ابتعدت. صار اليوم أملأ.</string>
+    <string name="tr_act_breath">نَفَس. صار اليوم أملأ.</string>
+    <string name="tr_act_fuller">صار اليوم أملأ.</string>
+    <string name="tr_full_short">اليوم ممتلئ %1$d%%</string>
+    <string name="tr_confirm_body">هذا يجفّف الشجرة التي تحت الزجاج ويبدأ بذرة جديدة. أشجارك الآمنة وأيامك النظيفة تبقى.</string>
+    <string name="tr_confirm_yes">نعم، وصل</string>
+    <string name="tr_confirm_no">لا، ارجع</string>
+
+    <!-- Gold rings: days the three counted shield panes stayed closed -->
+    <string name="tr_ring_today">الدرع مغلق اليوم</string>
+    <string name="tr_rings_count">الحلقات الذهبية: %1$d</string>
+
+    <!-- A tree's page -->
+    <plurals name="tr_tp_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <string name="tr_tp_since">تنمو منذ %1$s</string>
+    <string name="tr_tp_range">من %1$s إلى %2$s</string>
+    <string name="tr_tp_safe">غُرست حيّة</string>
+    <string name="tr_tp_dry">جفّت في %1$s</string>
+    <string name="tr_tp_growing">تنمو تحت الزجاج</string>
+    <plurals name="tr_tp_rings">
+        <item quantity="zero">%1$d حلقة ذهبية في هذه الأيام</item>
+        <item quantity="one">حلقة ذهبية واحدة في هذه الأيام</item>
+        <item quantity="two">حلقتان ذهبيتان في هذه الأيام</item>
+        <item quantity="few">%1$d حلقات ذهبية في هذه الأيام</item>
+        <item quantity="many">%1$d حلقة ذهبية في هذه الأيام</item>
+        <item quantity="other">%1$d حلقة ذهبية في هذه الأيام</item>
+    </plurals>
+    <string name="tr_tp_no_rings">لا حلقات ذهبية في هذه الأيام بعد</string>
+    <string name="tr_tp_choose_seed">اختر بذرتها</string>
+    <string name="tr_tp_notes">ملاحظات تحت هذه الشجرة</string>
+    <string name="tr_tp_no_notes">لا ملاحظات تحت هذه الشجرة بعد</string>
+
+    <!-- The seed box: kinds open with time given back -->
+    <string name="tr_sb_sub">ثلاث بذور مجانية. والباقي يُفتح بالوقت الذي استعدته.</string>
+    <string name="tr_sb_all_open">كل البذور مفتوحة</string>
+    <string name="tr_sb_next">البذرة التالية: %1$s</string>
+    <string name="tr_sb_progress">%1$s من %2$s مستعادة</string>
+    <string name="tr_sb_chosen">شجرتك التالية: %1$s</string>
+    <string name="tr_sb_chosen_none">اختر بذرة مفتوحة لشجرتك التالية.</string>
+    <string name="tr_sb_next_tag">الشجرة التالية</string>
+    <string name="tr_sb_now_hint">الشجرة التي تحت الزجاج ما زالت بذرة، فيمكن تغيير نوعها. الآن: %1$s.</string>
+    <string name="tr_sb_closed_body">تُفتح عند %1$s مستعادة. استعدت حتى الآن %2$s.</string>
+    <string name="tr_sb_is_next">هذه بذرة شجرتك التالية.</string>
+    <string name="tr_sb_open_body">مفتوحة. يمكن أن تكون بذرة شجرتك التالية.</string>
+    <string name="tr_sb_pick_next">بذرة لشجرتي التالية</string>
+    <string name="tr_sb_plant_now">ازرعها تحت الزجاج الآن</string>
+    <string name="tr_sb_free">مجانية</string>
+    <string name="tr_sb_open">مفتوحة</string>
+    <string name="tr_sb_opens_at">تُفتح عند %1$s مستعادة</string>
+    <string name="tr_sb_row_next">%1$s تُفتح عند %2$s مستعادة</string>
+
+    <!-- The evening question -->
+    <string name="tr_eq_title">هل كان اليوم نظيفًا؟</string>
+    <string name="tr_eq_body">عدم الإجابة يُحسب نعم.</string>
+    <string name="tr_eq_yes">نعم، كان كذلك</string>
+    <string name="tr_eq_no">ليس اليوم</string>
+    <string name="tr_eq_setting">سؤال المساء</string>
+    <string name="tr_eq_setting_body">بعد الساعة 20:00 يسألك اليوم مرة واحدة: هل كان اليوم نظيفًا؟ عدم الإجابة يُحسب نعم.</string>
+    <string name="tr_eq_off">إيقاف</string>
+    <string name="tr_eq_daily">كل يوم</string>
+    <string name="tr_eq_weekly">مرة في الأسبوع (الأحد)</string>
+
+    <!-- The first leaf, on day 1 -->
+    <string name="tr_leaf_eyebrow">خطوتك الأولى</string>
+    <string name="tr_leaf_title">خذ نفَسًا واحدًا مع الزهرة</string>
+    <string name="tr_leaf_body">30 ثانية. تمتلئ شجرة اليوم أكثر حين تُنهيه.</string>
+    <string name="tr_leaf_breathe">تنفّس</string>
+</resources>

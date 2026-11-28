@@ -44,6 +44,9 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         let defaults = UserDefaults(suiteName: AppUsageConfiguration.group)
         let copy = ShieldTextPolicy.shieldCopy(defaults: defaults, appName: appName)
         let pauseRule = ShieldTextPolicy.configuration(in: defaults)?.mode == .pause
+        #if UNROT
+        return unrotConfiguration(copy: copy, pauseRule: pauseRule)
+        #else
         guard pauseRule else {
             return ShieldConfiguration(
                 backgroundBlurStyle: .systemMaterial,
@@ -68,7 +71,39 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 ShieldConfiguration.Label(text: $0, color: Ink.action)
             }
         )
+        #endif
     }
+
+    #if UNROT
+    /// Unrot's shield in its own look (Onyx): near-black ground, a brass-gold mark, the
+    /// way out in gold and the way in quiet. Apple allows only an icon, words and two
+    /// buttons here, so there is no flower and no countdown; the words are the rule's own.
+    private enum Onyx {
+        static let ground = UIColor(red: 0.035, green: 0.035, blue: 0.039, alpha: 1)
+        static let ink = UIColor(red: 0.965, green: 0.953, blue: 0.929, alpha: 1)
+        static let mut = UIColor(red: 0.635, green: 0.620, blue: 0.588, alpha: 1)
+        static let gold = UIColor(red: 0.906, green: 0.776, blue: 0.518, alpha: 1)
+        static let onGold = UIColor(red: 0.110, green: 0.078, blue: 0.016, alpha: 1)
+    }
+
+    private func unrotConfiguration(copy: ShieldTextPolicy.Copy, pauseRule: Bool) -> ShieldConfiguration {
+        let symbol = UIImage.SymbolConfiguration(pointSize: 64, weight: .regular)
+        let icon = UIImage(systemName: pauseRule ? "pause.circle.fill" : "hourglass", withConfiguration: symbol)?
+            .withTintColor(Onyx.gold, renderingMode: .alwaysOriginal)
+        return ShieldConfiguration(
+            backgroundBlurStyle: nil,
+            backgroundColor: Onyx.ground,
+            icon: icon,
+            title: ShieldConfiguration.Label(text: copy.title, color: Onyx.ink),
+            subtitle: ShieldConfiguration.Label(text: copy.subtitle, color: Onyx.mut),
+            primaryButtonLabel: ShieldConfiguration.Label(text: copy.primaryButton, color: Onyx.onGold),
+            primaryButtonBackgroundColor: Onyx.gold,
+            secondaryButtonLabel: copy.secondaryButton.map {
+                ShieldConfiguration.Label(text: $0, color: Onyx.ink)
+            }
+        )
+    }
+    #endif
 
     override func configuration(shielding application: Application) -> ShieldConfiguration {
         configuration(appName: application.localizedDisplayName)

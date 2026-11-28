@@ -3,7 +3,7 @@ package app.hisn.core;
 /**
  * The five prayer times (and sunrise) for a place and a date, computed on the phone with the
  * standard astronomical method used by prayer-time tables (the PrayTimes.org formulation). No
- * network and no location permission: the place comes from the user's city or time zone.
+ * network: the place comes from the user's city, their time zone, or an approximate position they chose to use.
  *
  * <p>Times are minutes after local midnight, in the place's UTC offset for that date.
  */

@@ -137,7 +137,7 @@ internal fun UnrotDayCard(day: Int, pauses: Int, onStart: () -> Unit, onWeek: ()
                 Text(
                     stringResource(R.string.personal_day_number, countUp(day.toLong(), 800).toInt().coerceAtLeast(1)),
                     style = MaterialTheme.typography.displayMedium,
-                    color = if (LocalDarkTheme.current) Color(0xFFF2C94F) else Color.Unspecified,
+                    color = if (LocalDarkTheme.current) Color(0xFFE7C684) else Color.Unspecified,
                     modifier = Modifier.semantics { heading() }
                 )
             }
@@ -180,7 +180,7 @@ internal fun UnrotDayCard(day: Int, pauses: Int, onStart: () -> Unit, onWeek: ()
                     contentAlignment = Alignment.Center
                 ) {
                     Text("$sticker", style = MaterialTheme.typography.labelLarge,
-                        color = if (LocalDarkTheme.current) UnrotInk else Color(0xFFF4C34E))
+                        color = if (LocalDarkTheme.current) UnrotInk else Color(0xFFE7C684))
                 }
                 Text(stringResource(R.string.today_sticker_kept, sticker), style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f))
@@ -263,7 +263,7 @@ private fun androidx.compose.foundation.layout.RowScope.QuickTool(
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
-    val container = if (primary) Color(0xFFF4C34E) else LocalHisnStatusColors.current.card
+    val container = if (primary) Color(0xFFE7C684) else LocalHisnStatusColors.current.card
     val content = if (primary) Color(0xFF1F2A23) else colors.onSurface
     val ring = when {
         primary -> UnrotInk
@@ -284,13 +284,13 @@ private fun androidx.compose.foundation.layout.RowScope.QuickTool(
         Box(
             Modifier
                 .size(64.dp)
-                .pressScale(interaction)
+                .touchLift(interaction)
                 .unrotFrame(toolShape)
-                .background(if (primary) Color(0xFFF4C34E) else LocalHisnStatusColors.current.card, toolShape),
+                .background(if (primary) Color(0xFFE7C684) else LocalHisnStatusColors.current.card, toolShape),
             contentAlignment = Alignment.Center
         ) {
             if (art != null) Float3D(art, 46.dp, glow = !primary)
-            else Icon(icon, contentDescription = null, tint = if (primary) content else Color(0xFFF4C34E), modifier = Modifier.size(30.dp))
+            else Icon(icon, contentDescription = null, tint = if (primary) content else Color(0xFFE7C684), modifier = Modifier.size(30.dp))
         }
         Text(
             text ?: stringResource(label),
@@ -349,7 +349,7 @@ internal fun UnrotPauseFab(
             onClick = { choices = false; onLock() })
     }
     androidx.compose.material3.Surface(
-        modifier = Modifier.pressScale(interaction).combinedClickable(
+        modifier = Modifier.touchLift(interaction).combinedClickable(
             interactionSource = interaction,
             indication = null,
             role = Role.Button,
@@ -376,7 +376,7 @@ internal fun UnrotPauseFab(
             Box(
                 Modifier
                     .size(30.dp)
-                    .background(if (dark || pill) Color(0xFF1F1A0A) else Color(0xFFF4C34E), CircleShape),
+                    .background(if (dark || pill) Color(0xFF1F1A0A) else Color(0xFFE7C684), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 // A breath, not a media pause: a small open ring.
@@ -593,7 +593,7 @@ private fun FeedRing(feedMs: Long, aimMs: Long, modifier: Modifier) {
     val over = share > 1f
     val sweep = grow(share.coerceAtMost(1f), 300)
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-    val ringColor = if (over) Color(0xFFE5553A) else Color(0xFFF2C94F)
+    val ringColor = if (over) Color(0xFFE5553A) else Color(0xFFE7C684)
     val label = stringResource(R.string.today_ring_of, Wins.short(aimMs))
     Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {

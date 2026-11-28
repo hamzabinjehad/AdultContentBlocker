@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -93,7 +94,7 @@ internal fun TryLive(apps: List<String>, labels: Map<String, String>, onFullScre
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         val paper = androidx.compose.ui.graphics.Color(0xFFF3EEE6)
-        val gold = androidx.compose.ui.graphics.Color(0xFFF4C34E)
+        val gold = androidx.compose.ui.graphics.Color(0xFFE7C684)
         Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(132.dp)) {
                 val stroke = 10.dp.toPx()
@@ -113,7 +114,7 @@ internal fun TryLive(apps: List<String>, labels: Map<String, String>, onFullScre
             color = paper
         )
         Text(
-            stringResource(R.string.try_live_opens, name, left),
+            pluralStringResource(R.plurals.fxs_try_live_opens, left, name, left),
             style = MaterialTheme.typography.bodyMedium,
             color = paper.copy(alpha = 0.8f),
             textAlign = TextAlign.Center

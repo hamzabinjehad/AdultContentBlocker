@@ -1,0 +1,21 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-26T10:00:00Z"},
+  "title": "Hisn: بصيرة features prototype",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "1 · ليس الآن (15 دقيقة)", "is_interactive": true, "radius": 40},
+    "Victory.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "2 · سجّل انتصارك", "is_interactive": true, "radius": 40},
+    "Progress.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "2 · في التقدّم: الانتصارات والمحفّزات", "radius": 40},
+    "Slip.dc.html": {"x": 0, "y": 964, "w": 390, "h": 844, "title": "3 · زلّة أم انتكاسة", "is_interactive": true, "radius": 40},
+    "Reckoning.dc.html": {"x": 470, "y": 964, "w": 390, "h": 844, "title": "4 · إنذار مبكر في المحاسبة", "is_interactive": true, "radius": 40},
+    "Tricks.dc.html": {"x": 940, "y": 964, "w": 390, "h": 844, "title": "5 · مخادعات النفس", "is_interactive": true, "radius": 40}
+  },
+  "order": ["Main.dc.html", "Victory.dc.html", "Progress.dc.html", "Slip.dc.html", "Reckoning.dc.html", "Tricks.dc.html"],
+  "notes": {
+    "heading": {"x": 0, "y": -300, "text": "حصن · خمس ميزات من دروس «بصيرة»", "kind": "title1", "maxW": 1330},
+    "about": {"x": 1410, "y": 0, "w": 300, "text": "Prototype for approval. Ideas from Omar Luqman's channel «بصيرة», written in our own words. Nothing here is quoted from him or shown under his name. Everything stays on the phone.", "fill": "purple"}
+  },
+  "designSystems": []
+}

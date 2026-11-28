@@ -115,7 +115,11 @@ internal class WinsSummary(
     val topApp: String? = null,
     val topAppMs: Long = 0L,
     /** Start hour of the four hours with the most feed time lately, or -1. */
-    val peakStart: Int = -1
+    val peakStart: Int = -1,
+    /** The date of the first entry in [daily]: Android forgets old days, so it can be later than [start]. */
+    val dailyFrom: LocalDate = start,
+    /** Every saved day's time given back, by date, for all the days counted so far (past what Android remembers). */
+    val gains: Map<LocalDate, Long> = emptyMap()
 ) {
     /** True when the last days were not lighter than before: show what went well, not a rising line. */
     val heavier: Boolean get() = percent >= 15 && nowFeedMs - base.feedMs >= 10 * 60_000L
@@ -172,9 +176,41 @@ internal object Wins {
         )
     }
 
+    /** Debug builds only: sample days in place of the phone's history, to look at screens that need weeks of use. */
+    fun demo(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("demo", false)
+
+    fun setDemo(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("demo", on).apply()
+        // Sample days need a day count to hang on: move a fresh start back to day 12.
+        val personal = context.getSharedPreferences("personal", Context.MODE_PRIVATE)
+        val twelve = LocalDate.now().toEpochDay() - 11
+        if (on && personal.getLong("start_day", 0L).let { it <= 0L || it > twelve }) personal.edit().putLong("start_day", twelve).apply()
+    }
+
+    private fun sample(day: Int): WinsSummary {
+        val today = LocalDate.now()
+        val beforeHours = LongArray(24) { h -> when (h) { in 7..8 -> 9L; in 12..13 -> 14L; in 17..20 -> 12L; in 21..23 -> 26L; 0 -> 18L; else -> 3L } * 60_000L }
+        val nowHours = LongArray(24) { h -> when (h) { in 7..8 -> 4L; in 12..13 -> 11L; in 17..20 -> 9L; in 21..22 -> 14L; else -> 1L } * 60_000L }
+        val base = WinsBaseline(178 * 60_000L, 64, 7 * 60 + 5, 24 * 60 + 40, 71 * 60_000L, beforeHours, false)
+        val daily = (1 until day).map { n -> ((150 - (n * 6).coerceAtMost(60) + (n * 37) % 45) * 60_000L).let { if (n % 9 == 5) 196 * 60_000L else it } }
+        val recent = daily.takeLast(7)
+        return WinsSummary(
+            day = day, start = today.minusDays((day - 1).toLong()), base = base,
+            nowFeedMs = recent.sum() / recent.size, nowDays = recent.size, daily = daily,
+            givenBackMs = daily.sumOf { (base.feedMs - it).coerceAtLeast(0L) },
+            yesterdayGainMs = (base.feedMs - daily.last()).coerceAtLeast(0L),
+            nowOpens = 41, nowFirst = 8 * 60 + 20, nowLast = 23 * 60 + 10, nowLongestMs = 38 * 60_000L, nowHours = nowHours,
+            lightestDate = today.minusDays((daily.size - daily.indexOf(daily.min())).toLong()), lightestMs = daily.min(),
+            topApp = "com.google.android.youtube", topAppMs = 52 * 60_000L, peakStart = 20,
+            gains = daily.mapIndexed { i, ms -> today.minusDays((daily.size - i).toLong()) to (base.feedMs - ms).coerceAtLeast(0L) }.toMap()
+        )
+    }
+
     /** The whole picture, or null when there is no "before" yet. Reads usage: call off the main thread. */
     fun read(context: Context, state: HisnState): WinsSummary? {
         val day = state.personal.day
+        if (app.hisn.android.BuildConfig.DEBUG && !disabled && day > 1 && demo(context)) return sample(day)
         if (disabled || day <= 0 || !Usage.hasAccess(context)) return null
         val history = FeedHistories.read(context, FeedHistories.feedApps(context, state)) ?: return null
         val today = LocalDate.now()
@@ -204,9 +240,12 @@ internal object Wins {
             }
         }
         edit.apply()
-        val givenBack = gains.all.entries.filter { it.key.startsWith("gain:") }
-            .filter { (it.key.removePrefix("gain:").toLongOrNull() ?: -1L) >= countFrom.toEpochDay() }
-            .sumOf { (it.value as? Long) ?: 0L }
+        val gainMap = gains.all.entries.mapNotNull { e ->
+            if (!e.key.startsWith("gain:")) return@mapNotNull null
+            val epochDay = e.key.removePrefix("gain:").toLongOrNull() ?: return@mapNotNull null
+            if (epochDay < countFrom.toEpochDay()) null else LocalDate.ofEpochDay(epochDay) to ((e.value as? Long) ?: 0L)
+        }.toMap()
+        val givenBack = gainMap.values.sum()
         val yesterday = today.minusDays(1)
         val yesterdayGain = if (yesterday.isBefore(countFrom)) 0L else gains.getLong("gain:${yesterday.toEpochDay()}", 0L)
 
@@ -235,7 +274,10 @@ internal object Wins {
             peakStart = if (hasDetail) {
                 val hrs = LongArray(24) { h -> detailed.sumOf { it.hours[h] } }
                 (0..20).maxByOrNull { st -> (st until st + 4).sumOf { hrs[it] } } ?: -1
-            } else -1
+            } else -1,
+            // history.days is one entry per calendar day, so [whole] has no gaps.
+            dailyFrom = whole.first().date,
+            gains = gainMap
         )
     }
 
@@ -288,7 +330,7 @@ internal object Wins {
 private val WinsSage = Color(0xFF9EC39A)
 private val WinsSageDark = Color(0xFF3F6B45)
 private val WinsTomato = Color(0xFFE5553A)
-private val WinsButter = Color(0xFFF4C34E)
+private val WinsButter = Color(0xFFE7C684)
 
 @Composable
 private fun WinsCard(color: Color = LocalHisnStatusColors.current.card, index: Int = 1, onClick: (() -> Unit)? = null,
@@ -321,7 +363,7 @@ private fun Chip(text: String, color: Color = WinsSage) {
 
 @Composable
 private fun Caps(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Text(text.uppercase(appLocale()), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp), color = color)
+    Text(text, style = MaterialTheme.typography.labelLarge, color = color)
 }
 
 /** Today's main card: before Unrot crossed out, the last week large, and the line since day 1. */
@@ -676,7 +718,7 @@ internal fun drawWinsCard(context: Context, s: WinsSummary): Bitmap {
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bitmap)
         // Night gold, like the app: warm black, ivory type, gold for what got better.
-        val ink = 0xFFF3ECDF.toInt(); val muted = 0xFFA39A86.toInt(); val gold = 0xFFF2C94F.toInt()
+        val ink = 0xFFF3ECDF.toInt(); val muted = 0xFFA39A86.toInt(); val gold = 0xFFE7C684.toInt()
         val night = 0xFF0E0D0B.toInt(); val dim = 0xFF2B2822.toInt()
         c.drawColor(night)
         c.drawCircle(w * 0.5f, 0f, w * 0.95f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -742,7 +784,7 @@ internal fun drawWinsCard(context: Context, s: WinsSummary): Bitmap {
                     val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         if (i == 0) color = dim
                         else shader = android.graphics.LinearGradient(rect.left, 0f, rect.right, 0f,
-                            0xFFE0A532.toInt(), 0xFFF9DE85.toInt(), android.graphics.Shader.TileMode.CLAMP)
+                            0xFFC9A055.toInt(), 0xFFF3DCA8.toInt(), android.graphics.Shader.TileMode.CLAMP)
                     }
                     c.drawRoundRect(rect, 20f, 20f, fill)
                     if (i == 0) {
@@ -934,7 +976,7 @@ internal fun UnrotHeavyCard(summary: WinsSummary, state: HisnState, resumes: Int
                 onClick = { onOpen(if (quiet) "schedule" else "limit") },
                 shape = RoundedCornerShape(30.dp),
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = if (dark) Color(0xFFF2C94F) else UnrotInk,
+                    containerColor = if (dark) Color(0xFFE7C684) else UnrotInk,
                     contentColor = if (dark) Color(0xFF14130F) else Color(0xFFFFFDF8))
             ) {
                 Text(if (quiet) stringResource(R.string.heavy_fix_quiet, Wins.clock(summary.peakStart * 60))

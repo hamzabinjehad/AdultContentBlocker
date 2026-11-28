@@ -58,7 +58,7 @@ Each is a simple check-off with a weekly ring.
 Examples: pray Fajr in the masjid 3 times; a day with no Shorts; visit or call family; give sadaqah; read one surah's tafsir. Levels use Islamic names (Murid → Mujahid → Muhsin), but **there is no public leaderboard**.
 
 ### 6. Prayer-time awareness (offline)
-- Prayer times are computed on the device from a manually chosen city or coordinates. No location permission is required. Library: `adhan-java` (MIT).
+- Prayer times are computed on the device from a chosen city, the time zone's city, or (optional, on request) one approximate location reading. Location is never required. Library: `adhan-java` (MIT).
 - Optional: block Shorts and feeds from the adhan until the iqama window ends.
 - Late-night risk: if the person's triggers include "late night", Hisn gets stricter after Isha and suggests the adhkar before sleep.
 

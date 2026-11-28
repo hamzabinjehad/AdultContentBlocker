@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
 internal fun UnrotProgressHero(w: WinsSummary) {
     val days = w.daily.takeLast(14)
     if (days.size < 2 || w.base.feedMs <= 0) return
-    val gold = if (LocalDarkTheme.current) Color(0xFFF2C94F) else Color(0xFFB8861F)
+    val gold = if (LocalDarkTheme.current) Color(0xFFE7C684) else Color(0xFFB8861F)
     val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
     val less = (-w.percent).coerceAtLeast(0)
     val shape = MaterialTheme.shapes.extraLarge
@@ -65,7 +65,7 @@ internal fun UnrotProgressHero(w: WinsSummary) {
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(stringResource(R.string.progress_hero_label).uppercase(appLocale()), style = MaterialTheme.typography.labelSmall,
+        Text(stringResource(R.string.progress_hero_label), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(Wins.short(w.nowFeedMs), style = MaterialTheme.typography.displaySmall, color = gold,
@@ -114,7 +114,7 @@ internal fun UnrotMedalWall(day: Int) {
     val shape = MaterialTheme.shapes.extraLarge
     val next = MEDAL_DAYS.firstOrNull { it > day } ?: 0
     val earned = MEDAL_DAYS.count { day >= it }
-    val gold = if (LocalDarkTheme.current) Color(0xFFF2C94F) else Color(0xFFB8861F)
+    val gold = if (LocalDarkTheme.current) Color(0xFFE7C684) else Color(0xFFB8861F)
     Column(
         Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape)
             .padding(horizontal = 14.dp, vertical = 16.dp),

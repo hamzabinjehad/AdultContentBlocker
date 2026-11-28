@@ -1,0 +1,27 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Islamic edition only: approximate location, asked for only when the person taps
+         "Use my location" in the prayer-times city list. Used on the phone to work out the times. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Islamic edition only: the prayers, saying and road widgets (HisnWidgets). -->
+    <application>
+        <receiver android:name="app.hisn.android.HisnWidgets$Prayers" android:exported="false" android:label="@string/hh_w_prayers">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hisn_prayers_info" />
+        </receiver>
+        <receiver android:name="app.hisn.android.HisnWidgets$Saying" android:exported="false" android:label="@string/hh_w_saying">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hisn_saying_info" />
+        </receiver>
+        <receiver android:name="app.hisn.android.HisnWidgets$Road" android:exported="false" android:label="@string/hh_w_road">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hisn_road_info" />
+        </receiver>
+    </application>
+</manifest>

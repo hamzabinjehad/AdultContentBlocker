@@ -188,8 +188,8 @@ struct UnrotBlockListsPage: View {
                                         caption: LocalizedStringKey,
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: emoji).font(.system(size: 14)).accessibilityHidden(true)
+            HStack(alignment: .center, spacing: 8) {
+                UnrotObject(emoji, size: 17).accessibilityHidden(true)
                 Text(title).font(.system(size: 14, weight: .medium)).foregroundStyle(HnPalette.ink)
                     .accessibilityAddTraits(.isHeader)
                 if count > 0 {

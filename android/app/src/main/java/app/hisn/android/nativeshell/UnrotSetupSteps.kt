@@ -55,11 +55,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -72,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.hisn.core.HonestStart
 import app.hisn.android.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -84,7 +87,7 @@ import kotlin.math.roundToInt
  * the plan drawn from the person's own choices; a held commitment; a dated first milestone.
  */
 
-internal val SetupButter = Color(0xFFF4C34E)
+internal val SetupButter = Color(0xFFE7C684)
 internal val SetupTomato = Color(0xFFE5553A)
 internal val SetupSage = Color(0xFF9EC39A)
 internal val SetupSky = Color(0xFF9CC8E0)
@@ -98,7 +101,7 @@ internal fun SetupHeader(eyebrow: String, title: String, highlight: String? = nu
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = align, modifier = Modifier.fillMaxWidth())
-        val accent = if (LocalDarkTheme.current) Color(0xFFF2C94F) else Color(0xFFB07A12)
+        val accent = if (LocalDarkTheme.current) Color(0xFFE7C684) else Color(0xFFB07A12)
         val styled = androidx.compose.ui.text.buildAnnotatedString {
             val at = highlight?.let { title.indexOf(it) } ?: -1
             if (at < 0) append(title) else {
@@ -147,31 +150,15 @@ internal fun DemoStep(page: Int) {
         else -> listOf(R.string.demo_3_a, R.string.demo_3_b, R.string.demo_3_c)
     }
     SetupHeader(stringResource(eyebrow), stringResource(title), stringResource(highlight))
-    Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.TopCenter) {
-        Box(
-            Modifier
-                .width(170.dp)
-                .height(296.dp)
-                .unrotFrame(RoundedCornerShape(28.dp))
-                .background(if (page == 2) Color(0xFF242B44) else Color(0xFF141414), RoundedCornerShape(28.dp))
-                .semantics(mergeDescendants = true) { }
-        ) {
-            when (page) {
-                0 -> DemoFeedClosed()
-                1 -> DemoWait()
-                else -> DemoNight()
-            }
-        }
-        listOf(Alignment.TopStart to Offset(-96f, 14f), Alignment.TopEnd to Offset(96f, 100f), Alignment.TopStart to Offset(-96f, 200f))
-            .forEachIndexed { index, (align, offset) ->
-                Box(Modifier.align(Alignment.TopCenter).offset(x = offset.x.dp, y = offset.y.dp)) { Marker(index + 1) }
-            }
-    }
+    // The demo plays by itself; the legend lights the line that is happening now (UnrotDemoStories.kt).
+    val now = DemoStory(page)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         legend.forEachIndexed { index, text ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val lit = grow(if (index == now) 1f else 0f)
+            Row(Modifier.graphicsLayer { alpha = .5f + .5f * lit }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Marker(index + 1, small = true)
-                Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(text), style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (index == now) FontWeight.SemiBold else FontWeight.Normal)
             }
         }
     }
@@ -398,7 +385,8 @@ internal fun chosenFill(): Color = if (LocalDarkTheme.current) Color(0xFF2A2416)
 // Your real starting point.
 
 @Composable
-internal fun StartStep(point: StartingPoint?, usageOn: Boolean, guessMinutes: Int, labels: Map<String, String>, onGuess: (Int) -> Unit) {
+internal fun StartStep(point: StartingPoint?, usageOn: Boolean, guessMinutes: Int, labels: Map<String, String>,
+    appsLoaded: Boolean = true, onGuess: (Int) -> Unit) {
     if (!usageOn) {
         SetupHeader(stringResource(R.string.start_permission_eyebrow), stringResource(R.string.start_title),
             body = stringResource(R.string.start_permission_body))
@@ -413,28 +401,20 @@ internal fun StartStep(point: StartingPoint?, usageOn: Boolean, guessMinutes: In
             Text(stringResource(R.string.start_where), style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)).padding(8.dp))
         }
-        Column(
-            Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(stringResource(R.string.start_guess_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.start_guess_body), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Slider(value = guessMinutes.toFloat(), onValueChange = { onGuess((it / 15f).roundToInt() * 15) },
-                valueRange = 0f..360f)
-            Text(stringResource(R.string.start_guess_value, Usage.formatDuration(guessMinutes * 60_000L)),
-                style = MaterialTheme.typography.labelLarge, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        }
+        GuessCard(stringResource(R.string.start_guess_title), stringResource(R.string.start_guess_body), guessMinutes, onGuess)
         return
     }
     SetupHeader(stringResource(R.string.start_eyebrow), stringResource(R.string.start_title),
         body = stringResource(R.string.start_body))
     if (point == null) {
-        Text("…", style = MaterialTheme.typography.displaySmall)
+        // Still reading, or nothing to read once the apps are known: then the person may guess.
+        if (appsLoaded) GuessCard(stringResource(R.string.start_guess_title), stringResource(R.string.start_guess_body), guessMinutes, onGuess)
+        else Text("…", style = MaterialTheme.typography.displaySmall)
         return
     }
     if (!point.hasData) {
         Text(stringResource(R.string.start_empty), style = MaterialTheme.typography.bodyLarge)
+        GuessCard(stringResource(R.string.start_guess_title), stringResource(R.string.start_guess_body), guessMinutes, onGuess)
         return
     }
     // A half gauge: the share of a 6-hour scale, so a typical day reads at a glance.
@@ -481,7 +461,27 @@ internal fun StartStep(point: StartingPoint?, usageOn: Boolean, guessMinutes: In
             HourBars24(point.hours, point.hardestHour)
         }
     }
+    // A week this light is not multiplied into a year. The person may set their usual day instead.
+    if (!HonestStart.usable(point.dailyMs)) {
+        GuessCard(stringResource(R.string.start_thin_title), stringResource(R.string.start_thin_body), guessMinutes, onGuess)
+    }
     PrivateLine(R.string.start_private)
+}
+
+@Composable
+private fun GuessCard(title: String, body: String, guessMinutes: Int, onGuess: (Int) -> Unit) {
+    val shape = MaterialTheme.shapes.large
+    Column(
+        Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Slider(value = guessMinutes.toFloat(), onValueChange = { onGuess((it / 15f).roundToInt() * 15) },
+            valueRange = 0f..360f)
+        Text(stringResource(R.string.start_guess_value, Usage.formatDuration(guessMinutes * 60_000L)),
+            style = MaterialTheme.typography.labelLarge, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    }
 }
 
 @Composable
@@ -512,12 +512,20 @@ internal fun setupHour(hour: Int) = String.format(java.util.Locale.ROOT, "%02d:0
 // What it adds up to.
 
 @Composable
-internal fun YearStep(name: String, dailyMs: Long, estimate: Boolean, ageKey: String = "") {
-    val days = (dailyMs * 365 / 86_400_000L).toInt().coerceIn(0, 365)
+internal fun YearStep(name: String, dailyMs: Long, estimate: Boolean, ageKey: String = "", light: Boolean = false) {
+    val days = HonestStart.daysAYear(dailyMs)
     val back = days / 2
     val time = Usage.formatDuration(dailyMs)
+    // Under two days a year, or a thin week nobody corrected, there is no sum to show: say the
+    // feeds are light and stop there.
+    if (days < 2 || light) {
+        SetupHeader(stringResource(R.string.year_eyebrow), stringResource(R.string.year_light_title, time),
+            body = stringResource(R.string.year_light_body))
+        return
+    }
     // The number climbs with the dots.
-    val daysText = stringResource(R.string.year_days, countUp(days.toLong(), 2000).toInt())
+    val climbing = countUp(days.toLong(), 2000).toInt()
+    val daysText = pluralStringResource(R.plurals.year_days, climbing, climbing)
     val title = if (name.isBlank()) stringResource(if (estimate) R.string.year_title_about else R.string.year_title, time, daysText)
         else stringResource(if (estimate) R.string.year_title_named_about else R.string.year_title_named, name, time, daysText)
     SetupHeader(stringResource(R.string.year_eyebrow), title, daysText, stringResource(R.string.year_body))
@@ -565,7 +573,7 @@ internal fun YearStep(name: String, dailyMs: Long, estimate: Boolean, ageKey: St
     }
     val shape = MaterialTheme.shapes.large
     Text(
-        stringResource(R.string.year_goal, back),
+        pluralStringResource(R.plurals.fxs_year_goal, back, back),
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape).padding(14.dp)
     )
@@ -584,10 +592,17 @@ private fun LegendDot(color: Color, text: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun InsteadStep(name: String, backDays: Int, picks: Set<String>, onToggle: (String) -> Unit) {
-    val daysText = stringResource(R.string.year_days, backDays.coerceAtLeast(1))
-    val title = if (name.isBlank()) stringResource(R.string.instead_title, daysText)
-        else stringResource(R.string.instead_title_named, name, daysText)
-    SetupHeader(stringResource(R.string.instead_eyebrow), title, daysText, stringResource(R.string.instead_body))
+    if (backDays < 1) {
+        // No days to promise back: ask the question without a number.
+        val plain = if (name.isBlank()) stringResource(R.string.instead_title_light)
+            else stringResource(R.string.instead_title_light_named, name)
+        SetupHeader(stringResource(R.string.instead_eyebrow), plain, body = stringResource(R.string.instead_body))
+    } else {
+        val daysText = pluralStringResource(R.plurals.year_days, backDays, backDays)
+        val title = if (name.isBlank()) stringResource(R.string.instead_title, daysText)
+            else stringResource(R.string.instead_title_named, name, daysText)
+        SetupHeader(stringResource(R.string.instead_eyebrow), title, daysText, stringResource(R.string.instead_body))
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         UnrotAnswers.INSTEAD.forEach { key ->
             FilterChip(selected = key in picks, onClick = { onToggle(key) },
@@ -728,7 +743,7 @@ internal fun ColumnScope.HoldStep(note: String, goals: String, onDone: () -> Uni
         Canvas(Modifier.fillMaxSize()) {
             val s = 10.dp.toPx()
             drawCircle(track, size.minDimension / 2 - s, style = Stroke(s))
-            drawArc(if (unrotEdition) Color(0xFFF2C94F) else ink, -90f, 360f * progress.value, false, Offset(s, s), Size(size.width - 2 * s, size.height - 2 * s),
+            drawArc(if (unrotEdition) Color(0xFFE7C684) else ink, -90f, 360f * progress.value, false, Offset(s, s), Size(size.width - 2 * s, size.height - 2 * s),
                 style = Stroke(s, cap = StrokeCap.Round))
         }
         Float3D(R.drawable.unrot_3d_pause, 140.dp)

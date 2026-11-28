@@ -134,7 +134,7 @@ struct UnrotHomePage: View {
         return Button { navigation.page = .overview } label: {
             HoverSurface {
                 HStack(spacing: 12) {
-                    Text(verbatim: "🛡️").font(.system(size: 30)).frame(width: 40, height: 40).accessibilityHidden(true)
+                    UnrotObject("🛡️", size: 30).frame(width: 40, height: 40).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Adult content").font(.system(size: 16, weight: .medium)).foregroundStyle(HnPalette.ink)
                         Text("\(working) of \(status.layers.count) layers working")
@@ -316,7 +316,7 @@ struct UnrotHomePage: View {
         surface {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    Text(verbatim: "🎯").font(.system(size: 32)).frame(width: 40, height: 40).accessibilityHidden(true)
+                    UnrotObject("🎯", size: 32).frame(width: 40, height: 40).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: focus.intent.isEmpty ? String(localized: "Focus") : focus.intent)
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(HnPalette.ink).lineLimit(1)
@@ -412,7 +412,7 @@ struct UnrotHomePage: View {
 
     private func idea(_ template: RuleTemplate) -> some View {
         HStack(spacing: 12) {
-            Text(verbatim: template.emoji).font(.system(size: 32)).frame(width: 40, height: 40).accessibilityHidden(true)
+            UnrotObject(template.emoji, size: 32).frame(width: 40, height: 40).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: template.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(HnPalette.ink)
                 Text(verbatim: template.blurb).font(.system(size: 12.5)).foregroundStyle(HnPalette.muted).lineLimit(2)
@@ -486,7 +486,7 @@ struct ExceptionsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                Text(verbatim: "✅").font(.system(size: 30)).accessibilityHidden(true)
+                UnrotObject("✅", size: 30).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Never closed").font(.hnTitle())
                     Text("These sites stay open under every rule and in Focus. Adult protection ignores this list.")
@@ -617,7 +617,7 @@ struct UnrotSidebarGlass: View {
                     .frame(width: 150, height: 150)
                     .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 40, endRadius: 76))
                     // The light under the glass breathes slowly, about one breath in ten seconds.
-                    .shadow(color: Color(red: 0.94, green: 0.73, blue: 0.24).opacity(glowing ? 0.38 : 0.18),
+                    .shadow(color: Color(red: 0.906, green: 0.776, blue: 0.518).opacity(glowing ? 0.38 : 0.18),
                             radius: glowing ? 24 : 14)
                     .onAppear {
                         guard !reduceMotion, !AppDelegate.isHostingTests else { return }
@@ -656,12 +656,12 @@ struct UnrotNewRuleButton: View {
                 Text("New rule").font(.system(size: 13, weight: .semibold))
             }
             .frame(maxWidth: .infinity).frame(height: 34)
-            .foregroundColor(Color(red: 0.17, green: 0.11, blue: 0.01))
-            .background(Capsule().fill(LinearGradient(colors: [Color(red: 0.99, green: 0.86, blue: 0.52),
-                                                               Color(red: 0.90, green: 0.66, blue: 0.18)],
+            .foregroundColor(Color(red: 0.11, green: 0.078, blue: 0.016))
+            .background(Capsule().fill(LinearGradient(colors: [Color(red: 0.961, green: 0.882, blue: 0.69),
+                                                               Color(red: 0.812, green: 0.647, blue: 0.345)],
                                                       startPoint: .topLeading, endPoint: .bottomTrailing)))
             .overlay(Capsule().stroke(Color.white.opacity(0.4), lineWidth: 0.5))
-            .shadow(color: Color(red: 0.94, green: 0.73, blue: 0.24).opacity(0.35), radius: 10, y: 2)
+            .shadow(color: Color(red: 0.906, green: 0.776, blue: 0.518).opacity(0.22), radius: 5, y: 2)
         }
         .buttonStyle(.plain)
         .keyboardShortcut("n", modifiers: .command)

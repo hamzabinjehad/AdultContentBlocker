@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="fxs_year_goal">
+        <item quantity="zero">التخفيض للنصف نتيجة شائعة وحقيقية: تستعيد %1$d يوم في السنة. هذا هو الهدف، لا الصفر.</item>
+        <item quantity="one">التخفيض للنصف نتيجة شائعة وحقيقية: تستعيد يومًا واحدًا في السنة. هذا هو الهدف، لا الصفر.</item>
+        <item quantity="two">التخفيض للنصف نتيجة شائعة وحقيقية: تستعيد يومين في السنة. هذا هو الهدف، لا الصفر.</item>
+        <item quantity="few">التخفيض للنصف نتيجة شائعة وحقيقية: تستعيد %1$d أيام في السنة. هذا هو الهدف، لا الصفر.</item>
+        <item quantity="many">التخفيض للنصف نتيجة شائعة وحقيقية: تستعيد %1$d يومًا في السنة. هذا هو الهدف، لا الصفر.</item>
+        <item quantity="other">التخفيض للنصف نتيجة شائعة وحقيقية: تستعيد %1$d يوم في السنة. هذا هو الهدف، لا الصفر.</item>
+    </plurals>
+    <plurals name="fxs_try_live_opens">
+        <item quantity="zero">يُفتح %1$s بعد %2$d ثانية.</item>
+        <item quantity="one">يُفتح %1$s بعد ثانية واحدة.</item>
+        <item quantity="two">يُفتح %1$s بعد ثانيتين.</item>
+        <item quantity="few">يُفتح %1$s بعد %2$d ثوانٍ.</item>
+        <item quantity="many">يُفتح %1$s بعد %2$d ثانية.</item>
+        <item quantity="other">يُفتح %1$s بعد %2$d ثانية.</item>
+    </plurals>
+    <plurals name="fxs_quiet_dial_hours">
+        <item quantity="zero">%1$s ساعة هدوء</item>
+        <item quantity="one">ساعة هدوء واحدة</item>
+        <item quantity="two">ساعتا هدوء</item>
+        <item quantity="few">%1$s ساعات هدوء</item>
+        <item quantity="many">%1$s ساعة هدوء</item>
+        <item quantity="other">%1$s ساعة هدوء</item>
+    </plurals>
+</resources>

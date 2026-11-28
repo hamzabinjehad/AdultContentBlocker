@@ -32,11 +32,16 @@ import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -187,43 +192,23 @@ fun OpenWaitScreen(
                         animationSpec = tween(if (still) 0 else 1000, easing = androidx.compose.animation.core.LinearEasing),
                         label = "waited"
                     )
-                    androidx.compose.material3.CircularProgressIndicator(
-                        progress = { waited },
-                        modifier = Modifier
-                            .size(240.dp)
-                            .clearAndSetSemantics { },
-                        color = colors.primary,
-                        trackColor = colors.surfaceContainerHighest,
-                        strokeWidth = 6.dp,
-                        strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
-                        gapSize = 6.dp
-                    )
-                    // A soft nine-sided cookie that rounds into a circle on the in-breath and
-                    // back on the out-breath, turning a little each time: the breath you follow.
+                    // Unrot's own breath flower inside the thin ring of the wait: one flower for every breath in the app.
                     val t = ((breath.value - 0.72f) / 0.28f).coerceIn(0f, 1f)
-                    Box(
-                        Modifier
-                            .size(196.dp)
-                            .graphicsLayer {
-                                scaleX = 0.82f + 0.18f * t
-                                scaleY = scaleX
-                                rotationZ = 40f * t
-                            }
-                            .background(colors.primaryContainer, BreathShape(t))
-                    )
+                    BreathFlower(open = t, progress = waited, modifier = Modifier.size(240.dp).clearAndSetSemantics { })
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             if (left > 0) left.toString() else "✓",
-                            style = MaterialTheme.typography.displayMedium,
-                            color = colors.onSurface
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),
+                            color = Color(0xFF1C1404), modifier = Modifier.offset(y = 13.dp)
                         )
                         if (left > 0) Text(
                             stringResource(if (breathingIn) R.string.open_wait_in else R.string.open_wait_out),
                             style = MaterialTheme.typography.titleMedium,
-                            color = colors.onSurfaceVariant
+                            color = colors.onSurfaceVariant, modifier = Modifier.offset(y = 119.dp)
                         )
                     }
                 }
+                Spacer(Modifier.height(18.dp))
                 if (left == 0) {
                     Text(
                         stringResource(R.string.open_wait_done),
@@ -260,24 +245,13 @@ fun OpenWaitScreen(
                 }
                 Spacer(Modifier.height(24.dp))
             }
-            Button(
-                onClick = onClose,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            ) { Text(stringResource(R.string.open_wait_close, appLabel), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onOpen,
-                enabled = left == 0,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-            ) {
-                Text(
-                    if (left > 0) pluralStringResource(R.plurals.open_wait_open_in, left, left)
-                    else stringResource(R.string.open_wait_open, appLabel),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-            }
+            // Walking away is the gold button; opening is stone, and only when the wait is over.
+            UnrotGoldButton(stringResource(R.string.open_wait_close, appLabel), onClick = onClose)
+            Spacer(Modifier.height(10.dp))
+            UnrotStoneButton(
+                if (left > 0) pluralStringResource(R.plurals.open_wait_open_in, left, left) else stringResource(R.string.open_wait_open, appLabel),
+                enabled = left == 0, onClick = onOpen
+            )
             // Once the wait is over, a bounded visit is one tap: the wait comes back when it ends.
             if (onOpenFor != null && left == 0) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center,
@@ -354,8 +328,6 @@ fun OpenWaitSettings(
                         onCheckedChange = { onChange(chosen, seconds, it) }
                     )
                 }
-                Spacer(Modifier.height(8.dp))
-                ShowAllAppsRow(showAll, onShowAll)
                 Spacer(Modifier.height(20.dp))
                 Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -366,6 +338,42 @@ fun OpenWaitSettings(
                     )
                     Text(stringResource(R.string.welcome_apps_count, chosen.size),
                         style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                }
+                Spacer(Modifier.height(4.dp))
+                // Choosing in one tap: the feed and social apps the wait is made for, or every app.
+                // A chip is filled when its whole group waits; tapping it again takes the group out.
+                val listed = remember(apps) { apps.map { it.packageName }.toSet() }
+                val feeds = remember(apps) { listed.filter(::isUsualPick).toSet() }
+                val allOn = listed.isNotEmpty() && chosen.containsAll(listed)
+                val feedsOn = feeds.isNotEmpty() && chosen.containsAll(feeds)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (feeds.isNotEmpty()) {
+                        FilterChip(
+                            selected = feedsOn,
+                            onClick = { onChange(if (feedsOn) chosen - feeds else chosen + feeds, seconds, grows) },
+                            label = { Text(stringResource(R.string.open_wait_pick_feeds, feeds.size)) }
+                        )
+                    }
+                    FilterChip(
+                        selected = allOn,
+                        onClick = { onChange(if (allOn) chosen - listed else chosen + listed, seconds, grows) },
+                        label = { Text(stringResource(R.string.open_wait_pick_all, listed.size)) }
+                    )
+                    if (chosen.isNotEmpty()) {
+                        TextButton(onClick = { onChange(emptySet(), seconds, grows) }) {
+                            Text(stringResource(R.string.open_wait_pick_none))
+                        }
+                    }
+                }
+                if (allOn) {
+                    Text(
+                        stringResource(R.string.open_wait_pick_all_note),
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -424,6 +432,13 @@ fun OpenWaitSettings(
                         }
                         if (index < apps.lastIndex) InsetDivider()
                     }
+                }
+            }
+            // System apps with no home-screen icon are rarely wanted, so the way to them sits
+            // under the list as a quiet link, not above it where it read as "choose all".
+            item {
+                TextButton(onClick = { onShowAll(!showAll) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text(stringResource(if (showAll) R.string.open_wait_system_hide else R.string.open_wait_system_show))
                 }
             }
         }

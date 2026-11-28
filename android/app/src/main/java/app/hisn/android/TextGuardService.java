@@ -146,6 +146,8 @@ public final class TextGuardService extends AccessibilityService {
     private boolean pendingScheduleReason;
     /** The block screen should name the person's own focus session, not a rule. */
     private boolean pendingFocusReason;
+    /** Prayer calm closed the app: the block page shows the prayer instead of a rule. */
+    private boolean pendingPrayerReason;
     private boolean pendingLimitReason;
     private boolean pendingVisualReason;
     private boolean pendingShortVideoReason;
@@ -185,6 +187,7 @@ public final class TextGuardService extends AccessibilityService {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
                     .putExtra("word", pendingWordReason).putExtra("schedule", pendingScheduleReason)
                     .putExtra("focus", pendingFocusReason)
+                    .putExtra("prayer", pendingPrayerReason)
                     .putExtra("limit", pendingLimitReason)
                     .putExtra("visual", pendingVisualReason).putExtra("shortvideo", pendingShortVideoReason)
                     .putExtra("app", pendingBlockedApp));
@@ -266,6 +269,7 @@ public final class TextGuardService extends AccessibilityService {
             excluded = ChosenApps.excluded(this);
             scanSkipped = scanSkipped(this, excluded);
             packages = getPackageManager();
+            DnsVpnService.loadRevoked(this);
             AdultNamedApps.init(this);
             browserApps.clear();
             browserOnlyOn = BrowserOnlyStore.on(this);
@@ -334,7 +338,8 @@ public final class TextGuardService extends AccessibilityService {
         if (excluded == null || inspectPending) return;
         try {
             PolicyStore.Snapshot rules = PolicyStore.get(this).snapshot();
-            if (!rules.schedule.isConfigured() && !rules.timeLimits.configured() && !FocusSession.active(this)) return;
+            if (!rules.schedule.isConfigured() && !rules.timeLimits.configured() && !FocusSession.active(this)
+                    && PrayerCalm.currentPrayer(this) < 0) return;
             List<GuardWindows.Window> windows = selectedWindows(this, excluded, selection(rules));
             if (windows == null || windows.isEmpty()) return;
             pendingPackage = windows.get(0).app;
@@ -472,6 +477,9 @@ public final class TextGuardService extends AccessibilityService {
         // Read before the selection filter below, which needs it to let a browser's events in.
         privateTabsOn = PrivateTabsStore.on(this);
         browserOnlyOn = BrowserOnlyStore.on(this);
+        // "Make it stay": for ten minutes after the person asks for it, read the pairing code off
+        // Android's own box so it need not be typed. A no-op at every other time and in Play builds.
+        if (Stay.wantsCode()) StayCodeReader.onEvent(this, name);
         if (BuildConfig.SELF_PROTECTION && SelfProtectionScreens.watches(name)) {
             // A new window is checked at once, first from the event's own text (no tree walk),
             // then from the window with a few short retries while Android swaps the active root.
@@ -599,6 +607,7 @@ public final class TextGuardService extends AccessibilityService {
         String name = pendingPackage;
         if (name == null || excluded.contains(name)) return;
         FocusSession.load(this);
+        PrayerCalm.load(this);
         try {
             PolicyStore.Snapshot rules = PolicyStore.get(this).snapshot();
             LocalDateTime local = rules.schedule.isConfigured() ? LocalDateTime.now() : null;
@@ -665,6 +674,15 @@ public final class TextGuardService extends AccessibilityService {
                     recordInspection(InspectionHealth.Outcome.COMPLETE, PolicyReceipt.Kind.APP_DECISION);
                     if (intervene(window.app, window.id, window.active, false, false, false, false, false)) {
                         pendingFocusReason = true;
+                    }
+                    return;
+                }
+            }
+            for (GuardWindows.Window window : windows) {
+                if (PrayerCalm.blocks(this, window.app)) {
+                    recordInspection(InspectionHealth.Outcome.COMPLETE, PolicyReceipt.Kind.APP_DECISION);
+                    if (intervene(window.app, window.id, window.active, false, false, false, false, false)) {
+                        pendingPrayerReason = true;
                     }
                     return;
                 }
@@ -888,7 +906,8 @@ public final class TextGuardService extends AccessibilityService {
             for (int index = 0; index < roots.size(); index++) {
                 WindowScan window = roots.get(index);
                 Nodes nodes = new Nodes();
-                ScreenCheck check = new ScreenCheck(rules, adult);
+                ScreenCheck check = new ScreenCheck(rules, adult,
+                        window.window != null && isBrowser(window.window.app));
                 // LabelScan.sample takes ownership of this root and recycles it whether it returns
                 // or throws. Record that before the call so the cleanup below cannot double-recycle.
                 unread = index + 1;
@@ -1124,9 +1143,10 @@ public final class TextGuardService extends AccessibilityService {
         private int wordsFrom;
         private boolean literalMatch;
 
-        ScreenCheck(PolicyStore.Snapshot rules, app.hisn.core.AdultTextPolicy adult) {
+        /** page: the window belongs to a web browser, whose screen is also judged as a whole page. */
+        ScreenCheck(PolicyStore.Snapshot rules, app.hisn.core.AdultTextPolicy adult, boolean page) {
             this.rules = rules;
-            this.screen = rules.adultWordsEnabled && adult != null ? adult.screen() : null;
+            this.screen = !rules.adultWordsEnabled || adult == null ? null : page ? adult.page() : adult.screen();
         }
 
         /** Stop only for a verdict that will hold when the full sample is checked. */
@@ -1211,6 +1231,8 @@ public final class TextGuardService extends AccessibilityService {
         return rules.blockedApps.contains(name)
                 || app.hisn.core.AdultApps.blocks(rules.adultWordsEnabled, name)
                 || (rules.adultWordsEnabled && AdultNamedApps.flagged(name))
+                // A browser with its own VPN, while Android has taken the slot from the website filter.
+                || app.hisn.core.TunnelBrowsers.blocks(rules.adultWordsEnabled, DnsVpnService.revoked, name)
                 || blocksBrowser(this, name);
     }
 
@@ -1223,10 +1245,12 @@ public final class TextGuardService extends AccessibilityService {
         return rules.blockedApps.contains(name) || scans(rules, name)
                 || app.hisn.core.AdultApps.blocks(rules.adultWordsEnabled, name)
                 || (rules.adultWordsEnabled && AdultNamedApps.flagged(name))
+                || app.hisn.core.TunnelBrowsers.blocks(rules.adultWordsEnabled, DnsVpnService.revoked, name)
                 || browserOnlyOn && isBrowser(name)
                 || rules.timeLimits.monitored(name)
                 || selectsSchedule(rules.schedule, name, now)
                 || FocusSession.blocks(name)
+                || PrayerCalm.blocksCached(name)
                 || (rules.shortVideoEnabled && ShortVideoSurfaces.watches(name))
                 || (privateTabsOn && PrivateBrowsing.watches(name))
                 || app.hisn.core.TelegramSearch.watches(rules.adultWordsEnabled, name);
@@ -1409,6 +1433,7 @@ public final class TextGuardService extends AccessibilityService {
         pendingWordReason = true;
         pendingScheduleReason = false;
         pendingFocusReason = false;
+        pendingPrayerReason = false;
         pendingLimitReason = false;
         pendingVisualReason = false;
         pendingShortVideoReason = false;
@@ -1428,12 +1453,25 @@ public final class TextGuardService extends AccessibilityService {
         String blocked = null;
         for (AccessibilityNodeInfo node : found) {
             if (blocked == null && node.isVisibleToUser() && !node.isFocused()) {
-                String host = AddressBarHost.host(node.getText());
+                CharSequence address = node.getText();
+                String host = AddressBarHost.host(address);
                 if (AddressBarCheck.blocks(this, rules, host)) blocked = host;
+                else if (host != null && explicitSearch(address)) blocked = host;
             }
             node.recycle();
         }
         return blocked;
+    }
+
+    /** The open page is a search for adult content: results that are mostly pictures, with no
+     * text for the word check. A search about quitting or blocking it is never one. */
+    private boolean explicitSearch(CharSequence address) {
+        String query = app.hisn.core.AddressBarQuery.query(address);
+        if (query == null) return false;
+        AdultPolicyAssets.ensureLoaded(this);
+        app.hisn.core.AdultTextPolicy adult = AdultPolicyAssets.policy();
+        try { return adult != null && adult.blocksSearch(query); }
+        catch (IllegalArgumentException oversized) { return false; }
     }
 
     /** A visible Shorts or Reels player, found by its view ID, or a browser's address bar showing
@@ -1536,6 +1574,7 @@ public final class TextGuardService extends AccessibilityService {
         pendingWordReason = false;
         pendingScheduleReason = false;
         pendingFocusReason = false;
+        pendingPrayerReason = false;
         pendingLimitReason = false;
         pendingVisualReason = false;
         pendingShortVideoReason = true;
@@ -1798,6 +1837,7 @@ public final class TextGuardService extends AccessibilityService {
         pendingWordReason = word;
         pendingScheduleReason = schedule;
         pendingFocusReason = false;
+        pendingPrayerReason = false;
         pendingLimitReason = limit;
         pendingVisualReason = visualReason;
         pendingShortVideoReason = false;

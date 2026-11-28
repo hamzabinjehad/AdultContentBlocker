@@ -161,6 +161,82 @@
       ],
       "port": 8753,
       "autoPort": false
+    },
+    {
+      "name": "hisn-proto-scratch",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/1ac89c36-fc26-447e-8c22-7ae4f98a69b5/scratchpad/proto && exec /usr/bin/python3 -m http.server 8751 --bind 127.0.0.1"
+      ],
+      "port": 8751
+    },
+    {
+      "name": "unrot-core-pages",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x--claude-spares-spare-GjXQwL/c1c7835a-0783-48a0-a612-514cde464f50/scratchpad/serve && exec /usr/bin/python3 -m http.server 8766 --bind 127.0.0.1"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "hisn-home-premium",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-I",
+        "-c",
+        "import os; os.chdir('/private/tmp/claude-501/-Users-x--claude-spares-spare-9MQW67/9c62a950-39e8-4a4f-985e-806b14514f28/scratchpad/serve'); import http.server; http.server.test(HandlerClass=http.server.SimpleHTTPRequestHandler, port=8767, bind='127.0.0.1')"
+      ],
+      "port": 8767
+    },
+    {
+      "name": "hisn-habits",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/b1f7dce2-5656-4c13-b9a9-65045b89eab5/scratchpad/site && exec /usr/bin/python3 -m http.server 8768 --bind 127.0.0.1"
+      ],
+      "port": 8768
+    },
+    {
+      "name": "unrot-ext-preview",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-I",
+        "/private/tmp/claude-501/-Users-x--claude-spares-spare-L3ai9h/d89b5260-daf1-411c-88d5-669fef9f5bb7/scratchpad/serve.py",
+        "/private/tmp/claude-501/-Users-x--claude-spares-spare-L3ai9h/d89b5260-daf1-411c-88d5-669fef9f5bb7/scratchpad/preview"
+      ],
+      "port": 8772,
+      "autoPort": false
+    },
+    {
+      "name": "unrot-both",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x--claude-spares-spare-oPC8lo/01c5f665-9062-4fd9-989c-7121d776c930/scratchpad/serve && exec /usr/bin/python3 -m http.server 8774 --bind 127.0.0.1"
+      ],
+      "port": 8774
+    },
+    {
+      "name": "unrot-study",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/d5941e78-8bed-4f7c-bc41-55eb0f8f219f/scratchpad/serve && exec /usr/bin/python3 -m http.server 8771 --bind 127.0.0.1"
+      ],
+      "port": 8771
+    },
+    {
+      "name": "hisn-wordmark",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-I",
+        "-c",
+        "import os; os.chdir('/private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/2b7f10a4-100d-4db5-b767-9c66652f7a47/scratchpad/serve'); import http.server; http.server.test(HandlerClass=http.server.SimpleHTTPRequestHandler, port=8776, bind='127.0.0.1')"
+      ],
+      "port": 8776
     }
   ]
 }

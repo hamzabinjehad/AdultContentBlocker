@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wood_title">Your wood</string>
-    <string name="wood_sub">%1$d trees: one for every day with Unrot. Tap one.</string>
+    <string name="wood_sub">Your trees: %1$d. One for every day with Unrot. Tap one.</string>
     <string name="wood_desc">Your wood: %1$d trees, %2$s given back in all</string>
     <string name="wood_today">Today: a sapling, still growing</string>
+    <string name="wood_day1">Your first tree is growing under the glass. After 30 clean days it is planted here.</string>
     <string name="wood_tree">%1$s · %2$s given back · %3$s</string>
     <string name="wood_small">%1$s · a heavy day, still a small green bush</string>
     <string name="wood_dry">%1$s · the glass broke; this tree stays dry</string>
@@ -14,4 +15,21 @@
     <string name="wood_lemon">Lemon</string>
     <string name="wood_olive">Olive</string>
     <string name="wood_willow">Willow</string>
+    <string name="pr_week">Week</string>
+    <string name="pr_month">Month</string>
+    <string name="pr_all">All</string>
+    <string name="pr_earned">Earned</string>
+    <string name="pr_first_tree">First tree</string>
+    <string name="pr_range_empty">Days appear here as they finish.</string>
+    <plurals name="pr_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="pr_less_headline">You scroll %1$d%% less than before.</string>
+    <string name="pw_avg_day">%1$s a day this week, the dashed line.</string>
+    <string name="pr_than_before">than before</string>
+    <string name="anp_sleep_unit">quiet nights a week</string>
+    <string name="anp_focus_unit">left in this focus</string>
+    <string name="anp_calm_unit">pauses this week</string>
+    <string name="anp_kept_unit">this week, private</string>
 </resources>

@@ -28,10 +28,11 @@ SOURCE = Path(__file__).resolve().parent
 SKIP_DIRECTORIES = {"test", "eval", "keys", "scripts", "dist", "__MACOSX", "node_modules"}
 SKIP_FILES = {"package.sh", "check_package.py", "prepare_unpacked.py", "id_rsa", "id_ed25519"}
 VISUAL_BUILD_FILES = {"visual/engine.js", "visual/build.mjs", "visual/package.json", "visual/pnpm-lock.yaml"}
-# Built and pinned with the engine, but only the Android app uses FaceRes (people women/men
-# settings). The browser extension keeps the 64x64 classifier and does not ship these 7 MB.
-ANDROID_ONLY_VISUAL = {"visual/models/faceres.json", "visual/models/faceres.bin",
-                       "visual/notices/hse-facerec-Apache-2.0.txt"}
+# FaceRes (the women/men settings' model) ships in the browser extension too since 2026-11-28:
+# it separates women from men far better than the 64x64 classifier (AUC 0.97 against 0.80,
+# docs/ANDROID_VISUAL_ACCURACY_2026-11-19.md) for 7 MB more. visual/broker.js uses it when present.
+# Nothing recorded by the engine build is held back from this package any more.
+ANDROID_ONLY_VISUAL = set()
 SKIP_SUFFIXES = {".py", ".pyc", ".sh", ".pem", ".key", ".p12", ".pfx", ".crx", ".zip",
                  ".mobileprovision", ".provisionprofile"}
 REQUIRED_DYNAMIC = ("content/feed.js", "content/scan.js", "content/short-video.js", "content/social-media.css", "seed/terms.json")
@@ -39,6 +40,7 @@ VISUAL_REQUIRED = (
     "content/visual.js", "content/visual-effects.js", "content/visual-gate.css", "visual/capture.js", "visual/broker.js", "visual/verdict-cache.js", "visual/offscreen.html",
     "visual/offscreen.js", "visual/offscreen-sender.js", "visual/engine.bundle.js", "visual/engine.bundle.js.LEGAL.txt", "visual/assets.json",
     "visual/models/blazeface.json", "visual/models/gender.json",
+    "visual/models/faceres.json", "visual/models/faceres.bin", "visual/notices/hse-facerec-Apache-2.0.txt",
     "visual/notices/human-models-MIT.txt", "visual/notices/face-classification-MIT.txt",
     "visual/notices/mediapipe-Apache-2.0.txt", "visual/notices/nsfwjs-LICENSE.txt",
     "visual/notices/@vladmandic-human-LICENSE.txt", "visual/notices/tensorflowjs-Apache-2.0.txt",

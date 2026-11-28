@@ -113,17 +113,17 @@ internal fun UnrotMilestoneCard(milestone: Int, pauses: Int, onKeep: () -> Unit)
             .unrotFrame(shape, hero = true)
             // Premium: a polished gold gradient with the medal as its hero object.
             .background(androidx.compose.ui.graphics.Brush.linearGradient(
-                listOf(androidx.compose.ui.graphics.Color(0xFFF9DE85), UnrotGoldCard, androidx.compose.ui.graphics.Color(0xFFE0A532))), shape)
+                listOf(androidx.compose.ui.graphics.Color(0xFFF3DCA8), UnrotGoldCard, androidx.compose.ui.graphics.Color(0xFFC9A055))), shape)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("$milestone", style = MaterialTheme.typography.displayLarge, color = UnrotInk)
+                Text("$milestone", style = MaterialTheme.typography.displayLarge, color = MilestoneInk)
                 Text(
                     title,
                     style = MaterialTheme.typography.headlineSmall,
-                    color = UnrotInk,
+                    color = MilestoneInk,
                     modifier = Modifier.semantics {
                         heading()
                         liveRegion = LiveRegionMode.Polite
@@ -135,24 +135,27 @@ internal fun UnrotMilestoneCard(milestone: Int, pauses: Int, onKeep: () -> Unit)
         val pauseText = resources.getQuantityString(R.plurals.milestone_pauses, pauses, pauses)
         val c = change
         Text(
-            if (c != null && c <= -3) stringResource(R.string.milestone_body_less, pauseText, -c)
+            if (pauses <= 0) stringResource(R.string.fxm_milestone_quiet)
+            else if (c != null && c <= -3) stringResource(R.string.milestone_body_less, pauseText, -c)
             else stringResource(R.string.milestone_body, pauseText),
             style = MaterialTheme.typography.bodyMedium,
-            color = UnrotInk
+            color = MilestoneInk
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = onKeep,
-                colors = ButtonDefaults.buttonColors(containerColor = UnrotInk, contentColor = UnrotGoldCard)
+                colors = ButtonDefaults.buttonColors(containerColor = MilestoneInk, contentColor = UnrotGoldCard)
             ) { Text(stringResource(R.string.milestone_keep)) }
             TextButton(onClick = { shareDayCard(context, milestone, title) }) {
-                Text(stringResource(R.string.milestone_share), color = UnrotInk)
+                Text(stringResource(R.string.milestone_share), color = MilestoneInk)
             }
         }
     }
 }
 
-private val UnrotGoldCard = androidx.compose.ui.graphics.Color(0xFFF4C34E)
+/** Text and the button on the gold card: Onyx brown, not the Ivory theme's green ink. */
+private val MilestoneInk = androidx.compose.ui.graphics.Color(0xFF1C1404)
+private val UnrotGoldCard = androidx.compose.ui.graphics.Color(0xFFE7C684)
 
 /** A square card with the day count only, shared as a picture. */
 internal fun shareDayCard(context: Context, milestone: Int, title: String) {
@@ -160,7 +163,7 @@ internal fun shareDayCard(context: Context, milestone: Int, title: String) {
         val size = 1080
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(0xFFF4C34E.toInt())
+        canvas.drawColor(0xFFE7C684.toInt())
         val ink = 0xFF1F2A23.toInt()
         val big = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ink; textSize = 420f; textAlign = Paint.Align.CENTER

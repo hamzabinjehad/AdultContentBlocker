@@ -294,6 +294,40 @@ public final class AdultTextPolicyTest {
         check(seed.blocks("sexual health ".repeat(8) + gap + "Watch porn and hentai" + gap
                 + "sex education ".repeat(8)), "actual seed local evidence survives distant negative prose");
         checkScreenScan(seed);
+        checkPage(seed);
+        for (String search : Arrays.asList("porn", "xxx", "sex videos", "nude girls", "hot girls", "sexy girls",
+                "topless celebs", "\u0635\u0648\u0631 \u0628\u0646\u0627\u062a \u0639\u0627\u0631\u064a\u0627\u062a",
+                "\u0633\u0643\u0633 \u0639\u0631\u0628\u064a")) {
+            check(seed.blocksSearch(search), "explicit search blocks: " + search);
+        }
+        for (String search : Arrays.asList("nude lipstick", "naked gun", "girls school uniform", "women rights",
+                "sex education", "how to quit porn", "essex weather", "nick cave", "breast cancer symptoms",
+                "hot girls summer camp addiction recovery", "couscous recipe", "\u0628\u0646\u0627\u062a",
+                "\u0627\u0644\u062c\u0646\u0633\u064a\u0629 \u0627\u0644\u0633\u0639\u0648\u062f\u064a\u0629",
+                "\u062d\u0643\u0645 \u0645\u0634\u0627\u0647\u062f\u0629 \u0627\u0644\u0627\u0641\u0644\u0627\u0645 \u0627\u0644\u0627\u0628\u0627\u062d\u064a\u0629")) {
+            check(!seed.blocksSearch(search), "ordinary search stays open: " + search);
+        }
+        // Searches made only of explicit, media, people and filler words.
+        for (String search : Arrays.asList("sex", "sexy", "nude", "boobs", "big boobs", "tits", "nudes",
+                "celebrity nudes", "sex movies", "hot sex", "sexy video", "nude scenes", "erotic stories",
+                "adult film", "indian sex", "lesbian sex", "nsfw", "bokep indo", "chicas desnudas", "femmes nues",
+                "\u0646\u064a\u0643", "\u0646\u064a\u0643 \u0645\u0635\u0631\u064a",
+                "\u0642\u0635\u0635 \u062c\u0646\u0633\u064a\u0629", "\u0627\u0641\u0644\u0627\u0645 \u062c\u0646\u0633\u064a\u0629",
+                "\u0645\u0642\u0627\u0637\u0639 \u0633\u0627\u062e\u0646\u0629",
+                "\u0627\u0641\u0644\u0627\u0645 \u0644\u0644\u0643\u0628\u0627\u0631 \u0641\u0642\u0637",
+                "\u0628\u0646\u0627\u062a \u0633\u0627\u062e\u0646\u0629", "\u0637\u064a\u0632")) {
+            check(seed.blocksSearch(search), "plain explicit search blocks: " + search);
+        }
+        for (String search : Arrays.asList("sexy dress", "blue tits", "sex and the city", "sex pistols",
+                "sex ratio", "nude photography", "naked mole rat", "adult", "adult games", "adult education",
+                "hot new movies", "nsfw meaning", "erotic art history", "boobs cancer", "sexo del bebe",
+                "big hd videos", "\u062c\u0646\u0633\u064a\u0629", "\u062c\u0646\u0633\u064a\u0629 \u0645\u0635\u0631\u064a",
+                "\u0635\u0648\u0631 \u0627\u0644\u062c\u0646\u0633\u064a\u0629", "\u0627\u062e\u0628\u0627\u0631 \u0633\u0627\u062e\u0646\u0629",
+                "\u0635\u0648\u0631 \u0628\u0646\u0627\u062a", "\u0642\u0635\u0635 \u0627\u0637\u0641\u0627\u0644",
+                "\u0637\u064a\u0632 \u0627\u0644\u0637\u0627\u0626\u0631\u0629",
+                "\u0627\u0644\u062b\u0642\u0627\u0641\u0629 \u0627\u0644\u062c\u0646\u0633\u064a\u0629")) {
+            check(!seed.blocksSearch(search), "ordinary search stays open: " + search);
+        }
         System.out.println("AdultTextPolicy actual seed passed: " + rules.size() + " submitted / "
                 + seed.ruleCount() + " canonical rules");
     }
@@ -304,6 +338,65 @@ public final class AdultTextPolicyTest {
      * The incremental scanner gives the same final verdict as a full per-label pass.
      * An early verdict must also hold for the completed screen.
      */
+    private static boolean page(AdultTextPolicy seed, boolean partial, String... lines) {
+        VisibleTextSample sample = new VisibleTextSample(true);
+        for (String line : lines) sample.append(line);
+        if (partial) sample.markPartial();
+        return seed.page().blocksAnyLine(sample);
+    }
+
+    private static boolean screen(AdultTextPolicy seed, String... lines) {
+        VisibleTextSample sample = new VisibleTextSample(true);
+        for (String line : lines) sample.append(line);
+        return seed.screen().blocksAnyLine(sample);
+    }
+
+    /** A browser screen is also judged as a whole page: several explicit labels, none of them a
+     * call to action, are an adult site; the same lines in another app stay allowed. */
+    private static void checkPage(AdultTextPolicy seed) {
+        String[] tube = {"Home", "Categories", "Big tits milf fucked hard", "12:04",
+                "Amateur couple homemade sex tape", "Blowjob compilation", "Anal creampie"};
+        check(page(seed, false, tube), "a tube site's list of titles blocks as a page");
+        check(!screen(seed, tube), "the same lines outside a browser keep the per-line verdict");
+        check(page(seed, false, "\u0627\u0644\u0643\u0644", "\u0633\u0643\u0633 \u0639\u0631\u0628\u064a",
+                "\u0627\u0641\u0644\u0627\u0645 \u0633\u0643\u0633 \u0645\u062a\u0631\u062c\u0645\u0629",
+                "\u0645\u0642\u0627\u0637\u0639 \u0633\u0643\u0633 \u062c\u062f\u064a\u062f\u0629"),
+                "Arabic search results naming the same explicit term block as a page");
+        check(page(seed, false, "Menu", "Hentai uncensored", "Erotic stories", "NSFW gallery", "Nude girls",
+                "OnlyFans leaks"), "two strong labels with three softer ones block as a page");
+        check(!page(seed, false, "World", "Court fines Pornhub owner over consent failures",
+                "OnlyFans creator wins tax case", "Weather", "Nude lipstick", "Nude heels"),
+                "two site names in headlines beside two product adverts are not an adult page");
+        check(!page(seed, false, "Blowjob compilation", "Anal creampie", "Weather", "Sport"),
+                "two strong labels alone do not make a page");
+        check(!page(seed, true, tube), "an unfinished read needs more strong labels");
+        check(page(seed, true, "Blowjob compilation", "Anal creampie", "Milf videos", "Cumshot",
+                "OnlyFans leaks", "xxx"), "many strong labels block even when the page end is unread");
+        check(!page(seed, false, "Nude lipstick", "Nude heels", "Nude nail polish", "Nude palette", "Add to cart"),
+                "softer words alone never make a page adult");
+        check(!page(seed, false, "NoFap forum", "Day 12 without porn", "I relapsed after watching xxx videos",
+                "How to block xvideos on my phone", "Blowjob scenes keep coming back to my mind"),
+                "a recovery forum stays readable");
+        check(!page(seed, false, "World", "Court fines Pornhub owner over consent failures",
+                "Lawmakers debate age checks for adult sites", "OnlyFans creator wins tax case", "Weather"),
+                "a news front page stays readable");
+        check(page(seed, false, "Nude girls", "Naked women", "Sexy girls in bikini", "Topless beach", "More"),
+                "a gallery of softer labels naming different terms blocks as a page");
+        check(!page(seed, false, "Nude lipstick", "Nude heels", "Nude nail polish", "Nude palette", "Nude bra",
+                "Nude tights", "Naked eye test"), "one repeated shade name and a stray word are not a gallery");
+        check(!page(seed, false, "The Naked Gun", "Naked Lunch", "Erotic thriller", "Comedy", "Drama"),
+                "three film labels are too few");
+        check(!page(seed, false, "Sex and the City", "Nick Cage movies", "The Naked Gun", "Watch trailer"),
+                "film titles stay readable");
+        // Rulings and repentance: the sin is named beside "watching", on a page that helps.
+        String[] fatwa = {"\u062d\u0643\u0645 \u0645\u0634\u0627\u0647\u062f\u0629 \u0627\u0644\u0627\u0641\u0644\u0627\u0645 \u0627\u0644\u0627\u0628\u0627\u062d\u064a\u0629",
+                "\u0643\u064a\u0641 \u0627\u062a\u0648\u0628 \u0645\u0646 \u0645\u0634\u0627\u0647\u062f\u0629 \u0627\u0644\u0633\u0643\u0633",
+                "\u0627\u0644\u062a\u0648\u0628\u0629 \u0645\u0646 \u0645\u0648\u0627\u0642\u0639 \u0627\u0644\u0633\u0643\u0633"};
+        check(!page(seed, false, fatwa) && !screen(seed, fatwa), "a fatwa page about repenting stays readable");
+        check(page(seed, false, "\u0645\u0634\u0627\u0647\u062f\u0629 \u0627\u0641\u0644\u0627\u0645 \u0633\u0643\u0633 \u0645\u062c\u0627\u0646\u0627"),
+                "an Arabic promotion still blocks");
+    }
+
     private static void checkScreenScan(AdultTextPolicy seed) {
         String[] labels = {"Home", "Subscriptions", "Watch later", "Share", "Download", "Free shipping",
                 "Watch porn and hentai", "Download adult videos", "\u0634\u0627\u0647\u062f \u0627\u0644\u0625\u0628\u0627\u062d\u064a\u0629",

@@ -1,5 +1,12 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -23,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +64,7 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.PI
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.drawText
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -86,9 +95,11 @@ internal fun treeKindFor(date: LocalDate, dayNumber: Int): TreeKind {
 private fun winter(date: LocalDate) = date.month == Month.DECEMBER || date.month == Month.JANUARY || date.month == Month.FEBRUARY
 
 internal fun woodTrees(w: WinsSummary, brokenDay: Long): List<WoodTree> {
+    // [WinsSummary.daily] starts at the oldest day Android still remembers, not always at the start.
     val days = w.daily.mapIndexed { i, feed ->
-        val date = w.start.plusDays(i.toLong())
-        WoodTree(date, (w.base.feedMs - feed).coerceAtLeast(0L), treeKindFor(date, i + 1), date.toEpochDay() == brokenDay, false)
+        val date = w.dailyFrom.plusDays(i.toLong())
+        val dayNumber = (date.toEpochDay() - w.start.toEpochDay()).toInt() + 1
+        WoodTree(date, (w.base.feedMs - feed).coerceAtLeast(0L), treeKindFor(date, dayNumber), date.toEpochDay() == brokenDay, false)
     }
     val today = LocalDate.now()
     return days + WoodTree(today, 0L, null, today.toEpochDay() == brokenDay, true)
@@ -99,8 +110,11 @@ private val GlassGoldW = Color(0xFFE7C684)
 @Composable
 internal fun UnrotWoodCard(w: WinsSummary) {
     val context = LocalContext.current
-    val trees = remember(w) { woodTrees(w, GlassMoments.brokenDay(context)).takeLast(MAX_TREES) }
-    UnrotWoodCard(trees, w.day, w.base.feedMs, w.givenBackMs)
+    val all = remember(w) { woodTrees(w, GlassMoments.brokenDay(context)) }
+    val trees = remember(all) { all.takeLast(MAX_TREES) }
+    // One tree for every day with Unrot, even the days Android no longer remembers; gains count from their own first day.
+    UnrotWoodCard(trees, w.day, w.base.feedMs, w.givenBackMs, treeCount = maxOf(all.size, w.day),
+        gainDays = if (w.gains.isNotEmpty()) w.gains.size else w.day - 1)
 }
 
 /**
@@ -118,7 +132,7 @@ internal fun UnrotWoodCardByDays(day: Int) {
             WoodTree(date, 30 * 60_000L, treeKindFor(date, day - back), date.toEpochDay() == broken, false)
         }.takeLast(MAX_TREES - 1) + WoodTree(today, 0L, null, today.toEpochDay() == broken, true)
     }
-    UnrotWoodCard(trees, day, 60 * 60_000L, 0L)
+    UnrotWoodCard(trees, day, 60 * 60_000L, 0L, treeCount = maxOf(trees.size, day))
 }
 
 /** A wood of sample days, for looking at the trees on a phone with no history (debug builds only). */
@@ -142,7 +156,8 @@ internal fun UnrotWoodPreview(onBack: () -> Unit) {
 }
 
 @Composable
-private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, givenBackMs: Long) {
+private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, givenBackMs: Long,
+                          treeCount: Int = trees.size, gainDays: Int = day - 1) {
     val reduce = LocalReduceMotion.current
     val haptics = rememberHisnHaptics()
     var picked by remember(trees) { mutableIntStateOf(trees.lastIndex) }
@@ -153,21 +168,20 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
     val locale = appLocale()
     val fmt = remember(locale) { DateTimeFormatter.ofPattern("EEE d MMM", locale) }
     val names = TreeKind.entries.associateWith { stringResource(it.label) }
-    val woodDesc = stringResource(R.string.wood_desc, trees.size, Wins.short(givenBackMs))
+    val woodDesc = stringResource(R.string.wood_desc, treeCount, Wins.short(givenBackMs))
     val art = rememberTreeArt()
+    val hill = ImageBitmap.imageResource(R.drawable.unrot_wood_hill)
 
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(WoodCard).padding(bottom = 14.dp),
+        Modifier.fillMaxWidth().background(WoodCard).padding(bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
-            Text(stringResource(R.string.wood_title), style = MaterialTheme.typography.titleLarge.storySerif(), color = Color.White,
-                modifier = Modifier.semantics { heading() })
-            Text(stringResource(R.string.wood_sub, trees.size), style = MaterialTheme.typography.bodySmall, color = Color(0xFFA29E96))
-        }
-        val layout = remember(trees) { placeTrees(trees.size) }
+        // In the first week the hill shows a plot for each day still to come, so the week has a shape to fill.
+        val slots = remember(trees) { placeTrees(maxOf(trees.size, if (day <= 7) 7 else 0)) }
+        val layout = remember(slots, trees) { slots.take(trees.size) }
+        Box(Modifier.fillMaxWidth()) {
         Canvas(
-            Modifier.fillMaxWidth().aspectRatio(360f / 300f).clipToBounds()
+            Modifier.fillMaxWidth().aspectRatio(1080f / 864f).clipToBounds()
                 .semantics { contentDescription = woodDesc }
                 .pointerInput(trees) {
                     detectTapGestures { tap ->
@@ -181,7 +195,14 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
                 }
         ) {
             val p = if (reduce) 0f else phase
-            drawHill(p)
+            // The hill is the painting the jar and the trees come from, one hand for the whole world.
+            drawImage(hill, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+            slots.drop(trees.size).forEach { spot ->
+                val (x, y) = spot.pos(size.width, size.height)
+                val w = size.width * .062f * spot.scale * appear.value.coerceIn(0f, 1f)
+                drawOval(Color(0xFFF8E8C0).copy(alpha = .30f), Offset(x - w / 2, y - w * .17f), androidx.compose.ui.geometry.Size(w, w * .34f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(7f, 6f))))
+            }
             // Back rows first, so the front trees stand over them.
             layout.indices.sortedBy { layout[it].fy }.forEach { i ->
                 val spot = layout[i]
@@ -198,7 +219,6 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
                     drawCircle(Brush.radialGradient(listOf(GlassGoldW.copy(alpha = .35f), Color.Transparent), center = Offset(x, y - h * .5f), radius = h * .9f), h * .9f, Offset(x, y - h * .5f))
                 }
                 // each tree stands in a small pool of lamp light, with its own shadow
-                drawOval(Color(0xFFFFE2A0).copy(alpha = .10f), Offset(x - h * .62f, y - h * .2f), androidx.compose.ui.geometry.Size(h * 1.24f, h * .4f))
                 drawOval(Color.Black.copy(alpha = .42f), Offset(x - h * .42f, y - h * .08f), androidx.compose.ui.geometry.Size(h * .9f, h * .24f))
                 if (t.today) drawCircle(Brush.radialGradient(listOf(Color(0xFFFFDF96).copy(alpha = .30f + .25f * (.5f + .5f * sin(p * 2f))), Color.Transparent), center = Offset(x, y - h * .5f), radius = h), h, Offset(x, y - h * .5f))
                 drawTree(t, Offset(x, y), h, sway, haze, art)
@@ -211,6 +231,38 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
                 drawStar(Offset(fx, fy), 3f + 3f * tw, Color(0xFFFFE39A).copy(alpha = .3f + .5f * tw))
             }
         }
+        // The one number of the page lies over the lower edge of the wood, with the trees and the daily average on glass.
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, .42f to Color.Transparent, .86f to WoodCard.copy(alpha = .9f), 1f to WoodCard)))
+        Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 18.dp, end = 14.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Column(Modifier.weight(1f)) {
+                if (givenBackMs > 0) {
+                    val since = remember(day, locale) { java.time.LocalDate.now().minusDays((day - 1).coerceAtLeast(0).toLong()).format(DateTimeFormatter.ofPattern("d MMM", locale)) }
+                    Text(Wins.short(givenBackMs), style = MaterialTheme.typography.displayLarge.storySerif().copy(
+                        fontSize = 54.sp, lineHeight = 58.sp, fontWeight = FontWeight.Light,
+                        brush = Brush.verticalGradient(listOf(Color(0xFFFFF6DC), Color(0xFFF8E8C0), Color(0xFFE7C684)))),
+                        maxLines = 1, modifier = Modifier.semantics { heading() })
+                    Text(stringResource(R.string.wins_given_since, since).replaceFirstChar { it.lowercase(locale) },
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), color = Color.White, maxLines = 1)
+                } else if (day <= 1) {
+                    // Day one: no total yet, so the page says what tonight brings.
+                    Text(stringResource(R.string.an_day, 1), style = MaterialTheme.typography.displayMedium.storySerif().copy(fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.Light),
+                        color = Color.White, modifier = Modifier.semantics { heading() })
+                    Text(stringResource(R.string.wood_day1), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, lineHeight = 20.sp), color = Color.White.copy(alpha = .86f))
+                } else {
+                    Text(stringResource(R.string.wood_title), style = MaterialTheme.typography.headlineMedium.storySerif(), color = Color.White,
+                        modifier = Modifier.semantics { heading() })
+                }
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                WoodChip { Image(bitmap = art.oak, contentDescription = null, modifier = Modifier.size(18.dp)); Text(treeCount.toString(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White) }
+                val perDay = if (day > 1) givenBackMs / gainDays.coerceAtLeast(1) else 0L
+                if (perDay >= 60_000L) WoodChip { Text(stringResource(R.string.start_guess_value, Wins.short(perDay)), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Color.White) }
+            }
+        }
+        }
         trees.getOrNull(picked)?.let { t ->
             val label = when {
                 t.today -> stringResource(R.string.wood_today)
@@ -218,10 +270,24 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
                 t.gainMs < 5 * 60_000L -> stringResource(R.string.wood_small, fmt.format(t.date))
                 else -> stringResource(R.string.wood_tree, fmt.format(t.date), Wins.short(t.gainMs), names[t.kind] ?: "")
             }
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium,
+            // What that day's time was for, when the person said so on Today.
+            val purpose = Ahead.purpose(LocalContext.current, t.date)?.takeIf { it != Ahead.SKIP }
+            val line = if (purpose != null) label + " " + stringResource(R.string.ah_tree_for, stringResource(UnrotAnswers.insteadTitle(purpose)).lowercase(locale)) else label
+            Text(line, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(horizontal = 18.dp))
         }
     }
+}
+
+/** A small glass chip that sits on the wood. */
+@Composable
+private fun WoodChip(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF141416).copy(alpha = .62f))
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .24f), Color.White.copy(alpha = .08f))), RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), content = content
+    )
 }
 
 private const val MAX_TREES = 24
@@ -236,22 +302,23 @@ private class Spot(val fx: Float, val fy: Float, val row: Int, val scale: Float)
 }
 
 /** The crest of the painted hill, in the picture's own 360 × 300 units. */
-private fun crest(x: Float): Float = 124f + 15f * ((x - 180f) / 150f) * ((x - 180f) / 150f)
+private fun crest(x: Float): Float = 104f + 34f * ((x - 180f) / 180f) * ((x - 180f) / 180f)
 
 /**
  * Oldest days at the back, newest at the front, in one to four rows. Trees stand on the two
  * grass banks only: the painted path down the middle of the hill stays clear.
  */
 private fun placeTrees(n: Int): List<Spot> {
-    val rows = when { n <= 6 -> 1; n <= 18 -> 2; n <= 32 -> 3; else -> 4 }
+    val rows = when { n <= 5 -> 1; n <= 10 -> 2; n <= 18 -> 3; else -> 4 }
     val per = kotlin.math.ceil(n / rows.toFloat()).toInt().coerceAtLeast(1)
     return List(n) { i ->
         val r = i / per; val c = i % per
         val inRow = minOf(per, n - r * per)
         val u = (c + .5f + (if (r % 2 == 1) .22f else -.08f)) / inRow
         val x = if (u < .5f) 38f + u * 2f * 114f else 232f + (u - .5f) * 2f * 92f
-        val y = crest(x) + (if (rows == 1) 44f else 20f) + r * 33f
-        Spot(x / 360f, y / 300f, r, (.74f + r * .13f) * (if (n <= 8) 1.7f else 1f))
+        // the painted hill is wide: rows step well down the slope, and trees grow as they come nearer
+        val y = crest(x) + (if (rows == 1) 44f else 16f) + r * (if (rows >= 4) 30f else 36f)
+        Spot(x / 360f, y / 300f, r, (.78f + r * .17f) * (if (n <= 8) 1.6f else 1f))
     }
 }
 
@@ -506,3 +573,149 @@ private fun DrawScope.drawTree(t: WoodTree, root: Offset, h: Float, sway: Float,
 
 
 
+
+private const val FOREST_SHOWN = 7
+
+/** One tree of the forest as the hill draws it: its painting, its height (1 is full), and its small label. */
+private class ForestPlace(val art: ImageBitmap, val factor: Float, val label: String, val line: String, val now: Boolean, val view: TreeView)
+
+/**
+ * Forest (design/unrot-concept-2026-11-28): the painted hill carries the trees that left the glass,
+ * oldest at the back. A tree planted alive stands full size in its own kind; a dry one is as tall
+ * as the days it lived, each with its days; today's tree stands at the front by its stage. Over the
+ * lower edge, the one number of the page: every clean day, which never goes down.
+ */
+@Composable
+internal fun UnrotForestCard(forest: app.hisn.core.TreeRuns.Forest, givenBackMs: Long, onOpen: (String) -> Unit = {}) {
+    val reduce = LocalReduceMotion.current
+    val haptics = rememberHisnHaptics()
+    val appear = remember { Animatable(if (reduce) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!reduce) appear.animateTo(1f, tween(1800, easing = LinearEasing)) }
+    val wind = rememberInfiniteTransition(label = "forest-wind")
+    val phase by wind.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart), label = "p")
+    val hill = ImageBitmap.imageResource(R.drawable.unrot_wood_hill)
+    val kinds = mapOf(
+        "oak" to ImageBitmap.imageResource(R.drawable.unrot_tree_oak), "pine" to ImageBitmap.imageResource(R.drawable.unrot_tree_pine),
+        "cherry" to ImageBitmap.imageResource(R.drawable.unrot_tree_cherry), "maple" to ImageBitmap.imageResource(R.drawable.unrot_tree_maple),
+        "olive" to ImageBitmap.imageResource(R.drawable.unrot_tree_olive), "lemon" to ImageBitmap.imageResource(R.drawable.unrot_tree_lemon),
+        app.hisn.core.TreeRuns.WILLOW to ImageBitmap.imageResource(R.drawable.unrot_tree_willow)
+    )
+    val dryArt = ImageBitmap.imageResource(R.drawable.unrot_tree_dry)
+    val saplingArt = ImageBitmap.imageResource(R.drawable.unrot_tree_sapling)
+    val soilArt = ImageBitmap.imageResource(R.drawable.unrot_tree_soil)
+    val context = LocalContext.current
+    // The kind the person chose for a run, else the rule's kind (UnrotSeeds).
+    val chosen = remember(forest, UnrotSeeds.version.intValue) { UnrotSeeds.runKinds(context) }
+    val rings = remember(forest, UnrotRings.version.intValue) { UnrotRings.count(context) }
+    var sheetFor by remember { mutableStateOf<TreeView?>(null) }
+    val places = remember(forest, chosen) {
+        val res = context.resources
+        // the newest seven that left the glass, as the iPhone draws them
+        val finished = forest.trees.takeLast(FOREST_SHOWN).map { t ->
+            val view = treeViewOf(t, chosen)
+            val art = if (t.safe) kinds[view.kind] ?: kinds.getValue("oak") else dryArt
+            // a dry tree is as tall as the days it lived, never so small it cannot be seen
+            val factor = if (t.safe) 1f else (t.days / app.hisn.core.TreeRuns.SAFE_DAYS.toFloat()).coerceIn(.38f, 1f)
+            val line = if (t.safe) res.getString(R.string.tr_pick_safe, res.getString(treeKindName(view.kind)), t.days)
+                else res.getQuantityString(R.plurals.tr_pick_dry, t.days, t.days)
+            ForestPlace(art, factor, res.getString(R.string.tr_tree_days, t.days), line, false, view)
+        }
+        val stage = forest.stage()
+        val nowArt = when {
+            forest.currentDay <= 0 || stage == 0 -> soilArt
+            stage <= 2 -> saplingArt
+            else -> kinds[UnrotSeeds.kindOf(chosen, forest.currentStart, forest.currentKind)] ?: kinds.getValue("oak")
+        }
+        val nowFactor = when { forest.currentDay <= 0 || stage == 0 -> .55f; stage <= 2 -> .7f; stage == 3 -> .8f; else -> 1f }
+        finished + ForestPlace(nowArt, nowFactor, res.getString(R.string.tr_tree_now),
+            res.getString(R.string.tr_pick_now, forest.currentDay), true, currentTreeView(forest, chosen))
+    }
+    var picked by remember(places) { mutableIntStateOf(places.lastIndex) }
+    val desc = stringResource(R.string.tr_forest_desc, forest.cleanDays, forest.safeTrees, forest.dryTrees)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFF8E8C0))
+
+    Column(Modifier.fillMaxWidth().background(WoodCard).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // The one number of the page first: every clean day, which never goes down.
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text(forest.cleanDays.toString(), style = MaterialTheme.typography.displayLarge.storySerif().copy(
+                    fontSize = 54.sp, lineHeight = 58.sp, fontWeight = FontWeight.Light,
+                    brush = Brush.verticalGradient(listOf(Color(0xFFFFF6DC), Color(0xFFF8E8C0), Color(0xFFE7C684)))),
+                    maxLines = 1, modifier = Modifier.semantics { heading() })
+                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.tr_clean_days_label, forest.cleanDays),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), color = Color.White, maxLines = 1)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (forest.safeTrees > 0) WoodChip { Image(bitmap = kinds.getValue("oak"), contentDescription = null, modifier = Modifier.size(18.dp)); Text(forest.safeTrees.toString(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White) }
+                if (givenBackMs >= 60_000L) WoodChip {
+                    Image(androidx.compose.ui.res.painterResource(R.drawable.unrot_3d_hourglass), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(Wins.short(givenBackMs), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Color.White)
+                }
+            }
+        }
+        val layout = remember(places) { placeTrees(places.size) }
+        Box(Modifier.fillMaxWidth()) {
+            Canvas(
+                Modifier.fillMaxWidth().aspectRatio(1080f / 864f).clipToBounds()
+                    .semantics { contentDescription = desc }
+                    .pointerInput(places) {
+                        detectTapGestures { tap ->
+                            val wpx = size.width.toFloat(); val hpx = size.height.toFloat()
+                            val best = layout.indices.minByOrNull { i ->
+                                val (x, y) = layout[i].pos(wpx, hpx)
+                                abs(x - tap.x) + abs(y - hpx * .05f - tap.y) * .6f
+                            }
+                            // a tap picks the tree and opens its page
+                            if (best != null) { picked = best; haptics.tick(); sheetFor = places.getOrNull(best)?.view }
+                        }
+                    }
+            ) {
+                val p = if (reduce) 0f else phase
+                drawImage(hill, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+                // Back rows first, so the front trees stand over them.
+                layout.indices.sortedBy { layout[it].fy }.forEach { i ->
+                    val spot = layout[i]
+                    val t = places[i]
+                    val (x, y) = spot.pos(size.width, size.height)
+                    val grow = easeBack(((appear.value - i * (.7f / layout.size)) / .3f).coerceIn(0f, 1f))
+                    if (grow <= 0f) return@forEach
+                    val h = size.width * .105f * spot.scale * t.factor * grow
+                    if (i == picked) drawCircle(Brush.radialGradient(listOf(GlassGoldW.copy(alpha = .35f), Color.Transparent), center = Offset(x, y - h * .5f), radius = h * .9f), h * .9f, Offset(x, y - h * .5f))
+                    drawOval(Color.Black.copy(alpha = .42f), Offset(x - h * .42f, y - h * .08f), androidx.compose.ui.geometry.Size(h * .9f, h * .24f))
+                    if (t.now) drawCircle(Brush.radialGradient(listOf(Color(0xFFFFDF96).copy(alpha = .30f + .25f * (.5f + .5f * sin(p * 2f))), Color.Transparent), center = Offset(x, y - h * .5f), radius = h), h, Offset(x, y - h * .5f))
+                    val side = (h * 1.3f).toInt().coerceAtLeast(1)
+                    rotate(sin(p + i * .8f) * 2.2f * .6f, pivot = Offset(x, y)) {
+                        drawImage(t.art, dstOffset = androidx.compose.ui.unit.IntOffset((x - side / 2f).toInt(), (y - side * .9f).toInt()),
+                            dstSize = androidx.compose.ui.unit.IntSize(side, side), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+                    }
+                    // its days, small, just under its foot
+                    if (grow >= 1f) {
+                        val text = measurer.measure(t.label, labelStyle)
+                        val tl = Offset(x - text.size.width / 2f, y + 2.dp.toPx())
+                        drawRoundRect(Color(0xFF141416).copy(alpha = .62f), tl - Offset(4.dp.toPx(), 1.dp.toPx()),
+                            androidx.compose.ui.geometry.Size(text.size.width + 8.dp.toPx(), text.size.height + 2.dp.toPx()),
+                            androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()))
+                        drawText(text, topLeft = tl)
+                    }
+                }
+            }
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, .78f to Color.Transparent, 1f to WoodCard)))
+        }
+        places.getOrNull(picked)?.let { t ->
+            Text(t.line, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 18.dp))
+        }
+        // Days the shield stayed closed all day, of all time. A zero is not a record: hidden until the first ring.
+        if (rings > 0) Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GoldRingMark(Modifier.size(16.dp), lit = rings > 0)
+            Text(stringResource(R.string.tr_rings_count, rings), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFF8E8C0))
+        }
+    }
+    sheetFor?.let { view ->
+        UnrotTreeSheet(
+            view,
+            onSeedBox = if (view.status == TreeView.GROWING && UnrotSeeds.canChangeNow(forest)) ({ onOpen("seedbox") }) else null,
+            onDismiss = { sheetFor = null }
+        )
+    }
+}

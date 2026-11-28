@@ -69,8 +69,7 @@ struct ProgressSummary: Equatable {
 }
 
 /// Progress, in the spirit of CleanPath's Analytics page but with nothing
-/// invented: the week against your own "before", a garden of days, and where
-/// today went.
+/// invented: the week against your own "before", and where today went.
 struct UnrotProgressPage: View {
     @ObservedObject var store: DistractionStore
     private let refresh = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
@@ -88,13 +87,12 @@ struct UnrotProgressPage: View {
             }
             gauge(summary)
             HStack(spacing: 12) {
-                stat(RuleSummary.duration(minutes: Int(summary.givenBack / 60)), "Given back")
-                stat("\(summary.daysWithUnrot)", "Days with Unrot")
-                stat("\(summary.pauses)", "Pauses this week")
-                stat("\(summary.closed)", "Closed this week")
+                stat("\u{23F3}", RuleSummary.duration(minutes: Int(summary.givenBack / 60)), "Given back")
+                stat("\u{1F331}", "\(summary.daysWithUnrot)", "Days with Unrot")
+                stat("\u{1F32C}", "\(summary.pauses)", "Pauses this week")
+                stat("\u{1F6AB}", "\(summary.closed)", "Closed this week")
             }
             week(summary)
-            garden(summary)
             hours(now)
         }
         .onReceive(refresh) { _ in store.tick() }
@@ -149,11 +147,14 @@ struct UnrotProgressPage: View {
         }
     }
 
-    private func stat(_ value: String, _ label: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: value).font(.system(size: 22, weight: .semibold, design: .rounded)).monospacedDigit()
-                .foregroundStyle(HnPalette.ink).lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.system(size: 12)).foregroundStyle(HnPalette.muted).lineLimit(1)
+    private func stat(_ object: String, _ value: String, _ label: LocalizedStringKey) -> some View {
+        HStack(spacing: 10) {
+            UnrotObject(object, size: 26).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: value).font(.system(size: 22, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .foregroundStyle(HnPalette.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(label).font(.system(size: 12)).foregroundStyle(HnPalette.muted).lineLimit(1).minimumScaleFactor(0.8)
+            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -206,42 +207,6 @@ struct UnrotProgressPage: View {
                     }
                 }
                 Text("The dashed line is your “before”. Gold is under it, amber is over it.")
-                    .font(.system(size: 12)).foregroundStyle(HnPalette.faint)
-            }
-        }
-    }
-
-    private var todayFraction: Double {
-        let now = store.clock()
-        return min(1, max(0.02, now.timeIntervalSince(store.calendar.startOfDay(for: now)) / 86_400))
-    }
-
-    // MARK: Garden
-
-    private func garden(_ summary: ProgressSummary) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header("Your garden")
-            card {
-                HStack(spacing: 10) {
-                    ForEach(summary.days) { day in
-                        VStack(spacing: 4) {
-                            // Today is not over: it is judged against the part of the day that has passed.
-                            let before = day.isToday ? summary.beforePerDay * todayFraction : summary.beforePerDay
-                            if let plant = ProgressSummary.plant(feedSeconds: day.feedSeconds, before: before) {
-                                Image(plant).resizable().scaledToFill()
-                                    .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
-                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .stroke(day.isToday ? HnPalette.accent : Color.clear, lineWidth: 2))
-                            } else {
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                                    .aspectRatio(1, contentMode: .fit)
-                            }
-                        }
-                    }
-                }
-                Text("One glass a day. A light day grows a tree, a heavy day stays a seed. Nothing dies.")
                     .font(.system(size: 12)).foregroundStyle(HnPalette.faint)
             }
         }

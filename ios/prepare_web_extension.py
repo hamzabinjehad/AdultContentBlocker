@@ -35,6 +35,8 @@ RESOURCES = {
     "content/social-media.css": "extension/content/social-media.css",
     "visual/capture.js": "extension/visual/capture.js",
     "visual/broker.js": "extension/visual/broker.js",
+    "visual/fetch-capture.js": "extension/visual/fetch-capture.js",
+    "visual/video-capture.js": "extension/visual/video-capture.js",
     "visual/verdict-cache.js": "extension/visual/verdict-cache.js",
     "visual/decisions.js": "extension/visual/decisions.js",
     "visual/queue.js": "extension/visual/queue.js",
@@ -44,6 +46,98 @@ RESOURCES = {
     "icons/icon-32.png": "extension/icons/icon-32.png",
     "icons/icon-128.png": "extension/icons/icon-128.png",
 }
+
+# The Unrot edition (ios/UnrotWebExtension): the same scanner, plus Unrot's popup,
+# its own rule book (limits, a pause, Focus, time per site), the pause and closed
+# pages, Your day and Breathe. Canonical extension files, copied, never forked.
+# A fixed allowlist like the one above: nothing is globbed into the bundle.
+UNROT_OVERRIDES = {
+    "manifest.json": "ios/UnrotWebExtension/manifest.json",
+    "background.js": "ios/UnrotWebExtension/background.js",
+    "background.html": "ios/UnrotWebExtension/background.html",
+    # Hisn's Safari background is the scanner; Unrot's background imports it.
+    "scanner.js": "ios/HisnWebExtension/background.js",
+    "edition.js": "extension/unrot/edition.js",
+    # Unrot's own closed page, with a link into the app's closed page (unrot://closed).
+    "blocked.html": "ios/UnrotWebExtension/blocked.html",
+    "blocked.js": "ios/UnrotWebExtension/blocked.js",
+}
+UNROT_RESOURCES = {
+    "lib/distraction.js": "extension/lib/distraction.js",
+    "lib/generation.js": "extension/lib/generation.js",
+    "lib/i18n.js": "extension/lib/i18n.js",
+    "lib/locale/ar.js": "extension/lib/locale/ar.js",
+    "lib/locale/en.js": "extension/lib/locale/en.js",
+    "lib/messages.js": "extension/lib/messages.js",
+    "lib/native-link.js": "extension/lib/native-link.js",
+    "lib/own-book.js": "extension/lib/own-book.js",
+    "lib/pause.js": "extension/lib/pause.js",
+    "lib/policy.js": "extension/lib/policy.js",
+    "lib/settings.js": "extension/lib/settings.js",
+    "lib/status.js": "extension/lib/status.js",
+    "lib/toolbar-status.js": "extension/lib/toolbar-status.js",
+    "lib/web-protection.js": "extension/lib/web-protection.js",
+    "moment.js": "extension/moment.js",
+    "moment.html": "extension/moment.html",
+    "moment.css": "extension/moment.css",
+    "worker/distraction.js": "extension/worker/distraction.js",
+    "worker/own.js": "extension/worker/own.js",
+    "worker/state.js": "extension/worker/state.js",
+    "worker/unrot-page.js": "extension/worker/unrot-page.js",
+    "worker/unrot.js": "extension/worker/unrot.js",
+    "unrot/alive.js": "extension/unrot/alive.js",
+    "unrot/glass-tree.webp": "extension/unrot/glass-tree.webp",
+    "unrot/blocked.js": "extension/unrot/blocked.js",
+    "unrot/breathe.html": "extension/unrot/breathe.html",
+    "unrot/breathe.js": "extension/unrot/breathe.js",
+    "unrot/calm-sites.js": "extension/unrot/calm-sites.js",
+    "unrot/common.css": "extension/unrot/common.css",
+    "unrot/day.html": "extension/unrot/day.html",
+    "unrot/day.js": "extension/unrot/day.js",
+    "unrot/own-pages.css": "extension/unrot/own-pages.css",
+    "unrot/page.css": "extension/unrot/page.css",
+    "unrot/page.js": "extension/unrot/page.js",
+    "unrot/pages.css": "extension/unrot/pages.css",
+    "unrot/popup-state.js": "extension/unrot/popup-state.js",
+    "unrot/popup.css": "extension/unrot/popup.css",
+    "unrot/popup.html": "extension/unrot/popup.html",
+    "unrot/popup.js": "extension/unrot/popup.js",
+    "unrot/welcome.html": "extension/unrot/welcome.html",
+    "unrot/welcome.js": "extension/unrot/welcome.js",
+    "unrot/glass-cracked.webp": "extension/unrot/glass-cracked.webp",
+    "unrot/glass-gold.webp": "extension/unrot/glass-gold.webp",
+    "unrot/glass-sapling.webp": "extension/unrot/glass-sapling.webp",
+    "unrot/glass-seed.webp": "extension/unrot/glass-seed.webp",
+    "unrot/glass-sprout.jpg": "extension/unrot/glass-sprout.jpg",
+    "unrot/icons/toolbar-32.png": "extension/unrot/icons/toolbar-32.png",
+    "unrot/icons/toolbar-128.png": "extension/unrot/icons/toolbar-128.png",
+    "unrot/icons/bolt.webp": "extension/unrot/icons/bolt.webp",
+    "unrot/icons/book.webp": "extension/unrot/icons/book.webp",
+    "unrot/icons/chart.webp": "extension/unrot/icons/chart.webp",
+    "unrot/icons/dial.webp": "extension/unrot/icons/dial.webp",
+    "unrot/icons/eye.webp": "extension/unrot/icons/eye.webp",
+    "unrot/icons/globe.webp": "extension/unrot/icons/globe.webp",
+    "unrot/icons/hourglass.webp": "extension/unrot/icons/hourglass.webp",
+    "unrot/icons/incognito.webp": "extension/unrot/icons/incognito.webp",
+    "unrot/icons/laptop.webp": "extension/unrot/icons/laptop.webp",
+    "unrot/icons/leaf.webp": "extension/unrot/icons/leaf.webp",
+    "unrot/icons/lock.webp": "extension/unrot/icons/lock.webp",
+    "unrot/icons/medal.webp": "extension/unrot/icons/medal.webp",
+    "unrot/icons/moon.webp": "extension/unrot/icons/moon.webp",
+    "unrot/icons/notebook.webp": "extension/unrot/icons/notebook.webp",
+    "unrot/icons/pause.webp": "extension/unrot/icons/pause.webp",
+    "unrot/icons/people.webp": "extension/unrot/icons/people.webp",
+    "unrot/icons/phone.webp": "extension/unrot/icons/phone.webp",
+    "unrot/icons/rocket.webp": "extension/unrot/icons/rocket.webp",
+    "unrot/icons/shield.webp": "extension/unrot/icons/shield.webp",
+    "unrot/icons/sprout.webp": "extension/unrot/icons/sprout.webp",
+    "unrot/icons/target.webp": "extension/unrot/icons/target.webp",
+    "unrot/icons/watch.webp": "extension/unrot/icons/watch.webp",
+    "unrot/icons/wave.webp": "extension/unrot/icons/wave.webp",
+}
+EDITIONS = ("hisn", "unrot")
+# Pictures and the two wording tables are larger than a JSON manifest; still bounded.
+UNROT_MAX_BYTES = 512 * 1024
 
 # Fixed runtime allowlist: model-manifest data can never introduce paths, build
 # dependencies or external runtime downloads into the Safari extension bundle.
@@ -140,11 +234,21 @@ def verified_terms(repo: Path = ROOT) -> tuple[bytes, int]:
     return content, version
 
 
-def stage(output: Path, repo: Path = ROOT) -> dict:
+def edition_resources(edition: str = "hisn") -> dict[str, str]:
+    """Every staged file and where it comes from, for one edition."""
+    if edition not in EDITIONS:
+        raise Rejected(f"unknown edition: {edition}")
+    if edition == "hisn":
+        return dict(RESOURCES)
+    return {**RESOURCES, **UNROT_RESOURCES, **UNROT_OVERRIDES}
+
+
+def stage(output: Path, repo: Path = ROOT, edition: str = "hisn") -> dict:
     terms, version = verified_terms(repo)
     # Verify every source before emitting any files. Never recursively include
     # development tests, signing inputs, Chrome policy or native-host machinery.
-    contents = {name: read_small(repo / source) for name, source in RESOURCES.items()}
+    contents = {name: read_small(repo / source, UNROT_MAX_BYTES)
+                for name, source in edition_resources(edition).items()}
     contents.update(verified_visual_resources(repo))
     contents["seed/terms.json"] = terms
     output.mkdir(parents=True, exist_ok=True)
@@ -162,9 +266,11 @@ def stage(output: Path, repo: Path = ROOT) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--edition", choices=EDITIONS, default="hisn",
+                        help="hisn (default): the scanner alone. unrot: the scanner with Unrot's popup, rules and pages")
     args = parser.parse_args()
-    stage(args.output)
-    print("Verified and staged Hisn Safari text and optional visual scanner (no activation)")
+    stage(args.output, edition=args.edition)
+    print(f"Verified and staged the {args.edition} Safari extension (no activation)")
 
 
 if __name__ == "__main__":

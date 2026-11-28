@@ -13,6 +13,7 @@
 import { feedCSS, hostOf, meterFlush, meterFocus, momentReports, plan, usageHost, watched } from "../lib/distraction.js";
 import { t } from "../lib/i18n.js";
 import { createLink } from "../lib/native-link.js";
+import { askBoth } from "./own.js";
 
 const NATIVE_HOST = "app.hisn.bridge";
 const TIMEOUT_MS = 6000;
@@ -26,7 +27,7 @@ const link = createLink({
   send: (message) => chrome.runtime.sendNativeMessage(NATIVE_HOST, message),
 });
 
-async function native(message) {
+async function nativeApp(message) {
   try {
     return await link.ask({ type: "distraction", ...message }, TIMEOUT_MS);
   } catch {
@@ -34,13 +35,19 @@ async function native(message) {
   }
 }
 
+/** The app, and in the Unrot build this browser's own rule book beside it (worker/own.js). */
+const native = (message) => askBoth(message, nativeApp);
+
+/** Session storage where the browser has it; Safari before 16.4 does not, and local storage stands in. */
+const area = () => chrome.storage.session ?? chrome.storage.local;
+
 async function load() {
-  const stored = await chrome.storage.session.get(KEY).catch(() => ({}));
+  const stored = await area().get(KEY).catch(() => ({}));
   return { watch: null, watchAt: 0, moments: {}, feeds: {}, meter: null, ...(stored?.[KEY] ?? {}) };
 }
 
 async function save(state) {
-  await chrome.storage.session.set({ [KEY]: state }).catch(() => {});
+  await area().set({ [KEY]: state }).catch(() => {});
 }
 
 async function freshWatch(state, force = false) {
@@ -116,8 +123,9 @@ async function noteFrontNow() {
   let host = null;
   try {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    const window = tab ? await chrome.windows.get(tab.windowId).catch(() => null) : null;
-    if (tab && window?.focused) host = usageHost(hostOf(tab.url), state.watch);
+    // A browser with no windows API (Safari on iPhone) has one window, and it is in front.
+    const window = tab && chrome.windows?.get ? await chrome.windows.get(tab.windowId).catch(() => null) : null;
+    if (tab && (chrome.windows?.get ? window?.focused : true)) host = usageHost(hostOf(tab.url), state.watch);
   } catch { /* no window in front */ }
   state.meter = meterFocus(state.meter, host, Date.now());
   await save(state);

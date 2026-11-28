@@ -54,7 +54,9 @@ internal object HisnReminderWords {
     /** "— ابن القيم · الفوائد، ص 45". */
     fun source(s: Sayings.Saying, ar: Boolean): String {
         val author = if (ar) (if (s.book.authorAr == "ابن رجب الحنبلي") "ابن رجب" else s.book.authorAr) else s.book.authorEn
-        return "— $author · ${s.book.title}${if (ar) "، ص " else ", p. "}${s.pageLabel()}"
+        // Marked right to left: on a phone set to English the dash would otherwise jump to the wrong end.
+        val line = "— $author · ${s.book.title}${if (ar) "، ص " else ", p. "}${s.pageLabel()}"
+        return if (ar) rtlLine(line) else line
     }
 
     private fun quote(text: String): String = rtlLine("«$text»")
@@ -98,7 +100,7 @@ internal object HisnReminderWords {
             ReminderPlan.Morning.RETURN_7 -> Note(
                 t("From Ibn al-Qayyim", "كن خفيفَ النوم"),
                 quote("لا بدّ من سِنة الغفلة ورُقاد الهوى، ولكن كن خفيفَ النوم؛ فحُرّاسُ البلد يصيحون: دنا الصباح!") + "\n" +
-                    t("— Ibn al-Qayyim · الفوائد, p. 55", "— ابن القيم · الفوائد، ص 55"),
+                    t("— Ibn al-Qayyim · الفوائد, p. 55", rtlLine("— ابن القيم · الفوائد، ص 55")),
                 "lantern", ""
             )
             ReminderPlan.Morning.SAYING -> {
@@ -136,7 +138,7 @@ internal object HisnReminderWords {
         // إغاثة اللهفان، 1/ 143 (ط عطاءات العلم); see SOURCES.md.
         val words = if (saying != null) quote(saying.text) + "\n" + source(saying, ar)
             else quote("والمقصود أن صلاح القلب بمحاسبة النفس، وفساده بإهمالها والاسترسال معها.") + "\n" +
-                (if (ar) "— ابن القيم · إغاثة اللهفان، ص 1/ 143" else "— Ibn al-Qayyim · إغاثة اللهفان, p. 1/ 143")
+                (if (ar) rtlLine("— ابن القيم · إغاثة اللهفان، ص 1/ 143") else "— Ibn al-Qayyim · إغاثة اللهفان, p. 1/ 143")
         return Note(if (ar) "محاسبة قبل النوم" else "Reckoning before sleep", first + "\n" + words, "lantern", "hisn:reflect")
     }
 

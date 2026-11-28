@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot, one clean day</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../unrot-both-2026-11-28/board.css">
+<style>
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .hero { padding: 56px 0 24px; display: grid; gap: 16px; }
+  .hero h1 { font: 300 52px/1.04 var(--serif); letter-spacing: -.03em; }
+  .hero h1 em { font-style: normal; color: var(--gold); }
+  .hero p { color: var(--mut); font-size: 17px; line-height: 1.6; max-width: 760px; }
+  h2.s { font: 300 34px/1.1 var(--serif); margin: 56px 0 8px; letter-spacing: -.02em; }
+  p.lead { color: var(--mut); max-width: 760px; line-height: 1.6; margin-bottom: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .box { background: var(--card); border-radius: 20px; padding: 18px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  .box b { display: block; font: 400 19px/1.25 var(--serif); margin-bottom: 6px; }
+  .box p, .box li { color: var(--mut); font-size: 14px; line-height: 1.55; }
+  .box ul { padding-left: 18px; display: grid; gap: 6px; }
+  .box .src { display: block; margin-top: 10px; font-size: 12px; color: var(--faint); }
+  .box .src a { color: var(--faint); }
+  .box.bad { box-shadow: inset 0 0 0 1px rgba(242,166,90,.35); } .box.bad b { color: #ffd2a8; }
+  .box.good { box-shadow: inset 0 0 0 1px rgba(231,198,132,.35); }
+  .num { font: 300 40px/1 var(--serif); color: var(--gold); margin-bottom: 8px; }
+  .rule { display: grid; grid-template-columns: 56px 1fr; gap: 16px; align-items: start; padding: 18px 0; border-top: 1px solid var(--line); }
+  .rule .k { font: 300 44px/1 var(--serif); color: var(--gold); }
+  .rule b { font: 400 22px/1.2 var(--serif); display: block; margin-bottom: 4px; }
+  .rule p { color: var(--mut); line-height: 1.55; max-width: 760px; }
+  .phones { display: flex; gap: 28px; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+  .phones figure { display: grid; gap: 10px; justify-items: center; max-width: 372px; }
+  .phones figcaption { color: var(--mut); font-size: 13.5px; text-align: center; line-height: 1.45; }
+  .phones figcaption b { color: var(--ink); display: block; font: 400 17px var(--serif); margin-bottom: 2px; }
+  .pick { display: grid; gap: 10px; }
+  .pick > div { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 18px; background: #18181b; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  .pick > div.on { background: #211c12; box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .pick img { width: 40px; } .pick b { display: block; font-weight: 600; } .pick span { font-size: 12.5px; color: var(--mut); }
+  .forest { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px 2px; align-items: end; }
+  .forest div { height: 40px; display: grid; place-items: end center; position: relative; }
+  .forest img { object-fit: contain; }
+  .forest .ring::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 30px; height: 6px; margin-left: -15px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--gold); }
+  .forest .soil img { opacity: .9; }
+  .forest .today { outline: 1.5px dashed rgba(231,198,132,.5); outline-offset: -2px; border-radius: 10px; }
+  .path { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 4px; position: relative; }
+  .path::before { content: ""; position: absolute; left: 12px; right: 12px; top: 50%; height: 2px; background: #2a2a2e; }
+  .path .fill { position: absolute; left: 12px; top: 50%; height: 2px; background: var(--gold); }
+  .path span { position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #1b1b1e; font: 700 10px var(--sans); color: var(--mut); box-shadow: inset 0 0 0 1.5px #2a2a2e; }
+  .path span.done { background: var(--gold); color: var(--goldInk); box-shadow: none; }
+  .pathl { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--faint); }
+  table.ch { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  table.ch th, table.ch td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.45; }
+  table.ch th { color: var(--faint); font: 600 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+  table.ch td { color: var(--mut); } table.ch td:first-child { color: var(--ink); font-weight: 600; width: 170px; }
+  .foot { color: var(--faint); font-size: 13px; padding: 40px 0 80px; line-height: 1.6; }
+  @media (max-width: 860px) { .grid3, .grid2, #demo { grid-template-columns: 1fr !important; } #seeds .grid3[style] { grid-template-columns: repeat(3,1fr) !important; } .hero h1 { font-size: 38px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <span class="cap">Unrot · concept proposal · 28 Nov 2026</span>
+  <h1>Every clean day grows <em>your tree</em>.</h1>
+  <p>A proposal to make Unrot simpler and stronger. One tree grows under the glass with every clean day. If adult content gets through, it dries and a new tree starts. At 30 days a tree is planted alive and is safe for ever. Time taken back from feeds makes each tree fuller. Blocking protects it. One forest serves both kinds of people: those quitting adult content and those quitting the scroll.</p>
+</header>
+
+
+<section id="round3">
+<h2 class="s">Round 3: one tree per clean run <span style="font-size:16px;color:var(--gold);font-family:var(--sans);font-weight:600;vertical-align:middle">your change</span></h2>
+<p class="lead">You asked for this: the day adult content gets through, the tree dies, and a new tree starts. It replaces rules 1, 2 and 4 below. It is also what you decided on 23 Nov for the glass: when adult content gets through, the glass breaks, the sprout dries, and a new seed goes in. Research warns that losing everything can push people to give up, so one rule keeps the loss bounded: <b style="color:var(--ink)">a tree that reaches 30 days is planted alive and can never die.</b></p>
+
+<div class="rule"><span class="k">1</span><div><b>One tree grows across your clean days.</b><p>The tree under the glass on Today is your current run. Every clean day makes it taller. Day 3 it sprouts, day 7 it is a sapling, day 14 a young tree, day 30 a full tree.</p></div></div>
+<div class="rule"><span class="k">2</span><div><b>Days make it taller; time makes it fuller.</b><p>The time you take back from feeds gives that day’s growth more leaves and blossom (measured against your own usual day, so light users are not left behind). A clean day with heavy scrolling still adds a day of height.</p></div></div>
+<div class="rule"><span class="k">3</span><div><b>Adult content that gets through kills the tree.</b><p>The glass breaks, the tree dries, and it is moved to your forest as a dry tree, as tall as the days it lived. A new seed goes under new glass the same day. A dry tree is a record, not a punishment.</p></div></div>
+<div class="rule"><span class="k">4</span><div><b>At 30 days, the tree is planted alive and is safe for ever.</b><p>A full tree leaves the glass and stands in the forest, green for good. A new seed starts the next run. So a slip can only ever cost the tree in the jar, never the forest. This is how loss stays strong enough to protect you but never large enough to make you quit.</p></div></div>
+<div class="rule"><span class="k">5</span><div><b>A stopped attempt only cracks the glass.</b><p>If you went looking and Unrot stopped it, the glass cracks but the tree lives. One breath within ten minutes seals the crack with gold, as today. Only content that got through kills the tree.</p></div></div>
+<div class="rule"><span class="k">6</span><div><b>The tree after a dry one is a willow.</b><p>The tree of coming back. Its first leaf appears the morning after the slip, so the first thing the person sees is something new growing, not something lost.</p></div></div>
+
+<div class="grid3" style="grid-template-columns:repeat(5,1fr);margin-top:20px"><div class="box" style="text-align:center;padding:14px"><img src="../unrot-both-2026-11-28/art/seed.webp" style="height:70px;margin:0 auto 8px;object-fit:contain;-webkit-mask-image:radial-gradient(closest-side,#000 65%,transparent);mask-image:radial-gradient(closest-side,#000 65%,transparent);"><b style="font-size:17px">Seed</b><p>day 0</p></div><div class="box" style="text-align:center;padding:14px"><img src="../unrot-both-2026-11-28/art/sapling.webp" style="height:70px;margin:0 auto 8px;object-fit:contain;-webkit-mask-image:radial-gradient(closest-side,#000 65%,transparent);mask-image:radial-gradient(closest-side,#000 65%,transparent);"><b style="font-size:17px">Sprout</b><p>day 3</p></div><div class="box" style="text-align:center;padding:14px"><img src="../unrot-both-2026-11-28/art/t-sapling.webp" style="height:68px;margin:0 auto 8px;object-fit:contain;"><b style="font-size:17px">Sapling</b><p>day 7</p></div><div class="box" style="text-align:center;padding:14px"><img src="../unrot-both-2026-11-28/art/t-olive.webp" style="height:82px;margin:0 auto 8px;object-fit:contain;"><b style="font-size:17px">Young tree</b><p>day 14</p></div><div class="box" style="text-align:center;padding:14px"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:96px;margin:0 auto 8px;object-fit:contain;"><b style="font-size:17px">Full tree</b><p>day 30: planted alive</p></div></div>
+
+<div class="phones" style="margin-top:28px">
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+    <div class="room"><div class="light"></div><div class="cone"></div><div class="ledge" style="top:350px"></div></div>
+    <div style="position:absolute;top:58px;left:0;right:0;text-align:center;z-index:2"><div style="font:300 64px/1 var(--serif);letter-spacing:-.04em">Day 12</div><p style="color:var(--mut);font-size:14px;margin-top:6px">of this tree · 18 days until it is safe</p></div>
+    <img class="jar" src="../unrot-both-2026-11-28/art/sapling.webp" style="top:136px;width:230px;margin-left:-115px">
+    <div style="position:absolute;left:22px;right:22px;top:362px;text-align:center;z-index:2">
+      <div class="grow" style="position:static"><div class="ln"><i style="width:40%"></i></div></div>
+      <p style="color:var(--mut);font-size:13px;margin-top:8px">Sapling · young tree on day 14 · planted alive on day 30</p>
+    </div>
+    <div class="card" style="position:absolute;left:18px;right:18px;top:430px;padding:12px 14px;display:flex;gap:12px;align-items:center">
+      <img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:40px"><div><b style="font:400 16px var(--serif);display:block">5 trees safe in your forest</b><span style="font-size:12px;color:var(--mut)">166 clean days in all</span></div>
+    </div>
+    <div style="position:absolute;z-index:9;left:18px;right:18px;bottom:98px"><button class="gbtn"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png">Help now</button></div>
+  </div><div class="fade"></div><nav class="inav"><div class="bar"><button class="on">Today</button><button class="">Shield</button><button class="">Rules</button><button class="">Forest</button><button class="">You</button></div><button class="solo"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png"></button></nav><div class="homebar"></div></div></div><figcaption><b>Today: the tree in the jar is your run</b>One number: days of this tree. Below, what is already safe.</figcaption></figure>
+
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+    <div class="room"><div class="light" style="background:radial-gradient(60% 40% at 50% 34%,rgba(200,200,200,.10),transparent)"></div></div>
+    <div class="moment" style="align-content:start;padding-top:100px">
+      <img src="../unrot-both-2026-11-28/art/broken.webp" style="width:220px;-webkit-mask-image:radial-gradient(closest-side,#000 65%,transparent);mask-image:radial-gradient(closest-side,#000 65%,transparent)">
+      <h3>This tree has dried</h3>
+      <p>It lived 12 days. It goes to your forest as it is, a record of 12 days you held. Your 5 safe trees are untouched.</p>
+    </div>
+    <div class="mom-actions"><button class="gbtn">Plant a new seed</button><button class="sbtn">Close the pane that let it through</button></div>
+  </div><div class="homebar"></div></div></div><figcaption><b>The slip</b>Said plainly, without shame. The loss is real but small, and the next step is one tap.</figcaption></figure>
+
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+    <div class="room"><div class="light"></div><div class="cone"></div></div>
+    <div class="moment" style="align-content:start;padding-top:96px">
+      <div class="cap">The next morning</div>
+      <h3>A willow has started</h3>
+      <p>The tree of coming back. Day 1 of a new run.</p>
+      <img src="../unrot-both-2026-11-28/art/t-willow.webp" style="height:120px;margin-top:22px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))">
+    </div>
+    <div class="mom-actions"><button class="gbtn">Start today</button><p class="quiet" style="color:var(--faint);font-weight:500">A slip is one day. This is the next one.</p></div>
+  </div><div class="homebar"></div></div></div><figcaption><b>The new tree</b>The first thing seen after a slip is something growing.</figcaption></figure>
+
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+    <div style="padding:56px 18px 0">
+      <span class="ttl">Forest</span>
+      <div style="margin-top:12px;display:flex;align-items:baseline;gap:10px"><span style="font:300 46px/1 var(--serif);color:var(--gold)">166</span><span style="color:var(--mut);font-size:14px">clean days in all, still</span></div>
+      <div class="card" style="margin-top:12px;padding:16px 10px">
+        <div style="display:flex;justify-content:space-around;align-items:end;height:100px;border-bottom:2px solid #3b3022;padding-bottom:4px"><div style="display:grid;justify-items:center;gap:4px;min-width:0"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:64px;object-fit:contain;max-width:38px"><span style="font-size:10px;color:var(--faint)">30 d</span></div><div style="display:grid;justify-items:center;gap:4px;min-width:0"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:60px;object-fit:contain;max-width:38px"><span style="font-size:10px;color:var(--faint)">30 d</span></div><div style="display:grid;justify-items:center;gap:4px;min-width:0"><img src="../unrot-both-2026-11-28/art/dry.webp" style="height:30px;object-fit:contain;max-width:38px;filter:saturate(.6)"><span style="font-size:10px;color:var(--faint)">12 d</span></div><div style="display:grid;justify-items:center;gap:4px;min-width:0"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:62px;object-fit:contain;max-width:38px"><span style="font-size:10px;color:var(--faint)">30 d</span></div><div style="display:grid;justify-items:center;gap:4px;min-width:0"><img src="../unrot-both-2026-11-28/art/dry.webp" style="height:16px;object-fit:contain;max-width:38px;filter:saturate(.6)"><span style="font-size:10px;color:var(--faint)">4 d</span></div><div style="display:grid;justify-items:center;gap:4px;min-width:0"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:66px;object-fit:contain;max-width:38px"><span style="font-size:10px;color:var(--faint)">30 d</span></div><div style="display:grid;justify-items:center;gap:4px;min-width:0"><img src="../unrot-both-2026-11-28/art/t-maple.webp" style="height:58px;object-fit:contain;max-width:38px"><span style="font-size:10px;color:var(--faint)">30 d</span></div></div>
+        <p style="font-size:12px;color:var(--mut);margin-top:10px;text-align:center">Green trees reached 30 days and are safe. Dry trees show how long a run lasted.</p>
+      </div>
+      <div class="habits" style="margin-top:12px">
+        <div class="card habit"><b>5</b><span>trees planted alive</span></div>
+        <div class="card habit"><b>12<small> d</small></b><span>longest dry tree</span></div>
+      </div>
+    </div>
+  </div><div class="fade"></div><nav class="inav"><div class="bar"><button class="">Today</button><button class="">Shield</button><button class="">Rules</button><button class="on">Forest</button><button class="">You</button></div><button class="solo"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png"></button></nav><div class="homebar"></div></div></div><figcaption><b>The forest</b>Safe green trees and honest dry ones, side by side. The total never goes down.</figcaption></figure>
+</div>
+
+<h2 class="s">From the earlier rounds, still true</h2>
+<div class="grid3">
+  <div class="box"><b>Your word decides</b><p>Unrot cannot see what gets through elsewhere. The evening question "Was today clean?" stays. Saying "Not today" ends the tree honestly and starts a willow.</p></div>
+  <div class="box"><b>Guard before the hard hour</b><p>When urges really cluster at a time, one card 15 minutes before. Now it protects something with a name: "Your 12-day tree."</p></div>
+  <div class="box"><b>Help now shows the wave</b><p>An urge rises, peaks and falls, usually within 15 minutes. Help now shows where you are on it, with Breathe below.</p><div style="margin-top:8px;display:flex;justify-content:center"><svg viewBox="0 0 90 90" width="90" height="90"><path d="M45.0 11.0 L46.8 11.1 L48.5 11.3 L50.3 11.7 L52.0 12.2 L53.6 12.9 L55.1 13.8 L56.6 14.8 L58.0 15.9 L59.2 17.2 L60.2 18.6 L61.0 20.3 L61.0 23.0 L63.5 22.1 L65.4 22.4 L67.1 22.9 L68.7 23.7 L70.2 24.6 L71.6 25.7 L72.8 26.9 L74.0 28.2 L75.1 29.7 L76.0 31.2 L76.7 32.8 L77.4 34.5 L77.8 36.2 L78.2 38.0 L78.3 39.7 L78.3 41.5 L78.2 43.3 L77.8 45.0 L77.4 46.7 L76.7 48.3 L75.8 49.9 L74.8 51.3 L73.4 52.6 L70.9 53.4 L72.5 55.5 L72.8 57.4 L72.8 59.2 L72.6 60.9 L72.2 62.6 L71.6 64.3 L70.8 65.9 L69.9 67.4 L68.9 68.9 L67.7 70.2 L66.4 71.4 L65.0 72.5 L63.5 73.5 L61.9 74.4 L60.3 75.1 L58.6 75.6 L56.9 76.0 L55.1 76.2 L53.4 76.3 L51.6 76.2 L49.9 75.8 L48.2 75.3 L46.5 74.4 L45.0 72.2 L43.5 74.4 L41.8 75.3 L40.1 75.8 L38.4 76.2 L36.6 76.3 L34.9 76.2 L33.1 76.0 L31.4 75.6 L29.7 75.1 L28.1 74.4 L26.5 73.5 L25.0 72.5 L23.6 71.4 L22.3 70.2 L21.1 68.9 L20.1 67.4 L19.2 65.9 L18.4 64.3 L17.8 62.6 L17.4 60.9 L17.2 59.2 L17.2 57.4 L17.5 55.5 L19.1 53.4 L16.6 52.6 L15.2 51.3 L14.2 49.9 L13.3 48.3 L12.6 46.7 L12.2 45.0 L11.8 43.3 L11.7 41.5 L11.7 39.7 L11.8 38.0 L12.2 36.2 L12.6 34.5 L13.3 32.8 L14.0 31.2 L14.9 29.7 L16.0 28.2 L17.2 26.9 L18.4 25.7 L19.8 24.6 L21.3 23.7 L22.9 22.9 L24.6 22.4 L26.5 22.1 L29.0 23.0 L29.0 20.3 L29.8 18.6 L30.8 17.2 L32.0 15.9 L33.4 14.8 L34.9 13.8 L36.4 12.9 L38.0 12.2 L39.7 11.7 L41.5 11.3 L43.2 11.1 L45.0 11.0Z" fill="#C98D22"/><path d="M45.0 17.8 L46.4 17.8 L47.8 18.0 L49.2 18.3 L50.6 18.8 L51.9 19.3 L53.1 20.0 L54.3 20.8 L55.4 21.7 L56.3 22.7 L57.2 23.9 L57.8 25.3 L57.8 27.4 L59.8 26.7 L61.3 26.9 L62.7 27.3 L63.9 27.9 L65.1 28.7 L66.3 29.6 L67.3 30.5 L68.2 31.6 L69.0 32.7 L69.8 34.0 L70.4 35.3 L70.9 36.6 L71.3 38.0 L71.5 39.4 L71.7 40.8 L71.7 42.2 L71.5 43.6 L71.3 45.0 L70.9 46.4 L70.4 47.7 L69.7 48.9 L68.8 50.1 L67.7 51.1 L65.7 51.7 L67.0 53.4 L67.3 54.9 L67.3 56.3 L67.1 57.7 L66.7 59.1 L66.3 60.4 L65.6 61.7 L64.9 62.9 L64.1 64.1 L63.1 65.1 L62.1 66.1 L61.0 67.0 L59.8 67.8 L58.6 68.5 L57.3 69.0 L55.9 69.5 L54.5 69.8 L53.1 70.0 L51.7 70.0 L50.3 69.9 L48.9 69.7 L47.5 69.2 L46.2 68.5 L45.0 66.8 L43.8 68.5 L42.5 69.2 L41.1 69.7 L39.7 69.9 L38.3 70.0 L36.9 70.0 L35.5 69.8 L34.1 69.5 L32.7 69.0 L31.4 68.5 L30.2 67.8 L29.0 67.0 L27.9 66.1 L26.9 65.1 L25.9 64.1 L25.1 62.9 L24.4 61.7 L23.7 60.4 L23.3 59.1 L22.9 57.7 L22.7 56.3 L22.7 54.9 L23.0 53.4 L24.3 51.7 L22.3 51.1 L21.2 50.1 L20.3 48.9 L19.6 47.7 L19.1 46.4 L18.7 45.0 L18.5 43.6 L18.3 42.2 L18.3 40.8 L18.5 39.4 L18.7 38.0 L19.1 36.6 L19.6 35.3 L20.2 34.0 L21.0 32.7 L21.8 31.6 L22.7 30.5 L23.7 29.6 L24.9 28.7 L26.1 27.9 L27.3 27.3 L28.7 26.9 L30.2 26.7 L32.2 27.4 L32.2 25.3 L32.8 23.9 L33.7 22.7 L34.6 21.7 L35.7 20.8 L36.9 20.0 L38.1 19.3 L39.4 18.8 L40.8 18.3 L42.2 18.0 L43.6 17.8 L45.0 17.8Z" fill="#E0A832"/><path d="M45.0 24.6 L46.1 24.6 L47.1 24.8 L48.2 25.0 L49.2 25.3 L50.2 25.8 L51.1 26.3 L52.0 26.9 L52.8 27.5 L53.5 28.3 L54.1 29.2 L54.6 30.2 L54.6 31.8 L56.1 31.3 L57.2 31.4 L58.2 31.8 L59.2 32.2 L60.1 32.8 L60.9 33.4 L61.7 34.1 L62.4 34.9 L63.0 35.8 L63.6 36.7 L64.0 37.7 L64.4 38.7 L64.7 39.7 L64.9 40.8 L65.0 41.8 L65.0 42.9 L64.9 44.0 L64.7 45.0 L64.4 46.0 L64.0 47.0 L63.5 47.9 L62.9 48.8 L62.1 49.6 L60.5 50.0 L61.5 51.3 L61.7 52.4 L61.7 53.5 L61.6 54.6 L61.3 55.6 L60.9 56.6 L60.5 57.5 L59.9 58.5 L59.3 59.3 L58.6 60.1 L57.8 60.8 L57.0 61.5 L56.1 62.1 L55.2 62.6 L54.2 63.0 L53.2 63.4 L52.1 63.6 L51.1 63.7 L50.0 63.8 L49.0 63.7 L47.9 63.5 L46.9 63.2 L45.9 62.6 L45.0 61.3 L44.1 62.6 L43.1 63.2 L42.1 63.5 L41.0 63.7 L40.0 63.8 L38.9 63.7 L37.9 63.6 L36.8 63.4 L35.8 63.0 L34.8 62.6 L33.9 62.1 L33.0 61.5 L32.2 60.8 L31.4 60.1 L30.7 59.3 L30.1 58.5 L29.5 57.5 L29.1 56.6 L28.7 55.6 L28.4 54.6 L28.3 53.5 L28.3 52.4 L28.5 51.3 L29.5 50.0 L27.9 49.6 L27.1 48.8 L26.5 47.9 L26.0 47.0 L25.6 46.0 L25.3 45.0 L25.1 44.0 L25.0 42.9 L25.0 41.8 L25.1 40.8 L25.3 39.7 L25.6 38.7 L26.0 37.7 L26.4 36.7 L27.0 35.8 L27.6 34.9 L28.3 34.1 L29.1 33.4 L29.9 32.8 L30.8 32.2 L31.8 31.8 L32.8 31.4 L33.9 31.3 L35.4 31.8 L35.4 30.2 L35.9 29.2 L36.5 28.3 L37.2 27.5 L38.0 26.9 L38.9 26.3 L39.8 25.8 L40.8 25.3 L41.8 25.0 L42.9 24.8 L43.9 24.6 L45.0 24.6Z" fill="#E7C684"/><path d="M45.0 31.1 L45.7 31.1 L46.5 31.2 L47.2 31.3 L47.9 31.6 L48.5 31.8 L49.2 32.2 L49.8 32.6 L50.3 33.1 L50.8 33.6 L51.2 34.2 L51.6 34.9 L51.6 36.0 L52.6 35.6 L53.4 35.7 L54.1 35.9 L54.7 36.3 L55.3 36.6 L55.9 37.1 L56.4 37.6 L56.9 38.1 L57.3 38.7 L57.7 39.3 L58.0 40.0 L58.3 40.7 L58.5 41.4 L58.6 42.1 L58.7 42.8 L58.7 43.6 L58.6 44.3 L58.5 45.0 L58.3 45.7 L58.0 46.4 L57.6 47.0 L57.2 47.6 L56.7 48.1 L55.6 48.4 L56.3 49.3 L56.4 50.1 L56.4 50.8 L56.3 51.5 L56.1 52.2 L55.9 52.9 L55.6 53.6 L55.2 54.2 L54.8 54.8 L54.3 55.3 L53.8 55.8 L53.2 56.3 L52.6 56.7 L51.9 57.0 L51.3 57.3 L50.6 57.5 L49.9 57.7 L49.2 57.8 L48.4 57.8 L47.7 57.8 L47.0 57.6 L46.3 57.4 L45.6 57.1 L45.0 56.2 L44.4 57.1 L43.7 57.4 L43.0 57.6 L42.3 57.8 L41.6 57.8 L40.8 57.8 L40.1 57.7 L39.4 57.5 L38.7 57.3 L38.1 57.0 L37.4 56.7 L36.8 56.3 L36.2 55.8 L35.7 55.3 L35.2 54.8 L34.8 54.2 L34.4 53.6 L34.1 52.9 L33.9 52.2 L33.7 51.5 L33.6 50.8 L33.6 50.1 L33.7 49.3 L34.4 48.4 L33.3 48.1 L32.8 47.6 L32.4 47.0 L32.0 46.4 L31.7 45.7 L31.5 45.0 L31.4 44.3 L31.3 43.6 L31.3 42.8 L31.4 42.1 L31.5 41.4 L31.7 40.7 L32.0 40.0 L32.3 39.3 L32.7 38.7 L33.1 38.1 L33.6 37.6 L34.1 37.1 L34.7 36.6 L35.3 36.3 L35.9 35.9 L36.6 35.7 L37.4 35.6 L38.4 36.0 L38.4 34.9 L38.8 34.2 L39.2 33.6 L39.7 33.1 L40.2 32.6 L40.8 32.2 L41.5 31.8 L42.1 31.6 L42.8 31.3 L43.5 31.2 L44.3 31.1 L45.0 31.1Z" fill="#FFD978"/><path d="M45.0 37.5 L45.4 37.5 L45.8 37.6 L46.2 37.7 L46.5 37.8 L46.9 37.9 L47.2 38.1 L47.6 38.3 L47.9 38.6 L48.1 38.9 L48.3 39.2 L48.5 39.6 L48.5 40.2 L49.1 40.0 L49.5 40.0 L49.9 40.1 L50.2 40.3 L50.5 40.5 L50.8 40.8 L51.1 41.0 L51.4 41.3 L51.6 41.6 L51.8 42.0 L52.0 42.3 L52.1 42.7 L52.2 43.1 L52.3 43.4 L52.3 43.8 L52.3 44.2 L52.3 44.6 L52.2 45.0 L52.1 45.4 L52.0 45.7 L51.8 46.1 L51.6 46.4 L51.3 46.7 L50.7 46.9 L51.0 47.3 L51.1 47.7 L51.1 48.1 L51.1 48.5 L51.0 48.9 L50.8 49.2 L50.7 49.6 L50.5 49.9 L50.2 50.2 L50.0 50.5 L49.7 50.8 L49.4 51.1 L49.1 51.3 L48.7 51.5 L48.4 51.6 L48.0 51.7 L47.6 51.8 L47.2 51.9 L46.8 51.9 L46.5 51.9 L46.1 51.8 L45.7 51.7 L45.3 51.5 L45.0 51.0 L44.7 51.5 L44.3 51.7 L43.9 51.8 L43.5 51.9 L43.2 51.9 L42.8 51.9 L42.4 51.8 L42.0 51.7 L41.6 51.6 L41.3 51.5 L40.9 51.3 L40.6 51.1 L40.3 50.8 L40.0 50.5 L39.8 50.2 L39.5 49.9 L39.3 49.6 L39.2 49.2 L39.0 48.9 L38.9 48.5 L38.9 48.1 L38.9 47.7 L39.0 47.3 L39.3 46.9 L38.7 46.7 L38.4 46.4 L38.2 46.1 L38.0 45.7 L37.9 45.4 L37.8 45.0 L37.7 44.6 L37.7 44.2 L37.7 43.8 L37.7 43.4 L37.8 43.1 L37.9 42.7 L38.0 42.3 L38.2 42.0 L38.4 41.6 L38.6 41.3 L38.9 41.0 L39.2 40.8 L39.5 40.5 L39.8 40.3 L40.1 40.1 L40.5 40.0 L40.9 40.0 L41.5 40.2 L41.5 39.6 L41.7 39.2 L41.9 38.9 L42.1 38.6 L42.4 38.3 L42.8 38.1 L43.1 37.9 L43.5 37.8 L43.8 37.7 L44.2 37.6 L44.6 37.5 L45.0 37.5Z" fill="#FFF1C4"/></svg></div></div>
+  <div class="box"><b>Learn from dry trees</b><p>Privately: the hour, the app open before, the last check-in. After two alike slips, one suggested rule that would have stopped both.</p></div>
+  <div class="box"><b>Two notifications a day, at most</b><p>The evening question and, only when the pattern is real, the hard-hour card. Planting never pings.</p></div>
+  <div class="box"><b>Choose what clean means</b><p>Adult content, scrolling, or both. For scrolling only, the tree dies on a day far over your limit, never for a few minutes.</p></div>
+</div>
+</section>
+
+
+<section id="features">
+<h2 class="s">Every feature keeps a home</h2>
+<p class="lead">Nothing Unrot does today is removed. Each feature either feeds the tree, guards it, or helps you read it. This is the full list from both apps.</p>
+<h3 style="font:400 22px var(--serif);margin:26px 0 10px">Today’s tools</h3><div class="grid3"><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-pause.png" style="width:44px"><div><b style="font-size:17px">Breathe</b><p>An act: adds fullness to today’s tree, and one breath seals a crack with gold, as now.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-target.png" style="width:44px"><div><b style="font-size:17px">Focus</b><p>Your current tree grows inside the Focus ring. A finished Focus is an act. Sounds, dial and hold to leave stay.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-notebook.png" style="width:44px"><div><b style="font-size:17px">Notes</b><p>Each note is pinned to the tree it was written under. When a tree dries, its notes stay with it. Read them from any tree in the forest.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-star.png" style="width:44px"><div><b style="font-size:17px">Instead</b><p>Your own ideas, offered at the pause before a feed. Doing one is an act.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-eye.png" style="width:44px"><div><b style="font-size:17px">Check-in</b><p>How today feels and what pulls most: kept for 60 days, shown as small marks on the tree’s day, and used to learn from dry trees.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-flag.png" style="width:44px"><div><b style="font-size:17px">Had a hard moment</b><p>Becomes two honest paths: "I went looking and it was stopped" (crack, breathe to seal) and "It got through" (the tree dries). Plus the evening question.</p></div></div></div><h3 style="font:400 22px var(--serif);margin:26px 0 10px">Shield</h3><div class="grid3"><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-shield.png" style="width:44px"><div><b style="font-size:17px">The three panes</b><p>Unchanged. All three closed all day gives the tree its gold ring for that day.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-magnifier.png" style="width:44px"><div><b style="font-size:17px">Your own lists</b><p>Sites and words you add stay under Shield.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-lock.png" style="width:44px"><div><b style="font-size:17px">Lock and "Make Unrot stay"</b><p>Keeps the panes from being switched off in a weak moment. A locked shield makes gold rings easy.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-people.png" style="width:44px"><div><b style="font-size:17px">Someone who keeps me</b><p>Becomes the ally: sees your trees, never what happened.</p></div></div></div><h3 style="font:400 22px var(--serif);margin:26px 0 10px">Rules</h3><div class="grid3"><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-hourglass.png" style="width:44px"><div><b style="font-size:17px">Wait, daily limit, quiet hours</b><p>Unchanged. Their job is now named: they guard the tree. A day under your limit grows a fuller tree.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-phone.png" style="width:44px"><div><b style="font-size:17px">Your apps, Your day</b><p>Unchanged under Rules: every app with its rule, the hour chart, "what pulled most".</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-moon.png" style="width:44px"><div><b style="font-size:17px">Hard-hour plan</b><p>The card before your hard hour now says what it protects: "your 12-day tree".</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-appplay.png" style="width:44px"><div><b style="font-size:17px">Move an app to the web</b><p>Stays as an idea under Rules.</p></div></div></div><h3 style="font:400 22px var(--serif);margin:26px 0 10px">Forest (was Progress)</h3><div class="grid3"><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-tree.png" style="width:44px"><div><b style="font-size:17px">The painted hill</b><p>Same hill. Green trees planted alive, dry trees as records, today’s tree in the jar.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-watch.png" style="width:44px"><div><b style="font-size:17px">Time given back, before and now</b><p>Kept lower on the page: the total, Week/Month/All, the gauge, the four habit tiles. Time stays visible; it just stops being the tree’s only food.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-sprout.png" style="width:44px"><div><b style="font-size:17px">Seed box</b><p>Each new tree starts from a seed you choose. Seeds open with time given back, with deeds and with seasons, and some can be bought (looks only).</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-medal.png" style="width:44px"><div><b style="font-size:17px">Milestones and stage reached</b><p>Now the tree’s stages: day 3, 7, 14 and 30, celebrated once each with the existing moment.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-book.png" style="width:44px"><div><b style="font-size:17px">Weekly recap</b><p>"Your week in the forest": the tree’s growth, acts, gold rings, time given back.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-leaf.png" style="width:44px"><div><b style="font-size:17px">Share</b><p>Shares the tree and its day count. Never apps, times, reasons, or anything about adult content.</p></div></div></div><h3 style="font:400 22px var(--serif);margin:26px 0 10px">You and everywhere</h3><div class="grid3"><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-notebook.png" style="width:44px"><div><b style="font-size:17px">Your reason</b><p>Shown on the closed page, in Help now, and on the slip screen.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-bell.png" style="width:44px"><div><b style="font-size:17px">Reminders</b><p>Become the two allowed notifications: the evening question and the hard-hour card.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-dial.png" style="width:44px"><div><b style="font-size:17px">Vibration, hints, help, Why</b><p>Unchanged.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-trophy.png" style="width:44px"><div><b style="font-size:17px">Unrot Plus</b><p>More rules, one forest across phone, Mac and browser, a new seed each month, the ally. Blocking and the tree stay free.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-phone.png" style="width:44px"><div><b style="font-size:17px">Widgets, Mac, browser</b><p>All show the same tree. Pages stopped on the Mac or in the browser count as stopped on the phone.</p></div></div><div class="box" style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start"><img src="../unrot-both-2026-11-28/art/i-pause.png" style="width:44px"><div><b style="font-size:17px">Pause before an app, closed page</b><p>Unchanged, and both now show the current tree’s day: "Day 12 of your tree".</p></div></div></div>
+<h2 class="s" style="margin-top:40px">How the main features look with the tree</h2>
+<div class="phones">
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+  <div style="padding:56px 18px 0">
+    <span class="cap">Forest · tree 4</span>
+    <div style="display:flex;gap:14px;align-items:center;margin-top:10px">
+      <img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:84px"><div><b style="font:400 24px var(--serif);display:block">Your cherry</b><span style="font-size:13px;color:var(--mut)">30 days · 2 Oct to 31 Oct · safe</span></div>
+    </div>
+    <div class="habits" style="margin-top:14px;grid-template-columns:repeat(3,1fr)">
+      <div class="card habit" style="padding:10px"><b style="font-size:24px">22</b><span>gold rings</span></div>
+      <div class="card habit" style="padding:10px"><b style="font-size:24px">1</b><span>crack sealed</span></div>
+      <div class="card habit" style="padding:10px"><b style="font-size:24px">9 h</b><span>given back</span></div>
+    </div>
+    <div style="font:400 18px var(--serif);margin:18px 0 8px">Notes under this tree</div>
+    <div class="card" style="padding:14px"><span style="font-size:11.5px;color:var(--faint)">DAY 4 · 23:10</span><p style="font:400 16px/1.4 var(--serif);margin-top:4px">Tired. Wanted to scroll. Went to bed instead and it was fine.</p></div>
+    <div class="card" style="padding:14px;margin-top:8px"><span style="font-size:11.5px;color:var(--faint)">DAY 19 · 07:30</span><p style="font:400 16px/1.4 var(--serif);margin-top:4px">First week of mornings that feel like mine.</p></div>
+  </div>
+</div><div class="fade"></div><nav class="inav"><div class="bar"><button class="">Today</button><button class="">Shield</button><button class="">Rules</button><button class="on">Forest</button><button class="">You</button></div><button class="solo"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png"></button></nav><div class="homebar"></div></div></div><figcaption><b>Notes live under trees</b>Tap any tree in the forest: its days, its rings, its cracks, and every note written under it.</figcaption></figure>
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+  <div class="room"><div class="light"></div></div>
+  <div class="moment" style="align-content:start;padding-top:92px">
+    <div class="cap">A new tree starts</div>
+    <h3>Choose its seed</h3>
+    <p>Your cherry is safe in the forest. What grows next?</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px;width:100%">
+      <div class="card" style="padding:12px 6px;text-align:center;"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:56px;margin:0 auto;"><b style="display:block;font-size:13px;margin-top:6px">Oak</b><span style="font-size:10.5px;color:var(--mut)">always</span></div><div class="card" style="padding:12px 6px;text-align:center;box-shadow:inset 0 0 0 1.5px var(--gold)"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:56px;margin:0 auto;"><b style="display:block;font-size:13px;margin-top:6px">Night pine</b><span style="font-size:10.5px;color:var(--mut)">earned: 7 quiet nights</span></div><div class="card" style="padding:12px 6px;text-align:center;"><img src="../unrot-both-2026-11-28/art/t-olive.webp" style="height:56px;margin:0 auto;"><b style="display:block;font-size:13px;margin-top:6px">Olive</b><span style="font-size:10.5px;color:var(--mut)">earned: guarded hour</span></div><div class="card" style="padding:12px 6px;text-align:center;"><img src="../unrot-both-2026-11-28/art/t-maple.webp" style="height:56px;margin:0 auto;filter:brightness(.25)"><b style="display:block;font-size:13px;margin-top:6px">Maple</b><span style="font-size:10.5px;color:var(--mut)">2 more trees</span></div><div class="card" style="padding:12px 6px;text-align:center;"><img src="../unrot-both-2026-11-28/art/t-lemon.webp" style="height:56px;margin:0 auto;filter:brightness(.25)"><b style="display:block;font-size:13px;margin-top:6px">Lemon</b><span style="font-size:10.5px;color:var(--mut)">winter season</span></div><div class="card" style="padding:12px 6px;text-align:center;"><img src="../unrot-both-2026-11-28/art/t-gold.webp" style="height:56px;margin:0 auto;filter:brightness(.25)"><b style="display:block;font-size:13px;margin-top:6px">Gold</b><span style="font-size:10.5px;color:var(--mut)">day 90</span></div>
+    </div>
+  </div>
+  <div class="mom-actions"><button class="gbtn">Plant the night pine</button></div>
+</div><div class="homebar"></div></div></div><figcaption><b>The seed box starts each tree</b>Locked kinds say how to open them: with time, with deeds, or in the shop.</figcaption></figure>
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+  <div class="moment" style="align-content:start;padding-top:100px">
+    <div class="cap">Focus · until 11:10</div>
+    <div class="dial" style="margin-top:20px"><svg viewBox="0 0 250 250" width="250" height="250"><circle cx="125" cy="125" r="120" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="5"/><circle cx="125" cy="125" r="120" fill="none" stroke="#E7C684" stroke-width="5" stroke-linecap="round" stroke-dasharray="270 754" transform="rotate(-90 125 125)"/></svg><div class="mid"><img class="mask" src="../unrot-both-2026-11-28/art/sapling.webp" style="width:150px"></div></div>
+    <div style="font:300 46px/1 var(--serif);margin-top:16px;letter-spacing:-.03em">16:02</div>
+    <p>Day 12 of your tree. A finished Focus makes today fuller.</p>
+  </div>
+  <div class="mom-actions"><p class="quiet" style="color:var(--faint);font-weight:500">Hold to leave</p></div>
+</div><div class="homebar"></div></div></div><figcaption><b>Focus grows your tree</b>The same Focus, with the current tree in its ring and its day count.</figcaption></figure>
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+  <div style="padding:56px 18px 0">
+    <span class="cap">Sunday · your week in the forest</span>
+    <h3 style="font:300 30px/1.1 var(--serif);margin:10px 0 14px">Your tree grew from day 8 to day 14</h3>
+    <div class="card" style="padding:14px;display:flex;gap:12px;align-items:end;justify-content:space-around;height:110px">
+      <img src="../unrot-both-2026-11-28/art/t-sapling.webp" style="height:34px;"><img src="../unrot-both-2026-11-28/art/t-sapling.webp" style="height:44px;"><img src="../unrot-both-2026-11-28/art/t-sapling.webp" style="height:58px;"><img src="../unrot-both-2026-11-28/art/t-olive.webp" style="height:74px;">
+    </div>
+    <div class="card" style="margin-top:10px">
+      <div class="row"><img class="obj" src="../unrot-both-2026-11-28/art/i-pause.png"><div class="t"><b>9 acts</b><span>4 walk-aways, 5 breaths</span></div></div>
+      <div class="row"><img class="obj" src="../unrot-both-2026-11-28/art/i-shield.png"><div class="t"><b>6 gold rings</b><span>Shield closed all day</span></div></div>
+      <div class="row"><img class="obj" src="../unrot-both-2026-11-28/art/i-watch.png"><div class="t"><b>5 h 40 given back</b><span>41% less than your before</span></div></div>
+      <div class="row"><img class="obj" src="../unrot-both-2026-11-28/art/i-notebook.png"><div class="t"><b>2 notes</b><span>under this tree</span></div></div>
+    </div>
+  </div>
+</div><div class="homebar"></div></div></div><figcaption><b>The weekly recap</b>One look at the week: growth, acts, rings, time back, notes.</figcaption></figure>
+</div>
+</section>
+
+
+<section id="seeds">
+<h2 class="s">More trees, and seeds you open or buy <span style="font-size:16px;color:var(--gold);font-family:var(--sans);font-weight:600;vertical-align:middle">your change</span></h2>
+<p class="lead">Each new tree starts from a seed in the seed box. There are four ways to get one.</p>
+<div class="grid2">
+  <div class="box"><b>1 · Time opens seeds</b><p>Every 3 hours you take back from feeds opens a seed. The bar sits in the seed box, so time given back always leads somewhere. Bigger totals (24 h, 48 h, 100 h) open rarer kinds.</p></div>
+  <div class="box"><b>2 · Deeds open seeds</b><p>What you did picks a kind: a willow for coming back, a night pine for 7 quiet nights, a guard olive for 3 guarded hard hours, a breath cherry for 30 breaths, a gold oak for day 90.</p></div>
+  <div class="box"><b>3 · Seasons</b><p>Each season brings its own kind, open to anyone with a clean day in that season. When the season ends it waits for next year, with no countdown and no "last chance".</p></div>
+  <div class="box"><b>4 · The seed shop</b><p>Single seeds (€0.99), small packs (€2.99), or every shop seed for good (€9.99). Plus includes one new seed a month. The prices are only a proposal.</p></div>
+</div>
+
+<h3 style="font:400 22px var(--serif);margin:28px 0 10px">The rules that keep buying honest</h3>
+<div class="grid3">
+  <div class="box good"><b>Looks only</b><p>A bought seed changes how a tree looks. It never adds days, never speeds growth, and never saves a dry tree. Clean days cannot be bought.</p></div>
+  <div class="box good"><b>Never in a weak moment</b><p>The shop never appears after a slip, during Help now, Breathe or a hard hour, or in quiet hours. It is never shown in the first 7 days, and it never sends a notification.</p></div>
+  <div class="box good"><b>No pressure tricks</b><p>No timers, no "only today", no coins: prices are in real money. Everything that can be earned stays free to earn.</p></div>
+</div>
+<p class="lead" style="margin-top:12px">One more idea, for you to decide: part of seed sales could plant real trees, as Forest does. That needs a partner, and should only be promised once it is real.</p>
+
+<h3 style="font:400 22px var(--serif);margin:28px 0 6px">30 tree kinds</h3>
+<p class="lead"><span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px;color:var(--mut)"><i style="width:9px;height:9px;border-radius:50%;background:#a29e96;display:inline-block"></i>Free</span><span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px;color:var(--mut)"><i style="width:9px;height:9px;border-radius:50%;background:#a9c6f0;display:inline-block"></i>Time</span><span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px;color:var(--mut)"><i style="width:9px;height:9px;border-radius:50%;background:#b9dba6;display:inline-block"></i>Deeds</span><span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px;color:var(--mut)"><i style="width:9px;height:9px;border-radius:50%;background:#e7c684;display:inline-block"></i>Season</span><span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px;color:var(--mut)"><i style="width:9px;height:9px;border-radius:50%;background:#f2a65a;display:inline-block"></i>Shop</span></p>
+<p class="lead" style="margin-top:-8px">11 are painted already. The ones marked "to paint" are colour versions of the existing paintings, shown only to suggest the look; each would get its own painting in the same style.</p>
+<div class="grid3" style="grid-template-columns:repeat(6,1fr)"><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:none"><b style="font-size:15px">Oak</b><p style="font-size:11.5px">Always free</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#a29e96"></span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:none"><b style="font-size:15px">Pine</b><p style="font-size:11.5px">Always free</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#a29e96"></span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-olive.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:none"><b style="font-size:15px">Olive</b><p style="font-size:11.5px">Always free</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#a29e96"></span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:none"><b style="font-size:15px">Cherry</b><p style="font-size:11.5px">3 h given back</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#a9c6f0"></span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-maple.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:none"><b style="font-size:15px">Maple</b><p style="font-size:11.5px">6 h given back</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#a9c6f0"></span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-lemon.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:none"><b style="font-size:15px">Lemon</b><p style="font-size:11.5px">12 h given back</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#a9c6f0"></span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(150deg) saturate(.7)"><b style="font-size:15px">Blue spruce</b><p style="font-size:11.5px">24 h given back</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#a9c6f0"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(-55deg) saturate(1.3)"><b style="font-size:15px">Autumn oak</b><p style="font-size:11.5px">48 h given back</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#a9c6f0"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(250deg)"><b style="font-size:15px">Jacaranda</b><p style="font-size:11.5px">100 h given back</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#a9c6f0"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-willow.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:none"><b style="font-size:15px">Willow</b><p style="font-size:11.5px">Coming back after a dry tree</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#b9dba6"></span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:brightness(.7) hue-rotate(190deg)"><b style="font-size:15px">Night pine</b><p style="font-size:11.5px">7 nights quiet hours held</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#b9dba6"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-olive.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:sepia(.6) saturate(1.4)"><b style="font-size:15px">Guard olive</b><p style="font-size:11.5px">Guarded 3 hard hours</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#b9dba6"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(-30deg) saturate(1.3)"><b style="font-size:15px">Breath cherry</b><p style="font-size:11.5px">30 breaths</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#b9dba6"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-maple.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:saturate(1.6) hue-rotate(-15deg)"><b style="font-size:15px">Red maple</b><p style="font-size:11.5px">A tree with 30 gold rings</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#b9dba6"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:sepia(.9) saturate(2.2) hue-rotate(-10deg)"><b style="font-size:15px">Gold oak</b><p style="font-size:11.5px">Day 90</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#b9dba6"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-gold.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:none"><b style="font-size:15px">Gold tree</b><p style="font-size:11.5px">A full season clean</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#b9dba6"></span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/winter.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:none"><b style="font-size:15px">Snow oak</b><p style="font-size:11.5px">Winter season</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#e7c684"></span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(310deg) saturate(1.2)"><b style="font-size:15px">Spring blossom</b><p style="font-size:11.5px">Spring season</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#e7c684"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-lemon.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(-25deg) saturate(1.3)"><b style="font-size:15px">Summer orange</b><p style="font-size:11.5px">Summer season</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#e7c684"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-maple.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(-35deg) saturate(1.2)"><b style="font-size:15px">Harvest maple</b><p style="font-size:11.5px">Autumn season</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#e7c684"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-willow.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(180deg) brightness(.85)"><b style="font-size:15px">Moon willow</b><p style="font-size:11.5px">Seed shop</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#f2a65a"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(260deg) saturate(.8)"><b style="font-size:15px">Amethyst oak</b><p style="font-size:11.5px">Seed shop</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#f2a65a"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(40deg) saturate(1.5)"><b style="font-size:15px">Jade pine</b><p style="font-size:11.5px">Seed shop</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#f2a65a"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(160deg)"><b style="font-size:15px">Frost cherry</b><p style="font-size:11.5px">Seed shop</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#f2a65a"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-olive.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(200deg) saturate(1.2)"><b style="font-size:15px">Sea olive</b><p style="font-size:11.5px">Seed shop</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#f2a65a"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-maple.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(80deg)"><b style="font-size:15px">Spring maple</b><p style="font-size:11.5px">Seed shop</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#f2a65a"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-lemon.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(60deg) saturate(1.2)"><b style="font-size:15px">Lime</b><p style="font-size:11.5px">Seed shop</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#f2a65a"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-gold.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(170deg)"><b style="font-size:15px">Silver tree</b><p style="font-size:11.5px">Seed shop</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#f2a65a"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/winter.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:hue-rotate(220deg) saturate(2)"><b style="font-size:15px">Aurora oak</b><p style="font-size:11.5px">Seed shop</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#f2a65a"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div><div class="box" style="text-align:center;padding:12px 8px;position:relative"><img src="../unrot-both-2026-11-28/art/t-willow.webp" style="height:66px;margin:0 auto 6px;object-fit:contain;filter:sepia(.8) saturate(1.6) hue-rotate(-20deg)"><b style="font-size:15px">Copper willow</b><p style="font-size:11.5px">Seed shop</p><span style="position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#f2a65a"></span><span style="position:absolute;top:6px;right:8px;font-size:9.5px;color:var(--faint)">to paint</span></div></div>
+
+<h2 class="s" style="margin-top:40px">The seed screens</h2>
+<div class="phones">
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+  <div style="padding:56px 18px 0">
+    <span class="ttl">Seed box</span>
+    <div class="seg" style="margin:12px 0 0"><button class="on">Mine</button><button>Earn</button><button>Shop</button></div>
+    <div class="card hero" style="margin-top:12px;padding:14px">
+      <div style="display:flex;gap:12px;align-items:center"><img src="../unrot-both-2026-11-28/art/seed.webp" style="width:52px;-webkit-mask-image:radial-gradient(closest-side,#000 60%,transparent);mask-image:radial-gradient(closest-side,#000 60%,transparent)"><div style="flex:1"><b style="font:400 17px var(--serif);display:block">Next seed opens with time</b><span style="font-size:12.5px;color:var(--mut)">2 h 10 of 3 h given back</span><div class="lim" style="margin-top:8px"><i style="width:72%"></i></div></div></div>
+    </div>
+    <div style="font:400 17px var(--serif);margin:16px 0 8px">Ready to plant · 4</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"><div class="card" style="padding:8px 4px;text-align:center"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:46px;margin:0 auto;filter:none"><span style="font-size:10.5px;color:var(--mut);display:block;margin-top:4px">Cherry</span></div><div class="card" style="padding:8px 4px;text-align:center"><img src="../unrot-both-2026-11-28/art/t-maple.webp" style="height:46px;margin:0 auto;filter:none"><span style="font-size:10.5px;color:var(--mut);display:block;margin-top:4px">Maple</span></div><div class="card" style="padding:8px 4px;text-align:center"><img src="../unrot-both-2026-11-28/art/t-willow.webp" style="height:46px;margin:0 auto;filter:none"><span style="font-size:10.5px;color:var(--mut);display:block;margin-top:4px">Willow</span></div><div class="card" style="padding:8px 4px;text-align:center"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:46px;margin:0 auto;filter:hue-rotate(150deg) saturate(.7)"><span style="font-size:10.5px;color:var(--mut);display:block;margin-top:4px">Spruce</span></div></div>
+    <div style="font:400 17px var(--serif);margin:16px 0 8px">Collection · 9 of 30</div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:34px;margin:0 auto;"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:34px;margin:0 auto;"><img src="../unrot-both-2026-11-28/art/t-olive.webp" style="height:34px;margin:0 auto;"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:34px;margin:0 auto;"><img src="../unrot-both-2026-11-28/art/t-maple.webp" style="height:34px;margin:0 auto;"><img src="../unrot-both-2026-11-28/art/t-lemon.webp" style="height:34px;margin:0 auto;"><img src="../unrot-both-2026-11-28/art/t-willow.webp" style="height:34px;margin:0 auto;"><img src="../unrot-both-2026-11-28/art/t-gold.webp" style="height:34px;margin:0 auto;"><img src="../unrot-both-2026-11-28/art/winter.webp" style="height:34px;margin:0 auto;"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:34px;margin:0 auto;filter:brightness(0) invert(1) opacity(.14)"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:34px;margin:0 auto;filter:brightness(0) invert(1) opacity(.14)"><img src="../unrot-both-2026-11-28/art/t-maple.webp" style="height:34px;margin:0 auto;filter:brightness(0) invert(1) opacity(.14)"></div>
+  </div></div><div class="fade"></div><nav class="inav"><div class="bar"><button class="">Today</button><button class="">Shield</button><button class="">Rules</button><button class="on">Forest</button><button class="">You</button></div><button class="solo"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png"></button></nav><div class="homebar"></div></div></div><figcaption><b>Seed box</b>Seeds ready to plant, the next one opening with time, and the collection.</figcaption></figure>
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+  <div class="room"><div class="light" style="background:radial-gradient(55% 35% at 50% 40%,rgba(231,198,132,.32),transparent)"></div></div>
+  <div class="moment" style="align-content:start;padding-top:96px">
+    <div class="cap">3 hours given back</div>
+    <h3>A seed has opened</h3>
+    <div style="position:relative;width:220px;height:220px;margin-top:16px;display:grid;place-items:center">
+      <div style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 10deg,rgba(231,198,132,.25) 12deg,transparent 16deg 40deg,rgba(231,198,132,.2) 42deg,transparent 46deg 80deg,rgba(231,198,132,.25) 82deg,transparent 86deg 130deg,rgba(231,198,132,.2) 132deg,transparent 136deg 180deg,rgba(231,198,132,.25) 182deg,transparent 186deg 240deg,rgba(231,198,132,.2) 242deg,transparent 246deg 300deg,rgba(231,198,132,.25) 302deg,transparent 306deg);-webkit-mask-image:radial-gradient(closest-side,#000,transparent);mask-image:radial-gradient(closest-side,#000,transparent)"></div>
+      <img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:150px;position:relative;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))">
+    </div>
+    <h3 style="margin-top:6px;font-size:26px">Cherry</h3>
+    <p>Opened by the time you took back. Plant it when your current tree is safe, or keep it.</p>
+  </div>
+  <div class="mom-actions"><button class="gbtn">Keep it in my seed box</button></div></div><div class="homebar"></div></div></div><figcaption><b>A seed opens</b>A small moment of its own when the time adds up. Kept for the next tree.</figcaption></figure>
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+  <div style="padding:56px 18px 0">
+    <span class="ttl">Seed box</span>
+    <div class="seg" style="margin:12px 0 0"><button>Mine</button><button>Earn</button><button class="on">Shop</button></div>
+    <p style="font-size:12.5px;color:var(--mut);margin:12px 0">Shop seeds change only how a tree looks. They never grow it faster and never save a dry tree.</p>
+    <div class="card" style="padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:center"><img src="../unrot-both-2026-11-28/art/t-willow.webp" style="height:52px;filter:hue-rotate(180deg) brightness(.85)"><div style="flex:1"><b style="font:400 16px var(--serif);display:block">Moon willow</b><span style="font-size:12px;color:var(--mut)">One seed</span></div><button class="sbtn" style="height:36px;padding:0 14px;font-size:13.5px">€0.99</button></div><div class="card" style="padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:center"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:52px;filter:hue-rotate(260deg) saturate(.8)"><div style="flex:1"><b style="font:400 16px var(--serif);display:block">Night pack</b><span style="font-size:12px;color:var(--mut)">Moon willow, Amethyst oak, Aurora oak</span></div><button class="sbtn" style="height:36px;padding:0 14px;font-size:13.5px">€2.99</button></div><div class="card" style="padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:center"><img src="../unrot-both-2026-11-28/art/t-gold.webp" style="height:52px;filter:hue-rotate(170deg)"><div style="flex:1"><b style="font:400 16px var(--serif);display:block">All shop seeds</b><span style="font-size:12px;color:var(--mut)">Every shop seed, now and later</span></div><button class="sbtn" style="height:36px;padding:0 14px;font-size:13.5px">€9.99</button></div>
+    <div class="card hero" style="padding:12px 14px;margin-top:4px;display:flex;gap:12px;align-items:center"><img src="../unrot-both-2026-11-28/art/i-trophy.png" style="width:40px"><div style="flex:1"><b style="font:400 16px var(--serif);display:block">Plus: a new seed each month</b><span style="font-size:12px;color:var(--mut)">With everything else in Plus</span></div></div>
+  </div></div><div class="fade"></div><nav class="inav"><div class="bar"><button class="">Today</button><button class="">Shield</button><button class="">Rules</button><button class="on">Forest</button><button class="">You</button></div><button class="solo"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png"></button></nav><div class="homebar"></div></div></div><figcaption><b>The shop</b>Plain prices and plain words, looks only. Plus adds a seed each month.</figcaption></figure>
+</div>
+</section>
+
+<h2 class="s">What the research says</h2>
+<p class="lead">Five things from the apps that work and from what is known about habits. Most of this comes from reviews and the apps' own pages, not from controlled studies, so it is a guide to test, not proof.</p>
+<div class="grid3">
+  <div class="box"><b>Quit-porn apps sell a path, a panic button and a count</b><p>QUITTR, the fastest-growing one, is built on a 90-day programme, a real-time panic button, a streak, and a blocker. It reached about 100,000 paying users.</p><span class="src"><a href="https://theweek.com/health/the-app-tackling-porn-addiction">The Week</a> · <a href="https://adapty.io/paywall-library/quittr/">Adapty</a></span></div>
+  <div class="box"><b>People stay for connection and structure, not for the filter</b><p>Reviews of Relay and QUITTR say the community matters most to users. Many people add a separate blocker, because the "quit" apps block weakly. Unrot's blocking is its edge.</p><span class="src"><a href="https://canopy.us/blog/best-nofap-apps/">Canopy</a> · <a href="https://www.addictionhelp.com/porn/apps">AddictionHelp</a></span></div>
+  <div class="box"><b>A streak that resets to zero can cause the next slip</b><p>The "what the hell" effect: one lapse feels like it wiped everything, so the person gives up. Habit apps are moving to counts that dip instead of reset. A single missed day has little effect on the habit itself.</p><span class="src"><a href="https://smashingmagazine.com/2026/02/designing-streak-system-ux-psychology/">Smashing</a> · <a href="https://dev.to/skaraz/why-your-habit-tracker-resets-you-to-zero-and-why-thats-psychologically-damaging-5cho">DEV</a></span></div>
+  <div class="box"><b>A living thing you could lose works</b><p>Forest's tree dies if you leave. Losing something you grew feels about twice as strong as gaining it. It works best for small, repeated pulls like phone checking.</p><span class="src"><a href="https://bootcamp.uxdesign.cc/how-a-top-rated-productivity-app-forest-uses-gamification-to-retain-users-9345f6867a2d">UX Collective</a> · <a href="https://makeheadway.com/blog/forest-app-review/">Headway</a></span></div>
+  <div class="box"><b>Boredom drives both scrolling and porn</b><p>Disliking boredom predicts more phone use, day by day. Boredom and a sense of meaninglessness are linked to porn use. Night owls are lonelier and more anxious, and use their phones more.</p><span class="src"><a href="https://www.essex.ac.uk/news/2026/05/27/hatred-of-boredom-sparks-excessive-smartphone-use">Essex</a> · <a href="https://researchrepository.ul.ie/server/api/core/bitstreams/bdfc84e7-7c95-4ef1-9052-b4aeb659b3c8/content">Limerick</a> · <a href="https://www.port.ac.uk/news-events-and-blogs/news/new-study-finds-loneliness-and-anxiety-fuel-smartphone-and-social-media-addiction-in-night-owls">Portsmouth</a></span></div>
+  <div class="box good"><b>So the two goals are one road</b><p>The feed at night, when bored, is often how adult content starts. Unrot should not choose between "porn app" and "time app". Adult content is the wall, and feeds are the road that leads to it. One app holds both.</p></div>
+</div>
+
+<h2 class="s">What holds Unrot back today</h2>
+<div class="grid3">
+  <div class="box bad"><b>Two currencies</b><p>Time "waters" the plant, while adult content cracks or breaks the glass. People have to learn both, and the adult goal, the most important one, reads as a side rule.</p></div>
+  <div class="box bad"><b>Trees mean two things</b><p>Today a tree is planted after 30 hours of water, but Progress also shows a tree for each day. Nobody can say what one tree is worth.</p></div>
+  <div class="box bad"><b>Slow for light users</b><p>Someone who scrolls an hour a day earns little water, so the plant barely moves. That is the "boring after the first hour" you noticed.</p></div>
+</div>
+
+<h2 class="s">Round 1: the first six rules</h2>
+<p class="lead" style="color:var(--goldText)">Rules 1, 2 and 4 here are replaced by Round 3 above (one tree per clean run instead of one tree per day).</p>
+<div class="rule"><span class="k">1</span><div><b>A day without adult content plants a tree.</b><p>At midnight, today's plant leaves the jar and stands in your forest. This is the main number: "42 clean days". Everyone can understand it in one second. The count comes from the person's honest word and from what Unrot stops. Nothing is guessed.</p></div></div>
+<div class="rule"><span class="k">2</span><div><b>Time taken back decides how tall it grows.</b><p>The jar on Today is today's tree, growing live as you skip feeds, walk away at the pause, or breathe. A day under your limit grows a full tree. A heavy-scroll day still plants a tree, just a small one. Time never takes a tree away. Only adult content does.</p></div></div>
+<div class="rule"><span class="k">3</span><div><b>A protected day gets a gold ring.</b><p>If the shield was fully closed all day, today's tree gets a gold ring at its foot. This ties blocking to the tree: closing the panes is how you look after your forest. It is not just a settings chore.</p></div></div>
+<div class="rule"><span class="k">4</span><div><b>A slip leaves soil, never a reset.</b><p>If adult content got through, today's spot becomes soil. The forest stays. The main number becomes "41 of 45 days clean", with "this run: 3 days" beside it. Seven clean days later, the soil grows a willow, the tree of coming back. If someone looked and Unrot stopped it, the glass cracks, and one breath seals it with gold, as today.</p></div></div>
+<div class="rule"><span class="k">5</span><div><b>A path to 90 days.</b><p>Seed → 7 days (first grove) → 30 (a new tree kind) → 90 (the forest is complete, with a gold tree). Each step gives a real reward the person keeps, never a fake countdown.</p></div></div>
+<div class="rule"><span class="k">6</span><div><b>You choose what a clean day means.</b><p>The first question asks what you want less of: adult content, endless scrolling, or both. "Both" is the default. For scrolling only, a clean day means a day under your feed limit. Same forest, same app, honest words for each person. The adult goal stays private and never appears on a share card.</p></div></div>
+
+<h2 class="s">How it looks</h2>
+<p class="lead">Same painted jar, same brass, same Onyx look. Only the meaning is clearer.</p>
+<div class="phones">
+
+  <figure>
+    <div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div>
+      <div class="body" style="padding:96px 20px 0">
+        <div class="cap" style="text-align:center">Question 1 of 6</div>
+        <h3 style="font:300 28px/1.15 var(--serif);text-align:center;margin:14px 0 6px">What do you want less of?</h3>
+        <p style="color:var(--mut);text-align:center;font-size:14px;margin-bottom:22px">This decides what a clean day means. Only you see it.</p>
+        <div class="pick">
+          <div><img src="../unrot-both-2026-11-28/art/i-shield.png"><div><b>Adult content</b><span>A clean day: none got through</span></div></div>
+          <div><img src="../unrot-both-2026-11-28/art/i-phone.png"><div><b>Endless scrolling</b><span>A clean day: under my feed limit</span></div></div>
+          <div class="on"><img src="../unrot-both-2026-11-28/art/i-tree.png"><div><b>Both</b><span>Most people pick this</span></div></div>
+        </div>
+      </div>
+      <div style="position:absolute;left:20px;right:20px;bottom:44px"><button class="gbtn">Continue</button></div>
+      <div class="homebar"></div></div></div>
+    <figcaption><b>The first question</b>One choice sets the meaning of a clean day.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div>
+      <div class="body">
+        <div class="room"><div class="light"></div><div class="cone"></div><div class="ledge" style="top:350px"></div></div>
+        <div style="position:absolute;top:58px;left:0;right:0;text-align:center;z-index:2">
+          <div style="font:300 64px/1 var(--serif);letter-spacing:-.04em">42</div>
+          <p style="color:var(--mut);font-size:14px;margin-top:4px">clean days · today’s tree is growing</p>
+        </div>
+        <img class="jar" src="../unrot-both-2026-11-28/art/sapling.webp" style="top:136px;width:230px;margin-left:-115px">
+        <div style="position:absolute;left:22px;right:22px;top:362px;text-align:center;z-index:2">
+          <div class="grow" style="position:static"><div class="ln"><i style="width:64%"></i></div></div>
+          <p style="color:var(--mut);font-size:13px;margin-top:8px">1 h 12 taken back · 30 min more for a full tree</p>
+          <span class="plaque" style="margin-top:8px">Shield closed all day · gold ring</span>
+        </div>
+        <div style="position:absolute;left:18px;right:18px;top:462px" class="card"><div style="padding:12px 14px">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-bottom:6px"><span>Your forest</span><span>Day 42 of 90</span></div>
+          <div class="path"><i class="fill" style="width:45%"></i><span class="done">1</span><span class="done">7</span><span class="done">30</span><span>60</span><span>90</span></div>
+        </div></div>
+        <div style="position:absolute;z-index:9;left:18px;right:18px;bottom:98px"><button class="gbtn"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png">Help now</button></div>
+      </div>
+      <div class="fade"></div>
+      <nav class="inav"><div class="bar"><button class="on">Today</button><button>Shield</button><button>Rules</button><button>Forest</button><button>You</button></div><button class="solo"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png"></button></nav>
+      <div class="homebar"></div></div></div>
+    <figcaption><b>Today</b>One number: clean days. The jar is today’s tree, growing with the time taken back.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div>
+      <div class="body" style="padding:56px 18px 0">
+        <span class="ttl">Forest</span>
+        <div style="margin-top:14px;display:flex;align-items:baseline;gap:10px"><span style="font:300 46px/1 var(--serif);color:var(--gold)">40</span><span style="color:var(--mut);font-size:14px">of 41 days clean · this run 2 days</span></div>
+        <div class="card" style="margin-top:14px;padding:14px 10px">
+          <div class="forest" id="forest"></div>
+        </div>
+        <div class="box" style="margin-top:12px;padding:14px"><b style="font-size:16px">Soil on 25 Nov</b><p>It grows a willow after 7 clean days. 5 to go.</p></div>
+        <div class="habits" style="margin-top:12px">
+          <div class="card habit"><b>29</b><span>gold rings: protected days</span></div>
+          <div class="card habit"><b>38<small> h</small></b><span>taken back from feeds</span></div>
+        </div>
+      </div>
+      <div class="fade"></div>
+      <nav class="inav"><div class="bar"><button>Today</button><button>Shield</button><button>Rules</button><button class="on">Forest</button><button>You</button></div><button class="solo"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png"></button></nav>
+      <div class="homebar"></div></div></div>
+    <figcaption><b>The forest (was Progress)</b>A tree per clean day, tall when time was taken back. A slip is soil that turns into a willow.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div>
+      <div class="body">
+        <div class="moment" style="align-content:start;padding-top:120px">
+          <img src="../unrot-both-2026-11-28/art/t-willow.webp" style="width:150px">
+          <h3>Your forest is still here</h3>
+          <p>41 trees stand. Yesterday became soil, and in 7 clean days it grows a willow. One day does not undo 41.</p>
+          <div class="reason" style="width:100%"><small>Your reason</small>I want my evenings back for reading and sleep.</div>
+        </div>
+        <div class="mom-actions"><button class="gbtn">Plant today’s seed</button><button class="sbtn">Close the open pane</button></div>
+      </div>
+      <div class="homebar"></div></div></div>
+    <figcaption><b>The morning after a slip</b>No zero, no shame. A way back, and the pane that let it through.</figcaption>
+  </figure>
+
+</div>
+
+
+<h2 class="s">Round 2: what the first version left open</h2>
+<p class="lead">Going over the six rules again, five gaps stood out. Each one is fixed below, and the fix shows up in the screens further down.</p>
+<div class="grid2">
+  <div class="box bad"><b>Who decides a day was clean?</b><p>Unrot sees the adult pages it stops. It can never see what got through on another browser, a laptop, or a friend’s phone. A tree that claims to know would be a lie.</p></div>
+  <div class="box good"><b>Fix: your word, asked once, kindly</b><p>A day counts as clean unless you say otherwise. At your evening time, one quiet question: "Was today clean?" with <i>Yes</i> and <i>Not today</i>. No answer means yes. Saying "Not today" is treated as courage, not failure: it earns the willow’s seed. Telling the truth has to cost less than lying.</p></div>
+  <div class="box bad"><b>Light users still grow small trees</b><p>If height came from raw minutes, someone who scrolls an hour a day would only ever grow saplings.</p></div>
+  <div class="box good"><b>Fix: height is measured against your own before</b><p>A full tree means you took back a quarter of your usual feed time (or stayed under your limit). For someone at 4 hours that is an hour; for someone at 1 hour it is 15 minutes. Acts (walking away at the pause, a breath) each add a tenth of the way, up to three a day, so a day of resisting with little scrolling to cut still grows.</p></div>
+  <div class="box bad"><b>Nothing happens at the moment the day ends</b><p>A tree that is planted while you sleep is never seen being planted.</p></div>
+  <div class="box good"><b>Fix: the planting is a moment you open</b><p>The first time you open Unrot each day, yesterday’s tree is lifted out of the jar and planted in the forest while you watch. This is the morning ritual that brings people back, instead of the old "water your plant".</p></div>
+  <div class="box bad"><b>The hard moment arrives without warning</b><p>The panic button is reactive: it helps only once the urge is already there.</p></div>
+  <div class="box good"><b>Fix: tonight’s tree is guarded before the hard hour</b><p>Unrot already learns when your pauses and stopped attempts cluster. Fifteen minutes before, one card: "Your hard hour starts at 23:00. Close feeds until 7?" One tap protects the tree. It never shows unless the pattern is real (at least 3 evenings in 2 weeks).</p></div>
+  <div class="box bad"><b>After 90 days, then what?</b><p>Most quit apps go quiet at the end of the programme, and so do their users.</p></div>
+  <div class="box good"><b>Fix: forests have seasons</b><p>At 90 days the first forest is complete and stays as a place you can visit. A new season starts with a new tree kind, so day 120 looks different from day 20. The clean-day count never stops; only the scenery changes.</p></div>
+</div>
+
+<h2 class="s">One day with Unrot</h2>
+<p class="lead">The whole loop, from morning to night. Each moment is short; none of them asks for more than one tap.</p>
+<div class="grid3" style="grid-template-columns:repeat(5,1fr)">
+  <div class="box"><div class="num">7:40</div><b>Planting</b><p>Open the app: yesterday’s tree is planted while you watch. A new seed goes under the glass.</p></div>
+  <div class="box"><div class="num">Day</div><b>Growing</b><p>The pause before a feed, walking away, breathing. Each one lifts today’s tree a little, live in the jar.</p></div>
+  <div class="box"><div class="num">22:45</div><b>Guarding</b><p>Only if the pattern is real: "Your hard hour starts at 23:00." One tap closes feeds until morning.</p></div>
+  <div class="box"><div class="num">Urge</div><b>Help now</b><p>The round button, on every tab. Breathe, read your reason, message someone.</p></div>
+  <div class="box"><div class="num">22:00</div><b>Was today clean?</b><p>Yes, or Not today. No answer means yes. Both are fine.</p></div>
+</div>
+
+<h2 class="s">The new screens</h2>
+<div class="phones">
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+    <div class="room"><div class="light"></div><div class="cone"></div></div>
+    <div class="moment" style="align-content:start;padding-top:96px">
+      <div class="cap">Saturday morning</div>
+      <h3>Yesterday is planted</h3>
+      <p>Day 42 was clean, and you took back 1 h 12. A full oak, with a gold ring.</p>
+      <div style="position:relative;width:300px;height:230px;margin-top:18px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%);mask-image:linear-gradient(180deg,transparent,#000 30%)">
+        <img src="../unrot-both-2026-11-28/art/t-hill.webp" style="position:absolute;left:-20px;right:-20px;bottom:0;width:340px">
+        <img src="../unrot-both-2026-11-28/art/t-oak.webp" style="position:absolute;left:50%;bottom:52px;width:96px;margin-left:-48px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.6))">
+        <span style="position:absolute;left:50%;bottom:46px;width:70px;height:12px;margin-left:-35px;border-radius:50%;box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(231,198,132,.5)"></span>
+      </div>
+    </div>
+    <div class="mom-actions"><button class="gbtn">See my forest</button><p class="quiet" style="color:var(--faint);font-weight:500">A new seed is under the glass</p></div>
+  </div><div class="homebar"></div></div></div><figcaption><b>Morning planting</b>The first open of the day plants yesterday’s tree while you watch. This replaces the old water ritual.</figcaption></figure>
+
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+    <div class="room"><div class="light" style="background:radial-gradient(60% 40% at 50% 30%,rgba(140,165,230,.18),transparent)"></div></div>
+    <div class="moment" style="align-content:start;padding-top:110px">
+      <img src="../unrot-both-2026-11-28/art/i-moon.png" style="width:72px">
+      <h3>Was today clean?</h3>
+      <p>Only you see this. Saying "Not today" never takes a tree away, and it starts a willow.</p>
+    </div>
+    <div class="mom-actions"><button class="gbtn">Yes, it was</button><button class="sbtn">Not today</button><p class="quiet" style="color:var(--faint);font-weight:500;margin-top:4px">No answer counts as yes</p></div>
+  </div><div class="homebar"></div></div></div><figcaption><b>The evening question</b>Honest by design. The person’s word decides, and the truth costs less than a lie.</figcaption></figure>
+
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+    <div class="room"><div class="light"></div><div class="ledge" style="top:350px"></div></div>
+    <div style="position:absolute;top:58px;left:0;right:0;text-align:center;z-index:2"><div style="font:300 64px/1 var(--serif);letter-spacing:-.04em">42</div><p style="color:var(--mut);font-size:14px;margin-top:4px">clean days</p></div>
+    <img class="jar" src="../unrot-both-2026-11-28/art/sapling.webp" style="top:136px;width:230px;margin-left:-115px">
+    <div class="card hero" style="position:absolute;left:18px;right:18px;top:380px;padding:16px">
+      <div style="display:flex;gap:12px;align-items:center"><img src="../unrot-both-2026-11-28/art/i-moon.png" style="width:40px"><div><b style="font:400 18px var(--serif);display:block">Your hard hour is at 23:00</b><span style="font-size:12.5px;color:var(--mut)">4 of your last 7 evenings. Guard tonight’s tree?</span></div></div>
+      <button class="gbtn" style="height:46px;margin-top:12px;font-size:15px">Close feeds until 7:00</button>
+      <p class="quiet" style="margin-top:8px;font-size:13px;color:var(--faint)">Not tonight</p>
+    </div>
+  </div><div class="fade"></div><nav class="inav"><div class="bar"><button class="on">Today</button><button class="">Shield</button><button class="">Rules</button><button class="">Forest</button><button class="">You</button></div><button class="solo"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png"></button></nav><div class="homebar"></div></div></div><figcaption><b>Guarding before the hard hour</b>Shown only when the pattern is real. Here, the gold button replaces Help now for this hour.</figcaption></figure>
+
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+    <div style="padding:56px 18px 0">
+      <span class="ttl">Your ally</span>
+      <p style="color:var(--mut);font-size:13.5px;margin:8px 0 14px">Omar sees your forest grow. Never what happened, never your apps, never your reason.</p>
+      <div class="card" style="padding:14px"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut)"><span>What Omar sees</span><span>Updated this morning</span></div>
+        <div style="display:flex;gap:4px;align-items:end;margin-top:10px;height:56px"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:40px"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:34px"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:44px"><img src="../unrot-both-2026-11-28/art/t-maple.webp" style="height:38px"><img src="../unrot-both-2026-11-28/art/t-olive.webp" style="height:30px"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:46px"><img src="../unrot-both-2026-11-28/art/t-sapling.webp" style="height:20px"></div>
+        <p style="font:400 17px var(--serif);margin-top:10px">7 trees this week</p></div>
+      <div class="card" style="margin-top:10px">
+        <div class="row"><img class="obj" src="../unrot-both-2026-11-28/art/i-leaf.png"><div class="t"><b>Send a leaf</b><span>Omar can send one back. No words needed.</span></div></div>
+        <div class="row"><img class="obj" src="../unrot-both-2026-11-28/art/i-people.png"><div class="t"><b>When I press Help now</b><span>Omar gets "think of me" · off</span></div><span class="sw"></span></div>
+      </div>
+    </div>
+  </div><div class="fade"></div><nav class="inav"><div class="bar"><button class="">Today</button><button class="">Shield</button><button class="">Rules</button><button class="">Forest</button><button class="on">You</button></div><button class="solo"><img src="../unrot-both-2026-11-28/art/i-lifebuoy.png"></button></nav><div class="homebar"></div></div></div><figcaption><b>An ally who sees trees only</b>Connection without exposure. Unrot Plus. The Help now nudge is off until the person turns it on.</figcaption></figure>
+
+  <figure><div class="ph ios"><div class="sc"><div class="sb"><span>9:41</span><span></span></div><div class="island"></div><div class="body">
+    <div class="room"><div class="light" style="background:radial-gradient(60% 40% at 50% 34%,rgba(255,205,110,.25),transparent)"></div></div>
+    <div class="moment" style="align-content:start;padding-top:100px">
+      <div class="cap">Day 90</div>
+      <h3>Your first forest is complete</h3>
+      <p>88 trees, 2 willows, 61 gold rings. It stays here for you to visit. Winter begins: new trees grow white.</p>
+      <div style="display:flex;gap:6px;align-items:end;margin-top:20px"><img src="../unrot-both-2026-11-28/art/t-pine.webp" style="height:46px"><img src="../unrot-both-2026-11-28/art/t-oak.webp" style="height:58px"><img src="../unrot-both-2026-11-28/art/t-gold.webp" style="height:80px"><img src="../unrot-both-2026-11-28/art/t-willow.webp" style="height:56px"><img src="../unrot-both-2026-11-28/art/t-cherry.webp" style="height:48px"></div>
+    </div>
+    <div class="mom-actions"><button class="gbtn">Begin winter</button><button class="sbtn">Share my forest</button></div>
+  </div><div class="homebar"></div></div></div><figcaption><b>Day 90 and the next season</b>The count goes on; the scenery changes. The share card shows trees only.</figcaption></figure>
+</div>
+
+<h2 class="s">Try it: how your tree grows</h2>
+<p class="lead">Days make the tree taller. Time taken back makes it fuller, measured against your own usual day. Adult content getting through dries it.</p>
+<div class="box" id="demo" style="display:grid;grid-template-columns:1fr 280px;gap:24px;align-items:center">
+  <div style="display:grid;gap:16px">
+    <label>Clean days in this run: <b id="vd"></b><input id="days" type="range" min="0" max="35" step="1" value="12" style="width:100%"></label>
+    <label>Usual feed time before Unrot: <b id="vb"></b><input id="before" type="range" min="30" max="300" step="15" value="60" style="width:100%"></label>
+    <label>Taken back today: <b id="vt"></b><input id="taken" type="range" min="0" max="180" step="5" value="15" style="width:100%"></label>
+    <label style="display:flex;gap:8px;align-items:center"><input id="shield" type="checkbox" checked> Shield closed all day</label>
+    <label style="display:flex;gap:8px;align-items:center"><input id="slip" type="checkbox"> Adult content got through today</label>
+  </div>
+  <div style="text-align:center">
+    <div style="height:190px;display:grid;place-items:end center;position:relative"><img id="dtree" src="../unrot-both-2026-11-28/art/t-oak.webp" style="transition:height .4s, filter .4s"><span id="dring" style="position:absolute;bottom:-4px;left:50%;width:90px;height:14px;margin-left:-45px;border-radius:50%;box-shadow:0 0 0 2px var(--gold)"></span></div>
+    <p id="dtext" style="font:400 18px var(--serif);margin-top:16px"></p>
+    <p id="dsub" style="color:var(--mut);font-size:13px"></p>
+  </div>
+</div>
+
+<h2 class="s">How we will know it works</h2>
+<div class="grid3">
+  <div class="box"><div class="num">Day 7</div><b>Still opening the app</b><p>The share of new people who open Unrot on day 7. The morning planting exists to move this number.</p></div>
+  <div class="box"><div class="num">After a slip</div><b>Coming back within 3 days</b><p>The number that proves "soil, never a reset" works. Every recovery app loses people here.</p></div>
+  <div class="box"><div class="num">Shield</div><b>Days with a gold ring</b><p>How often all three panes stay closed. This is the real protection, and the ring makes it visible.</p></div>
+</div>
+<p class="lead" style="margin-top:12px">All three can be counted on the phone itself, without sending anything anywhere, and shown to the person as their own numbers.</p>
+
+<h2 class="s">What else to add, from the research</h2>
+<div class="grid2">
+  <div class="box"><b>Act before the hard hour</b><p>Unrot already learns when the pauses come. Fifteen minutes before the person’s usual hard hour, Today shows one card: "Your hard hour starts at 23:00. Quiet hours from 22:45?" This is in the prototypes already; this concept gives it a reason, which is to protect tonight’s tree.</p></div>
+  <div class="box"><b>An ally who sees trees only</b><p>Connection is what keeps people in Relay and QUITTR. Unrot could invite one person who sees the forest grow: trees and rings only, never what happened. A quiet, private form of community.</p></div>
+  <div class="box"><b>Boredom has somewhere to go</b><p>The pause before a feed offers the person’s own "instead" ideas, already collected during setup, in place of a plain wait.</p></div>
+  <div class="box"><b>Plus stays honest</b><p>Blocking adult content and the forest stay free for ever. Plus sells more rules, all devices as one forest, rare tree kinds and the ally. This keeps the decision of 25 Nov.</p></div>
+</div>
+
+<h2 class="s">What changes in the apps</h2>
+<table class="ch">
+  <tr><th>Part</th><th>Today</th><th>With this concept</th></tr>
+  <tr><td>Main number</td><td>Clean time (d h m) and the jar stage</td><td>Clean days, with "41 of 45" after a slip</td></tr>
+  <tr><td>Growth rule</td><td>Water from time, days and acts; a tree after 30 h of water</td><td>One tree per clean day; its size comes from that day’s time taken back and acts</td></tr>
+  <tr><td>The jar</td><td>A plant over many days</td><td>Today’s tree, planted at midnight</td></tr>
+  <tr><td>Glass</td><td>Cracks and breaks</td><td>Kept: a crack is sealed with a breath; a break makes today’s spot soil</td></tr>
+  <tr><td>Progress tab</td><td>Hill, week, gauge, habits</td><td>Named "Forest": the same hill, one tree per day, gold rings, soil and willows</td></tr>
+  <tr><td>Setup</td><td>Goals among many questions</td><td>First question sets what a clean day means</td></tr>
+  <tr><td>Kept as is</td><td colspan="2">Blocking, the shield’s three panes, rules, Help now, Breathe and the flower, the painted art, every feature.</td></tr>
+</table>
+
+<p class="foot">Proposal only: nothing in the apps has changed. The growth rule is shared core code on Android (GlassGrowth with tests) and its port on iPhone, so the change would land in both apps together, with tests first. Research quality varies: the app comparisons come from reviews and the apps’ own pages, and the streak findings from design writing that cites one study (Lally 2010) I did not check against the original.</p>
+</div>
+<script>
+// 45 days: tree kinds vary, height = time taken back, a ring when the shield was closed, one soil day, today growing.
+const kinds = ['oak','pine','cherry','maple','olive','oak','pine'];
+const f = document.getElementById('forest');
+for (let i = 0; i < 42; i++) {
+  const d = document.createElement('div');
+  const soil = i === 38, today = i === 41;
+  const h = today ? 18 : 18 + ((i * 37) % 22);
+  const k = soil ? 't-sapling' : today ? 't-sapling' : 't-' + kinds[i % kinds.length];
+  if (!soil && !today && (i * 7) % 10 < 7) d.className = 'ring';
+  if (soil) d.className = 'soil';
+  if (today) d.className = 'today';
+  const img = new Image();
+  img.src = soil ? '../unrot-both-2026-11-28/art/soil.webp' : '../unrot-both-2026-11-28/art/' + k + '.webp';
+  img.style.height = (soil ? 12 : h) + 'px'; img.style.width = 'auto';
+  d.appendChild(img); f.appendChild(d);
+}
+
+// Live tree demo (round 3): days set the stage, time sets fullness, a slip dries the tree, day 30 plants it alive.
+(function () {
+  const $ = id => document.getElementById(id);
+  const A = '../unrot-both-2026-11-28/art/';
+  const fmt = m => m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min';
+  const stages = [[30, 't-oak', 'A full tree: planted alive, safe for ever'], [14, 't-olive', 'A young tree'], [7, 't-sapling', 'A sapling'], [3, 'sapling', 'A sprout under the glass'], [0, 'seed', 'A seed under the glass']];
+  function draw() {
+    const days = +$('days').value, before = +$('before').value, taken = +$('taken').value, slip = $('slip').checked;
+    $('vd').textContent = days; $('vb').textContent = fmt(before) + ' a day'; $('vt').textContent = fmt(taken);
+    const target = Math.max(10, Math.round(before / 4));
+    const full = Math.min(1, taken / target);
+    const st = stages.find(x => days >= x[0]);
+    const img = $('dtree');
+    if (slip && days < 30) {
+      img.src = A + 'dry.webp'; img.style.height = Math.round(40 + 120 * Math.min(1, days / 30)) + 'px'; img.style.filter = 'none';
+      $('dtext').textContent = days ? 'Dried after ' + days + ' days' : 'The seed did not take';
+      $('dsub').textContent = 'It goes to the forest as a record. A willow starts tomorrow. Safe trees are untouched.';
+      $('dring').style.display = 'none'; return;
+    }
+    img.src = A + st[1] + '.webp';
+    img.style.height = Math.round(50 + 130 * Math.min(1, days / 30)) + 'px';
+    img.style.filter = 'saturate(' + (0.55 + 0.45 * full).toFixed(2) + ') brightness(' + (0.85 + 0.15 * full).toFixed(2) + ')';
+    $('dring').style.display = $('shield').checked ? 'block' : 'none';
+    $('dtext').textContent = slip ? 'Already safe: a slip cannot touch it' : st[2];
+    $('dsub').textContent = days >= 30 ? 'A new seed starts the next run.' : (30 - days) + ' days until it is safe · today is ' + Math.round(full * 100) + '% full (your target: ' + fmt(target) + ')';
+  }
+  ['days', 'before', 'taken', 'shield', 'slip'].forEach(id => $(id).addEventListener('input', draw));
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -33,10 +33,12 @@ public final class SafeSearchTest {
         check(SafeSearch.target("yandex.ua") == null, "yandex.ua fails the target's certificate");
         check(SafeSearch.target("mail.yandex.ru") == null, "other Yandex services left alone");
         check(SafeSearch.PIXABAY.equals(SafeSearch.target("www.pixabay.com")), "Pixabay safe search");
+        check(SafeSearch.BRAVE.equals(SafeSearch.target("search.brave.com")), "Brave safe search");
+        check(SafeSearch.target("brave.com") == null, "Brave's own site is left alone");
         check(SafeSearch.target("notgoogle.com") == null, "prefix confused");
         check(SafeSearch.target(null) == null, "null target");
         for (String target : new String[] {SafeSearch.GOOGLE, SafeSearch.BING, SafeSearch.DUCKDUCKGO,
-                SafeSearch.YOUTUBE, SafeSearch.YANDEX, SafeSearch.PIXABAY}) {
+                SafeSearch.YOUTUBE, SafeSearch.YANDEX, SafeSearch.PIXABAY, SafeSearch.BRAVE}) {
             check(SafeSearch.target(target) == null, "target rewritten: " + target);
         }
         System.out.println("SafeSearch tests passed: Google's published domains, YouTube's documented names, "

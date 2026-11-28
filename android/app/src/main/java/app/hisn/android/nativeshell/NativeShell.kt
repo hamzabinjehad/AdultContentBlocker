@@ -302,7 +302,7 @@ fun NativeShell(state: HisnState, initialTab: Int = 0, tabRequest: Int = 0, init
                 }
 
                 // The first-visit tour of Today: three stops, once.
-                if (unrotEdition && detail == null && selectedTab == 0) UnrotTour()
+                if (unrotEdition && detail == null && selectedTab == 0) UnrotTour(selectedTab)
 
                 if (detail != null) {
                     Box(
@@ -382,7 +382,7 @@ private fun HisnScaffold(
             androidx.compose.ui.res.stringResource(app.hisn.android.R.string.tab_today),
             androidx.compose.ui.res.stringResource(app.hisn.android.R.string.tab_shield),
             androidx.compose.ui.res.stringResource(app.hisn.android.R.string.tab_rules),
-            androidx.compose.ui.res.stringResource(app.hisn.android.R.string.tab_progress),
+            androidx.compose.ui.res.stringResource(app.hisn.android.R.string.tab_forest),
             androidx.compose.ui.res.stringResource(app.hisn.android.R.string.tab_you)
         )
     } else {

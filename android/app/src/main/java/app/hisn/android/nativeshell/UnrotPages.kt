@@ -690,7 +690,7 @@ internal fun UnrotHealthScreen(state: HisnState, onBack: () -> Unit, onOpen: (St
 // Protection lock.
 
 @Composable
-internal fun UnrotLockScreen(state: HisnState, onBack: () -> Unit) = UnrotLockPage(state, onBack)
+internal fun UnrotLockScreen(state: HisnState, onBack: () -> Unit, onOpen: (String) -> Unit = {}) = UnrotLockPage(state, onBack, onOpen)
 
 // About you: the setup answers, still editable.
 
@@ -923,7 +923,7 @@ internal fun UnrotToolTiles(onOpen: (String) -> Unit, onReplay: () -> Unit) {
                         Modifier
                             .weight(1f)
                             .riseIn(rowIndex * 2 + col)
-                            .pressScale(interaction)
+                            .touchLift(interaction)
                             .heightIn(min = 100.dp)
                             .unrotFrame(shape)
                             .background(LocalHisnStatusColors.current.card, shape)

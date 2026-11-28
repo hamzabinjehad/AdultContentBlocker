@@ -119,9 +119,9 @@ class PrivacyManifestTests(unittest.TestCase):
                               r'\t\t\tpath = "Hisn/PrivacyInfo\.xcprivacy";', project)
         self.assertIsNotNone(reference, "privacy manifest file reference missing from the project")
         # app + six blockers + monitor + scanner + shield config + shield action
-        # + the DNS proxy extension
-        self.assertEqual(project.count(f"fileRef = {reference.group(1)};"), 12)
-        for name in ["HisnShieldConfig.appex", "HisnShieldAction.appex", "HisnDNSProxy.appex"]:
+        # + the DNS proxy extension + the Home and Lock Screen widget
+        self.assertEqual(project.count(f"fileRef = {reference.group(1)};"), 13)
+        for name in ["HisnShieldConfig.appex", "HisnShieldAction.appex", "HisnDNSProxy.appex", "HisnWidget.appex"]:
             self.assertIn(name, project, f"{name} missing from the generated project")
 
 

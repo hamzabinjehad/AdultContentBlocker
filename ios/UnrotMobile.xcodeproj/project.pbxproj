@@ -2548,7 +2548,7 @@
 			outputPaths = ();
 			alwaysOutOfDate = 1;
 			shellPath = /bin/sh;
-			shellScript = "set -eu\nPYTHON=\"${HISN_PYTHON:-python3}\"\n\"$PYTHON\" \"$SRCROOT/prepare_web_extension.py\" --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+			shellScript = "set -eu\nPYTHON=\"${HISN_PYTHON:-python3}\"\n\"$PYTHON\" \"$SRCROOT/prepare_web_extension.py\" --edition unrot --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		1CFD6B2393AE479CB8D10991  = {

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot: the setup as it is in the app today (real photos)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Noto+Naskh+Arabic:wght@400;600&display=swap">
+<link rel="stylesheet" href="core.css">
+<style>
+body { padding: 28px 28px 60px; } .top { max-width: 1100px; margin: 0 auto 8px; display: flex; flex-wrap: wrap; gap: 14px 40px; align-items: end; justify-content: space-between; }
+h1 { font: 400 30px/1.12 var(--serif); letter-spacing: -.02em; } .top p { color: var(--mut); font-size: 14.5px; line-height: 1.5; max-width: 62ch; margin-top: 6px; }
+.links a { color: var(--gold); font: 600 14px var(--sans); margin-left: 18px; }
+.ar { max-width: 1100px; margin: 14px auto 0; font-family: "Noto Naskh Arabic", "Geeza Pro", serif; color: var(--mut); font-size: 16.5px; line-height: 1.9; } .ar b { color: var(--ink); font-weight: 600; }
+h2 { max-width: 1100px; margin: 34px auto 12px; font: 400 20px var(--serif); color: var(--gold); }
+.row { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px 14px; }
+figure { margin: 0; cursor: zoom-in; } figure img { width: 100%; border-radius: 18px; display: block; box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 18px 30px -16px #000; transition: transform .2s; } figure:hover img { transform: translateY(-3px); }
+figcaption { font-size: 12.5px; color: var(--mut); margin-top: 8px; line-height: 1.35; } figcaption b { color: var(--faint); font-weight: 500; margin-right: 6px; }
+.big { position: fixed; inset: 0; background: rgba(0,0,0,.86); display: none; place-items: center; z-index: 9; cursor: zoom-out; } .big.on { display: grid; } .big img { height: min(92vh, 900px); border-radius: 26px; }
+</style>
+</head>
+<body>
+<div class="top"><div><h1>The setup as it is in the app today</h1><p>Real photos from the Android app on 27 November 2026, taken on the emulator in order. This is the setup before the Forest ideas; only the seed screen in front of it and two button labels are newer. Tap a photo to see it large.</p></div>
+<div class="links"><a href="together.html">The new first run</a><a href="mini.html">Mini onboardings</a></div></div>
+<p class="ar" dir="rtl" lang="ar"><b>هذه صور حقيقية من التطبيق كما هو اليوم</b>، 32 شاشة بالترتيب. الإعداد القديم أغنى مما وصفته لك: فيه أصلاً منحنى الموجة، الحيل الأربع مع هاتف صغير، مصادر الدراسات، أمثلة الإشعارات، قرص ساعات الهدوء، و«اضغط مطوّلاً لتزرع بذرتك». ما ينقصه هو أن أغلبه قراءة: المستخدم يقرأ ويضغط «Next» ولا يجرّب بيده.</p>
+<div id="all"></div>
+<div class="big" id="big"><img alt=""></div>
+<script>
+const G = [["Welcome and see it work", ["Welcome", "See it work 1: the feed closes", "See it work 2: a breath first", "See it work 3: the night"]],
+  ["You", ["Your name", "Your age", "What do you want back?", "When does scrolling get you most?", "How do you feel after?", "Your real starting point"]],
+  ["Why it is hard", ["What it adds up to", "What it costs you", "The four tricks", "Not willpower, design"]],
+  ["What helps", ["How Unrot helps", "An urge is a wave", "Your sprout lives on what you do", "The first weeks, honestly", "Every part gets an answer", "What would you do with the time?"]],
+  ["Your plan", ["Which apps?", "How firm with each one?", "Try it once, safely", "Quiet hours", "Quiet hours, not now", "Your note", "Your plan", "Switch it on", "Three notifications", "Hold to plant your seed", "Almost set", "Plus offer"]]];
+let n = 0; document.getElementById("all").innerHTML = G.map(([t, a]) => `<h2>${t}</h2><div class="row">${a.map(c => { n++; const f = "real/o" + String(n).padStart(2, "0") + "-s.png"; return `<figure data-f="${f}"><img src="${f}" alt="${c}" loading="lazy"><figcaption><b>${n}</b>${c}</figcaption></figure>`; }).join("")}</div>`).join("");
+const big = document.getElementById("big"); document.getElementById("all").onclick = e => { const f = e.target.closest("figure"); if (f) { big.querySelector("img").src = f.dataset.f; big.classList.add("on"); } }; big.onclick = () => big.classList.remove("on");
+</script>
+</body>
+</html>

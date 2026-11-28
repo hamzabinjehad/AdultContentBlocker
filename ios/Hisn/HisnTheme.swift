@@ -47,7 +47,7 @@ enum HnPalette {
     private static let layl = Look(canvas: 0x14132C, card: 0x1F1E3E, soft: 0x24234A, ink: 0xEFEBFA, muted: 0xA9A5C6, line: 0x302E57,
                                    pri: 0xE9C46A, priInk: 0x1B1530, chip: 0x2A2952, deep: 0x0D0C24, deepInk: 0xEFEBFA, gold: 0xE9C46A, dark: true)
     private static var look: Look {
-        switch UserDefaults.standard.string(forKey: "hisn.look") {
+        switch UserDefaults.standard.string(forKey: "hisn.look.now") ?? UserDefaults.standard.string(forKey: "hisn.look") {
         case "madinah": return madinah
         case "layl": return layl
         default: return fajr

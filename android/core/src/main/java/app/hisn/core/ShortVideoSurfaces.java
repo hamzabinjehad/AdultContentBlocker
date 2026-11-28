@@ -110,9 +110,30 @@ public final class ShortVideoSurfaces {
         for (String chromium : new String[] {"com.microsoft.emmx", "com.vivaldi.browser", "com.kiwibrowser.browser"}) {
             bars.put(chromium, chromium + ":id/url_bar");
         }
-        bars.put("org.mozilla.firefox", "org.mozilla.firefox:id/mozac_browser_toolbar_url_view");
-        bars.put("com.opera.browser", "com.opera.browser:id/url_field");
+        // The same apps under their other package names (beta, dev, nightly and open builds), also
+        // not yet read from a device. Chromium builds keep url_bar; Firefox's toolbar component is
+        // shared by Firefox Beta, Nightly, Focus, Klar, Tor Browser and the F-Droid builds.
+        for (String chromium : new String[] {"com.brave.browser_beta", "com.brave.browser_nightly",
+                "com.microsoft.emmx.beta", "com.microsoft.emmx.dev", "com.microsoft.emmx.canary",
+                "com.vivaldi.browser.snapshot", "org.chromium.chrome", "org.cromite.cromite",
+                "org.bromite.bromite", "com.ecosia.android", "com.naver.whale"}) {
+            bars.put(chromium, chromium + ":id/url_bar");
+        }
+        bars.put("com.sec.android.app.sbrowser.beta", "com.sec.android.app.sbrowser.beta:id/location_bar_edit_text");
+        for (String gecko : new String[] {"org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.fenix",
+                "org.mozilla.focus", "org.mozilla.klar", "org.mozilla.fennec_fdroid", "org.ironfoxoss.ironfox",
+                "org.torproject.torbrowser", "org.torproject.torbrowser_alpha"}) {
+            bars.put(gecko, gecko + ":id/mozac_browser_toolbar_url_view");
+        }
+        for (String opera : new String[] {"com.opera.browser", "com.opera.browser.beta", "com.opera.gx",
+                "com.opera.mini.native", "com.opera.mini.native.beta"}) {
+            bars.put(opera, opera + ":id/url_field");
+        }
         bars.put("com.duckduckgo.mobile.android", "com.duckduckgo.mobile.android:id/omnibarTextInput");
+        // Aloha's bar, read from Aloha 8.14.1 on the same Galaxy S21 FE (28 November 2026): it shows the
+        // host alone ("example.com") on an open page and on Aloha's own "site not found" page, which
+        // suggests switching its VPN on. Until then Aloha was covered by DNS and the page checks only.
+        bars.put("com.aloha.browser", "com.aloha.browser:id/addressBarEditText");
         URL_BARS = Collections.unmodifiableMap(bars);
     }
 

@@ -113,7 +113,8 @@ internal fun nums(n: Int): String = nums(n.toString())
 internal fun bigNum(n: Int): String = n.toString()
 
 /** "3/5" in English; "3 من 5" in Arabic. */
-internal fun ofCount(done: Int, total: Int): String = if (isArabicUi()) "$done من $total" else "$done/$total"
+/** "3/5", as the prototype writes it in both languages. */
+internal fun ofCount(done: Int, total: Int): String = "\u200E$done/$total\u200E"
 
 // ---------------- Hijri dates ----------------
 
@@ -183,12 +184,23 @@ internal object HisnPrayers {
     private const val PREFS = "hisn-native"
 
     fun place(context: Context): PrayerPlaces.Place {
-        val key = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("prayer.city", null)
-        return PrayerPlaces.byKey(key) ?: PrayerPlaces.forZone(TimeZone.getDefault().id)
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return PrayerPlaces.resolve(p.getString("prayer.city", null), p.getString("prayer.here.lat", null),
+            p.getString("prayer.here.lon", null), TimeZone.getDefault().id)
     }
 
     fun setPlace(context: Context, key: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("prayer.city", key).apply()
+        app.hisn.android.PrayerCalm.placeChanged()
+    }
+
+    /** Saves an approximate position (rounded to about 1 km) and makes it the place for prayer times. */
+    fun setHere(context: Context, latitude: Double, longitude: Double) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("prayer.here.lat", "%.2f".format(java.util.Locale.ROOT, latitude))
+            .putString("prayer.here.lon", "%.2f".format(java.util.Locale.ROOT, longitude))
+            .putString("prayer.city", "here").apply()
+        app.hisn.android.PrayerCalm.placeChanged()
     }
 
     fun asr(context: Context): PrayerTimes.Asr =
@@ -263,7 +275,8 @@ internal class Ref<T>(initial: T) { var value by mutableStateOf(initial) }
  */
 internal object HisnType {
     @Composable fun title(): FontFamily = if (isArabicUi()) family("hisn_naskh_bold") ?: FontFamily.Default else family("hisn_young_serif") ?: FontFamily.Serif
-    @Composable fun number(): FontFamily = family("hisn_young_serif") ?: FontFamily.Serif
+    /** Big counts: Outfit SemiBold. Young Serif's old-style figures made 10 read as "IO". */
+    @Composable fun number(): FontFamily = family("hisn_outfit_semibold") ?: FontFamily.Default
     @Composable fun quran(): FontFamily = family("hisn_amiri_quran") ?: family("hisn_amiri") ?: FontFamily.Serif
     @Composable fun saying(): FontFamily = family("hisn_amiri") ?: FontFamily.Serif
     /** Body text: IBM Plex Sans Arabic in Arabic, Outfit in English, in four weights. */

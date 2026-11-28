@@ -19,6 +19,15 @@ dark, and every page has a strict CSP with no third-party resource.
 - `/partner.html` — the Vault's partner half.
 - `/privacy.html` — the short privacy page for the download site.
 - `/limits.html` — the opt-in list of what Hisn cannot do.
+- `/stay.html` — "Make it stay": plug in an Android phone and hand the app Android's
+  device-owner role, so Android itself refuses an uninstall while a lock runs. For phones
+  older than Android 11, or when the app's own on-phone setup fails. It serves both Unrot and
+  Hisn, so it carries neither site's header, and it is not linked from the product page.
+  `lib/stay-adb.js` is a small hand-written ADB client over WebUSB (Chrome and Edge only; no
+  library, nothing leaves the browser tab); `lib/stay.js` runs the page in English and Arabic;
+  styles in `assets/stay.css`, art in `assets/stay/`. The answers it reads from the phone
+  mirror `android/core/.../StaySetup.java`. Checked against an emulator through a test bridge
+  (key format matches `adb pubkey`, a full handover ran); a real cable was not tried.
 
 The design and the competitor pass are recorded in
 [`docs/WEBSITE_2026-11-14.md`](../docs/WEBSITE_2026-11-14.md).

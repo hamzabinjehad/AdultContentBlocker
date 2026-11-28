@@ -29,6 +29,8 @@ public final class SafeSearch {
     public static final String YOUTUBE = "restrict.youtube.com";
     public static final String YANDEX = "familysearch.yandex.ru";
     public static final String PIXABAY = "safesearch.pixabay.com";
+    /** Brave's documented network address for strict search; search.brave.com only. */
+    public static final String BRAVE = "forcesafe.search.brave.com";
 
     /** The part after "google." of each domain in google.com/supported_domains. */
     private static final Set<String> GOOGLE_SUFFIXES = new HashSet<>(Arrays.asList((
@@ -59,6 +61,7 @@ public final class SafeSearch {
             EXACT.put("www." + name, YANDEX);
         }
         for (String name : new String[] {"pixabay.com", "www.pixabay.com"}) EXACT.put(name, PIXABAY);
+        EXACT.put("search.brave.com", BRAVE);
     }
 
     private SafeSearch() { }

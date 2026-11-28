@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hisn habit loop</title>
+<style>
+@font-face{font-family:Plex;src:url(../hisn-home-premium-2026-11-26/font/hisn_plex_regular.ttf);font-weight:400}
+@font-face{font-family:Plex;src:url(../hisn-home-premium-2026-11-26/font/hisn_plex_medium.ttf);font-weight:500}
+@font-face{font-family:Plex;src:url(../hisn-home-premium-2026-11-26/font/hisn_plex_semibold.ttf);font-weight:600}
+@font-face{font-family:Plex;src:url(../hisn-home-premium-2026-11-26/font/hisn_plex_bold.ttf);font-weight:700}
+@font-face{font-family:Naskh;src:url(../hisn-home-premium-2026-11-26/font/hisn_naskh_bold.ttf);font-weight:700}
+@font-face{font-family:Outfit;src:url(../hisn-home-premium-2026-11-26/font/hisn_outfit_semibold.ttf);font-weight:600}
+@font-face{font-family:Outfit;src:url(../hisn-home-premium-2026-11-26/font/hisn_outfit_medium.ttf);font-weight:500}
+@font-face{font-family:Outfit;src:url(../hisn-home-premium-2026-11-26/font/hisn_outfit_regular.ttf);font-weight:400}
+@font-face{font-family:Amiri;src:url(../hisn-home-premium-2026-11-26/font/hisn_amiri.ttf)}
+:root{--page:#15131d;--pt:#EDE9F6;--ps:#A9A3BC;--pl:#2c2838;--gold:#D9A441}
+.fajr{--sky:#FBF1EC;--ink:#241640;--sub:#6D6280;--card:#fff;--line:#EFE3EA;--pri:#2B1A5E;--acc:#C8862F;--soft:#F5EBF1;--on:#fff;--bg:url(../hisn-home-premium-2026-11-26/img/hisn_bg_fajr.webp)}
+.madinah{--sky:#F7F4EA;--ink:#13261E;--sub:#5C6B62;--card:#fff;--line:#E5E7DC;--pri:#0F4D3A;--acc:#B8862B;--soft:#EEF2E8;--on:#fff;--bg:url(../hisn-home-premium-2026-11-26/img/hisn_bg_madinah.webp)}
+.layl{--sky:#14132C;--ink:#EFEBFA;--sub:#A9A5C6;--card:#1F1E3E;--line:#302E57;--pri:#E9C46A;--acc:#E9C46A;--soft:#26254C;--on:#1B1530;--bg:url(../hisn-home-premium-2026-11-26/img/hisn_bg_layl.webp)}
+*{box-sizing:border-box;margin:0}
+body{overflow-x:hidden;background:var(--page);color:var(--pt);font-family:Outfit,system-ui,sans-serif;padding:36px 16px 70px}
+.page{max-width:1180px;margin:0 auto}
+h1{font:600 32px Outfit;letter-spacing:-.4px;text-wrap:balance}
+.lede{color:var(--ps);font-size:16px;line-height:1.6;max-width:760px;margin-top:10px}
+.loop{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:26px 0 8px}
+.loop div{border:1px solid var(--pl);border-radius:16px;padding:14px}
+.loop b{display:block;font-weight:600;font-size:15px;color:var(--gold)}
+.loop span{display:block;color:var(--ps);font-size:13.5px;line-height:1.5;margin-top:4px}
+h2{font:600 21px Outfit;margin:44px 0 4px}
+.sub{color:var(--ps);font-size:14.5px;line-height:1.55;max-width:760px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:34px 22px;margin-top:22px;justify-items:center}
+.item{width:340px}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.4px;border-radius:99px;padding:3px 10px;margin-bottom:8px}
+.new{background:var(--gold);color:#2b1c00}.up{background:#2c2838;color:var(--pt)}
+.item h3{font:600 17px Outfit}
+.item>p{color:var(--ps);font-size:13.5px;line-height:1.55;margin:5px 0 12px;min-height:84px}
+.item>p b{color:var(--pt);font-weight:500}
+
+/* phone */
+.phone{width:340px;height:720px;border-radius:32px;overflow:hidden;position:relative;background:var(--sky);color:var(--ink);direction:rtl;font-family:Plex,sans-serif;box-shadow:0 0 0 1px #3a3648}
+.num{font-family:Outfit;font-weight:600;direction:ltr;unicode-bidi:isolate}
+.hero{position:absolute;inset:0 0 auto 0;height:330px;background:var(--bg) center bottom/cover}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,var(--sky) 88%)}
+.in{position:relative;z-index:2;padding:42px 14px 0;display:flex;flex-direction:column;gap:10px}
+.hi{font:700 17px Naskh,Plex}.hi small{display:block;font:400 11.5px Plex;color:var(--sub);margin-top:1px}
+.ring{position:relative;width:178px;height:178px;margin:2px auto 0;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0}
+.ring .c{text-align:center}.ring .c small{font-size:11.5px;font-weight:600;color:var(--sub);display:block}
+.ring .c .num{font-size:74px;line-height:74px;letter-spacing:-2px}
+.legend{display:flex;justify-content:center;gap:12px;font-size:11px;color:var(--sub);margin-top:-2px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:9px;background:var(--line);margin-inline-end:4px;vertical-align:middle}
+.legend i.f{background:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px}
+.lab{font-size:11.5px;font-weight:700;color:var(--acc)}
+.card h4{font:700 16px Naskh,Plex;line-height:1.4;margin-top:2px}
+.card p.s{font-size:12px;color:var(--sub);line-height:1.6;margin-top:3px}
+.btn{display:block;text-align:center;background:var(--pri);color:var(--on);border-radius:99px;padding:11px;font-weight:700;font-size:14px;margin-top:11px}
+.btn.q{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px}
+.path{display:flex;align-items:flex-end;justify-content:space-between;margin-top:12px;position:relative}
+.path:before{content:"";position:absolute;right:20px;left:20px;bottom:36px;height:2px;background:var(--line)}
+.st{position:relative;text-align:center;font-size:10.5px;color:var(--sub);width:48px}
+.st img{width:38px;height:38px;object-fit:contain;display:block;margin:0 auto 3px;background:var(--card);border-radius:50%}
+.st.off img{filter:grayscale(1);opacity:.35}
+.st .num{display:block;font-size:12px;color:var(--ink)}
+.st.gift img{width:30px;height:30px}
+.st.gift{color:var(--acc);font-weight:700}
+.week{display:flex;justify-content:space-between;margin-top:12px}
+.d{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10.5px;color:var(--sub)}
+.seal{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;font:600 11.5px Outfit;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.seal.s{background:#D9A441;color:#3A2200;box-shadow:inset 0 0 0 2px #B9832A,inset 0 0 0 3.5px #F0CF86}
+.seal.b{box-shadow:inset 0 0 0 2px #2FB36B;color:#2FB36B}
+.seal.t{box-shadow:inset 0 0 0 2px var(--pri)}
+.key{display:flex;gap:12px;justify-content:center;font-size:10.5px;color:var(--sub);margin-top:10px}
+.key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:4px;vertical-align:-1px}
+
+.center{text-align:center}
+.bigseal{width:150px;height:150px;border-radius:50%;margin:34px auto 10px;background:#D9A441;display:grid;place-items:center;box-shadow:inset 0 0 0 5px #B9832A,inset 0 0 0 9px #F0CF86,inset 0 0 0 11px #B9832A}
+.bigseal img{width:92px}
+.t1{font:700 27px Naskh,Plex}
+.t2{font-size:13px;color:var(--sub);margin-top:4px}
+.hadith{font:400 17px/1.9 Amiri,serif;margin-top:4px}
+.src{font-size:11px;color:var(--sub);margin-top:2px}
+.stat{flex:1;background:var(--soft);border-radius:16px;padding:10px 6px;text-align:center}
+.stat .num{font-size:22px;display:block}.stat span{font-size:10.5px;color:var(--sub)}
+.dots{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px;direction:rtl}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--soft)}
+.dots i.s{background:#D9A441}.dots i.h{background:#D9A441;opacity:.4}.dots i.b{background:none;box-shadow:inset 0 0 0 2px #2FB36B}
+.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.obj{background:var(--soft);border-radius:16px;padding:8px 4px 7px;text-align:center;font-size:10.5px;color:var(--sub)}
+.obj img{width:48px;height:48px;object-fit:contain;display:block;margin:0 auto 3px}
+.obj.no img{filter:brightness(0);opacity:.14}
+.layl .obj.no img{filter:brightness(0) invert(1);opacity:.14}
+.obj b{color:var(--ink);font-weight:600;display:block}
+.giftbig{width:190px;height:190px;object-fit:contain;display:block;margin:20px auto 6px}
+.quote{font:400 18px/1.95 Amiri,serif;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips span{border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:600}
+.chips span.on{background:var(--pri);color:var(--on);border-color:var(--pri)}
+.share{border-radius:20px;overflow:hidden;position:relative;height:150px;background:url(../hisn-home-premium-2026-11-26/img/hisn_bg_layl.webp) center 70%/cover;color:#fff;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+.share .num{font-size:46px;line-height:46px}
+.wall{position:absolute;inset:0;background:url(../hisn-home-premium-2026-11-26/img/hisn_bg_layl.webp) center/cover}
+.wall:after{content:"";position:absolute;inset:0;background:rgba(10,9,30,.35)}
+.wlab{font:500 11px Outfit;color:#fff;opacity:.75;direction:ltr;text-align:left;margin:4px 2px -4px}
+.wid{background:#fff;color:#241640;border-radius:24px;padding:13px}
+.wid.dark{background:rgba(20,19,44,.82);color:#fff;border:1px solid rgba(255,255,255,.14)}
+.wid .num.b{font-size:44px;line-height:44px}
+.wid small{font-size:11px;opacity:.65;display:block}
+.three{display:flex;gap:4px;direction:ltr}.three i{width:20px;height:5px;border-radius:9px;background:rgba(128,128,150,.3)}.three i.f{background:#D9A441}
+.note{background:rgba(255,255,255,.92);color:#241640;border-radius:20px;padding:11px 13px;font-size:12.5px;line-height:1.55}
+.note b{display:block;font-size:13px}.note img{width:34px;height:34px;object-fit:contain}
+.small{width:150px;height:150px;display:flex;flex-direction:column;justify-content:space-between}
+
+/* living sky */
+.skywrap{display:grid;grid-template-columns:340px 1fr;gap:30px;margin-top:22px;align-items:start}
+.skyp{height:560px}
+.L{position:absolute;inset:0;background:center bottom/cover;opacity:0;transition:opacity .25s linear}
+.L:after{content:"";position:absolute;inset:0}
+.L0{background-image:url(../hisn-home-premium-2026-11-26/img/hisn_bg_layl.webp);filter:brightness(.62) saturate(.8)}
+.L1{background-image:url(../hisn-home-premium-2026-11-26/img/hisn_bg_fajr.webp)}
+.L2{background-image:url(../hisn-home-premium-2026-11-26/img/hisn_bg_madinah.webp)}
+.L3{background-image:url(../hisn-home-premium-2026-11-26/img/hisn_bg_madinah.webp);filter:sepia(.8) saturate(1.8) hue-rotate(-20deg) brightness(.95)}
+.L4{background-image:url(../hisn-home-premium-2026-11-26/img/hisn_bg_fajr.webp);filter:saturate(1.9) hue-rotate(-32deg) brightness(.58) contrast(1.15)}
+.L5{background-image:url(../hisn-home-premium-2026-11-26/img/hisn_bg_layl.webp)}
+.skyin{position:absolute;inset:0;z-index:20;padding:42px 16px 0;color:#241640;transition:color .25s}
+.dk .skyin{color:#EFEBFA}
+.skyin .hi small{color:inherit;opacity:.7}
+.skyin .ring{margin-top:26px}
+.skyin .ring .c small{color:inherit;opacity:.7}
+.chipw{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center}
+.chipw span{background:rgba(255,255,255,.9);color:#241640;border-radius:99px;padding:8px 16px;font-size:13px;font-weight:700}
+.dk .chipw span{background:rgba(13,12,36,.85);color:#EFEBFA}
+.stars{position:absolute;inset:0;z-index:10;opacity:0;transition:opacity .25s}
+.stars i{position:absolute;border-radius:50%;background:#F3EEFF;animation:tw 3.2s ease-in-out infinite}
+.stars i.g{background:#F2C45A;animation-duration:4.6s}
+@keyframes tw{50%{opacity:.25}}
+.moon{position:absolute;z-index:11;width:34px;height:34px;border-radius:50%;background:#F6EFD8;overflow:hidden;opacity:0;transition:opacity .25s}
+.moon:after{content:"";position:absolute;inset:0;border-radius:50%;background:#2a2760;transform:translateX(var(--ph,60%))}
+.lamp{position:absolute;z-index:11;width:5px;height:5px;border-radius:50%;background:#FFC65A;animation:tw 1.7s ease-in-out infinite}
+.birds{position:absolute;z-index:11;top:118px;left:0;width:60px;animation:fly 26s linear infinite;opacity:0;transition:opacity .25s}
+@keyframes fly{from{transform:translateX(-70px)}to{transform:translateX(360px)}}
+.ctl{display:flex;flex-direction:column;gap:14px}
+.ctl input{width:100%;accent-color:#D9A441}
+.now{font:600 30px Outfit}.now small{font:400 15px Outfit;color:var(--ps);margin-inline-start:10px}
+.ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ps);margin-top:-8px}
+.minis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mini{font-size:12.5px;color:var(--ps);line-height:1.45}
+.mini b{display:block;color:var(--pt);font-weight:500;font-size:13.5px;margin-top:7px}
+.fr{position:relative;height:210px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #3a3648;direction:rtl}
+.fr .L{opacity:1}
+.fr .stars,.fr .moon,.fr .birds{opacity:1}
+.fr .tagr{position:absolute;z-index:12;right:10px;top:10px;background:rgba(255,255,255,.9);color:#241640;border-radius:99px;padding:4px 10px;font:700 11.5px Plex}
+.fr.n .tagr{background:rgba(13,12,36,.8);color:#EFEBFA}
+.hang{position:absolute;z-index:12;top:0;width:1px;background:#C9A24A}
+.hang img{position:absolute;bottom:-34px;left:-17px;width:34px}
+@media(max-width:820px){.skywrap{grid-template-columns:1fr;justify-items:center}}
+@media(prefers-reduced-motion:reduce){.stars i,.lamp,.birds{animation:none}}
+
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--pl);vertical-align:top;line-height:1.5}
+th{font-weight:600;color:var(--ps);font-size:12.5px;letter-spacing:.3px}
+td:first-child{font-weight:500;white-space:nowrap}
+td.y{color:#7ED6A5}td.n{color:#E58B8B}td.p{color:var(--gold)}
+.tw{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:16px}
+.box{border:1px solid var(--pl);border-radius:18px;padding:16px}
+.box h3{font:600 15.5px Outfit;margin-bottom:8px}
+.box li{color:var(--ps);font-size:14px;line-height:1.6;margin-inline-start:18px}
+.box li b{color:var(--pt);font-weight:500}
+@media(max-width:760px){.loop{grid-template-columns:1fr 1fr}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>Hisn: the daily loop that brings people back</h1>
+<p class="lede">Both apps already have the hard parts: nights that never reset, four stations, three daily tasks, prayers, a help flow. What is missing is the pull to come back tomorrow. Today nothing closes the day, nothing waits ahead between night 14 and night 40, and nothing adds up the small daily work. Six additions fix that. Every one uses the person's real numbers.</p>
+
+<div class="loop">
+  <div><b>1 · Trigger</b><span>Fajr and ʿIshāʾ. The prayers already split the day, so the app hangs on them.</span></div>
+  <div><b>2 · Small action</b><span>One tap at Fajr, three short tasks, one minute at night.</span></div>
+  <div><b>3 · Reward</b><span>A brass seal stamped on the day. A wrapped gift on the path.</span></div>
+  <div><b>4 · Investment</b><span>Tomorrow's intention, a shelf that fills, a record that grows.</span></div>
+</div>
+
+<h2>The six screens</h2>
+<p class="sub">Arabic shown; English follows the same layout. Gold tag = new. Grey tag = an existing screen made stronger.</p>
+
+<div class="grid">
+
+<!-- 1 -->
+<div class="item">
+  <span class="tag new">NEW</span>
+  <h3>1 · Open the day at Fajr</h3>
+  <p><b>Why it works:</b> a plan made the night before, shown back at the moment of action, is followed far more often (implementation intentions). The ring around the nights now has three arcs for today's tasks, and an open ring asks to be closed.</p>
+  <div class="phone fajr">
+    <div class="hero"></div>
+    <div class="in">
+      <div class="hi">السلام عليكم يا حمزة<small>الجمعة 27 نوفمبر · 17 جمادى الآخرة 1448 هـ</small></div>
+      <div class="ring">
+        <svg viewBox="0 0 178 178"><g fill="none" stroke-width="6" stroke-linecap="round" transform="rotate(-90 89 89)">
+          <circle cx="89" cy="89" r="82" stroke="#fff" opacity=".55"/>
+          <circle cx="89" cy="89" r="82" stroke="#C8862F" stroke-dasharray="158 600" stroke-dashoffset="-7"/>
+          <circle cx="89" cy="89" r="82" stroke="#fff" stroke-dasharray="0 165 14 158 14 600" opacity="0"/>
+        </g>
+        <g fill="#FBF1EC"><circle cx="89" cy="7" r="5"/><circle cx="160" cy="130" r="5"/><circle cx="18" cy="130" r="5"/></g></svg>
+        <div class="c"><small>ليالٍ من النور</small><span class="num">11</span></div>
+      </div>
+      <div class="legend"><span><i class="f"></i>الأذكار</span><span><i></i>الوِرد</span><span><i></i>المحاسبة</span></div>
+      <div class="card">
+        <div class="lab">نيّتك البارحة</div>
+        <h4>«أنام والهاتف خارج الغرفة»</h4>
+        <p class="s">كتبتها في محاسبة الأمس. هذا يومها.</p>
+        <span class="btn">بسم الله، أبدأ يومي</span>
+      </div>
+      <div class="card">
+        <div class="row"><div style="flex:1"><div class="lab">على الطريق</div><h4>هدية مغلقة بعد ليلة واحدة</h4></div></div>
+        <div class="path">
+          <div class="st"><img src="../hisn-unchaind-2026-11-23/img/ic-medal.png"><span class="num">7</span></div>
+          <div class="st gift"><img src="../hisn-unchaind-2026-11-23/img/ic-gift-box.png"><span class="num">12</span></div>
+          <div class="st off"><img src="../hisn-unchaind-2026-11-23/img/ic-lantern.png"><span class="num">14</span></div>
+          <div class="st off"><img src="../hisn-unchaind-2026-11-23/img/ic-crescent.png"><span class="num">40</span></div>
+          <div class="st off"><img src="../hisn-unchaind-2026-11-23/img/ic-tower.png"><span class="num">90</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="item">
+  <span class="tag new">NEW</span>
+  <h3>2 · Seal the day</h3>
+  <p><b>Why it works:</b> the evening reckoning exists, but ends flat. Now it ends with a seal stamped on the week (peak-end: people remember how a thing ends). The seal is for doing the day's work, so a hard day can still be sealed.</p>
+  <div class="phone layl">
+    <div class="in center" style="padding-top:36px">
+      <div class="bigseal"><img src="../hisn-unchaind-2026-11-23/img/ic-gift-star-medal.png"></div>
+      <div class="t1">خُتم يومك</div>
+      <div class="t2">الأذكار · الوِرد · المحاسبة</div>
+      <div class="card" style="text-align:right;margin-top:10px">
+        <div class="week" style="margin-top:0">
+          <div class="d">س<span class="seal s">21</span></div><div class="d">ح<span class="seal s">22</span></div><div class="d">ن<span class="seal">23</span></div><div class="d">ث<span class="seal b">24</span></div><div class="d">ر<span class="seal s">25</span></div><div class="d">خ<span class="seal s">26</span></div><div class="d" style="color:var(--ink);font-weight:700">ج<span class="seal s">27</span></div>
+        </div>
+        <div class="key"><span><i style="background:#D9A441"></i>مختوم</span><span><i style="box-shadow:inset 0 0 0 2px #2FB36B"></i>زلّة ثم عودة</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--line)"></i>مفتوح</span></div>
+      </div>
+      <div class="card">
+        <div class="hadith">«وَأَنَّ أَحَبَّ الأَعْمَالِ أَدْوَمُهَا إِلَى اللَّهِ وَإِنْ قَلَّ»</div>
+        <div class="src">صحيح البخاري 6464</div>
+      </div>
+      <div class="card" style="text-align:right"><div class="lab">نيّة الغد</div><h4>«أمشي عشر دقائق بعد العصر»</h4><p class="s">ستجدها أمامك عند الفجر.</p></div>
+      <span class="btn" style="margin-top:2px">تصبح على خير</span>
+    </div>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="item">
+  <span class="tag new">NEW</span>
+  <h3>3 · Steadiness and the shelf</h3>
+  <p><b>Why it works:</b> today the three tasks are forgotten at midnight. Counting sealed days gives a second number that only grows, and a shelf that fills is something people do not want to leave half empty (collection, endowed progress).</p>
+  <div class="phone fajr">
+    <div class="in" style="padding-top:40px">
+      <div class="hi">التقدّم</div>
+      <div class="card">
+        <div class="lab">المداومة</div>
+        <div class="row" style="margin-top:6px">
+          <div class="stat"><span class="num">8</span><span>أيام مختومة</span></div>
+          <div class="stat"><span class="num">5/7</span><span>هذا الأسبوع</span></div>
+          <div class="stat"><span class="num">11</span><span>ليالٍ من النور</span></div>
+        </div>
+        <div class="dots">
+          <i class="s"></i><i class="h"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="b"></i>
+          <i class="s"></i><i class="s"></i><i class="h"></i><i class="s"></i><i></i><i></i><i></i>
+        </div>
+        <p class="s">اليوم الذي لم يُختم يبقى مفتوحًا، ولا يمحو ما قبله.</p>
+      </div>
+      <div class="card">
+        <div class="row"><div style="flex:1"><div class="lab">خزانتك</div><h4>3 من 8</h4></div><span style="font-size:12px;color:var(--sub)">التالية بعد ليلة</span></div>
+        <div class="shelf">
+          <div class="obj"><img src="../hisn-unchaind-2026-11-23/img/ic-gift-candle.png"><b>الشمعة</b>ليلة 1</div>
+          <div class="obj"><img src="../hisn-unchaind-2026-11-23/img/ic-gift-hilal.png"><b>الهلال</b>ليلة 3</div>
+          <div class="obj"><img src="../hisn-unchaind-2026-11-23/img/ic-medal.png"><b>الوسام</b>ليلة 7</div>
+          <div class="obj"><img src="../hisn-unchaind-2026-11-23/img/ic-gift-box.png"><b>مغلقة</b>ليلة 12</div>
+          <div class="obj no"><img src="../hisn-unchaind-2026-11-23/img/ic-lantern.png">ليلة 14</div>
+          <div class="obj no"><img src="../hisn-unchaind-2026-11-23/img/ic-gift-full-moon.png">ليلة 21</div>
+          <div class="obj no"><img src="../hisn-unchaind-2026-11-23/img/ic-gift-dome.png">ليلة 40</div>
+          <div class="obj no"><img src="../hisn-unchaind-2026-11-23/img/ic-gift-fortress.png">ليلة 90</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 -->
+<div class="item">
+  <span class="tag new">NEW</span>
+  <h3>4 · A gift on the path</h3>
+  <p><b>Why it works:</b> people speed up as a goal gets near, and 14 → 40 is 26 nights with nothing. Gifts at 1, 3, 12, 21 and 30 fill the gaps. The night is known; what is inside is a surprise. No chance, no odds, and a slip never takes one back.</p>
+  <div class="phone layl">
+    <div class="in center" style="padding-top:44px">
+      <div class="lab" style="font-size:13px">ليلة 12 · هدية الطريق</div>
+      <img class="giftbig" src="../hisn-unchaind-2026-11-23/img/ic-gift-oil-lamp.png">
+      <div class="t1">السراج</div>
+      <div class="t2">ومعه كلمة تبقى في مكتبتك</div>
+      <div class="card" style="margin-top:8px">
+        <div class="quote">فتنة الشبهات: تُدفع باليقين، وفتنة الشهوات: تُدفع بالصبر.</div>
+        <div class="src">ابن القيم · من مكتبة حصن</div>
+      </div>
+      <span class="btn">ضعها في خزانتي</span>
+      <span class="btn q" style="margin-top:0">شارك الكلمة</span>
+    </div>
+  </div>
+</div>
+
+<!-- 5 -->
+<div class="item">
+  <span class="tag new">NEW</span>
+  <h3>5 · Friday harvest</h3>
+  <p><b>Why it works:</b> people restart more easily at a natural beginning (the fresh-start effect), and Friday is ours. The week in the person's own numbers, one choice for next week, and a share card that says nothing about zina content.</p>
+  <div class="phone madinah">
+    <div class="in" style="padding-top:40px">
+      <div class="hi">حصاد أسبوعك<small>الجمعة · من 21 إلى 27 نوفمبر</small></div>
+      <div class="row">
+        <div class="stat"><span class="num">7</span><span>ليالٍ</span></div>
+        <div class="stat"><span class="num">5</span><span>أيام مختومة</span></div>
+        <div class="stat"><span class="num">29/35</span><span>صلاة</span></div>
+        <div class="stat"><span class="num">3</span><span>انتصارات</span></div>
+      </div>
+      <div class="card">
+        <div class="lab">ما رأيناه</div>
+        <h4>أصعب ساعاتك بعد 11 ليلًا</h4>
+        <p class="s">انتصاراتك الثلاثة كلها كانت بعدها، ويوم الثلاثاء كذلك.</p>
+        <span class="btn q">اجعل الليل هادئًا من 11</span>
+      </div>
+      <div class="card">
+        <div class="lab">للأسبوع القادم</div>
+        <h4>ما الذي تثبّته؟</h4>
+        <div class="chips"><span class="on">الهاتف خارج الغرفة</span><span>أذكار الصباح</span><span>مشي بعد العصر</span><span>صيام الاثنين</span></div>
+      </div>
+      <div class="share">
+        <div style="font:700 15px Naskh,Plex">حصن</div>
+        <div><span class="num">11</span><div style="font-size:12.5px;opacity:.85">ليلة من النور · 5 أيام مختومة هذا الأسبوع</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6 -->
+<div class="item">
+  <span class="tag up">STRONGER</span>
+  <h3>6 · Outside the app</h3>
+  <p><b>Why it works:</b> a habit needs a cue the person sees without opening anything. Android's widget only says "Day N"; iPhone has none. One reminder after ʿIshāʾ, only if the day is still open, and never a guilt line.</p>
+  <div class="phone layl">
+    <div class="wall"></div>
+    <div class="in" style="padding-top:44px;gap:12px">
+      <div class="wlab">Android · home screen</div>
+      <div class="wid">
+        <div class="row"><div style="flex:1"><small>ليالٍ من النور</small><span class="num b">11</span></div>
+        <div style="text-align:left"><small>العصر بعد</small><span class="num" style="font-size:22px">1:12</span></div></div>
+        <div class="row" style="margin-top:10px"><div class="three"><i class="f"></i><i class="f"></i><i></i></div><span style="font-size:11.5px;font-weight:600;flex:1">بقيت المحاسبة</span><span style="background:#D64545;color:#fff;border-radius:99px;padding:4px 11px;font-size:11.5px;font-weight:700">ساعدني</span></div>
+      </div>
+      <div class="wlab">iPhone · home and lock screen</div>
+      <div class="row" style="align-items:stretch">
+        <div class="wid dark small"><small>ليالٍ من النور</small><span class="num b">11</span><div class="three"><i class="f"></i><i class="f"></i><i></i></div></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px;justify-content:center">
+          <div class="wid dark" style="border-radius:16px;padding:9px 12px"><small>العصر</small><span class="num" style="font-size:17px">3:41</span></div>
+          <div class="wid dark" style="border-radius:16px;padding:9px 12px"><small>اليوم</small><span style="font-size:13px;font-weight:600">2 من 3</span></div>
+        </div>
+      </div>
+      <div class="wlab">After ʿIshāʾ, only if the day is open</div>
+      <div class="note"><div class="row"><img src="../hisn-unchaind-2026-11-23/img/ic-lantern.png"><div><b>بقي ختم يومك</b>دقيقة واحدة، ثم نم على نيّة.</div></div></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+
+<h2>Part 2 · The living sky</h2>
+<p class="sub">Today the sky is a look the person picks once, so at 19:05 the app still shows dawn. Android moves a little (mist, stars, birds); iPhone is a still picture. Proposal: a fourth look, <b style="color:var(--pt);font-weight:500">"Follows the day"</b>, on by default. It changes at the person's own prayer times, and the cards turn dark after Maghrib. The three fixed looks stay as choices. Drag the slider.</p>
+<div class="skywrap">
+  <div class="phone skyp" id="skyp">
+    <div class="L L0"></div><div class="L L1"></div><div class="L L2"></div><div class="L L3"></div><div class="L L4"></div><div class="L L5"></div>
+    <div class="stars" id="st" data-n="46" data-g="11"></div>
+    <div class="moon" id="mo"></div>
+    <i class="lamp" id="la" style="left:257px;top:383px;opacity:0"></i>
+    <svg class="birds" id="bi" style="top:118px" viewBox="0 0 60 24" fill="none" stroke="#4A2F6E" stroke-width="1.6" stroke-linecap="round"><path d="M2 8l5 3 5-3M22 3l4 3 4-3M30 16l4 3 4-3M46 9l4 3 4-3"/></svg>
+    <div class="skyin">
+      <div class="hi">السلام عليكم يا حمزة<small>الجمعة 27 نوفمبر · 17 جمادى الآخرة 1448 هـ</small></div>
+      <div class="ring"><svg viewBox="0 0 178 178"><g fill="none" stroke-width="6" stroke-linecap="round" transform="rotate(-90 89 89)"><circle cx="89" cy="89" r="82" stroke="currentColor" opacity=".22"/><circle cx="89" cy="89" r="82" stroke="#D9A441" stroke-dasharray="330 600"/></g></svg>
+      <div class="c"><small>ليالٍ من النور</small><span class="num">11</span></div></div>
+    </div>
+    <div class="chipw"><span id="win"></span></div>
+  </div>
+  <div class="ctl">
+    <div class="now"><span id="clk">16:20</span><small id="wen"></small></div>
+    <input type="range" id="hr" min="0" max="23.99" step="0.01" value="16.4" aria-label="Time of day">
+    <div class="ticks"><span>00:00</span><span>Fajr 05:43</span><span>Dhuhr 11:55</span><span>ʿAṣr 13:41</span><span>Maghrib 16:00</span><span>ʿIshāʾ 17:57</span></div>
+    <div class="minis">
+      <div class="mini"><div class="fr n"><div class="L L0"></div><div class="stars" data-n="40" data-g="11"></div><div class="moon" style="left:22px;top:44px;--ph:55%"></div><span class="tagr">آخر الليل</span></div><b>Last third of the night</b>Darkest sky, most stars, moon low.</div>
+      <div class="mini"><div class="fr "><div class="L L1"></div><svg class="birds" style="top:60px" viewBox="0 0 60 24" fill="none" stroke="#4A2F6E" stroke-width="1.6" stroke-linecap="round"><path d="M2 8l5 3 5-3M22 3l4 3 4-3M30 16l4 3 4-3M46 9l4 3 4-3"/></svg><span class="tagr">الفجر</span></div><b>Fajr to sunrise</b>The dawn painting, mist on the hills.</div>
+      <div class="mini"><div class="fr "><div class="L L2"></div><svg class="birds" style="top:52px" viewBox="0 0 60 24" fill="none" stroke="#0F4D3A" stroke-width="1.6" stroke-linecap="round"><path d="M2 8l5 3 5-3M22 3l4 3 4-3M30 16l4 3 4-3M46 9l4 3 4-3"/></svg><span class="tagr">الضحى والظهر</span></div><b>Morning to Dhuhr</b>Clear and bright, birds crossing.</div>
+      <div class="mini"><div class="fr "><div class="L L3"></div><span class="tagr">العصر</span></div><b>ʿAṣr</b>The same hills turn gold.</div>
+      <div class="mini"><div class="fr n"><div class="L L4"></div><div class="stars" data-n="6" data-g="0"></div><span class="tagr">المغرب</span></div><b>Maghrib</b>Sunset; the first stars come out.</div>
+      <div class="mini"><div class="fr n"><div class="L L5"></div><div class="stars" data-n="26" data-g="11"></div><div class="moon" style="left:118px;top:40px;--ph:55%"></div><i class="lamp" style="left:128px;top:122px"></i><span class="tagr">العشاء</span></div><b>ʿIshāʾ and night</b>Stars, moon, the mosque lamp.</div>
+    </div>
+  </div>
+</div>
+
+<h2 style="margin-top:34px;font-size:18px">And it changes with the day</h2>
+<p class="sub">Small, true details, so the same hour never looks quite the same twice.</p>
+<div class="minis" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+  <div class="mini"><div class="fr n"><div class="L L5"></div><div class="stars" data-n="0" data-g="11"></div><i class="lamp" style="left:152px;top:122px"></i><span class="tagr">11 ليلة · 11 نجمة</span></div><b>Your nights are the stars</b>One gold star for each night of light. The mosque lamp is lit once today is sealed.</div>
+  <div class="mini"><div class="fr n"><div class="L L5"></div><div class="stars" data-n="22" data-g="0"></div><div class="moon" style="left:40px;top:44px;width:44px;height:44px;--ph:105%"></div><span class="tagr">14 رجب</span></div><b>The real moon</b>Its shape follows the hijri date: a thin crescent on the 1st, full on the white days (13 to 15).</div>
+  <div class="mini"><div class="fr "><div class="L L2"></div><svg class="birds" style="top:46px" viewBox="0 0 60 24" fill="none" stroke="#0F4D3A" stroke-width="1.6" stroke-linecap="round"><path d="M2 8l5 3 5-3M22 3l4 3 4-3M30 16l4 3 4-3M46 9l4 3 4-3"/></svg><svg class="birds" style="top:74px" viewBox="0 0 60 24" fill="none" stroke="#0F4D3A" stroke-width="1.6" stroke-linecap="round"><path d="M2 8l5 3 5-3M22 3l4 3 4-3M30 16l4 3 4-3M46 9l4 3 4-3"/></svg><span class="tagr">يوم الجمعة</span></div><b>Friday</b>A fuller sky of birds, and the Friday harvest waiting under it.</div>
+  <div class="mini"><div class="fr n"><div class="L L5"></div><div class="stars" data-n="18" data-g="0"></div><div class="moon" style="left:30px;top:70px;--ph:22%"></div><div class="hang" style="right:44px;height:52px"><img src="../hisn-unchaind-2026-11-23/img/ic-lantern.png"></div><div class="hang" style="right:98px;height:30px"><img src="../hisn-unchaind-2026-11-23/img/ic-lantern.png"></div><div class="hang" style="right:150px;height:66px"><img src="../hisn-unchaind-2026-11-23/img/ic-lantern.png"></div><span class="tagr">رمضان</span></div><b>Ramadan and the two Eids</b>Lanterns hang over the scene for the month.</div>
+</div>
+<div class="two">
+  <div class="box"><h3>How it would be built</h3><ul>
+    <li><b>Times come from the prayer times the app already computes</b> for the person's city. No network, no location beyond what they gave.</li>
+    <li><b>Android:</b> extend the living sky that exists. <b>iPhone:</b> build the same motion; today it has none.</li>
+    <li><b>Motion stays slow</b> and stops when "Reduce motion" is on.</li>
+  </ul></div>
+  <div class="box"><h3>One choice for you</h3><ul>
+    <li>This mockup <b>tints the three paintings we have</b> to get ʿAṣr and Maghrib. It works, but a tint is never as good as a painting.</li>
+    <li>The night painting has a crescent painted in, so it cannot show the real moon. It needs a version without it.</li>
+    <li>I suggest <b>painting two new scenes</b> (ʿAṣr gold, Maghrib sunset) in the same hand, same hills and mosque, so the change between them is seamless.</li>
+  </ul></div>
+</div>
+
+<h2>What each app has today</h2>
+<p class="sub">From reading both codebases on 27 Nov. The two apps are close; the gaps are the same on both, except reminders and the widget.</p>
+<div class="tw"><table>
+<tr><th>Feature</th><th>Android</th><th>iPhone</th><th>Proposal</th></tr>
+<tr><td>Nights never reset</td><td class="y">Yes</td><td class="y">Yes</td><td>Keep. A slip day shows as "slipped, then came back".</td></tr>
+<tr><td>Stations 7 · 14 · 40 · 90</td><td class="y">Yes, with a celebration</td><td class="y">Yes, with a celebration</td><td class="p">Add gifts at 1, 3, 12, 21, 30 so no stretch is empty.</td></tr>
+<tr><td>Today's three tasks</td><td class="y">Yes, forgotten at midnight</td><td class="y">Yes, forgotten at midnight</td><td class="p">Seal the day; count sealed days (screens 2, 3).</td></tr>
+<tr><td>Evening reckoning</td><td class="y">Yes</td><td class="y">Yes</td><td class="p">Its intention comes back at Fajr (screen 1).</td></tr>
+<tr><td>Victories log</td><td class="y">Yes</td><td class="y">Yes</td><td>Keep; feed the Friday harvest.</td></tr>
+<tr><td>Gifts and shelf</td><td class="n">No (art is painted)</td><td class="n">No</td><td class="p">New (screens 3, 4).</td></tr>
+<tr><td>Weekly look back</td><td class="n">No</td><td class="n">No</td><td class="p">New, on Friday (screen 5).</td></tr>
+<tr><td>Share</td><td>Plain text</td><td>Plain text</td><td class="p">A picture card; nights only.</td></tr>
+<tr><td>Reminders</td><td class="y">Morning word, reading, reckoning, prayers, fasting, hard hours; they thin out if ignored</td><td>Fajr, a fixed 21:30, prayers</td><td class="p">Bring iPhone up to Android; reckoning after ʿIshāʾ, not 21:30.</td></tr>
+<tr><td>Widget</td><td>"Day N" only</td><td class="n">None</td><td class="p">New on both (screen 6).</td></tr>
+<tr><td>Sky behind Home</td><td>Fixed look, gentle motion</td><td>Fixed look, still picture</td><td class="p">Follows the prayers and the day (Part 2).</td></tr>
+<tr><td>Gray screen, guardian</td><td class="y">Yes</td><td class="n">Not possible the same way</td><td>Leave.</td></tr>
+</table></div>
+
+<div class="two">
+  <div class="box"><h3>Build order I suggest</h3><ol>
+    <li><b>Seal the day + steadiness</b> (screens 2, 3 top). The core loop.</li>
+    <li><b>Open the day at Fajr</b> (screen 1).</li>
+    <li><b>Gifts and the shelf</b> (screens 3, 4).</li>
+    <li><b>Friday harvest + picture share card</b> (screen 5).</li>
+    <li><b>Widgets, and iPhone reminders</b> (screen 6).</li>
+  </ol></div>
+  <div class="box"><h3>What I left out on purpose</h3><ul>
+    <li><b>No "your streak is in danger".</b> Shame after a slip is what makes people quit the app.</li>
+    <li><b>No random prizes or fake countdowns.</b> Every number is the person's own.</li>
+    <li><b>No rewards inside the help flow.</b> A hard moment stays quiet.</li>
+    <li><b>No paywall.</b> Hisn stays free; I read "premium" as quality.</li>
+    <li><b>No leaderboards.</b> A companion (رفيق) could come later as its own feature.</li>
+  </ul></div>
+</div>
+</div>
+
+<script>
+function rnd(i){var x=Math.sin(i*127.1)*43758.5;return x-Math.floor(x)}
+document.querySelectorAll('.stars').forEach(function(el,k){
+  var n=+el.dataset.n,g=+el.dataset.g,h='';
+  for(var i=0;i<n+g;i++){var gold=i>=n,sz=gold?4:(1+rnd(i+k)*1.6);
+    h+='<i class="'+(gold?'g':'')+'" style="left:'+(4+rnd(i*3+k+1)*92)+'%;top:'+(4+rnd(i*7+k+2)*(gold?38:48))+'%;width:'+sz+'px;height:'+sz+'px;animation-delay:-'+(rnd(i+9)*4).toFixed(2)+'s"></i>'}
+  el.innerHTML=h});
+var B=[0,5.72,7.75,13.68,16,17.95,24],AR=['آخر الليل','الفجر','الضحى والظهر','العصر','المغرب','العشاء'],EN=['Last third of the night','Fajr to sunrise','Morning to Dhuhr','ʿAṣr','Maghrib','ʿIshāʾ and night'];
+var P=document.getElementById('skyp'),Ls=P.querySelectorAll('.L');
+function set(h){var i=0;while(h>=B[i+1])i++;var nx=(i+1)%6,f=Math.max(0,(h-(B[i+1]-.5))/.5);if(i==5)f=0;
+  Ls.forEach(function(l,j){l.style.opacity=j==i?1:(j==nx?f:0);l.style.zIndex=j==nx?2:(j==i?1:0)});
+  var w=[1,0,0,0,.25,1],night=w[i]+(w[nx]-w[i])*f;
+  document.getElementById('st').style.opacity=night;
+  var m=document.getElementById('mo');m.style.opacity=0;var t=((h+6.05)%24)/11.8;m.style.left=(290-t*260)+'px';m.style.top=(150-Math.sin(Math.min(1,t)*Math.PI)*90)+'px';
+  document.getElementById('la').style.opacity=(i==5||i==0)?1:0;
+  document.getElementById('bi').style.opacity=(i==1||i==2||i==3)?.6:0;
+  P.classList.toggle('dk',i==0||i==5||(i==4&&true));
+  document.getElementById('win').textContent=AR[i];document.getElementById('wen').textContent=EN[i];
+  var hh=Math.floor(h),mm=Math.floor((h-hh)*60);document.getElementById('clk').textContent=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm}
+var R=document.getElementById('hr');R.oninput=function(){set(+R.value)};set(+R.value);
+</script>
+</body>
+</html>

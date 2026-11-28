@@ -17,11 +17,24 @@ final class ActivityMonitor: DeviceActivityMonitor {
     static let feedKey = "unrot.feed.days"
     static let focusUntilKey = "unrot.focus.until"
     #endif
+    #if !UNROT
+    /// Must match HisnPrayerCalm in the app.
+    static let prayerCalmPrefix = "hisn.praycalm."
+    static let prayerCalmStore = "hisn.praycalm"
+    #endif
     /// Apple's time over HTTPS, only when the saved reading cannot settle a day.
     private let serverWait: TimeInterval = 5
 
     override func intervalDidStart(for activity: DeviceActivityName) {
         defer { checkLayers() }
+        #if !UNROT
+        // Prayer calm (Islamic edition): every app closes for the prayer; calls stay open, as iOS keeps them.
+        if activity.rawValue.hasPrefix(Self.prayerCalmPrefix) {
+            let store = ManagedSettingsStore(named: .init(Self.prayerCalmStore))
+            store.shield.applicationCategories = .all()
+            return
+        }
+        #endif
         if activity.rawValue == AppUsageConfiguration.pauseSessionActivity {
             // A new day: any session from yesterday is over, and the pause
             // shield goes back on before the monitors restart.
@@ -63,6 +76,12 @@ final class ActivityMonitor: DeviceActivityMonitor {
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
+        #if !UNROT
+        if activity.rawValue.hasPrefix(Self.prayerCalmPrefix) {
+            ManagedSettingsStore(named: .init(Self.prayerCalmStore)).clearAllSettings()
+            return
+        }
+        #endif
         #if UNROT
         // Unrot's Focus ends on its own: lift only its own shield.
         if activity.rawValue == Self.focusActivity {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,54 +60,26 @@ internal fun UnrotAnalyticsTop(w: WinsSummary?, day: Int, steps: Map<String, Int
     val gold = Color(0xFFE7C684)
     val less = if (w != null && w.base.feedMs > 0) (-w.percent).coerceAtLeast(0) else null
     val usageOn = remember(w) { Usage.hasAccess(context) }
+    // With no usable week from before Unrot, the "before" is the first week itself (Wins.read):
+    // the wait is seven days, and the card counts them.
+    val learning = less == null && usageOn && day <= 7
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // The gauge: a pill with ticks, the number large, what it means beside it.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(Color(0x228FE06A), Color(0x55E7C684))))
-                .border(2.dp, gold.copy(alpha = .35f), CircleShape)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.an_explain)) { explain = true }
-                .padding(horizontal = 22.dp, vertical = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            if (less != null) {
-                Text("$less%", fontSize = 44.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
-                    modifier = Modifier.semantics { heading() })
-            } else {
-                // No number yet: a seedling in a soft ring instead of a lonely dash.
-                Box(Modifier.size(52.dp).background(Color.White.copy(alpha = .08f), CircleShape)
-                    .border(1.dp, gold.copy(alpha = .5f), CircleShape), contentAlignment = Alignment.Center) {
-                    Text("🌱", fontSize = 24.sp)
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    (if (less != null) stringResource(R.string.an_less_feed) else stringResource(R.string.anp_gauge_wait_title))
-                        .uppercase(appLocale()),
-                    style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.ExtraBold,
-                    modifier = if (less == null) Modifier.semantics { heading() } else Modifier
-                )
-                Text(
-                    when {
-                        less != null -> stringResource(R.string.an_less_feed_body,
-                            Usage.formatDuration(w!!.base.feedMs), Usage.formatDuration(w.nowFeedMs))
-                        !usageOn -> stringResource(R.string.anp_gauge_no_access)
-                        else -> stringResource(R.string.anp_gauge_wait_body)
-                    },
-                    style = MaterialTheme.typography.bodySmall, color = Color(0xFFE8DCC3)
-                )
-            }
-            Box(Modifier.size(22.dp).border(1.dp, Color(0xFFE8DCC3), CircleShape), contentAlignment = Alignment.Center) {
-                Text("i", fontSize = 12.sp, color = Color(0xFFE8DCC3))
-            }
-        }
+        // The gauge: one wide arc, the number in gold, the sentence under it.
+        ProgressGauge(
+            less = less,
+            title = if (less != null) stringResource(R.string.an_less_feed)
+                else stringResource(R.string.anp_gauge_wait_title),
+            body = when {
+                less != null -> stringResource(R.string.an_less_feed_body, Usage.formatDuration(w!!.base.feedMs), Usage.formatDuration(w.nowFeedMs))
+                !usageOn -> stringResource(R.string.anp_gauge_no_access)
+                learning -> stringResource(R.string.anp_gauge_learn_body)
+                else -> stringResource(R.string.anp_gauge_wait_body)
+            },
+            beforeMs = w?.base?.feedMs ?: 0L, nowMs = w?.nowFeedMs ?: 0L, learnDay = if (learning) day.coerceAtLeast(1) else 0) { explain = true }
         // Two tiles: days with Unrot and today's check-in.
         val checkIn = remember { CheckIns.today(context) }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(stringResource(R.string.an_with_unrot), "🌱 " + stringResource(R.string.an_day, day.coerceAtLeast(1)), Modifier.weight(1f))
+        if (checkIn != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(stringResource(R.string.an_with_unrot), stringResource(R.string.an_day, day.coerceAtLeast(1)), Modifier.weight(1f))
             Tile(
                 stringResource(R.string.an_today_feel),
                 if (checkIn == null) "–" else listOf("😞", "😕", "😐", "🙂", "😄")[checkIn.first.coerceIn(0, 4)] + " " +
@@ -115,6 +88,7 @@ internal fun UnrotAnalyticsTop(w: WinsSummary?, day: Int, steps: Map<String, Int
                 Modifier.weight(1f)
             )
         }
+        val habits = mutableListOf<HabitSpec>()
         // Meters: what the time is giving back, each fed by a real count this week.
         val pauses = steps[StepIns.BREATHED] ?: 0
         val kept = (steps[StepIns.ADULT] ?: 0) + (steps[StepIns.SITES] ?: 0)
@@ -124,26 +98,35 @@ internal fun UnrotAnalyticsTop(w: WinsSummary?, day: Int, steps: Map<String, Int
             runCatching { PolicyStore.get(context).snapshot().schedule }.getOrNull()
         }
         val nights = if (schedule != null && schedule.isConfigured) Integer.bitCount(schedule.days and DailyAppSchedule.ALL_DAYS) else 0
-        Meter(
+        habits += meterSpec(
             "☾", Color(0xFF9FB0FF), stringResource(R.string.anp_sleep),
             if (nights > 0) resources.getQuantityString(R.plurals.anp_sleep_body, nights, nights,
                 clock(schedule!!.startMinute), clock(schedule.endMinute))
             else stringResource(R.string.anp_sleep_none),
-            if (nights > 0) nights / 7f else 0.04f
+            if (nights > 0) nights / 7f else 0.04f,
+            value = if (nights > 0) "$nights/7" else stringResource(R.string.anp_sleep_add), unit = stringResource(if (nights > 0) R.string.anp_sleep_unit else R.string.anp_sleep_add_unit)
         )
         // Focus: FocusSession keeps only the running session (its end and its apps), no history,
         // so the meter shows the focus that is on now, or plainly that none is running.
         val focusEnd = remember(steps) { FocusSession.until(context) }
         val focusApps = remember(steps) { FocusSession.apps(context).size }
-        Meter(
+        habits += meterSpec(
             "◎", gold, stringResource(R.string.anp_focus),
             if (focusEnd > 0L) resources.getQuantityString(R.plurals.anp_focus_on, focusApps, focusApps,
                 clock(java.time.Instant.ofEpochMilli(focusEnd).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { it.hour * 60 + it.minute }))
             else stringResource(R.string.anp_focus_none),
-            if (focusEnd > 0L) ((focusEnd - System.currentTimeMillis()).toFloat() / FOCUS_HOUR).coerceIn(0.1f, 1f) else 0.04f
+            if (focusEnd > 0L) ((focusEnd - System.currentTimeMillis()).toFloat() / FOCUS_HOUR).coerceIn(0.1f, 1f) else 0.04f,
+            value = if (focusEnd > System.currentTimeMillis()) Wins.short(focusEnd - System.currentTimeMillis()) else stringResource(R.string.anp_focus_start),
+            unit = stringResource(if (focusEnd > System.currentTimeMillis()) R.string.anp_focus_unit else R.string.anp_focus_start_unit)
         )
-        Meter("⚡", Color(0xFF8FE06A), stringResource(R.string.an_calm), stringResource(R.string.an_calm_body, pauses), (pauses / 21f).coerceIn(0.04f, 1f))
-        Meter("🔒", Color(0xFFE58F7A), stringResource(R.string.an_kept), stringResource(R.string.an_kept_body, kept), if (kept > 0) 1f else 0.04f)
+        habits += meterSpec("⚡", Color(0xFF8FE06A), stringResource(R.string.an_calm), stringResource(R.string.an_calm_body, pauses), (pauses / 21f).coerceIn(0.04f, 1f), value = if (pauses > 0) pauses.toString() else stringResource(R.string.anp_calm_try), unit = stringResource(if (pauses > 0) R.string.anp_calm_unit else R.string.anp_calm_try_unit))
+        habits += meterSpec("🔒", Color(0xFFE58F7A), stringResource(R.string.an_kept), stringResource(R.string.an_kept_body, kept), if (kept > 0) 1f else 0.04f, value = kept.toString(), unit = stringResource(R.string.anp_kept_unit))
+        // Four habits, two by two: a ring round its object, then the number that week really has.
+        habits.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                pair.forEach { HabitTile(it, Modifier.weight(1f).fillMaxHeight()) }
+            }
+        }
         WeekMoods()
     }
     if (explain) {
@@ -263,12 +246,27 @@ private fun Tile(label: String, value: String, modifier: Modifier) {
     }
 }
 
+private fun meterSpec(icon: String, color: Color, title: String, body: String, fraction: Float, value: String = "", unit: String = "") = HabitSpec(
+    when (icon) {
+        "◎" -> R.drawable.unrot_3d_target
+        "⚡" -> R.drawable.unrot_3d_wave
+        "🔒" -> R.drawable.unrot_3d_shield
+        else -> R.drawable.unrot_3d_moon
+    }, color, title, body, fraction, value, unit
+)
+
 @Composable
 private fun Meter(icon: String, color: Color, title: String, body: String, fraction: Float) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(40.dp).background(color.copy(alpha = .2f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            Text(icon, fontSize = 18.sp)
-        }
+        // one of Unrot's brass objects, never an emoji or a line glyph
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(when (icon) {
+                "◎" -> R.drawable.unrot_3d_target
+                "⚡" -> R.drawable.unrot_3d_wave
+                "🔒" -> R.drawable.unrot_3d_shield
+                else -> R.drawable.unrot_3d_moon
+            }), contentDescription = null, modifier = Modifier.size(40.dp)
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row { Text(title, style = MaterialTheme.typography.titleSmall); Text("  $body", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant) }

@@ -11,3 +11,11 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
+
+# Direct build: the on-phone "make it stay" setup. The SPAKE2 helper and Conscrypt are reached
+# from native code and by reflection.
+-keep class io.github.muntashirakon.crypto.spake2.** { *; }
+-keep class org.conscrypt.** { *; }
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn io.github.muntashirakon.adb.**

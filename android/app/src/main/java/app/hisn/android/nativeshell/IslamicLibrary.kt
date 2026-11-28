@@ -241,10 +241,9 @@ internal fun SayingBody(s: Sayings.Saying, flat: Boolean) {
                     val on = s.index in saved
                     Icon(if (on) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, ia("Save", "حفظ"), tint = if (on) Color(0xFFD2526B) else look.t.sub, modifier = Modifier.size(18.dp))
                 }
-                IconButton(onClick = {
-                    val text = "«${s.text}»\n— $source"
-                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
-                }, modifier = Modifier.size(34.dp)) { Icon(Icons.Filled.Share, ia("Share", "مشاركة"), tint = look.t.sub, modifier = Modifier.size(18.dp)) }
+                SayingShareMenu(s) { open ->
+                    IconButton(onClick = open, modifier = Modifier.size(34.dp)) { Icon(Icons.Filled.Share, ia("Share", "مشاركة"), tint = look.t.sub, modifier = Modifier.size(18.dp)) }
+                }
                 IconButton(onClick = {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.link))) }
                 }, modifier = Modifier.size(34.dp)) { Icon(Icons.AutoMirrored.Filled.OpenInNew, ia("Open in the book", "افتح في الكتاب"), tint = look.t.sub, modifier = Modifier.size(18.dp)) }

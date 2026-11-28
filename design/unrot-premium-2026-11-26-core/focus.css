@@ -1,0 +1,47 @@
+/* Unrot Focus mockup (26 Nov 2026). */
+.fx .pg { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; padding: 54px 22px 26px; text-align: center; justify-items: center; animation: pageIn .5s ease both; }
+.fx h1.t { font: 400 30px/1.14 var(--serif); letter-spacing: -.02em; } .fx .sub { color: var(--mut); font-size: 15px; line-height: 1.5; margin-top: 8px; max-width: 30ch; }
+.fx .fxm { display: grid; align-content: center; justify-items: center; gap: 18px; width: 100%; }
+.fx .foot { width: 100%; display: grid; gap: 10px; justify-items: center; } .fx .foot small { font-size: 12.5px; color: var(--faint); }
+/* the dial */
+.fxd { position: relative; width: 268px; height: 268px; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.fxd svg { position: absolute; inset: 0; } .fxd .num { font: 300 76px/1 var(--serif); letter-spacing: -.04em; background: linear-gradient(180deg, #fff, #cfc6b4); -webkit-background-clip: text; color: transparent; }
+.fxd .num small { display: block; font: 500 14px var(--sans); color: var(--mut); -webkit-text-fill-color: var(--mut); letter-spacing: 0; margin-top: 2px; }
+.fxd .knob { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(180deg, var(--goldHi), var(--goldLo)); box-shadow: 0 0 16px rgba(231,198,132,.7), inset 0 1px 0 #fff; left: 50%; top: 50%; margin: -13px; }
+.fxp { display: flex; gap: 8px; } .fxp button { padding: 9px 16px; border-radius: 14px; font: 600 14px var(--sans); color: var(--mut); background: #17171a; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.fxp .on { color: var(--goldHi); box-shadow: inset 0 0 0 1.2px rgba(231,198,132,.5); background: rgba(231,198,132,.09); }
+.closing { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--mut); } .closing span { display: flex; } .closing b { width: 28px; height: 28px; border-radius: 9px; margin-left: -7px; display: grid; place-items: center; font: 500 14px var(--serif); color: var(--mut); background: linear-gradient(180deg, #2a2a2e, #1a1a1c); box-shadow: 0 0 0 2px var(--bg), inset 0 1px 0 rgba(255,255,255,.12); }
+/* breath */
+.steps { display: flex; gap: 6px; width: 96px; margin: 12px auto 0; } .steps i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); } .steps i.on { background: var(--gold); }
+.orb { position: relative; width: 250px; height: 250px; display: grid; place-items: center; }
+.orb::before, .orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+.orb::before { background: radial-gradient(closest-side, rgba(231,198,132,.34), transparent 72%); transform: scale(var(--s, .7)); transition: transform var(--d, 4s) cubic-bezier(.4,0,.4,1); }
+.orb::after { inset: 34px; box-shadow: inset 0 0 0 1.5px rgba(231,198,132,.55), 0 0 40px rgba(231,198,132,.25); transform: scale(var(--s, .7)); transition: transform var(--d, 4s) cubic-bezier(.4,0,.4,1); }
+.orb img { width: 120px; height: 120px; object-fit: contain; position: relative; z-index: 1; transform: scale(calc(.72 + var(--s, .7) * .28)); transition: transform var(--d, 4s) cubic-bezier(.4,0,.4,1); filter: drop-shadow(0 10px 14px rgba(0,0,0,.7)); }
+.hold { display: grid; justify-items: center; gap: 8px; color: var(--mut); font-size: 13px; user-select: none; -webkit-user-select: none; }
+.hold .bar { width: 84px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; } .hold .bar i { display: block; height: 100%; width: 0; background: var(--gold); }
+.hold.down .bar i { width: 100%; transition: width 1.1s linear; }
+.hold button { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; background: #17171a; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); } .hold button u { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--mut); }
+/* running */
+.fx .pg.run { background: radial-gradient(90% 46% at 50% 40%, rgba(231,198,132,.13), transparent 70%); }
+.fring { position: relative; width: 300px; height: 300px; display: grid; place-items: center; }
+.fring svg { position: absolute; inset: 0; transform: rotate(-90deg); } .fring circle { fill: none; stroke-width: 5; } .fring .tr { stroke: rgba(255,255,255,.08); } .fring .pr { stroke: url(#fg); stroke-linecap: round; transition: stroke-dashoffset 1s linear; filter: drop-shadow(0 0 6px rgba(231,198,132,.7)); }
+.fring img { width: 250px; height: 250px; object-fit: contain; animation: float 6s ease-in-out infinite; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(52% 54% at 50% 52%, #000 70%, transparent 100%); mask-image: radial-gradient(52% 54% at 50% 52%, #000 70%, transparent 100%); }
+.fring .motes i { position: absolute; left: var(--x); bottom: 30%; width: 3px; height: 3px; border-radius: 50%; background: var(--goldHi); opacity: 0; animation: mote var(--t) linear var(--w) infinite; } @keyframes mote { 10% { opacity: .8; } 100% { transform: translateY(-150px) translateX(var(--dx)); opacity: 0; } }
+.fxc { font: 300 62px/1 var(--serif); letter-spacing: -.03em; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fff, #cfc6b4); -webkit-background-clip: text; color: transparent; }
+.fxt { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; } .fxt button { display: grid; justify-items: center; gap: 6px; font: 500 12.5px var(--sans); color: var(--mut); user-select: none; -webkit-user-select: none; }
+.fxt img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0,0,0,.6)); transition: transform .16s; } .fxt button:active img { transform: scale(.92); } .fxt .mute img { filter: grayscale(1) brightness(.5); }
+.fxt .ring2 { position: relative; } .fxt .ring2 svg { position: absolute; inset: -6px; width: 58px; height: 58px; transform: rotate(-90deg); } .fxt .ring2 circle { fill: none; stroke: var(--gold); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 163; stroke-dashoffset: 163; } .fxt .down circle { stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s linear; }
+.fxh { position: absolute; left: 22px; right: 22px; bottom: 132px; z-index: 6; padding: 14px 16px; border-radius: 20px; text-align: left; display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; background: linear-gradient(180deg, #26262a, #1a1a1d); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 18px 40px -12px #000; animation: up2 .5s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes up2 { from { transform: translateY(20px); opacity: 0; } } .fxh img { width: 34px; height: 34px; object-fit: contain; } .fxh b { display: block; font-size: 14.5px; } .fxh span { font-size: 13px; color: var(--mut); line-height: 1.4; display: block; } .fxh button { font: 600 13.5px var(--sans); color: var(--gold); padding: 8px 4px; }
+.fxh::after { content: ""; position: absolute; bottom: -7px; left: var(--ax, 50%); width: 14px; height: 14px; margin-left: -7px; background: #1a1a1d; transform: rotate(45deg); }
+/* sound sheet */
+.sheet2 { background: linear-gradient(180deg, #1e1e21, #131315); border-radius: 30px 30px 0 0; padding: 14px 20px 28px; animation: up .35s cubic-bezier(.2,.8,.2,1) both; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); text-align: left; }
+.sheet2 h2 { font: 400 23px var(--serif); margin: 6px 4px 12px; } .snd { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.snd button { padding: 14px; border-radius: 20px; text-align: left; display: grid; gap: 4px; background: #17171a; box-shadow: inset 0 1px 0 rgba(255,255,255,.07); color: var(--ink); } .snd b { font-size: 15px; } .snd span { font-size: 12.5px; color: var(--mut); }
+.snd .on { box-shadow: inset 0 0 0 1.4px rgba(231,198,132,.55); background: rgba(231,198,132,.08); }
+.eq { display: flex; gap: 3px; align-items: end; height: 16px; margin-bottom: 4px; } .eq i { width: 3px; border-radius: 2px; background: var(--faint); height: 4px; } .on .eq i { background: var(--gold); animation: eq 1s ease-in-out infinite; animation-delay: calc(var(--i) * -.23s); } @keyframes eq { 50% { height: 16px; } }
+.vol { display: flex; align-items: center; gap: 12px; margin: 16px 4px 0; font-size: 13px; color: var(--mut); } .vol input { flex: 1; accent-color: #e7c684; }
+/* done */
+.fx .done .fring img { animation: stIn 1.2s cubic-bezier(.2,1.3,.4,1) both; }
+.ask { display: flex; gap: 8px; } .ask button { padding: 10px 16px; border-radius: 14px; font: 600 14px var(--sans); color: var(--mut); background: #17171a; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); } .ask .on { color: var(--goldHi); box-shadow: inset 0 0 0 1.2px rgba(231,198,132,.5); }

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>التقدّم: الانتصارات والمحفّزات</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Young+Serif&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2b1a5e}a:hover{color:#1b0f40}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; box-sizing: border-box; overflow-y: auto; background: #fbf1ec; color: #241640; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; padding: 56px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+  <h1 style="margin: 0 0 4px; font-family: 'Noto Naskh Arabic', serif; font-size: 26px; font-weight: 700; text-align: center">تقدّمك</h1>
+
+  <div style="background: #ffffff; border: 1px solid #efe3ea; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 16px; font-weight: 700">أيام تعافيك أكثر من زلّاتك</span>
+    <div style="display: flex; align-items: flex-end; gap: 18px">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-family: 'Young Serif', serif; font-size: 40px; line-height: 1; color: #1f7a45">23</span>
+        <span style="font-size: 12.5px; color: #6d6280">يوم تعافٍ</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-family: 'Young Serif', serif; font-size: 40px; line-height: 1; color: #a8382f">2</span>
+        <span style="font-size: 12.5px; color: #6d6280">زلّة</span>
+      </div>
+      <span style="font-size: 12.5px; color: #6d6280; margin-inline-start: auto">آخر 25 يومًا</span>
+    </div>
+    <div style="display: flex; gap: 3px; height: 26px" aria-label="23 يوم تعافٍ وزلّتان في آخر 25 يومًا" role="img">
+      <sc-for list="{{ days }}" as="d" hint-placeholder-count="25">
+        <span style="{{ d.style }}"></span>
+      </sc-for>
+    </div>
+    <p style="margin: 0; font-size: 13.5px; line-height: 1.7; color: #6d6280">التعافي ليس خطًا مستقيمًا. ما دامت أيامك أكثر من زلّاتك، ولا تتكرّر زلّاتك على نمط واحد، فأنت على الطريق.</p>
+  </div>
+
+  <div style="background: #ffffff; border: 1px solid #efe3ea; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <img src="/_blob/f3b75076063c4cffe2fbd54539a76ffe" alt="" style="width: 44px; height: 44px; object-fit: contain">
+      <div style="display: flex; flex-direction: column">
+        <span style="font-size: 16px; font-weight: 700">انتصاراتك</span>
+        <span style="font-size: 12.5px; color: #6d6280">مرّات جاءت فيها الرغبة ومضت</span>
+      </div>
+      <span style="font-family: 'Young Serif', serif; font-size: 34px; margin-inline-start: auto">12</span>
+    </div>
+    <span style="font-size: 13px; font-weight: 700; color: #6d6280">ما الذي يحرّكها عندك</span>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <sc-for list="{{ triggers }}" as="t" hint-placeholder-count="5">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="width: 74px; font-size: 13.5px">{{ t.label }}</span>
+          <span style="flex: 1; height: 10px; border-radius: 99px; background: #f5ebf1; display: flex">
+            <span style="{{ t.barStyle }}"></span>
+          </span>
+          <span style="width: 18px; font-size: 13px; font-weight: 700; text-align: left">{{ t.n }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="background: #f5ebf1; border-radius: 12px; padding: 12px; font-size: 13.5px; line-height: 1.7">أكثر رغباتك تأتي في الليل حين تكون وحدك. اجعل ما بعد العشاء مع أهلك أو في المسجد، والهاتف خارج الغرفة.</div>
+  </div>
+
+  <div style="background: #2b1a5e; color: #ffffff; border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; gap: 12px">
+    <img src="/_blob/d1c0c05071abe15705f91536252cf12a" alt="" style="width: 44px; height: 44px; object-fit: contain">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12.5px; opacity: 0.8">المحطة التالية</span>
+      <span style="font-size: 16px; font-weight: 700">المصباح المضيء · بقي 5 ليالٍ</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const slips = [7, 18];
+    const days = Array.from({ length: 25 }, (_, i) => ({
+      style: 'flex: 1; border-radius: 4px; background: ' + (slips.includes(i) ? '#c8443c' : '#2fb36b') + '; opacity: ' + (slips.includes(i) ? '1' : '0.85')
+    }));
+    const data = [['ملل', 5], ['وحدة', 3], ['توتر', 2], ['صورة رأيتها', 1], ['تعب', 1]];
+    const triggers = data.map(([label, n]) => ({
+      label, n: String(n),
+      barStyle: 'display: block; height: 10px; border-radius: 99px; background: #2b1a5e; width: ' + Math.round((n / 5) * 100) + '%'
+    }));
+    return { days, triggers };
+  }
+}
+</script>
+</body>
+</html>

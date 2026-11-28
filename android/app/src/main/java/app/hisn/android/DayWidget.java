@@ -23,6 +23,7 @@ public final class DayWidget extends AppWidgetProvider {
 
     /** Redraws every placed widget; called when the count or the pauses change. */
     static void update(Context context) {
+        HisnWidgets.updateAll(context);
         try {
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
             if (manager == null) return;
@@ -36,9 +37,14 @@ public final class DayWidget extends AppWidgetProvider {
     }
 
     static RemoteViews views(Context context) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_day);
         PersonalProfile profile = new PersonalStore(context).profile();
         int day = PersonalStore.dayNumber(profile);
+        // Hisn: nights, the next prayer, today's three tasks and a Help button (HisnHabitWidget).
+        if (Edition.islamic) {
+            RemoteViews hisn = app.hisn.android.nativeshell.HisnHabitWidget.views(context, day);
+            if (hisn != null) return hisn;
+        }
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_day);
         views.setTextViewText(R.id.widget_day, day > 0
                 ? context.getString(R.string.personal_day_number, day)
                 : context.getString(R.string.widget_day_start));

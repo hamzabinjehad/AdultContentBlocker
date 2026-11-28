@@ -26,6 +26,9 @@
     <string name="us_pane_lock_off">متوقف: لا شيء يُبقي الدرع مغلقًا</string>
 
     <string name="us_num_sites">موقع مغلق</string>
+    <string name="us_num_sites_ready">موقع جاهز للإغلاق</string>
+    <string name="us_keep_running">أبقِ Unrot يعمل</string>
+    <string name="us_keep_running_body">قد يوقفه هاتفك لتوفير البطارية</string>
     <string name="us_num_pages">صفحات أُوقفت هذا الأسبوع</string>
     <string name="us_num_requests">طلبات حُجبت اليوم</string>
 
@@ -77,4 +80,14 @@
     <string name="ulk_guardian_add">أضف وليًّا</string>
     <string name="ulk_guardian_add_body">يقترن من حاسوبه برمز من ستة أرقام. قواعده تجعل قواعدك أشدّ فقط.</string>
     <string name="ulk_button_extend">أضف %1$s</string>
+    <string name="us_ring_count">%1$d من %2$d ألواح مغلقة</string>
+    <plurals name="us_ring_open">
+        <item quantity="zero">ما زالت %d ألواح مفتوحة. أغلق التالي لتمتلئ الحلقة.</item>
+        <item quantity="one">ما زال لوح واحد مفتوحاً. أغلقه لتكتمل الحلقة.</item>
+        <item quantity="two">ما زال لوحان مفتوحين. أغلق التالي لتمتلئ الحلقة.</item>
+        <item quantity="few">ما زالت %d ألواح مفتوحة. أغلق التالي لتمتلئ الحلقة.</item>
+        <item quantity="many">ما زالت %d ألواح مفتوحة. أغلق التالي لتمتلئ الحلقة.</item>
+        <item quantity="other">ما زالت %d ألواح مفتوحة. أغلق التالي لتمتلئ الحلقة.</item>
+    </plurals>
+    <string name="us_next">التالي</string>
 </resources>

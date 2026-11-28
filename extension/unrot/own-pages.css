@@ -1,0 +1,82 @@
+/* Unrot's own full pages in the browser: Your day, Breathe and the first run.
+   The same lit look as the popup (common.css); fluid from a phone to a desktop. */
+body.op { min-height: 100vh; background: radial-gradient(900px 420px at 18% -8%, rgba(231, 198, 132, .13), transparent 62%), var(--page); background-attachment: fixed; font-size: 14px; }
+.op-wrap { max-width: 1120px; margin: 0 auto; padding: 26px clamp(16px, 4vw, 48px) 40px; display: grid; gap: 22px; }
+.op-top { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; margin: 0; }
+.op-top img { width: 26px; height: 26px; object-fit: contain; }
+.op-top .sp { margin-inline-start: auto; display: flex; gap: 6px; align-items: center; font-weight: 500; }
+.op-two { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); align-items: center; }
+.op-stage { position: relative; display: grid; justify-items: center; text-align: center; gap: 4px; }
+.op-stage .u-lamp { width: 130%; aspect-ratio: 1; top: -16%; left: -15%; }
+.op-stage .u-live { width: min(330px, 78vw); aspect-ratio: 1; }
+.op-stage .u-jar { width: 100%; height: 100%; }
+.op-eb { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); position: relative; }
+.op-big { font: 400 clamp(46px, 7vw, 76px)/1.05 var(--serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; position: relative; }
+.op-h { font: 400 clamp(34px, 5vw, 52px)/1.06 var(--serif); letter-spacing: -.02em; margin: 0; position: relative; text-wrap: balance; }
+.op-lead { font-size: 15.5px; line-height: 1.5; color: var(--body-quiet); max-width: 34em; margin: 0; position: relative; }
+.op-lead b { color: var(--gold-text); font-weight: 500; }
+.op-col { display: grid; gap: 14px; min-width: 0; }
+.op-card { padding: 18px 20px; }
+.op-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.op-head small { color: var(--quiet); font-size: 12px; }
+.op-site { display: grid; gap: 6px; }
+.op-site + .op-site { margin-top: 14px; }
+.op-site .l { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+.op-site .l b { font-weight: 580; overflow-wrap: anywhere; }
+.op-site .l span { font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+.op-site .l i { font-style: normal; color: var(--quiet); }
+.op-site .l em { font-style: normal; color: var(--gold-text); }
+.op-hours { display: flex; align-items: flex-end; gap: 4px; height: 92px; }
+.op-hours i { flex: 1; min-height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .14); }
+.op-hours i.on { background: rgba(255, 255, 255, .3); }
+.op-hours i.peak { background: linear-gradient(180deg, #f0d49a, #cfa95c); }
+.op-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--quiet); margin-top: 7px; font-variant-numeric: tabular-nums; }
+.op-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.op-tile { padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
+.op-tile img { width: 36px; height: 36px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .5)); }
+.op-tile b { display: block; font: 400 26px/1 var(--serif); font-variant-numeric: tabular-nums; }
+.op-tile small { color: var(--quiet); font-size: 12px; }
+.op-rule { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.op-rule + .op-rule { border-top: 1px solid var(--hair); }
+.op-rule .u-ic { width: 26px; height: 26px; }
+.op-rule div { flex: 1; min-width: 0; }
+.op-rule b { display: block; font-weight: 580; overflow-wrap: anywhere; }
+.op-rule small { color: var(--quiet); font-size: 12px; }
+.op-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.op-foot p { margin: 0; color: var(--quiet); font-size: 12.5px; }
+.op-empty { color: var(--body-quiet); font-size: 14px; margin: 0; }
+.op-msg { font-size: 12.5px; color: var(--quiet); margin: 0; min-height: 1em; }
+.op-msg.ok { color: var(--safe); } .op-msg.warn { color: var(--needs); }
+
+/* Breathe: the flower has the page to itself. */
+.br { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.br-box { display: grid; justify-items: center; gap: 18px; text-align: center; width: min(420px, 100%); }
+.br-ring { position: relative; width: min(330px, 80vw); aspect-ratio: 1; display: grid; place-items: center; }
+.br-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.br-ring circle { fill: none; stroke-width: 1.6; }
+.br-ring .tr { stroke: rgba(246, 243, 237, .12); }
+.br-ring .fi { stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 358.1; stroke-dashoffset: 358.1; transition: stroke-dashoffset .4s linear; }
+.br-ring canvas { position: absolute; inset: 9%; width: 82%; height: 82%; }
+.br-ring span { position: relative; font: 400 30px var(--serif); color: var(--gold-ink); font-variant-numeric: tabular-nums; }
+.br-word { font: 400 26px/1.15 var(--serif); margin: 0; }
+.br-hint { color: var(--quiet); font-size: 13px; margin: 0; }
+.br-dots { display: flex; gap: 7px; }
+.br-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .16); }
+.br-dots i.done { background: var(--gold); }
+.br-acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* First run: the steps as cards. */
+.wl-step { padding: 16px 20px; display: flex; gap: 14px; align-items: flex-start; }
+.wl-step > img { width: 40px; height: 40px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .5)); }
+.wl-step .b { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.wl-step .b > b { font-weight: 620; font-size: 15.5px; }
+.wl-step .b > small { color: var(--body-quiet); font-size: 13px; line-height: 1.45; }
+.wl-step .st { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 620; color: var(--safe); white-space: nowrap; align-self: center; }
+.wl-step .acts { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.wl-in { width: 100%; height: 44px; border: 0; border-radius: 12px; padding: 0 14px; background: rgba(255, 255, 255, .07); color: var(--text); font: 400 17px var(--serif); box-shadow: inset 0 1px 0 rgba(0, 0, 0, .4); }
+.wl-in::placeholder { color: rgba(246, 243, 237, .38); }
+
+@media (max-width: 780px) {
+  .op-two { grid-template-columns: minmax(0, 1fr); }
+  .op-stage .u-live { width: min(240px, 64vw); }
+}

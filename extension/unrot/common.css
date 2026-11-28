@@ -3,30 +3,30 @@
    prototype (design/extension-unrot-2026-11-24), where sizes are in cqw of a
    stage; here 1cqw = 12px, so a 30cqw popup is 360px wide.
 
-   Night gold: warm near-black, cards drawn by one line, gold the only signal.
+   Onyx (design/unrot-premium-2026-11-25): neutral near-black, cards drawn by one line, gold the only signal.
    Green only in the status line when adult content is blocked; amber only
    when something needs you; red never. Serif for the one sentence a page is
    about and for the person's own words; the rounded system face for the rest.
    No font files ship. */
 :root {
   color-scheme: dark;
-  --page: #131210;
-  --popup: #161513;
-  --card: #1e1e21;
-  --tile-a: #2d2a22; --tile-b: #151412;
-  --gold: #f0b93c;
-  --gold-text: #f3c659;
-  --gold-ink: #2a1d00;
-  --gold-soft: rgba(240, 185, 60, .16);
-  --text: #edece8;
-  --quiet: #a3a19b;
-  --body-quiet: #b5b2aa;
+  --page: #09090a;
+  --popup: #0f0f10;
+  --card: #141415;
+  --tile-a: #232325; --tile-b: #121213;
+  --gold: #e7c684;
+  --gold-text: #efd6a0;
+  --gold-ink: #1c1404;
+  --gold-soft: rgba(231, 198, 132, .14);
+  --text: #f6f3ed;
+  --quiet: #a29e96;
+  --body-quiet: #b8b4ab;
   --safe: #8fc6a2; --safe-soft: rgba(143, 198, 162, .14);
   --needs: #f0a468; --needs-soft: rgba(223, 150, 80, .16);
   --line: rgba(255, 255, 255, .10);
   --line-strong: rgba(255, 255, 255, .13);
   --hair: rgba(255, 255, 255, .08);
-  --covered: #1a191c;
+  --covered: #121213;
   --rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --serif: ui-serif, "New York", Georgia, serif;
 }
@@ -40,7 +40,7 @@ button { font: inherit; color: inherit; }
 /* An object on its dark tile. Every icon is one of Unrot's black and gold objects. */
 .u-obj { display: block; width: 100%; height: 100%; object-fit: contain; }
 .u-tile { width: 30px; height: 30px; flex: none; border-radius: 9px; padding: 3px; background: linear-gradient(160deg, var(--tile-a), var(--tile-b)); box-shadow: 0 0 0 1px var(--hair); }
-.u-mark { width: 42px; height: 42px; flex: none; border-radius: 11px; padding: 4px; background: linear-gradient(160deg, #3a2f14, #17140c); box-shadow: 0 0 0 1px rgba(240, 185, 60, .4); }
+.u-mark { width: 42px; height: 42px; flex: none; border-radius: 11px; padding: 4px; background: linear-gradient(160deg, #2b2619, #111010); box-shadow: 0 0 0 1px rgba(231, 198, 132, .4); }
 
 /* Group label with an optional scope on the right. */
 .u-eb { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 5px; padding: 0 2px; font-size: 10px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--quiet); }
@@ -96,3 +96,63 @@ button.u-row:hover, a.u-row:hover { background: rgba(255, 255, 255, .035); }
 .u-ring span { font-size: 10px; font-weight: 650; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ── The lit look (prototype 2026-11-27): the jar in lamp light, cards lit from
+   above with no outline, one gold action a screen, chips for a choice that is
+   on. Additive: the classes above keep their look where they are still used. */
+.u-serif { font-family: var(--serif); font-weight: 400; letter-spacing: -.015em; }
+.u-lamp { position: absolute; pointer-events: none; border-radius: 50%; background: radial-gradient(closest-side, rgba(231, 198, 132, .22), rgba(231, 198, 132, .06) 55%, transparent); }
+.u-jar { display: block; object-fit: contain; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(closest-side, #000 68%, transparent 100%); mask-image: radial-gradient(closest-side, #000 68%, transparent 100%); }
+.u-lit { background: linear-gradient(180deg, #1c1c1e, #131314); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 10px 24px rgba(0, 0, 0, .32); overflow: hidden; }
+.u-lit.gold { background: linear-gradient(180deg, #241f15, #15130f); box-shadow: inset 0 1px 0 rgba(231, 198, 132, .35), 0 10px 24px rgba(0, 0, 0, .32); }
+.u-lit.warn { background: linear-gradient(180deg, #251b12, #15110d); box-shadow: inset 0 1px 0 rgba(240, 164, 104, .4), 0 10px 24px rgba(0, 0, 0, .32); }
+.u-lit .u-row + .u-row::before { left: 14px; }
+.u-ic { width: 28px; height: 28px; flex: none; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .5)); }
+.u-chip { font: 560 12.5px var(--rounded); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px; border: 0; color: var(--body-quiet); background: rgba(255, 255, 255, .06); white-space: nowrap; cursor: pointer; }
+.u-chip:hover:not(:disabled) { background: rgba(255, 255, 255, .1); }
+.u-chip[aria-pressed="true"] { background: rgba(231, 198, 132, .16); color: var(--gold-text); box-shadow: inset 0 0 0 1px rgba(231, 198, 132, .45); }
+.u-chip:disabled { opacity: .45; cursor: default; }
+.u-chip.small { height: 28px; padding: 0 10px; }
+.u-btn.stone { background: linear-gradient(180deg, #262628, #1a1a1c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+.u-btn.stone:hover { background: linear-gradient(180deg, #2e2e31, #202022); }
+.u-btn.gold.shine { background: linear-gradient(180deg, #f0d49a, #dcb86e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 8px 22px rgba(231, 198, 132, .2); }
+.u-btn.gold.shine:hover { background: linear-gradient(180deg, #f6dfb0, #e3c079); }
+.u-btn.tall { height: 44px; border-radius: 13px; font-size: 14px; padding: 0 18px; }
+.u-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--safe); box-shadow: 0 0 0 4px var(--safe-soft); }
+.u-dot.warn { background: var(--needs); box-shadow: 0 0 0 4px var(--needs-soft); }
+.u-dot.wait { background: var(--quiet); box-shadow: 0 0 0 4px rgba(255, 255, 255, .07); }
+.u-bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.u-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #cfa95c, #f0d49a); }
+.u-bar i.plain { background: rgba(255, 255, 255, .34); }
+
+/* A living jar: it floats a little, its light breathes, a glint crosses the glass. Still with reduced motion. */
+.u-live { position: relative; }
+.u-live .u-jar { position: relative; animation: u-float 7s ease-in-out infinite; }
+.u-live .halo { position: absolute; inset: 6%; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(231, 198, 132, .3), transparent 72%); animation: u-halo 5s ease-in-out infinite; }
+.u-live .glint { position: absolute; left: 29%; top: 18%; width: 41%; height: 54%; border-radius: 48% 48% 10% 10%; overflow: hidden; pointer-events: none; mix-blend-mode: screen; animation: u-float 7s ease-in-out infinite; }
+.u-live .glint::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: -60%; width: 36%; background: linear-gradient(100deg, transparent, rgba(255, 246, 220, .38), transparent); transform: skewX(-14deg); animation: u-glint 9s ease-in-out infinite; }
+.u-live { transition: transform .5s ease-out; }
+.u-live .u-jar { transition: opacity .26s ease; }
+.u-live .u-jar.sway { filter: url(#u-sway); }
+.u-live .u-jar.sway.tree { filter: url(#u-sway-tree); }
+.u-live .mote { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #f0d49a; box-shadow: 0 0 7px 2px rgba(240, 212, 154, .55); opacity: 0; pointer-events: none; animation: u-mote 8s linear infinite; }
+/* Moods follow what is true: a Focus, a layer that needs repair, the hour. */
+.u-live[data-mood="focus"] .halo { background: radial-gradient(closest-side, rgba(240, 212, 154, .46), transparent 72%); animation-duration: 8s; }
+.u-live[data-mood="focus"] .mote { animation-duration: 12s; }
+.u-live[data-mood="hurt"] .halo { background: radial-gradient(closest-side, rgba(240, 164, 104, .22), transparent 70%); animation: none; opacity: .7; }
+.u-live[data-mood="hurt"] .u-jar, .u-live[data-mood="hurt"] .glint { animation: none; }
+.u-live[data-mood="hurt"] .mote, .u-live[data-mood="hurt"] .glint::after { display: none; }
+.u-live[data-mood="night"] { filter: saturate(.72) brightness(.86); }
+.u-live[data-mood="night"] .halo { background: radial-gradient(closest-side, rgba(170, 190, 230, .2), transparent 72%); animation-duration: 9s; }
+.u-live[data-mood="night"] .u-jar, .u-live[data-mood="night"] .glint { animation-duration: 12s; }
+.u-live[data-mood="night"] .mote { animation-duration: 14s; opacity: 0; }
+/* One soft pulse for something the person just did. */
+.u-live.joy .halo { animation: u-joy-light 1.2s ease-out; }
+.u-live.joy .u-jar { animation: u-joy-lift 1.2s cubic-bezier(.2, .9, .3, 1); }
+@keyframes u-mote { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: .85; } 80% { opacity: .45; } 100% { opacity: 0; transform: translate(12px, -90px); } }
+@keyframes u-joy-light { 0% { opacity: .6; transform: scale(.9); } 30% { opacity: 1; transform: scale(1.28); filter: brightness(1.8); } 100% { opacity: .6; transform: scale(1); } }
+@keyframes u-joy-lift { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-4%) scale(1.05); } 100% { transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .u-live, .u-live * { animation: none !important; transition: none !important; } .u-live .mote { display: none; } }
+@keyframes u-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.2%); } }
+@keyframes u-halo { 0%, 100% { opacity: .5; transform: scale(.93); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes u-glint { 0%, 60% { left: -60%; } 82%, 100% { left: 125%; } }

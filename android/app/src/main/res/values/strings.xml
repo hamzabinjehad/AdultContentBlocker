@@ -1220,6 +1220,12 @@
     <string name="open_wait_grows">Longer each time</string>
     <string name="open_wait_grows_body">Each open today adds 5 seconds, up to a minute.</string>
     <string name="open_wait_apps">Apps that wait</string>
+    <string name="open_wait_pick_feeds">Feeds and social (%1$d)</string>
+    <string name="open_wait_pick_all">All apps (%1$d)</string>
+    <string name="open_wait_pick_none">Clear</string>
+    <string name="open_wait_pick_all_note">Phone and Messages will wait too. Untick the ones you need at once.</string>
+    <string name="open_wait_system_show">Also list system apps</string>
+    <string name="open_wait_system_hide">Hide system apps</string>
     <string name="open_wait_locked">A protection lock is running: you can add apps or wait longer, not less.</string>
     <string name="apps_show_all">Show all apps</string>
     <string name="apps_show_all_body">Also lists system apps that have no icon on the home screen.</string>
@@ -1681,7 +1687,16 @@
     <string name="start_hardest">%1$s · your hardest hour</string>
     <string name="start_private">Read on this phone. No score, no risk number.</string>
     <string name="year_eyebrow">What it adds up to</string>
-    <string name="year_days">%1$d days</string>
+    <plurals name="year_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="year_light_title">Your feeds take %1$s a day. That is already light.</string>
+    <string name="year_light_body">So there is no big number to show you. The next pages are about keeping it that way.</string>
+    <string name="instead_title_light">What would you rather do with your time?</string>
+    <string name="instead_title_light_named">%1$s, what would you rather do with your time?</string>
+    <string name="start_thin_title">Not a usual week?</string>
+    <string name="start_thin_body">This phone shows under 20 minutes a day in feeds. If your usual day is different, set it here and the next pages use your number.</string>
     <string name="year_title">%1$s a day is %2$s a year.</string>
     <string name="year_title_about">About %1$s a day is %2$s a year.</string>
     <string name="year_title_named">%1$s, %2$s a day is %3$s a year.</string>
@@ -2560,6 +2575,14 @@
     <!-- Progress top (UnrotAnalyticsTop.kt) -->
     <string name="anp_gauge_wait_title">Learning your before</string>
     <string name="anp_gauge_wait_body">Use your phone as usual for a few days. Then this shows how much less you scroll than before.</string>
+    <string name="anp_gauge_learn_day">Day %1$d of 7</string>
+    <string name="anp_gauge_learn_body">Use your phone as usual. After the first week this shows how much less you scroll than before.</string>
+    <string name="anp_sleep_add">Add</string>
+    <string name="anp_sleep_add_unit">quiet hours</string>
+    <string name="anp_focus_start">Start</string>
+    <string name="anp_focus_start_unit">a session</string>
+    <string name="anp_calm_try">Try</string>
+    <string name="anp_calm_try_unit">one breath</string>
     <string name="anp_gauge_no_access">Turn on usage access and this will show how much less you scroll than before.</string>
     <string name="anp_sleep">Sleep</string>
     <plurals name="anp_sleep_body">
@@ -2680,10 +2703,20 @@
     <string name="hisn_way_out_title">The way out</string>
     <string name="you_day_since">Day %1$d with Unrot · since %2$s</string>
     <string name="you_reason_label">Your reason</string>
+    <string name="you_add_name">Add your name</string>
+    <string name="you_gardener_today">Gardener since today, %1$s</string>
+    <string name="you_ask_label">The one thing this page asks</string>
+    <string name="you_ask_title">Why are you doing this?</string>
+    <string name="you_ask_body">One line. You will see it when it is hard.</string>
+    <string name="you_ask_go">Write my reason</string>
     <string name="you_record_given">given back</string>
     <plurals name="you_record_trees">
         <item quantity="one">tree in your wood</item>
         <item quantity="other">trees in your wood</item>
+    </plurals>
+    <plurals name="you_record_jars">
+        <item quantity="one">tree grown under glass</item>
+        <item quantity="other">trees grown under glass</item>
     </plurals>
     <plurals name="you_record_seams">
         <item quantity="one">gold seam</item>
@@ -2730,4 +2763,5 @@
     <string name="shield_panes_count">%1$d / %2$d</string>
     <string name="pane_see_apps">Seeing which app is open</string>
     <string name="home_help_now">Help now</string>
+    <string name="unrot_setup_quick">Quick start</string>
 </resources>

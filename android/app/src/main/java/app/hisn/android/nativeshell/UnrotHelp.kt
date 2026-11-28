@@ -162,9 +162,23 @@ private val TourStops = listOf(
     Triple("shield", R.string.tour_shield_title, R.string.tour_shield_body)
 )
 
-/** A dim layer with a hole around the current stop, and one card. Three stops, then never again. */
+/**
+ * The first visit to Today: the hand shows the one thing that does not look like a button (UnrotCoach.kt).
+ * The owner asked on 27 Nov 2026 not to explain everything with the hand, so plain buttons get no hint.
+ * It replaced the older three-stop tour, whose stops no longer matched the rebuilt Today; a person
+ * who finished that tour is not shown Today's hints again.
+ */
 @Composable
-internal fun UnrotTour() {
+internal fun UnrotTour(tab: Int = 0) {
+    val context = LocalContext.current
+    // One hint only: tapping the plant is the one thing on Today that does not look like a button.
+    if (tab == 0 && !Tour.done(context)) UnrotCoach("today", listOf(
+        CoachHint("today-plant", R.string.co_plant_t, R.string.co_plant_b, CoachMove.Tap, round = true)))
+}
+
+/** The older tour, kept for reference; nothing shows it any more. */
+@Composable
+private fun UnrotTourOld() {
     val haptics = rememberHisnHaptics()
     val context = LocalContext.current
     var show by remember { mutableStateOf(!Tour.done(context)) }

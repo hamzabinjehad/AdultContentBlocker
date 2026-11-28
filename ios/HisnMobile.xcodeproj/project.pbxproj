@@ -251,6 +251,12 @@
 			path = "Hisn/Islamic/HisnAdhkarData.swift";
 			sourceTree = "<group>";
 		};
+		56900D3B10C77D5A794D1B33  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Hisn/Islamic/HisnBasira.swift";
+			sourceTree = "<group>";
+		};
 		9F8894CB9233913963F17729  = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -261,6 +267,24 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "Hisn/Islamic/HisnData.swift";
+			sourceTree = "<group>";
+		};
+		2A1C916983F422C2AD74A2EE  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Hisn/Islamic/HisnHabitHome.swift";
+			sourceTree = "<group>";
+		};
+		5F9DBF40B3814C5170E3AB8D  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Hisn/Islamic/HisnHabitProgress.swift";
+			sourceTree = "<group>";
+		};
+		F381E07A7A5F67C159CF7DE0  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Hisn/Islamic/HisnHabits.swift";
 			sourceTree = "<group>";
 		};
 		D8685069A241EE93963610C7  = {
@@ -275,10 +299,22 @@
 			path = "Hisn/Islamic/HisnIslamicRoot.swift";
 			sourceTree = "<group>";
 		};
+		C022C3860F4DBE1972B58A67  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Hisn/Islamic/HisnLivingSky.swift";
+			sourceTree = "<group>";
+		};
 		113C6B72FC238488CB547D46  = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "Hisn/Islamic/HisnLook.swift";
+			sourceTree = "<group>";
+		};
+		B2E5A4306725034FB878A49D  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Hisn/Islamic/HisnMoreScreens.swift";
 			sourceTree = "<group>";
 		};
 		D889AE1A630F969E6C6E8BA4  = {
@@ -291,6 +327,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "Hisn/Islamic/HisnOnboardingView.swift";
+			sourceTree = "<group>";
+		};
+		4C1E61B1A6519CA0E4CC9D50  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Hisn/Islamic/HisnReminderPlan.swift";
 			sourceTree = "<group>";
 		};
 		6C7A6CCF739D53BA6DFE1E90  = {
@@ -499,6 +541,12 @@
 			path = "HisnTests/QuietHoursTests.swift";
 			sourceTree = "<group>";
 		};
+		C3131D928571E765E1C68A6B  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "HisnTests/ReminderPlanTests.swift";
+			sourceTree = "<group>";
+		};
 		6CA53B741DBE3F8935FA131C  = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -527,6 +575,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "HisnWebExtension/SafariWebExtensionHandler.swift";
+			sourceTree = "<group>";
+		};
+		575861FFC6D19C3410119B2F  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "HisnWidget/HisnWidget.swift";
 			sourceTree = "<group>";
 		};
 		76CFB910A4011D94CDB9761F  = {
@@ -718,6 +772,13 @@
 			sourceTree = BUILT_PRODUCTS_DIR;
 			includeInIndex = 0;
 		};
+		5745F0017D3758F68CC7A1A1  = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = HisnWidget.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+			includeInIndex = 0;
+		};
 		348D69D2223DD3E5314F8853  = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.cfbundle;
@@ -740,6 +801,7 @@
 				3F209F6C2670A953C107C257,
 				F465DDDB4A951751894E0139,
 				25B29FC46A9AB494331B94F0,
+				5745F0017D3758F68CC7A1A1,
 				348D69D2223DD3E5314F8853,
 			);
 			name = Products;
@@ -789,13 +851,20 @@
 				F36114CF06D45A4C9E1B2404,
 				44A319902CBAF50B127BB1FF,
 				A44D0923BEDFBAA85DF0DBC8,
+				56900D3B10C77D5A794D1B33,
 				9F8894CB9233913963F17729,
 				05EFE085C08ECDE7F703884D,
+				2A1C916983F422C2AD74A2EE,
+				5F9DBF40B3814C5170E3AB8D,
+				F381E07A7A5F67C159CF7DE0,
 				D8685069A241EE93963610C7,
 				3A26A91A36F037BF8EE8D858,
+				C022C3860F4DBE1972B58A67,
 				113C6B72FC238488CB547D46,
+				B2E5A4306725034FB878A49D,
 				D889AE1A630F969E6C6E8BA4,
 				F7B547528F1ED52F63073FF6,
+				4C1E61B1A6519CA0E4CC9D50,
 				6C7A6CCF739D53BA6DFE1E90,
 				F144496A1CD93678A10B07E0,
 				FCE2B547D5D74B8316E364F7,
@@ -828,11 +897,13 @@
 				DADDC3D1AD209F4E73A9D6C8,
 				BE6633623FB5F04FD1889366,
 				6B370C5B5825A5A83C02CBCC,
+				C3131D928571E765E1C68A6B,
 				6CA53B741DBE3F8935FA131C,
 				5A4596A8AC23253937A69D67,
 				26F31B81F17BFBA64615DDB8,
 				D7657ACB162603C4DD0A1D40,
 				C04E1F33DC7CE7CFD4CD8A41,
+				575861FFC6D19C3410119B2F,
 				76CFB910A4011D94CDB9761F,
 				DF6CF61D1D4D4026514AD894,
 				7DF9096670FC3E369FFA005C,
@@ -1094,9 +1165,37 @@
 			isa = PBXBuildFile;
 			fileRef = 6C7A6CCF739D53BA6DFE1E90;
 		};
+		7C6A8B99287D54658E0ED706  = {
+			isa = PBXBuildFile;
+			fileRef = B2E5A4306725034FB878A49D;
+		};
+		F295730535C51AC89729BF52  = {
+			isa = PBXBuildFile;
+			fileRef = 56900D3B10C77D5A794D1B33;
+		};
 		008931898D73E5227DCBB9CA  = {
 			isa = PBXBuildFile;
 			fileRef = A44D0923BEDFBAA85DF0DBC8;
+		};
+		9396BAE24333273EC7CFFA07  = {
+			isa = PBXBuildFile;
+			fileRef = F381E07A7A5F67C159CF7DE0;
+		};
+		1192ACB1422FDC5CCCDD1B0C  = {
+			isa = PBXBuildFile;
+			fileRef = 2A1C916983F422C2AD74A2EE;
+		};
+		CD3111EB444A9CCBE0E892F9  = {
+			isa = PBXBuildFile;
+			fileRef = 5F9DBF40B3814C5170E3AB8D;
+		};
+		D5343FC822BD44D0AB47584B  = {
+			isa = PBXBuildFile;
+			fileRef = C022C3860F4DBE1972B58A67;
+		};
+		A58F00116B59F63886AE2268  = {
+			isa = PBXBuildFile;
+			fileRef = 4C1E61B1A6519CA0E4CC9D50;
 		};
 		8677145FDA9C24C7C2212F65  = {
 			isa = PBXSourcesBuildPhase;
@@ -1162,7 +1261,14 @@
 				BF0CFA6AFBB872471E71D83B,
 				A0C092A35CD709C9984DA437,
 				4A703C29604F0C4AEA218FE9,
+				7C6A8B99287D54658E0ED706,
+				F295730535C51AC89729BF52,
 				008931898D73E5227DCBB9CA,
+				9396BAE24333273EC7CFFA07,
+				1192ACB1422FDC5CCCDD1B0C,
+				CD3111EB444A9CCBE0E892F9,
+				D5343FC822BD44D0AB47584B,
+				A58F00116B59F63886AE2268,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1474,6 +1580,23 @@
 			target = 3BCC72D4E742A9E99BAF5266;
 			targetProxy = 516DD8C0D239F5C926430132;
 		};
+		BF8D63A983D31E5CADAFF02D  = {
+			isa = PBXBuildFile;
+			fileRef = 5745F0017D3758F68CC7A1A1;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, );};
+		};
+		AD68695DD30B6A15A2F70FAF  = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97FC7254CB7BA92C8E24EF04;
+			proxyType = 1;
+			remoteGlobalIDString = CFEA345341040F7AECC5B37F;
+			remoteInfo = HisnWidget;
+		};
+		A981A43C1D3F16409A78EF3F  = {
+			isa = PBXTargetDependency;
+			target = CFEA345341040F7AECC5B37F;
+			targetProxy = AD68695DD30B6A15A2F70FAF;
+		};
 		FF30F53173E32C0B2BD5EA05  = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1491,6 +1614,7 @@
 				35F957889DF39874011E6FFF,
 				B3A352C14C747F9E5408F46E,
 				691215B63C00A8FBDBD2BD2B,
+				BF8D63A983D31E5CADAFF02D,
 			);
 			name = "Embed extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1585,6 +1709,7 @@
 				B586DBFDA09D727A6D95015B,
 				49EF0B306484903A3565D688,
 				CA00EE7BA03F6B908B709AE5,
+				A981A43C1D3F16409A78EF3F,
 			);
 			buildRules = ();
 		};
@@ -3215,6 +3340,129 @@
 			);
 			buildRules = ();
 		};
+		6003C14C1CB390EE7C91A837  = {
+			isa = PBXBuildFile;
+			fileRef = 0FCF301BA37793E827F2F87F;
+		};
+		9AA71C122B9CD22351BC82B7  = {
+			isa = PBXBuildFile;
+			fileRef = 575861FFC6D19C3410119B2F;
+		};
+		DB84F208C6F74B894198A613  = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6003C14C1CB390EE7C91A837,
+				9AA71C122B9CD22351BC82B7,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D9812CBFA999844549595D0  = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		70BF2A404DD617464EDB7891  = {
+			isa = PBXBuildFile;
+			fileRef = ED9BA85BF38759FD67931242;
+		};
+		C3BC583C27AFD636ABC110A8  = {
+			isa = PBXBuildFile;
+			fileRef = 6CB3CEF61F360B26D4CD8F00;
+		};
+		670E15C4783DF8B14F6DE8E5  = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				70BF2A404DD617464EDB7891,
+				C3BC583C27AFD636ABC110A8,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		50D5DB0E0664716B572C6F53  = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.mobile.widget;
+				INFOPLIST_FILE = HisnWidget/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = HisnWidget/HisnWidget.entitlements;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			};
+		};
+		4EC616AEAC18FABD4BB16605  = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.mobile.widget;
+				INFOPLIST_FILE = HisnWidget/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = HisnWidget/HisnWidget.entitlements;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+		};
+		2CB097ABA1C3D907A293263E  = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				50D5DB0E0664716B572C6F53,
+				4EC616AEAC18FABD4BB16605,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CFEA345341040F7AECC5B37F  = {
+			isa = PBXNativeTarget;
+			name = HisnWidget;
+			productName = HisnWidget;
+			productReference = 5745F0017D3758F68CC7A1A1;
+			productType = "com.apple.product-type.app-extension";
+			buildConfigurationList = 2CB097ABA1C3D907A293263E;
+			buildPhases = (
+				DB84F208C6F74B894198A613,
+				6D9812CBFA999844549595D0,
+				670E15C4783DF8B14F6DE8E5,
+			);
+			dependencies = (
+			);
+			buildRules = ();
+		};
 		85BBA81F143CB1411223B2CB  = {
 			isa = PBXBuildFile;
 			fileRef = 663781E64B80A15C0EE27C59;
@@ -3271,6 +3519,10 @@
 			isa = PBXBuildFile;
 			fileRef = 6CA53B741DBE3F8935FA131C;
 		};
+		B0EA122B0E2B4D31234AFF4A  = {
+			isa = PBXBuildFile;
+			fileRef = C3131D928571E765E1C68A6B;
+		};
 		59C5F51CCE4172371A75875E  = {
 			isa = PBXBuildFile;
 			fileRef = 7164AD19C122B8FA8BC1D8E7;
@@ -3293,6 +3545,7 @@
 				B4E33653E5CEACB4287CDE7F,
 				5F8EFD2C985ADC25D6B07852,
 				BAF35238AB9BA4E408714B9D,
+				B0EA122B0E2B4D31234AFF4A,
 				59C5F51CCE4172371A75875E,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -3490,6 +3743,7 @@
 				F76E4DA0098FC8310DCFD52D,
 				6D74AC54990DD6D0A4A04D73,
 				3BCC72D4E742A9E99BAF5266,
+				CFEA345341040F7AECC5B37F,
 				8DEFDCFDEF4818A57B7545C8,
 			);
 		};

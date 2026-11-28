@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Breathe · Unrot</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="own-pages.css">
+</head>
+<body class="op">
+<main class="br">
+  <div class="br-box">
+    <div class="br-ring" role="timer" aria-label="Breath">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="57"/><circle class="fi" id="fill" cx="60" cy="60" r="57"/></svg>
+      <canvas id="flower" aria-hidden="true"></canvas>
+      <span id="count"></span>
+    </div>
+    <p class="br-word" id="word" aria-live="polite">Three slow breaths</p>
+    <p class="br-hint" id="hint">In for 4 as the flower opens, out for 6 as it closes.</p>
+    <div class="br-dots" id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="br-acts">
+      <button type="button" class="u-btn gold shine tall" id="start">Start</button>
+      <button type="button" class="u-btn stone tall" id="close">It passed</button>
+    </div>
+  </div>
+</main>
+<script type="module" src="breathe.js"></script>
+</body></html>

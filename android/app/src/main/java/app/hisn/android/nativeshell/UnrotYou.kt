@@ -28,6 +28,9 @@ import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,7 +61,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 private val YouGold = Color(0xFFE7C684)
-private val YouGoldLight = Color(0xFFFFDF8A)
+private val YouGoldLight = Color(0xFFF7E6BB)
 private val YouMuted = Color(0xFFA99D86)
 
 /**
@@ -79,8 +82,10 @@ internal fun UnrotYouHero(state: HisnState, onEdit: () -> Unit) {
     }
     val summary = state.personal
     val givenBack = wins?.givenBackMs ?: 0L
-    val stage = glassStage(givenBack)
-    val trees = remember(wins) { wins?.let { woodTrees(it, GlassMoments.brokenDay(context)).size } ?: 0 }
+    // The avatar and the stage follow the plant's water, like the glass on Today.
+    val water = remember(wins, resumes, summary.day) { GlassWater.read(context, summary.day, wins) }
+    val stage = water.stage
+    val trees = remember(wins) { wins?.let { maxOf(woodTrees(it, GlassMoments.brokenDay(context)).size, it.day) } ?: 0 }
     val seams = remember(resumes) { GlassMoments.seams(context) }
     val locale = appLocale()
     val since = remember(summary.day, locale) {
@@ -93,35 +98,63 @@ internal fun UnrotYouHero(state: HisnState, onEdit: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             // The sprout as the avatar: the empty glass painting with the live plant inside.
             Box(
-                Modifier.size(72.dp).clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0xFF3A2A12), Color(0xFF120C06))))
-                    .border(1.dp, Color.White.copy(alpha = .10f), CircleShape)
+                Modifier.size(88.dp)
+                    .drawBehind { drawCircle(Brush.radialGradient(listOf(Color(0xFFE7C684).copy(alpha = .22f), Color.Transparent), radius = size.minDimension * .8f), radius = size.minDimension * .8f) }
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(Color(0xFF3A2C14), Color(0xFF100C07))))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f), Color.White.copy(alpha = .04f))), CircleShape)
                     .clearAndSetSemantics { },
                 contentAlignment = Alignment.Center
             ) {
-                Image(painterResource(if (stage >= 6) R.drawable.unrot_glass_tree else R.drawable.unrot_glass_seed),
-                    contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(96.dp))
-                if (stage < 6) GlassPlant(givenBack, Modifier.size(96.dp))
+                Image(painterResource(glassArt(stage)), contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.requiredSize(150.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(summary.name.ifBlank { stringResource(R.string.you_title_default) },
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                // No name yet: the place for it is shown, and tapping it opens the form.
+                if (summary.name.isBlank()) Text(stringResource(R.string.you_add_name),
+                    style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 24.sp),
+                    color = YouMuted,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onEdit)
+                        .drawBehind {
+                            drawLine(Color(0xFFE7C684).copy(alpha = .55f), androidx.compose.ui.geometry.Offset(0f, size.height - 1.dp.toPx()), androidx.compose.ui.geometry.Offset(size.width, size.height - 1.dp.toPx()),
+                                1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 7f)))
+                        }.padding(bottom = 3.dp).semantics { heading() })
+                else Text(summary.name,
+                    style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 27.sp),
                     color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
-                if (summary.day > 0) Text(stringResource(R.string.you_day_since, summary.day, since),
+                if (summary.day == 1) Text(stringResource(R.string.you_gardener_today, since),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else if (summary.day > 0) Text(stringResource(R.string.you_day_since, summary.day, since),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        // Their reason, in their words; tapping it edits it.
+        // Their reason, in their words; tapping it edits it. Until it is written, it is the one thing
+        // this page asks for, with the page's only gold button (design/…-core/day1.html).
         val shape = RoundedCornerShape(20.dp)
-        Column(
-            Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color(0xFF2A2620), Color(0xFF171512))), shape)
-                .border(1.dp, Color.White.copy(alpha = .07f), shape)
+        if (summary.reason.isEmpty()) {
+            val ask = RoundedCornerShape(26.dp)
+            Column(
+                Modifier.fillMaxWidth().unrotFrame(ask, hero = true).clip(ask)
+                    .background(Brush.verticalGradient(listOf(Color(0xFF211E19), Color(0xFF151412))))
+                    .drawBehind { drawRect(Brush.verticalGradient(listOf(Color(0xFFE7C684).copy(alpha = .12f), Color.Transparent), endY = size.height * .6f)) }
+                    .padding(18.dp)
+            ) {
+                Text(stringResource(R.string.you_ask_label), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = .4.sp),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Color(0xFFE7C684))
+                Text(stringResource(R.string.you_ask_title), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 26.sp, lineHeight = 30.sp),
+                    color = Color.White, modifier = Modifier.padding(top = 7.dp))
+                Text(stringResource(R.string.you_ask_body), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = YouMuted,
+                    modifier = Modifier.padding(top = 3.dp, bottom = 14.dp))
+                UnrotGoldButton(stringResource(R.string.you_ask_go), Modifier.fillMaxWidth(), onClick = onEdit)
+            }
+        } else Column(
+            Modifier.fillMaxWidth().unrotFrame(shape).clip(shape)
+                .background(Brush.verticalGradient(listOf(Color(0xFF211E19), Color(0xFF151412))))
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.you_edit), onClick = onEdit)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(stringResource(R.string.you_reason_label).uppercase(locale), style = MaterialTheme.typography.labelSmall, color = YouMuted)
+            Text(stringResource(R.string.you_reason_label), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = YouMuted)
             Text(
                 if (summary.reason.isNotEmpty()) stringResource(R.string.personal_quote, summary.reason) else stringResource(R.string.you_no_note),
                 style = if (summary.reason.isNotEmpty()) MaterialTheme.typography.titleLarge.storySerif() else MaterialTheme.typography.bodyMedium,
@@ -129,34 +162,29 @@ internal fun UnrotYouHero(state: HisnState, onEdit: () -> Unit) {
             )
         }
         // The record: what they have grown, never what they were shielded from.
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RecordTile(Wins.short(givenBack), stringResource(R.string.you_record_given), Modifier.weight(1f))
-            RecordTile(trees.toString(), androidx.compose.ui.res.pluralStringResource(R.plurals.you_record_trees, trees), Modifier.weight(1f))
+        // Only what has really grown is listed: a new person sees their stage, not a wall of zeros.
+        val record = buildList {
+            if (givenBack >= 60_000L) add(Wins.short(givenBack) to stringResource(R.string.you_record_given))
+            if (trees > 0) add(trees.toString() to androidx.compose.ui.res.pluralStringResource(R.plurals.you_record_trees, trees))
+            if (water.jarTrees > 0) add(water.jarTrees.toString() to androidx.compose.ui.res.pluralStringResource(R.plurals.you_record_jars, water.jarTrees))
+            if (seams > 0) add(seams.toString() to androidx.compose.ui.res.pluralStringResource(R.plurals.you_record_seams, seams))
+            add(stageName to stringResource(R.string.you_record_stage))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RecordTile(seams.toString(), androidx.compose.ui.res.pluralStringResource(R.plurals.you_record_seams, seams), Modifier.weight(1f))
-            RecordTile(stageName, stringResource(R.string.you_record_stage), Modifier.weight(1f))
-        }
-        // Share your sprout: gold, like the prototype's button.
-        val haptics = rememberHisnHaptics()
-        val gshape = RoundedCornerShape(20.dp)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                .background(Brush.verticalGradient(listOf(Color(0xFFFFD76A), Color(0xFFD99A1E))), gshape)
-                .clickable(role = Role.Button) {
-                    haptics.tap()
-                    shareSproutCard(context, stage, stageName, Wins.short(givenBack), cardLine)
-                }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(Icons.Rounded.IosShare, contentDescription = null, tint = Color(0xFF2A1C02))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.share_sprout), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = Color(0xFF2A1C02))
-                Text(stringResource(R.string.share_sprout_sub), style = MaterialTheme.typography.bodySmall, color = Color(0xFF2A1C02).copy(alpha = .8f))
+        record.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (value, label) -> RecordTile(value, label, Modifier.weight(1f)) }
             }
+        }
+        // Share your sprout: a quiet slab. Gold on this page belongs to nothing; sharing is an offer, not the job.
+        val haptics = rememberHisnHaptics()
+        TodaySlab(R.drawable.unrot_3d_leaf, stringResource(R.string.share_sprout), stringResource(R.string.share_sprout_sub)) {
+            haptics.tap()
+            shareSproutCard(context, stage, stageName, Wins.short(givenBack), cardLine)
+        }
+        // The hand that shows each place once: here it can be asked back (UnrotCoach.kt).
+        TodaySlab(R.drawable.unrot_3d_point, stringResource(R.string.co_again), stringResource(R.string.co_again_sub)) {
+            Coach.reset(context); Tour.reset(context, false)
+            android.widget.Toast.makeText(context, R.string.co_again_done, android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 }
@@ -165,12 +193,12 @@ internal fun UnrotYouHero(state: HisnState, onEdit: () -> Unit) {
 private fun RecordTile(value: String, label: String, modifier: Modifier) {
     val shape = RoundedCornerShape(18.dp)
     Column(
-        modifier.background(Color(0xFF151412), shape).border(1.dp, Color.White.copy(alpha = .05f), shape)
+        modifier.unrotFrame(shape).clip(shape).background(Color(0xFF151412))
             .padding(horizontal = 14.dp, vertical = 12.dp)
             .clearAndSetSemantics { contentDescription = "$value, $label" },
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = YouGoldLight, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 24.sp), color = Color(0xFFF5F1E9), maxLines = 1)
         Text(label, style = MaterialTheme.typography.labelMedium, color = YouMuted, maxLines = 2)
     }
 }
@@ -195,7 +223,7 @@ internal fun shareSproutCard(context: Context, stage: Int, stageName: String, gi
         }
         canvas.drawText("UNROT", w / 2f, 1000f, text(34f, 0xFFE7C684.toInt(), true, .3f))
         canvas.drawText(stageName, w / 2f, 1070f, text(54f, 0xFFFFFFFF.toInt(), true))
-        val big = text(120f, 0xFFFFDF8A.toInt(), true).apply {
+        val big = text(120f, 0xFFF7E6BB.toInt(), true).apply {
             shader = LinearGradient(0f, 1100f, 0f, 1230f, 0xFFFFE6A0.toInt(), 0xFFE0A93A.toInt(), Shader.TileMode.CLAMP)
         }
         canvas.drawText(givenBack, w / 2f, 1205f, big)

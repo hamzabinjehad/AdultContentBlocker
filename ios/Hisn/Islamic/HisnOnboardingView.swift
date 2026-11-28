@@ -172,16 +172,18 @@ struct HisnOnboardingView: View {
         case .look:
             HisnTitle(text: ia("Choose your look", "اختر المظهر"))
             HisnSub(text: ia("You can change it any time.", "يمكنك تغييره في أي وقت."))
+            HisnFollowDayRow()
             ForEach(HisnLook.all, id: \.key) { option in
-                Button { tick(); lookKey = option.key } label: {
+                let on = option.key == lookKey && !HisnSky.follows
+                Button { tick(); lookKey = option.key; UserDefaults.standard.set(false, forKey: "hisn.look.auto") } label: {
                     HStack(spacing: 12) {
                         Image(option.background).resizable().scaledToFill().frame(width: 64, height: 64)
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         Text(option.name).font(HisnFont.body(17, .semibold)).foregroundColor(look.ink)
                         Spacer()
-                        Tick(on: option.key == lookKey)
+                        Tick(on: on)
                     }
-                    .padding(12).hisnCard(look, radius: 18, stroke: option.key == lookKey ? look.pri : nil)
+                    .padding(12).hisnCard(look, radius: 18, stroke: on ? look.pri : nil)
                 }
                 .buttonStyle(.plain)
             }

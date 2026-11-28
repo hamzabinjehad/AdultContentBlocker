@@ -445,4 +445,11 @@ export default {
   "moment.block.openSettings": "Open settings",
   "moment.block.failClosed": "The Unrot app is not answering, so protection tightened by itself.",
   "moment.block.closeTab": "Close this tab",
+  "moment.block.yourReason": "Your reason",
+  "moment.block.walked.one": "You walked away once today.",
+  "moment.block.walked.many": "You walked away {0} times today.",
+  "moment.block.seal": "A breath seals the crack with gold.",
+  "moment.block.sealed": "Sealed with gold.",
+  "moment.wait.flower": "Breathe with the flower: in as it opens, out as it closes.",
+  "moment.wait.week": "Your pauses, last 7 days",
 };

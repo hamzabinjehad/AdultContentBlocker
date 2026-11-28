@@ -290,5 +290,32 @@ for (const [field, { options }] of Object.entries(P.PEOPLE_CHOICES)) {
 }
 check(Object.keys(P.CALM_LABELS).join() === W.CALM_PARTS.join(), "the popup's calm parts are the worker's");
 
+// The time pill's card: a page's own script may leave its own tab or open Breathe, nothing more.
+{
+  const asked = [], went = [], opened = [];
+  const worker = W.createUnrot({ native: async (m) => { asked.push(m); return { ok: true }; }, getState: async () => ({}), tabUrl: async () => null,
+    incognitoAllowed: async () => true, siteCount: async () => 1, storage: { get: async () => ({}), set: async () => {} },
+    goTab: async (id, path) => { went.push([id, path]); }, openPage: async (path) => { opened.push(path); } });
+  const tabScript = { id: "unrotid", url: "https://www.youtube.com/watch?v=1", tab: { id: 7 } };
+  check((await worker.message({ type: "unrotLeave" }, tabScript, false)).ok === true, "a page may leave its own tab");
+  check(went.length === 1 && went[0][0] === 7 && went[0][1] === "unrot/day.html", "that tab goes to Your day");
+  check(asked.length === 1 && asked[0].op === "walkedAway" && !("host" in asked[0]), "it is one walk-away, and no site is named");
+  check((await worker.message({ type: "unrotBreathe" }, tabScript, false)).ok === true && opened[0] === "unrot/breathe.html?go", "Breathe opens beside it");
+  check((await worker.message({ type: "unrotLeave" }, { id: "unrotid", url: "https://x.com/" }, false)).reason === "no-tab", "with no tab there is nothing to leave");
+  check((await worker.message({ type: "unrotOwnRuleRemove", rule: "own:1" }, tabScript, false)).reason === "forbidden-sender", "a page still cannot remove a rule");
+}
+
+// The plant: its picture follows real days and a real fault, nothing else.
+check(P.lifeStage(0) === "seed" && P.lifeStage(1) === "sapling" && P.lifeStage(6) === "sapling" && P.lifeStage(7) === "tree", "seed, then sapling, then a tree after a week");
+check(P.lifeStage(undefined) === "seed" && P.lifeStage(NaN) === "seed", "no age is a seed, never a tree");
+check(P.jarFile({ shield: { status: "applied" }, life: { days: 9 } }) === "glass-tree.webp", "a healthy week-old plant is the tree");
+check(P.jarFile({ shield: { status: "failed" }, life: { days: 9 } }) === "glass-cracked.webp", "a layer that needs repair cracks the glass, whatever its age");
+{
+  const { worker } = makeWorker({ app: { watch: WATCH, site: SITE_LIMIT, day: { ok: true, days: 3 } } });
+  const r = await worker.message({ type: "unrotPopup", tabId: 7 }, page, true);
+  check(r.life.days === 3, "the popup is told the plant's age");
+  const none = makeWorker({ app: { watch: WATCH, site: SITE_LIMIT } });
+  check((await none.worker.message({ type: "unrotPopup", tabId: 7 }, page, true)).life.days === 0, "with no answer the age is 0");
+}
 print(`  ${checks - failures}/${checks} checks passed`);
 if (failures) throw new Error(`${failures} unrot checks failed`);

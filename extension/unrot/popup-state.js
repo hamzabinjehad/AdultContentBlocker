@@ -75,8 +75,8 @@ export function ruleSummary(site) {
   const rule = site?.rule;
   if (!rule) return null;
   const today = Number.isFinite(site.todaySeconds) ? site.todaySeconds : null;
-  const name = rule.name ? `${rule.name} rule` : "A rule";
-  const KIND = { wait: "pause before it opens", feeds: "feeds hidden", closed: "closed all day",
+  const name = rule.name ? `${rule.name} rule` : site.local ? "Your rule in this browser" : "A rule";
+  const KIND = { wait: "pause before it opens", feeds: "feeds hidden", closed: site.local ? "closed until tomorrow" : "closed all day",
                  schedule: "closed at set hours" };
   if (rule.kind === "limit" && Number.isFinite(rule.limitSeconds) && rule.limitSeconds > 0) {
     const used = today ?? 0;
@@ -144,6 +144,8 @@ export function hiddenText(count, picturesOn) {
 /** The message under the quick rules after the app answered. */
 export function quickRuleError(reason) {
   if (reason === "no-feed") return "This site has no feed Unrot can hide.";
+  if (reason === "too-many") return "This browser keeps 40 rules at most. Remove one first.";
+  if (reason === "bad-minutes") return "A limit needs 5 minutes or more.";
   if (reason === "no-app" || reason === "unavailable") return "Unrot did not answer. Nothing was added.";
   return "Unrot could not add that rule.";
 }
@@ -152,4 +154,65 @@ export function quickRuleError(reason) {
 export function tabOverride(search) {
   const match = /[?&]tab=(\d{1,10})(?:&|$)/.exec(String(search ?? ""));
   return match ? Number(match[1]) : null;
+}
+
+/** Focus lengths and day limits offered as chips, in minutes. */
+export const FOCUS_CHOICES = Object.freeze([15, 25, 45, 60]);
+export const LIMIT_CHOICES = Object.freeze([15, 30, 60]);
+
+/** The short names on the calm chips. */
+export const CALM_CHIPS = Object.freeze({ feed: "Home feed", shorts: "Shorts", suggestions: "Suggestions", autoplay: "Autoplay",
+                                          comments: "Comments", gray: "Gray" });
+
+/**
+ * The top of the popup: one sentence about adult content, and one line under
+ * it. Green only when every adult layer is really applied.
+ */
+export function heroLine(reply, state, web) {
+  const line = statusLine(reply, state);
+  // Safari on iPhone and iPad: say only what this extension itself does there.
+  if (reply?.shield?.scope === "safari") {
+    return { tone: "ok", title: "This page is checked.", sub: web ? "Words and pictures, on this device" : "Words and pictures on every page" };
+  }
+  if (line.tone === "ok") return { tone: "ok", title: "Adult content is closed.", sub: web ? "This page is clear" : "On every page in this browser" };
+  if (line.tone === "wait") return { tone: "wait", title: "Checking protection…", sub: "One moment" };
+  // The app or private windows need the person, but the adult layers themselves hold.
+  if (reply?.shield?.on) return { tone: "warn", title: "Adult content is closed.", sub: line.text };
+  return { tone: "warn", title: `${line.text}.`, sub: "Open settings to see what is wrong" };
+}
+
+/**
+ * Who keeps a rule added from the popup: the app when it is answering and
+ * already counts this site, otherwise this browser itself.
+ */
+export function ruleKeeper(reply) {
+  return reply?.app?.connected === true && reply?.site?.distracting === true && reply.site.local !== true ? "app" : "own";
+}
+
+/** The sentence and the detail for a site with no rule. */
+export function plainSummary(reply) {
+  const site = reply?.site;
+  const today = site?.todaySeconds;
+  if (!site?.distracting) return { title: null, detail: "Not counted. Add a rule and Unrot starts counting." };
+  const where = reply?.app?.connected && !site.local ? "Counted by Unrot" : "Counted in this browser";
+  if (!Number.isFinite(today) || today < 60) return { title: "Under a minute here today", detail: where };
+  return { title: `${duration(today)} here today`, detail: where };
+}
+
+/** Whether a rule shown in the popup is this browser's own, and so can be removed here. */
+export const isOwnRule = (rule) => typeof rule?.id === "string" && rule.id.startsWith("own:");
+
+/**
+ * The painting for the plant's age in this browser: a seed on the first day,
+ * a sapling within the week, a tree after seven whole days. Real days only.
+ */
+export function lifeStage(days) {
+  const n = Number.isFinite(days) ? days : 0;
+  return n >= 7 ? "tree" : n >= 1 ? "sapling" : "seed";
+}
+
+/** Which jar picture to show: a layer that needs repair cracks it, whatever its age. */
+export function jarFile(reply) {
+  if (reply?.shield && ["failed", "limited"].includes(reply.shield.status)) return "glass-cracked.webp";
+  return `glass-${lifeStage(reply?.life?.days)}.webp`;
 }

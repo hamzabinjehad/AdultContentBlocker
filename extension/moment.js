@@ -9,7 +9,8 @@
 
 import { initLanguage, t, locale } from "./lib/i18n.js";
 import { clock } from "./lib/distraction.js";
-import { breathe, dressPlaceButton, fillPlacesRow, isNewTab, loadPlaces } from "./unrot/blocked.js";
+import { breathe, dressPlaceButton, fillPlacesRow, flower, isNewTab, loadPlaces } from "./unrot/blocked.js";
+import { EDITION } from "./edition.js";
 
 await initLanguage();
 
@@ -74,7 +75,7 @@ async function show(info) {
 function wait(info) {
   setObject("pause");
   $("title").textContent = t("moment.wait.title", info.host);
-  $("detail").textContent = t("moment.wait.detail");
+  $("detail").textContent = t(EDITION === "unrot" ? "moment.wait.flower" : "moment.wait.detail");
   ownCard(t("moment.ownLabel"), info.own);
 
   // The question can be answered with a tap or the keys 1 to 4. The answer
@@ -121,9 +122,22 @@ function wait(info) {
   $("ringUnit").hidden = false;
   const fill = $("ringFill");
   const started = Date.now();
+  // Unrot's own flower breathes inside the ring while the seconds count: in
+  // for four as it opens, out for six as it closes.
+  if (EDITION === "unrot") {
+    $("ring").classList.add("mo-flower");
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    $("ring").insertBefore(canvas, $("ringNumber"));
+    const bloom = flower(canvas);
+    const breath = (inhale) => { bloom.to(inhale ? 1 : 0, inhale ? 4000 : 6000); setTimeout(() => breath(!inhale), inhale ? 4000 : 6000); };
+    requestAnimationFrame(() => breath(true));
+  }
   const tick = () => {
     const left = info.seconds - (Date.now() - started) / 1000;
-    $("ringNumber").textContent = String(Math.max(0, Math.ceil(left)));
+    // At zero the number steps aside; the flower goes on breathing.
+    $("ringNumber").textContent = left > 0 ? String(Math.ceil(left)) : "";
+    if (left <= 0) $("ringUnit").hidden = true;
     fill.style.strokeDashoffset = String(CIRCUMFERENCE * Math.max(0, left / info.seconds));
     if (left <= 0) {
       open.textContent = t("moment.wait.open", info.openMinutes);

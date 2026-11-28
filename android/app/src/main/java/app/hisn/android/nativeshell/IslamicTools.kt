@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.CheckCircle
@@ -223,6 +224,8 @@ internal fun IslamicTools(state: HisnState, onOpen: (String) -> Unit, onLibrary:
 
         GroupTitle(ia("Settings", "الإعدادات"))
         GroupCard {
+            ToolRow(Icons.Filled.Share, ia("Share the good", "شارك الخير"), ia("The app, your nights, today's saying", "التطبيق، لياليك، قول اليوم")) { onOpen("hisn:share") }
+            RowLine()
             ToolRow(Icons.Filled.Settings, ia("Settings", "الإعدادات"), ia("Look, prayer times, you", "الطابع، مواقيت الصلاة، أنت")) { onOpen("hisn:settings") }
         }
         Text(ia("Hisn is free and open source.", "حصن مجاني ومفتوح المصدر."),
@@ -330,8 +333,11 @@ internal fun HisnSettingsPage(state: HisnState, onBack: () -> Unit, onOpen: (Str
         }
 
         GroupTitle(ia("Look", "الطابع"))
+        val followsDay = HisnLooks.auto.value
+        FollowDayRow(followsDay) { HisnLooks.followDay(context) }
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HisnLook.entries.forEach { l -> LookChip(l, l == look, Modifier.weight(1f)) { HisnLooks.set(context, l) } }
+            HisnLook.entries.forEach { l -> LookChip(l, !followsDay && l == look, Modifier.weight(1f)) { HisnLooks.set(context, l) } }
         }
 
         GroupTitle(ia("Prayer", "الصلاة"))

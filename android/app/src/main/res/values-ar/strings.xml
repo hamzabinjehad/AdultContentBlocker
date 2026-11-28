@@ -1320,6 +1320,12 @@
     <string name="open_wait_grows">أطول في كل مرة</string>
     <string name="open_wait_grows_body">كل فتح اليوم يضيف 5 ثوانٍ، حتى دقيقة.</string>
     <string name="open_wait_apps">التطبيقات التي تنتظر</string>
+    <string name="open_wait_pick_feeds">المقاطع والتواصل (%1$d)</string>
+    <string name="open_wait_pick_all">كل التطبيقات (%1$d)</string>
+    <string name="open_wait_pick_none">امسح</string>
+    <string name="open_wait_pick_all_note">الهاتف والرسائل ستنتظر أيضًا. أزِل ما تحتاجه سريعًا.</string>
+    <string name="open_wait_system_show">أظهر تطبيقات النظام أيضًا</string>
+    <string name="open_wait_system_hide">أخفِ تطبيقات النظام</string>
     <string name="open_wait_locked">قفل الحماية يعمل: يمكنك إضافة تطبيقات أو إطالة الانتظار، لا تقصيره.</string>
     <string name="apps_show_all">اعرض كل التطبيقات</string>
     <string name="apps_show_all_body">يعرض أيضًا تطبيقات النظام التي لا أيقونة لها على الشاشة الرئيسية.</string>
@@ -1816,7 +1822,20 @@
     <string name="start_hardest">%1$s · ساعتك الأصعب</string>
     <string name="start_private">يُقرأ على هذا الهاتف. بلا درجة ولا رقم خطر.</string>
     <string name="year_eyebrow">ماذا يعني ذلك</string>
-    <string name="year_days">%1$d يومًا</string>
+    <plurals name="year_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومين</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <string name="year_light_title">الخلاصات تأخذ منك %1$s يوميًا. هذا قليل أصلًا.</string>
+    <string name="year_light_body">لذلك لا يوجد رقم كبير نعرضه عليك. الصفحات التالية عن الحفاظ على ذلك.</string>
+    <string name="instead_title_light">ماذا تفضّل أن تفعل بوقتك؟</string>
+    <string name="instead_title_light_named">%1$s، ماذا تفضّل أن تفعل بوقتك؟</string>
+    <string name="start_thin_title">أسبوع غير معتاد؟</string>
+    <string name="start_thin_body">يُظهر هذا الهاتف أقل من 20 دقيقة يوميًا في الخلاصات. إن كان يومك المعتاد مختلفًا فحدّده هنا وستستخدم الصفحات التالية رقمك.</string>
     <string name="year_title">%1$s يوميًا تعني %2$s في السنة.</string>
     <string name="year_title_about">نحو %1$s يوميًا تعني %2$s في السنة.</string>
     <string name="year_title_named">%1$s، %2$s يوميًا تعني %3$s في السنة.</string>
@@ -2754,6 +2773,14 @@
     <!-- Progress top (UnrotAnalyticsTop.kt) -->
     <string name="anp_gauge_wait_title">نتعرّف على عادتك</string>
     <string name="anp_gauge_wait_body">استخدم هاتفك كالمعتاد بضعة أيام، ثم يظهر هنا كم قلّ تصفّحك عمّا كان.</string>
+    <string name="anp_gauge_learn_day">اليوم %1$d من 7</string>
+    <string name="anp_gauge_learn_body">استخدم هاتفك كالمعتاد. بعد الأسبوع الأول يظهر هنا كم قلّ تصفّحك عمّا كان.</string>
+    <string name="anp_sleep_add">أضف</string>
+    <string name="anp_sleep_add_unit">ساعات الهدوء</string>
+    <string name="anp_focus_start">ابدأ</string>
+    <string name="anp_focus_start_unit">جلسة تركيز</string>
+    <string name="anp_calm_try">جرّب</string>
+    <string name="anp_calm_try_unit">نَفَسًا واحدًا</string>
     <string name="anp_gauge_no_access">فعّل الوصول إلى بيانات الاستخدام ليظهر هنا كم قلّ تصفّحك عمّا كان.</string>
     <string name="anp_sleep">النوم</string>
     <plurals name="anp_sleep_body">
@@ -2890,6 +2917,12 @@
     <string name="hisn_way_out_title">المخرج</string>
     <string name="you_day_since">اليوم %1$d مع Unrot · منذ %2$s</string>
     <string name="you_reason_label">سببك</string>
+    <string name="you_add_name">أضف اسمك</string>
+    <string name="you_gardener_today">بستانيّ منذ اليوم، %1$s</string>
+    <string name="you_ask_label">الشيء الوحيد الذي تطلبه هذه الصفحة</string>
+    <string name="you_ask_title">لماذا تفعل هذا؟</string>
+    <string name="you_ask_body">سطر واحد. ستراه حين يصعب الأمر.</string>
+    <string name="you_ask_go">اكتب سببي</string>
     <string name="you_record_given">مستعادة</string>
     <plurals name="you_record_trees">
         <item quantity="zero">شجرة في غابتك</item>
@@ -2898,6 +2931,14 @@
         <item quantity="few">شجرات في غابتك</item>
         <item quantity="many">شجرة في غابتك</item>
         <item quantity="other">شجرة في غابتك</item>
+    </plurals>
+    <plurals name="you_record_jars">
+        <item quantity="zero">شجرة نمت تحت الزجاج</item>
+        <item quantity="one">شجرة نمت تحت الزجاج</item>
+        <item quantity="two">شجرتان نمتا تحت الزجاج</item>
+        <item quantity="few">شجرات نمت تحت الزجاج</item>
+        <item quantity="many">شجرة نمت تحت الزجاج</item>
+        <item quantity="other">شجرة نمت تحت الزجاج</item>
     </plurals>
     <plurals name="you_record_seams">
         <item quantity="zero">خيط ذهبي</item>
@@ -2948,4 +2989,5 @@
     <string name="shield_panes_count">%1$d / %2$d</string>
     <string name="pane_see_apps">رؤية التطبيق المفتوح</string>
     <string name="home_help_now">ساعدني الآن</string>
+    <string name="unrot_setup_quick">بداية سريعة</string>
 </resources>

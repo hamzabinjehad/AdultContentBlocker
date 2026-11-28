@@ -21,7 +21,8 @@ import { canonicalHost, RULE_DOWNLOADED_BASE } from "../lib/policy.js";
 import { RULE_DOWNLOADED_KEYWORDS_BASE } from "../lib/generation.js";
 import { hostOf, usageHost, watched } from "../lib/distraction.js";
 import { createLink } from "../lib/native-link.js";
-import { momentReport } from "./distraction.js";
+import { distractionTick, momentReport } from "./distraction.js";
+import { appEverSeen, askBoth } from "./own.js";
 
 export const isUnrot = () => EDITION === "unrot";
 
@@ -33,21 +34,25 @@ export const SITE_FRESH_MS = 20 * 1000;
 export const WATCH_FRESH_MS = 20 * 1000;
 
 export const CALM_PARTS = Object.freeze(["feed", "shorts", "suggestions", "autoplay", "comments", "gray"]);
-export const QUICK_KINDS = Object.freeze(["limit", "wait", "feeds"]);
+export const QUICK_KINDS = Object.freeze(["limit", "wait", "feeds", "closed"]);
+/** A limit made from the popup: whole minutes a day. */
+export const QUICK_LIMIT_MINUTES = Object.freeze({ min: 5, max: 600 });
 /** Unrot's objects (unrot/icons/*.webp). A place's icon must be one of them. */
 export const OBJECTS = Object.freeze(["bolt", "book", "dial", "eye", "globe", "hourglass", "lock", "medal", "moon",
   "notebook", "pause", "people", "phone", "rocket", "shield", "sprout", "target", "watch"]);
 export const MAX_PLACES = 3;
 export const MAX_LABEL = 40;
 export const DEFAULT_PLACES = Object.freeze([{ label: "New tab", url: "chrome://newtab", icon: "rocket" }]);
-export const DEFAULT_PREFS = Object.freeze({ timePill: true });
+export const DEFAULT_PREFS = Object.freeze({ timePill: true, nudge: true, reason: "" });
+/** The person's own reason, shown on a closed page: one line. */
+export const MAX_REASON = 140;
 
 /** What the extension may ask the app to bring forward (`op: "open"`). */
 export const OPEN_WHATS = Object.freeze(["app", "focus", "breathe", "rules", "pass"]);
 export const FOCUS_MINUTES = Object.freeze({ min: 5, max: 240 });
 
 /** Only what the in-page script needs: read-only, its own host. */
-const UNTRUSTED = new Set(["unrotPage"]);
+const UNTRUSTED = new Set(["unrotPage", "unrotLeave", "unrotBreathe"]);
 
 // ── Validation (pure) ────────────────────────────────────────────────────
 
@@ -82,6 +87,11 @@ export function cleanPrefs(prefs) {
   const keys = Object.keys(prefs);
   if (!keys.length || keys.some((key) => !(key in DEFAULT_PREFS))) return null;
   if (keys.some((key) => typeof prefs[key] !== typeof DEFAULT_PREFS[key])) return null;
+  if (typeof prefs.reason === "string") {
+    const reason = prefs.reason.replace(/\s+/g, " ").trim();
+    if (reason.length > MAX_REASON) return null;
+    return { ...prefs, reason };
+  }
   return prefs;
 }
 
@@ -114,11 +124,13 @@ export function siteFromReply(reply) {
     const limit = finite(reply.rule.limitSeconds, 1);
     rule = { id: String(reply.rule.id ?? "").slice(0, 80), name: String(reply.rule.name ?? "").slice(0, 80),
              kind: typeof reply.rule.kind === "string" ? reply.rule.kind.slice(0, 20) : "",
-             ...(limit != null ? { limitSeconds: Math.round(limit) } : {}) };
+             ...(limit != null ? { limitSeconds: Math.round(limit) } : {}),
+             ...(finite(reply.rule.until, 1) != null ? { until: reply.rule.until } : {}) };
   }
   const today = finite(reply.todaySeconds);
+  // `local` marks an answer from this browser's own rule book (lib/own-book.js), not the app.
   return { todaySeconds: today == null ? null : Math.round(today), distracting: reply.distracting === true || !!rule,
-           rule, walkedAway: Math.round(finite(reply.walkedAway) ?? 0) };
+           rule, walkedAway: Math.round(finite(reply.walkedAway) ?? 0), ...(reply.local === true ? { local: true } : {}) };
 }
 
 export function focusFrom(siteReply, watch, now) {
@@ -130,8 +142,20 @@ export function focusFrom(siteReply, watch, now) {
   return null;
 }
 
+/** The running Focus, and whether this browser started it itself (then it can be ended here). */
+function focusWithOwner(siteReply, watch, now) {
+  const focus = focusFrom(siteReply, watch, now);
+  if (!focus) return null;
+  return siteReply?.local === true || watch?.app === false ? { ...focus, own: true } : focus;
+}
+
 /** The adult layers, as the popup's header and checks describe them. */
 export function shieldFrom(state, sites) {
+  // In Safari on iPhone and iPad this extension checks the words and pictures of a page; adult
+  // sites themselves are closed by the Unrot app's content blockers, which it cannot see from here.
+  if (state?.platform === "safari") {
+    return { on: true, status: "applied", scope: "safari", sites: null, words: true, pictures: state.inspectVisual === true };
+  }
   const enforcement = describeEnforcement(state);
   const on = enforcement.status === "applied" && state.siteAccess !== false;
   return {
@@ -157,7 +181,7 @@ export function createUnrot(deps) {
 
   async function watchReply(force = false) {
     if (!force && watchCache && now() - watchCache.at < WATCH_FRESH_MS) return watchCache;
-    const reply = await deps.native({ op: "watch" });
+    const reply = await deps.native({ op: "watch" }, { force });
     const ok = reply?.ok === true && Array.isArray(reply.hosts);
     watchCache = { at: now(), ok, reply: ok ? reply : null };
     return watchCache;
@@ -194,14 +218,16 @@ export function createUnrot(deps) {
     const needs = [];
 
     const watch = await watchReply(true);
-    let connected = watch.ok;
+    // `app: false` on the watch means this browser's own rule book answered alone.
+    const alone = watch.ok && watch.reply.app === false;
+    let connected = watch.ok && !alone;
     let site = null;
     let fromSite = null;
     if (host) {
       site = { todaySeconds: null, distracting: false, rule: null, walkedAway: 0 };
-      if (connected) {
+      if (watch.ok) {
         const answer = await siteReply(host, watch, true);
-        if (answer.listed && !answer.ok) connected = false;
+        if (answer.listed && !answer.ok && !alone) connected = false;
         if (answer.listed) {
           site.distracting = true;
           const shaped = siteFromReply(answer.reply);
@@ -209,17 +235,21 @@ export function createUnrot(deps) {
         }
       }
     }
-    if (!connected) needs.push({ kind: "app" });
+    // A browser that never had the app is not missing it: only an app that used to answer "needs you".
+    if (!connected && (!alone || (await deps.appSeen?.().catch(() => false)) === true)) needs.push({ kind: "app" });
     if (allowedPrivate === false) needs.push({ kind: "private" });
+    // How long this browser has kept its own book: the plant in the popup grows with real days.
+    const kept = watch.ok ? await Promise.resolve(deps.native({ op: "day" })).catch(() => null) : null;
 
     return {
       ok: true,
       shield,
-      app: { connected, checkedAt: watch.at },
+      app: { connected, alone, checkedAt: watch.at },
       needs,
       tab: { url: url ?? null, host: host ?? null, hidden: null },
       site,
-      focus: connected ? focusFrom(fromSite, watch.reply, now()) : null,
+      focus: connected || alone ? focusWithOwner(fromSite, watch.reply, now()) : null,
+      life: { days: Number.isInteger(kept?.days) && kept.days >= 0 ? kept.days : 0 },
       calm: host ? calmFor(calmAll, host) : null,
       people: { personBlur: state.personBlur ?? "off", personRegion: state.personRegion ?? "full",
                 personEffect: state.personEffect ?? "solid", personMedia: state.personMedia ?? "both" },
@@ -230,13 +260,22 @@ export function createUnrot(deps) {
     const host = validHost(msg.host);
     if (!host) return { ok: false, reason: "bad-host" };
     if (!QUICK_KINDS.includes(msg.kind)) return { ok: false, reason: "bad-kind" };
-    const reply = await deps.native({ op: "addRule", host, kind: msg.kind });
+    const request = { op: "addRule", host, kind: msg.kind };
+    if (msg.minutes != null) {
+      if (msg.kind !== "limit" || !Number.isInteger(msg.minutes) || msg.minutes < QUICK_LIMIT_MINUTES.min
+          || msg.minutes > QUICK_LIMIT_MINUTES.max) return { ok: false, reason: "bad-minutes" };
+      request.minutes = msg.minutes;
+    }
+    // `own: true` keeps the rule in this browser even when the app is there.
+    if (msg.own === true) request.target = "own";
+    const reply = await deps.native(request);
     if (reply?.ok !== true) {
       return { ok: false, reason: reply == null ? "no-app" : typeof reply.reason === "string" ? reply.reason.slice(0, 40) : "refused" };
     }
     siteCache.clear();
     watchCache = null;
-    return { ok: true };
+    await deps.changed?.();
+    return { ok: true, ...(reply.queued === false ? { now: true } : {}) };
   }
 
   async function calmSet(msg) {
@@ -274,7 +313,7 @@ export function createUnrot(deps) {
         }
       }
     }
-    return { ok: true, calm, gray: calm.gray, pill };
+    return { ok: true, calm, gray: calm.gray, pill, nudge: (prefs?.nudge ?? true) === true };
   }
 
   /** Focus, Breathe, the rules or the pass, in the app. The app does the
@@ -289,6 +328,56 @@ export function createUnrot(deps) {
     // A Focus changes what every page is told: ask again next time.
     siteCache.clear();
     watchCache = null;
+    await deps.changed?.();
+    return { ok: true, ...(reply.local === true ? { local: true } : {}) };
+  }
+
+  /** A rule of this browser's own, removed. Never during a commitment: that would be a way around it. */
+  async function ownRuleRemove(msg) {
+    if (typeof msg.rule !== "string" || msg.rule.length > 40) return { ok: false, reason: "bad-rule" };
+    if (restrictionsActive(await deps.getState())) return { ok: false, reason: "locked" };
+    const reply = await deps.native({ op: "removeRule", rule: msg.rule });
+    if (reply?.ok !== true) return { ok: false, reason: reply?.reason ?? "refused" };
+    siteCache.clear();
+    watchCache = null;
+    await deps.changed?.();
+    return { ok: true };
+  }
+
+  /** A Focus this browser started itself, ended early. The app's Focus is ended in the app. */
+  async function focusEnd() {
+    const reply = await deps.native({ op: "endFocus" });
+    siteCache.clear();
+    watchCache = null;
+    await deps.changed?.();
+    return reply?.ok === true ? { ok: true } : { ok: false, reason: "refused" };
+  }
+
+  /** "Your day": what this browser counted itself. Nothing here comes from or goes to the app. */
+  async function day() {
+    const [reply, state, prefs, watch] = await Promise.all([deps.native({ op: "day" }), deps.getState(),
+      stored("unrotPrefs", {}), watchReply()]);
+    if (reply?.ok !== true) return { ok: false, reason: "unavailable" };
+    return { ...reply, shield: shieldFrom(state, null), reason: cleanPrefs(prefs)?.reason ?? "",
+             app: { connected: watch.ok && watch.reply.app !== false } };
+  }
+
+  /**
+   * The time pill's two buttons, from a page's own script. Each acts only on
+   * the tab that asked: leave this site (a walk-away, naming nothing, and the
+   * tab goes to Your day), or open Breathe beside it.
+   */
+  async function leave(sender) {
+    const tabId = sender?.tab?.id;
+    if (!Number.isInteger(tabId) || typeof deps.goTab !== "function") return { ok: false, reason: "no-tab" };
+    await Promise.resolve(deps.native({ op: "walkedAway" })).catch(() => null);
+    await deps.goTab(tabId, "unrot/day.html");
+    return { ok: true };
+  }
+
+  async function breatheHere(sender) {
+    if (!Number.isInteger(sender?.tab?.id) || typeof deps.openPage !== "function") return { ok: false, reason: "no-tab" };
+    await deps.openPage("unrot/breathe.html?go");
     return { ok: true };
   }
 
@@ -339,6 +428,11 @@ export function createUnrot(deps) {
         case "unrotPage": return await page(msg, sender, trusted);
         case "unrotOpenApp": return await openApp(msg);
         case "unrotWalkAway": return await walkAway();
+        case "unrotLeave": return await leave(sender);
+        case "unrotBreathe": return await breatheHere(sender);
+        case "unrotOwnRuleRemove": return await ownRuleRemove(msg);
+        case "unrotFocusEnd": return await focusEnd();
+        case "unrotDay": return await day();
         case "unrotMoment": return await moment(msg, sender);
         default: return { ok: false, reason: "unknown-message" };
       }
@@ -361,13 +455,16 @@ function nativeLink() {
   return link;
 }
 
-async function native(message) {
+async function nativeApp(message) {
   try {
     return await nativeLink().ask({ type: "distraction", ...message }, NATIVE_TIMEOUT_MS);
   } catch {
     return null;
   }
 }
+
+/** The app and this browser's own rule book together (worker/own.js). `force` is the popup's Retry. */
+const native = (message, options) => askBoth(message, nativeApp, options);
 
 function incognitoAllowed() {
   return new Promise((resolve) => {
@@ -416,7 +513,11 @@ async function siteCount(state) {
 let handler = null;
 function browserHandler() {
   handler ??= createUnrot({
-    native, getState, tabUrl, incognitoAllowed, siteCount, moment: momentReport,
+    native, getState, tabUrl, incognitoAllowed, siteCount, moment: momentReport, appSeen: appEverSeen,
+    // A new rule or a Focus must reach the tabs that are already open, not only the next page.
+    changed: () => distractionTick().catch(() => {}),
+    goTab: (tabId, path) => chrome.tabs.update(tabId, { url: chrome.runtime.getURL(path) }).catch(() => {}),
+    openPage: (path) => chrome.tabs.create({ url: chrome.runtime.getURL(path) }).catch(() => {}),
     storage: { get: (key) => chrome.storage.local.get(key), set: (value) => chrome.storage.local.set(value) },
   });
   return handler;
@@ -426,6 +527,11 @@ function browserHandler() {
 export function startUnrot() {
   if (!isUnrot()) return;
   startUnrotPage().catch(() => {});
+  // The first run, once: what already works, and the two things only the person can give.
+  chrome.runtime.onInstalled?.addListener((details) => {
+    if (details?.reason !== "install") return;
+    try { chrome.tabs.create({ url: chrome.runtime.getURL("unrot/welcome.html") }, () => void chrome.runtime.lastError); } catch { /* no tabs here */ }
+  });
 }
 
 /** `trusted` is true for Unrot's own extension pages, false for a tab's script. */

@@ -34,7 +34,14 @@ HISN_ISLAMIC_SOURCES = ["Hisn/Islamic/HisnLook.swift", "Hisn/Islamic/HisnContent
                         "Hisn/Islamic/HisnIslamicRoot.swift", "Hisn/Islamic/HisnData.swift",
                         "Hisn/Islamic/HisnOnboardingPages.swift",
     "Hisn/Islamic/HisnShell.swift",
-    "Hisn/Islamic/HisnAdhkarData.swift"]
+    "Hisn/Islamic/HisnMoreScreens.swift",
+    "Hisn/Islamic/HisnBasira.swift",
+    "Hisn/Islamic/HisnAdhkarData.swift",
+    "Hisn/Islamic/HisnHabits.swift",
+    "Hisn/Islamic/HisnHabitHome.swift",
+    "Hisn/Islamic/HisnHabitProgress.swift",
+    "Hisn/Islamic/HisnLivingSky.swift",
+    "Hisn/Islamic/HisnReminderPlan.swift"]
 HISN_SAYINGS = "../android/app/src/hisn/assets/sayings/sayings.tsv"
 HISN_ART = "Hisn/HisnArt.xcassets"
 # The prototype's faces (SIL OFL 1.1), with their licences. Listed in Hisn/Info.plist under UIAppFonts.
@@ -54,7 +61,7 @@ UNROT_TEST_SOURCES = ["HisnTests/UnrotCoreTests.swift"]
 
 
 def main(safari_only: bool = False, domain_only: bool = False,
-         reuse_text_id: bool = False, general: bool = False) -> None:
+         reuse_text_id: bool = False, general: bool = False, out_dir: Path | None = None) -> None:
     p = Project()
     if general and safari_only:
         raise SystemExit("--general builds the full app, not the Safari-only candidate")
@@ -74,9 +81,11 @@ def main(safari_only: bool = False, domain_only: bool = False,
     shield_action = "HisnShieldAction"
     proxy = "HisnDNSProxy"
     widget = "UnrotWidget"
+    # Hisn's own Home and Lock Screen widgets (the Islamic edition only).
+    hisn_widget = "HisnWidget"
     names = ([app, *blockers, *([] if domain_only else [scanner])] if safari_only
              else [app, *blockers, monitor, scanner, shield_config, shield_action, proxy,
-                   *([widget] if general else []), tests])
+                   *([widget] if general else []), *([hisn_widget] if not general else []), tests])
     sources = {
         app: ["Hisn/HisnMobileApp.swift", "Hisn/MobileRootView.swift", "Hisn/ProtectionController.swift",
               "Hisn/MobileCommitmentStore.swift", "Hisn/CommitmentSection.swift",
@@ -109,6 +118,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
                 "HisnTests/ShieldTextPolicyTests.swift", "HisnTests/UIRenderTests.swift",
                 "HisnTests/ListGenerationTests.swift",
                 "HisnTests/SafariGenerationRulesTests.swift",
+                "HisnTests/ReminderPlanTests.swift",
                 "../shared/tests/MirroredRuleStoreTests.swift"],
         monitor: ["HisnActivityMonitor/ActivityMonitor.swift", "Shared/AppUsageConfiguration.swift",
                   "Shared/PauseRule.swift",
@@ -144,6 +154,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
     islamic = not general and not safari_only
     if islamic:
         sources[app] += HISN_ISLAMIC_SOURCES
+        sources[hisn_widget] = ["Shared/Edition.swift", "HisnWidget/HisnWidget.swift"]
     if general:
         # Hisn's tests import HisnMobile; the Unrot test bundle has its own.
         sources[app] += UNROT_APP_SOURCES
@@ -162,6 +173,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
                  **{blocker: [privacy] for blocker in blockers}}
     if islamic:
         resources[app] += [HISN_ART, HISN_SAYINGS, *HISN_FONTS]
+        resources[hisn_widget] = [privacy]
     if general:
         resources[app] += ["Unrot/UnrotArt.xcassets", UNROT_REMINDERS]
         resources[widget] = ["Unrot/UnrotArt.xcassets", privacy]
@@ -251,12 +263,12 @@ def main(safari_only: bool = False, domain_only: bool = False,
                   phase(name, "PBXResourcesBuildPhase", [loc, refs["Hisn/Assets.xcassets"], refs[privacy], refs["Hisn/Notices.txt"]]
                         + ([refs["Unrot/UnrotArt.xcassets"], refs[UNROT_REMINDERS]] if general else [])
                         + ([refs[HISN_ART], refs[HISN_SAYINGS], *[refs[f] for f in HISN_FONTS]] if islamic else []) if name == app else
-                        [loc, *[refs[path] for path in resources[name]]] if name == widget else
+                        [loc, *[refs[path] for path in resources[name]]] if name in (widget, hisn_widget) else
                         [refs[path] for path in resources.get(name, [])])]
         extra = {"PRODUCT_BUNDLE_IDENTIFIER": q(app_identifier if name == app else
                  f"{app_identifier}.tests" if name == tests else f"{app_identifier}.activity" if name == monitor
                  else f"{app_identifier}.dnsproxy" if name == proxy
-                 else f"{app_identifier}.widget" if name == widget
+                 else f"{app_identifier}.widget" if name in (widget, hisn_widget)
                  else f"{app_identifier}.HisnText" if name == scanner
                  else f"{app_identifier}.shieldconfig" if name == shield_config
                  else f"{app_identifier}.shieldaction" if name == shield_action
@@ -297,7 +309,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
             extra["ASSETCATALOG_COMPILER_APPICON_NAME"] = "UnrotIcon" if general else "AppIcon"
             embedded = []
             for blocker in [name for name in names
-                            if name in [*blockers, monitor, scanner, shield_config, shield_action, proxy, widget]]:
+                            if name in [*blockers, monitor, scanner, shield_config, shield_action, proxy, widget, hisn_widget]]:
                 embedded.append(p.add(oid("ios-embed", blocker), "PBXBuildFile", {
                     "fileRef": products[blocker], "settings": "{ATTRIBUTES = (RemoveHeadersOnCopy, );}"}))
                 deps.append(dependency(name, blocker))
@@ -316,7 +328,8 @@ def main(safari_only: bool = False, domain_only: bool = False,
                           "APPLICATION_EXTENSION_API_ONLY": "YES", "SKIP_INSTALL": "YES"})
             script = ('set -eu\nPYTHON="${HISN_PYTHON:-python3}"\n'
                       '"$PYTHON" "$SRCROOT/prepare_web_extension.py" '
-                      '--output "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"\n')
+                      + ('--edition unrot ' if general else '')
+                      + '--output "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"\n')
             phases.append(p.add(oid("ios-verify-web-scanner", name), "PBXShellScriptBuildPhase", {
                 "name": q("Verify signed terms and stage shared Safari scanner"), "buildActionMask": "2147483647",
                 "files": "()", "inputPaths": "()", "outputPaths": "()", "alwaysOutOfDate": "1",
@@ -346,6 +359,10 @@ def main(safari_only: bool = False, domain_only: bool = False,
             extra.update({"INFOPLIST_FILE": "Unrot/Widget/Info.plist",
                           "CODE_SIGN_ENTITLEMENTS": "Unrot/Entitlements/UnrotWidget.entitlements",
                           "APPLICATION_EXTENSION_API_ONLY": "YES", "SKIP_INSTALL": "YES"})
+        elif name == hisn_widget:
+            extra.update({"INFOPLIST_FILE": "HisnWidget/Info.plist",
+                          "CODE_SIGN_ENTITLEMENTS": "HisnWidget/HisnWidget.entitlements",
+                          "APPLICATION_EXTENSION_API_ONLY": "YES", "SKIP_INSTALL": "YES"})
         elif name == tests:
             extra.update({"GENERATE_INFOPLIST_FILE": "YES", "BUNDLE_LOADER": q("$(TEST_HOST)"),
                           "TEST_HOST": q(f"$(BUILT_PRODUCTS_DIR)/{app}.app/{app}")})
@@ -368,7 +385,8 @@ def main(safari_only: bool = False, domain_only: bool = False,
         "developmentRegion": "en", "knownRegions": "(en, ar, Base)", "hasScannedForEncodings": "0",
         "mainGroup": group, "productRefGroup": product_group, "projectDirPath": '""', "projectRoot": '""',
         "targets": writer.plist_array([oid("ios-target", name) for name in names])})
-    project = ROOT / project_name
+    # --out-dir writes the project somewhere else (to compare with the one on disk without touching it).
+    project = (out_dir or ROOT) / project_name
     schemes = project / "xcshareddata/xcschemes"
     schemes.mkdir(parents=True, exist_ok=True)
     (project / "project.pbxproj").write_text(p.render(project_id))
@@ -391,7 +409,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
     if safari_only:
         scheme = scheme.replace(f'<TestableReference skipped="NO">{reference(tests)}</TestableReference>', '')
     (schemes / f"{app}.xcscheme").write_text(scheme)
-    print(f"Generated ios/{project_name}")
+    print(f"Generated ios/{project_name}" if out_dir is None else f"Generated {project}")
 
 
 if __name__ == "__main__":
@@ -400,5 +418,6 @@ if __name__ == "__main__":
     parser.add_argument("--domain-only", action="store_true", help="Six Safari domain parts only, no text/visual scanner")
     parser.add_argument("--reuse-text-id-for-part-one", action="store_true", help="Use an existing limited scanner ID for part one; domain-only edition only")
     parser.add_argument("--general", action="store_true", help="The Unrot (general) edition: UnrotMobile.xcodeproj, app.unrot.mobile, its own App Group")
+    parser.add_argument("--out-dir", type=Path, help="Write the .xcodeproj into this folder instead of ios/")
     args = parser.parse_args()
-    main(args.safari_only, args.domain_only, args.reuse_text_id_for_part_one, args.general)
+    main(args.safari_only, args.domain_only, args.reuse_text_id_for_part_one, args.general, args.out_dir)

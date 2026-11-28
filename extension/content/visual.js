@@ -47,6 +47,8 @@
   function applyGate() {
     const root=document.documentElement;
     root?.setAttribute?.('data-hisn-visual-gate',active()?'on':'off');
+    // People only, covered with a blur: unchecked pictures wait blurred, not removed (visual-gate.css).
+    root?.setAttribute?.('data-hisn-visual-wait',!prefs.inspectVisual&&prefs.personEffect==='blur'?'blur':'hide');
     root?.setAttribute?.('data-hisn-visual-images',applies({tagName:'IMG'})?'on':'off');
     root?.setAttribute?.('data-hisn-visual-videos',applies({tagName:'VIDEO'})?'on':'off');
   }

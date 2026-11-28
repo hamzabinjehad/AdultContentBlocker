@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -288,6 +289,7 @@ private const val OutMs = 6000
 @Composable
 fun HisnBreathe(reason: String, still: Boolean, onClose: () -> Unit) {
     val look = LocalLook.current
+    var logging by rememberSaveable { mutableStateOf(false) }
     var round by rememberSaveable { mutableIntStateOf(0) }
     var phase by rememberSaveable { mutableIntStateOf(0) } // 0 in, 1 out
     val size = remember { Animatable(0.62f) }
@@ -314,7 +316,9 @@ fun HisnBreathe(reason: String, still: Boolean, onClose: () -> Unit) {
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (!done) {
+                if (logging) {
+                    VictoryContent(onClose)
+                } else if (!done) {
                     Text(ia("Let's stop together", "لنتوقّف معًا"), color = look.t.helpInk, fontSize = 27.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Text(ia("The urge passes and your promise stays. Breathe with the circle.", "الرغبة تمضي، ووعدك يبقى. تنفّس مع الدائرة."),
                         color = look.t.helpInk.copy(alpha = 0.8f), fontSize = 14.5.sp, textAlign = TextAlign.Center)
@@ -328,8 +332,8 @@ fun HisnBreathe(reason: String, still: Boolean, onClose: () -> Unit) {
                     Text(ia("Round ${round + 1} of $Rounds", "الجولة ${nums(round + 1)} من ${nums(Rounds)}"), color = look.t.helpInk.copy(alpha = 0.7f), fontSize = 13.sp)
                 } else {
                     HisnIcon("ibrik", 84.dp)
-                    Text(ia("It passed, alḥamdulillāh", "مرّت، والحمد لله"), color = look.t.helpInk, fontSize = 27.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    Text(ia("One more step makes it stay passed", "خطوة أخرى تُبقيها بعيدة"), color = look.t.helpInk.copy(alpha = 0.8f), fontSize = 14.5.sp)
+                    Text(ia("It passed", "مضت"), color = look.t.helpInk, fontSize = 27.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(ia("One more step makes it stay passed", "خطوة أخرى تجعلها تمضي حقًّا"), color = look.t.helpInk.copy(alpha = 0.8f), fontSize = 14.5.sp)
                     listOf(
                         Triple("ibrik", ia("Make wuḍūʾ", "توضّأ"), ia("Water and a fresh start", "ماء وبداية جديدة")),
                         Triple("rug", ia("Pray two rakʿahs", "صلِّ ركعتين"), ia("Away from the phone", "بعيدًا عن الهاتف")),
@@ -351,7 +355,11 @@ fun HisnBreathe(reason: String, still: Boolean, onClose: () -> Unit) {
                 if (saying != null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(look.t.card).padding(14.dp)) { SayingBody(saying, flat = true) }
             }
             Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                MomentButton(if (done) ia("Done, back to my day", "تمّ، أعود إلى يومي") else ia("I'm steady now", "تمالكت نفسي"), white = false, onClick = onClose)
+                if (done && !logging) {
+                    MomentButton(ia("Log your victory", "سجّل انتصارك"), white = false) { logging = true }
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (!logging) MomentButton(if (done) ia("Done, back home", "تمّ، العودة إلى الرئيسية") else ia("I'm steady now", "تمالكت نفسي"), white = done, onClick = onClose)
             }
         }
     }

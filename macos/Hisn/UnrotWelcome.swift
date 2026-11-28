@@ -81,8 +81,7 @@ struct UnrotWelcomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Image("UnrotGlassSprout").resizable().scaledToFill()
-                    .frame(width: 24, height: 24).clipShape(Circle()).accessibilityHidden(true)
+                UnrotObject("🌱", size: 22).accessibilityHidden(true)
                 Text(verbatim: MacEdition.unrot.displayName).font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(HnPalette.ink)
                 Spacer()
@@ -214,7 +213,7 @@ struct UnrotWelcomeView: View {
                        _ answer: LocalizedStringKey) -> some View {
         HStack(alignment: .center, spacing: 12) {
             Text(verbatim: "\(number)").font(.system(size: 14, weight: .bold, design: .rounded))
-                .foregroundStyle(Color(red: 0.16, green: 0.11, blue: 0))
+                .foregroundStyle(Color(red: 0.11, green: 0.078, blue: 0.016))
                 .frame(width: 28, height: 28).background(Circle().fill(HnPalette.accent))
             VStack(alignment: .leading, spacing: 2) {
                 Text(heading).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(HnPalette.ink)
@@ -246,11 +245,11 @@ struct UnrotWelcomeView: View {
     // MARK: 2 — the answer, shown
 
     private var solution: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 9) {
             eyebrow("What helps")
             title(Text("Adult content stays out."))
             HStack(spacing: 12) {
-                Text(verbatim: "🛡️").font(.system(size: 30)).accessibilityHidden(true)
+                UnrotObject("🛡️", size: 30).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("The Shield is what Unrot is for").font(.system(size: 15, weight: .semibold)).foregroundStyle(HnPalette.ink)
                     Text("Adult sites, words and images are blocked in every app and browser, private windows included. A lock makes it hard to turn off.")
@@ -258,7 +257,7 @@ struct UnrotWelcomeView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14).padding(.vertical, 11)
+            .padding(.horizontal, 14).padding(.vertical, 9)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(HnPalette.accent.opacity(0.10)))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(HnPalette.accent.opacity(0.5), lineWidth: 1))
             .accessibilityElement(children: .combine)
@@ -280,14 +279,14 @@ struct UnrotWelcomeView: View {
                 }
                 demo(emoji: "🔒", heading: "Hard to switch off", lines: ["Screen Time offers Ignore Limit.", "A locked rule offers no way around.", "One emergency pass a week."]) {
                     VStack(spacing: 4) {
-                        Text(verbatim: "🔒").font(.system(size: 20))
+                        UnrotObject("🔒", size: 20)
                         Text("No Ignore button").font(.system(size: 11, weight: .medium)).foregroundStyle(HnPalette.muted)
                     }
                 }
             }
             HStack(alignment: .center, spacing: 14) {
                 UrgeWave().stroke(HnPalette.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .frame(width: 130, height: 44).accessibilityHidden(true)
+                    .frame(width: 130, height: 38).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("An urge is a wave").font(.system(size: 14, weight: .semibold)).foregroundStyle(HnPalette.ink)
                     Text("It rises, peaks and falls, usually within minutes, whether you act on it or not. Notice it, breathe four in and six out, let it pass, then choose.")
@@ -295,7 +294,8 @@ struct UnrotWelcomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(12)
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.06)))
         }
     }
@@ -335,7 +335,7 @@ struct UnrotWelcomeView: View {
 
     private func pledgeLine(_ text: LocalizedStringKey) -> some View {
         HStack(spacing: 10) {
-            Text(verbatim: "🌱").accessibilityHidden(true)
+            UnrotObject("🌱", size: 17).accessibilityHidden(true)
             Text(text).font(.system(size: 14.5)).foregroundStyle(HnPalette.ink)
         }
     }
@@ -343,11 +343,11 @@ struct UnrotWelcomeView: View {
     private func demo<Mock: View>(emoji: String, heading: LocalizedStringKey, lines: [LocalizedStringKey],
                                   @ViewBuilder mock: () -> Mock) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            mock().frame(maxWidth: .infinity).frame(height: 56)
+            mock().frame(maxWidth: .infinity).frame(height: 48)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.35)))
                 .accessibilityHidden(true)
             HStack(spacing: 6) {
-                Text(verbatim: emoji).accessibilityHidden(true)
+                UnrotObject(emoji, size: 18).accessibilityHidden(true)
                 Text(heading).font(.system(size: 14, weight: .semibold)).foregroundStyle(HnPalette.ink)
             }
             VStack(alignment: .leading, spacing: 5) {
@@ -377,7 +377,7 @@ struct UnrotWelcomeView: View {
             bodyLine("Adult protection is already yours. Pick what else you want; each becomes a rule you can change on Today.")
             VStack(spacing: 8) {
                 HStack(spacing: 12) {
-                    Text(verbatim: "🛡️").font(.system(size: 26)).frame(width: 38).accessibilityHidden(true)
+                    UnrotObject("🛡️", size: 26).frame(width: 38).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("No adult content").font(.system(size: 15, weight: .semibold)).foregroundStyle(HnPalette.ink)
                         Text("The core, always on and private. Sites, words and images are blocked.")
@@ -395,7 +395,7 @@ struct UnrotWelcomeView: View {
                     Button { toggle(goal) } label: {
                         HoverSurface {
                             HStack(spacing: 12) {
-                                Text(verbatim: goal.emoji).font(.system(size: 26)).frame(width: 38).accessibilityHidden(true)
+                                UnrotObject(goal.emoji, size: 26).frame(width: 38).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(goal.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(HnPalette.ink)
                                     Text(goal.rule).font(.system(size: 12.5)).foregroundStyle(HnPalette.muted)
@@ -444,7 +444,7 @@ struct UnrotWelcomeView: View {
                 HStack(spacing: 8) {
                     ForEach(chosen) { goal in
                         HStack(spacing: 6) {
-                            Text(verbatim: goal.emoji).accessibilityHidden(true)
+                            UnrotObject(goal.emoji, size: 16).accessibilityHidden(true)
                             Text(goal.title).font(.system(size: 12.5, weight: .medium)).foregroundStyle(HnPalette.ink)
                         }
                         .padding(.horizontal, 10).frame(height: 28)
@@ -486,7 +486,7 @@ struct UnrotWelcomeView: View {
         HStack(spacing: 12) {
             Text(verbatim: "\(number)").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(HnPalette.accentText)
                 .frame(width: 22, height: 22).background(Circle().fill(HnPalette.accent.opacity(0.16)))
-            Text(verbatim: emoji).font(.system(size: 22)).accessibilityHidden(true)
+            UnrotObject(emoji, size: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(heading).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(HnPalette.ink)
                 Text(detail).font(.system(size: 12.5)).foregroundStyle(HnPalette.muted)
@@ -542,7 +542,7 @@ struct YearDots: View {
                 let column = day / rows, row = day % rows
                 let rect = CGRect(x: left + CGFloat(column) * cell + (cell - dot) / 2,
                                   y: CGFloat(row) * cell + (cell - dot) / 2, width: dot, height: dot)
-                let color: Color = day < days - back ? Color(red: 0.94, green: 0.73, blue: 0.24)
+                let color: Color = day < days - back ? Color(red: 0.906, green: 0.776, blue: 0.518)
                     : day < days ? Color(red: 0.56, green: 0.78, blue: 0.64) : Color.white.opacity(0.14)
                 context.fill(Path(ellipseIn: rect), with: .color(color))
             }

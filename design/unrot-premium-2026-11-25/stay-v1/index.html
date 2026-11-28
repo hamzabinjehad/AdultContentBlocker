@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot, make it stay (proposed)</title>
+<style>
+  :root { --ground:#09090a; --card:#141415; --raised:#1f1f21; --track:#2b2b2e; --ink:#f6f3ed; --muted:#a29e96; --gold:#e7c684; --gold2:#f7e6bb; --goldBot:#cfa558; --goldInk:#1c1404; --ok:#9fd07a; --warn:#f1a67c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#050506; color:var(--ink); font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Helvetica Neue", sans-serif; }
+  .wrap { display:flex; gap:36px; justify-content:center; align-items:flex-start; padding:34px 24px 30px; flex-wrap:wrap; }
+  .col { width:360px; }
+  .cap { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:700; margin:0 0 4px; }
+  .sub { font-size:13px; color:var(--muted); margin:0 0 14px; line-height:1.35; min-height:36px; }
+  .ph { width:360px; height:780px; border-radius:38px; overflow:hidden; position:relative; background:var(--ground); box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 30px 80px rgba(0,0,0,.6); }
+  .serif { font-family: "Fraunces", ui-serif, "New York", Georgia, serif; }
+  .glow { position:absolute; inset:0 0 auto 0; height:360px; background:radial-gradient(240px 240px at 50% 140px, rgba(241,166,124,.18), rgba(231,198,132,.05) 55%, transparent 75%); pointer-events:none; }
+  .glow.gold { background:radial-gradient(260px 260px at 50% 150px, rgba(231,198,132,.26), rgba(231,198,132,.06) 55%, transparent 75%); }
+  .back { position:absolute; top:26px; left:18px; width:40px; height:40px; border-radius:50%; background:var(--card); display:grid; place-items:center; font-size:20px; color:var(--muted); box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); }
+  .step { position:absolute; top:38px; right:22px; font-size:11px; letter-spacing:.16em; font-weight:700; color:var(--muted); }
+
+  .hero { position:absolute; top:70px; left:50%; width:150px; height:150px; transform:translateX(-50%); }
+  .hero svg { position:absolute; inset:0; }
+  .hero img { position:absolute; inset:26px; width:98px; height:98px; animation: float 6s ease-in-out infinite; }
+  @keyframes float { 50% { transform:translateY(-4px); } }
+  .seg { fill:none; stroke:#3d3d42; stroke-width:6.5; stroke-linecap:round; }
+  .seg.on { stroke:url(#g); }
+  .seg.next { stroke:var(--warn); animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.35; } }
+
+  .count { position:absolute; top:230px; left:0; right:0; text-align:center; font-size:10.5px; letter-spacing:.2em; font-weight:700; color:var(--warn); }
+  .count.ok { color:var(--gold); }
+  .head { position:absolute; top:250px; left:22px; right:22px; text-align:center; font-size:25px; font-weight:600; line-height:1.15; }
+  .line { position:absolute; top:286px; left:30px; right:30px; text-align:center; font-size:13px; color:var(--muted); line-height:1.4; }
+
+  .list { position:absolute; left:16px; right:16px; background:var(--card); border-radius:24px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); overflow:hidden; }
+  .row { display:flex; align-items:center; gap:12px; padding:11px 14px; position:relative; }
+  .row + .row::before { content:""; position:absolute; top:0; left:60px; right:0; height:1px; background:rgba(255,255,255,.07); }
+  .row img { width:34px; height:34px; flex:none; }
+  .row .t { flex:1; min-width:0; }
+  .row .t b { display:block; font-size:14.5px; font-weight:620; }
+  .row .t span { display:block; font-size:12px; color:var(--muted); line-height:1.3; }
+  .tick { width:24px; height:24px; border-radius:50%; background:rgba(159,208,122,.16); display:grid; place-items:center; flex:none; }
+  .tick svg { width:14px; height:14px; stroke:var(--ok); fill:none; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+  .chev { color:rgba(246,243,237,.38); font-size:20px; flex:none; }
+  .num { width:24px; height:24px; border-radius:50%; background:var(--raised); display:grid; place-items:center; font-size:12px; font-weight:700; color:var(--muted); flex:none; }
+  .row.next { background:linear-gradient(180deg, rgba(231,198,132,.10), rgba(231,198,132,.03)); box-shadow:inset 0 0 0 1px rgba(231,198,132,.38); display:block; padding:13px 14px 14px; }
+  .row.next .in { display:flex; align-items:center; gap:12px; }
+  .row.next p { margin:9px 0 11px; font-size:12.5px; line-height:1.4; color:#cfcbc2; }
+  .tag { font-size:10px; letter-spacing:.12em; font-weight:700; color:var(--warn); text-transform:uppercase; flex:none; }
+  .go { height:46px; border-radius:23px; display:grid; place-items:center; font-size:15px; font-weight:700; color:var(--goldInk); background:linear-gradient(180deg, #f5e1b0, var(--goldBot)); box-shadow:0 4px 0 rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,255,255,.3); }
+  .row.next .go { height:42px; font-size:14.5px; }
+  .alt { height:44px; border-radius:22px; display:grid; place-items:center; font-size:14px; font-weight:650; color:var(--ink); background:var(--card); box-shadow:inset 0 0 0 1px rgba(255,255,255,.10); }
+  .foot { position:absolute; left:18px; right:18px; bottom:22px; display:grid; gap:10px; }
+  .fine { font-size:11.5px; color:var(--muted); text-align:center; line-height:1.4; margin:0 6px 2px; }
+
+  .acct { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:14px; background:rgba(0,0,0,.28); margin-bottom:6px; font-size:13px; }
+  .acct i { width:26px; height:26px; border-radius:50%; background:var(--raised); display:grid; place-items:center; font-style:normal; font-size:12px; font-weight:700; color:var(--gold2); flex:none; }
+  .acct span { flex:1; color:#dedad2; } .acct em { font-style:normal; font-size:11px; color:var(--warn); font-weight:700; }
+  .acct.gone span { color:var(--muted); text-decoration:line-through; } .acct.gone em { color:var(--ok); }
+
+  .note { position:absolute; left:16px; right:16px; padding:12px 14px; border-radius:20px; background:var(--card); box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); display:flex; gap:12px; align-items:center; }
+  .note img { width:34px; height:34px; flex:none; } .note b { display:block; font-size:14px; font-weight:620; } .note span { display:block; font-size:12px; color:var(--muted); line-height:1.3; }
+
+  /* the computer page */
+  .web { max-width:1152px; margin:8px auto 30px; padding:0 24px; }
+  .browser { border-radius:18px; overflow:hidden; background:#0d0d0e; box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 30px 80px rgba(0,0,0,.5); }
+  .chrome { height:38px; background:#18181a; display:flex; align-items:center; gap:7px; padding:0 14px; }
+  .chrome u { width:11px; height:11px; border-radius:50%; background:#3a3a3e; }
+  .chrome span { margin-left:14px; flex:1; max-width:420px; height:24px; border-radius:12px; background:#0d0d0e; font-size:12px; color:var(--muted); display:flex; align-items:center; padding:0 12px; }
+  .page { display:flex; gap:40px; padding:38px 44px 42px; align-items:center; flex-wrap:wrap; }
+  .page .l { flex:1 1 360px; } .page .r { flex:1 1 360px; }
+  .page h2 { margin:0 0 8px; font-size:32px; font-weight:600; line-height:1.1; }
+  .page p { margin:0 0 20px; font-size:14.5px; color:#cfcbc2; line-height:1.5; max-width:430px; }
+  .page .go { width:230px; }
+  .chk { background:var(--card); border-radius:22px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); overflow:hidden; }
+
+  .notes { max-width:1152px; margin:0 auto 46px; padding:0 24px; font-size:14px; line-height:1.5; color:#cfcbc2; }
+  .notes h2 { font-size:15px; color:var(--ink); margin:22px 0 8px; }
+  .notes li { margin-bottom:5px; } .notes b { color:var(--gold2); font-weight:600; }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e6bb"/><stop offset="1" stop-color="#cfa558"/></linearGradient></defs></svg>
+
+<div class="wrap">
+
+  <!-- 1 · the offer -->
+  <div class="col">
+    <p class="cap">1 · The offer</p>
+    <p class="sub">Opens from “Stop uninstalling” on the Lock page. Says what it does, what it costs, and that it ends by itself.</p>
+    <div class="ph">
+      <div class="glow"></div>
+      <div class="back">‹</div>
+      <div class="hero" style="top:78px"><img src="../ic2/key.png" alt="" style="inset:14px;width:122px;height:122px"></div>
+      <div class="head serif" style="top:232px;font-size:28px">Make Unrot stay</div>
+      <div class="line" style="top:272px">Android itself refuses to delete Unrot or switch it off until your lock ends. Then it lets go on its own.</div>
+
+      <div class="list" style="top:350px">
+        <div class="row"><img src="../ic2/lock.png" alt=""><div class="t"><b>Held until Sat 5 Dec, 21:00</b><span>The end of your 7 day lock. Nothing to remember.</span></div></div>
+        <div class="row"><img src="../ic2/people.png" alt=""><div class="t"><b>Sign out of your accounts for 5 minutes</b><span>Android’s rule for handing over the key. You sign back in right after.</span></div></div>
+        <div class="row"><img src="../ic2/lifebuoy.png" alt=""><div class="t"><b>There is always a way back</b><span>Erasing the phone from recovery removes it. Nothing else does.</span></div></div>
+      </div>
+
+      <div class="foot">
+        <div class="go">Do it on this phone</div>
+        <div class="alt">Use a computer and a cable</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 · the steps -->
+  <div class="col">
+    <p class="cap">2 · Five steps, one open</p>
+    <p class="sub">The same language as Shield: a ring that fills, the next step open with its one button. Steps tick by themselves.</p>
+    <div class="ph">
+      <div class="glow"></div>
+      <div class="back">‹</div><div class="step">STEP 3 OF 5</div>
+      <div class="hero">
+        <svg viewBox="0 0 150 150"><g transform="rotate(-90 75 75)">
+          <circle class="seg on"   cx="75" cy="75" r="70" stroke-dasharray="73.300 366.500" stroke-dashoffset="-7.300"/>
+          <circle class="seg on"   cx="75" cy="75" r="70" stroke-dasharray="73.300 366.500" stroke-dashoffset="-95.300"/>
+          <circle class="seg next" cx="75" cy="75" r="70" stroke-dasharray="73.300 366.500" stroke-dashoffset="-183.200"/>
+          <circle class="seg"      cx="75" cy="75" r="70" stroke-dasharray="73.300 366.500" stroke-dashoffset="-271.200"/>
+          <circle class="seg"      cx="75" cy="75" r="70" stroke-dasharray="73.300 366.500" stroke-dashoffset="-359.200"/>
+        </g></svg>
+        <img src="../ic2/key.png" alt="">
+      </div>
+      <div class="count">2 OF 5 DONE</div>
+      <div class="head serif" style="font-size:22px;white-space:nowrap">Let Unrot talk to Android</div>
+
+      <div class="list" style="top:300px">
+        <div class="row"><img src="../ic2/toggle.png" alt=""><div class="t"><b>Developer options</b><span>On</span></div><span class="tick"><svg viewBox="0 0 16 16"><path d="M3.500 8.500l3 3 6-7"/></svg></span></div>
+        <div class="row"><img src="../ic2/wave.png" alt=""><div class="t"><b>Wireless debugging</b><span>On · needs Wi-Fi</span></div><span class="tick"><svg viewBox="0 0 16 16"><path d="M3.500 8.500l3 3 6-7"/></svg></span></div>
+        <div class="row next">
+          <div class="in"><img src="../ic2/handset.png" alt=""><div class="t"><b>Pair with a code</b><span>Once, on this phone only</span></div><span class="tag">Next</span></div>
+          <p>Android shows six digits. Pull down the notification from Unrot and type them there, without leaving Settings.</p>
+          <div class="go">Show me the code</div>
+        </div>
+        <div class="row"><img src="../ic2/people.png" alt=""><div class="t"><b>Sign out of accounts</b><span>3 still signed in</span></div><span class="num">4</span></div>
+        <div class="row"><img src="../ic2/key.png" alt=""><div class="t"><b>Hand over the key</b><span>Unrot does this one</span></div><span class="num">5</span></div>
+      </div>
+      <div class="foot"><p class="fine">Stuck on a step? Use a computer and a cable instead.</p></div>
+    </div>
+  </div>
+
+  <!-- 3 · accounts -->
+  <div class="col">
+    <p class="cap">3 · The hard step, made plain</p>
+    <p class="sub">Unrot names each account still signed in and ticks it off as you remove it. No guessing which one Android means.</p>
+    <div class="ph">
+      <div class="glow"></div>
+      <div class="back">‹</div><div class="step">STEP 4 OF 5</div>
+      <div class="hero">
+        <svg viewBox="0 0 150 150"><g transform="rotate(-90 75 75)">
+          <circle class="seg on"   cx="75" cy="75" r="70" stroke-dasharray="73.300 366.500" stroke-dashoffset="-7.300"/>
+          <circle class="seg on"   cx="75" cy="75" r="70" stroke-dasharray="73.300 366.500" stroke-dashoffset="-95.300"/>
+          <circle class="seg on"   cx="75" cy="75" r="70" stroke-dasharray="73.300 366.500" stroke-dashoffset="-183.200"/>
+          <circle class="seg next" cx="75" cy="75" r="70" stroke-dasharray="73.300 366.500" stroke-dashoffset="-271.200"/>
+          <circle class="seg"      cx="75" cy="75" r="70" stroke-dasharray="73.300 366.500" stroke-dashoffset="-359.200"/>
+        </g></svg>
+        <img src="../ic2/people.png" alt="">
+      </div>
+      <div class="count">2 ACCOUNTS LEFT</div>
+      <div class="head serif" style="font-size:22px;white-space:nowrap">Sign out for a few minutes</div>
+
+      <div class="list" style="top:300px">
+        <div class="row next" style="border-radius:24px">
+          <p style="margin-top:0">Android only hands over the key on a phone with no accounts signed in. Your mail, photos and chats stay with Google and WhatsApp and come back when you sign in again.</p>
+          <div class="acct gone"><i>G</i><span>Google · first account</span><em>Removed</em></div>
+          <div class="acct"><i>G</i><span>Google · second account</span><em>Still in</em></div>
+          <div class="acct"><i>W</i><span>WhatsApp</span><em>Still in</em></div>
+          <div style="height:6px"></div>
+          <div class="go">Open Accounts</div>
+        </div>
+      </div>
+      <div class="note" style="top:596px"><img src="../ic2/notebook.png" alt=""><div><b>Know your passwords first</b><span>You will type them again in step 5. Check before you sign out.</span></div></div>
+      <div class="foot"><p class="fine">Unrot sees account names only to count them. They never leave the phone.</p></div>
+    </div>
+  </div>
+
+  <!-- 4 · done -->
+  <div class="col">
+    <p class="cap">4 · Done</p>
+    <p class="sub">Unrot checks with Android that it worked, switches debugging back off, and sends you to sign in again.</p>
+    <div class="ph">
+      <div class="glow gold"></div>
+      <div class="hero">
+        <svg viewBox="0 0 150 150"><circle class="seg on" cx="75" cy="75" r="70"/></svg>
+        <img src="../ic2/shield.png" alt="">
+      </div>
+      <div class="count ok">HELD BY ANDROID</div>
+      <div class="head serif" style="font-size:22px;white-space:nowrap">Unrot stays until Sat 5 Dec</div>
+      <div class="line" style="top:286px">7 days left. It lets go by itself at 21:00.</div>
+
+      <div class="list" style="top:330px">
+        <div class="row"><img src="../ic2/trash.png" alt=""><div class="t"><b>Delete or force stop</b><span>Android refuses</span></div><span class="tick"><svg viewBox="0 0 16 16"><path d="M3.500 8.500l3 3 6-7"/></svg></span></div>
+        <div class="row"><img src="../ic2/globe.png" alt=""><div class="t"><b>Another VPN or Private DNS</b><span>Android refuses</span></div><span class="tick"><svg viewBox="0 0 16 16"><path d="M3.500 8.500l3 3 6-7"/></svg></span></div>
+        <div class="row"><img src="../ic2/watch.png" alt=""><div class="t"><b>Moving the clock forward</b><span>Android refuses</span></div><span class="tick"><svg viewBox="0 0 16 16"><path d="M3.500 8.500l3 3 6-7"/></svg></span></div>
+        <div class="row"><img src="../ic2/broken.png" alt=""><div class="t"><b>Safe mode and erasing from Settings</b><span>Android refuses</span></div><span class="tick"><svg viewBox="0 0 16 16"><path d="M3.500 8.500l3 3 6-7"/></svg></span></div>
+      </div>
+
+      <div class="foot">
+        <div class="go">Sign back in to your accounts</div>
+        <p class="fine">Wireless debugging was switched off again for you.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- the computer path -->
+<div class="web">
+  <p class="cap">5 · With a computer and a cable</p>
+  <p class="sub" style="min-height:0">For older phones (before Android 11) or when pairing fails. One page on our site, opened in Chrome on any computer. No program to install, no command to copy.</p>
+  <div class="browser">
+    <div class="chrome"><u></u><u></u><u></u><span>unrot.app/stay</span></div>
+    <div class="page">
+      <div class="l">
+        <h2 class="serif">Make Unrot stay</h2>
+        <p>Plug your phone into this computer and press the button. The page checks the phone, tells you what is still in the way, and hands Unrot the key. Nothing is sent to us: the page talks to your phone over the cable only.</p>
+        <div class="go">Connect my phone</div>
+      </div>
+      <div class="r">
+        <div class="chk">
+          <div class="row"><img src="../ic2/phone.png" alt=""><div class="t"><b>Phone connected</b><span>Android 14</span></div><span class="tick"><svg viewBox="0 0 16 16"><path d="M3.500 8.500l3 3 6-7"/></svg></span></div>
+          <div class="row"><img src="../ic2/shield.png" alt=""><div class="t"><b>Unrot installed</b><span>Version 1.3</span></div><span class="tick"><svg viewBox="0 0 16 16"><path d="M3.500 8.500l3 3 6-7"/></svg></span></div>
+          <div class="row"><img src="../ic2/people.png" alt=""><div class="t"><b>Accounts signed out</b><span>1 left: WhatsApp. Remove it on the phone.</span></div><span class="tag">Waiting</span></div>
+          <div class="row"><img src="../ic2/key.png" alt=""><div class="t"><b>Hand over the key</b><span>Starts by itself when the list is clear</span></div><span class="num">4</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>What changes</h2>
+  <ul>
+    <li><b>Today</b> this is a text box that says “provision device ownership outside the app, usually on a factory-reset device” and a button that copies a command for a computer terminal. Almost nobody gets past it.</li>
+    <li><b>No factory reset.</b> Android’s real condition is “no accounts signed in”, not a wiped phone. The flow asks for that only, and shows exactly which accounts are left.</li>
+    <li><b>No computer for most people.</b> On Android 11 and later the phone can do it alone through wireless debugging; Unrot runs the one command itself. The computer page is the fallback.</li>
+    <li><b>Ends by itself.</b> The hold follows the lock you already chose (1, 3, 7, 30 or 90 days). When it ends, Unrot gives the key back to Android. This part is already built and tested.</li>
+    <li><b>No company in the middle.</b> No server, no organisation account, nothing about the phone leaves it. We cannot wipe or see anyone’s phone.</li>
+  </ul>
+  <h2>What stays true and is said on screen</h2>
+  <ul>
+    <li>Erasing the phone from recovery (the hardware buttons) always removes it. That is the way back if something goes wrong, and it cannot be closed.</li>
+    <li>Some phones add steps: Xiaomi asks for one more debugging switch, Samsung phones with a Secure Folder or work profile must remove it first. The flow will name these when it sees them.</li>
+    <li>Only in the direct download build. Google Play’s rules for this are stricter; the Play build keeps showing the short explanation.</li>
+  </ul>
+</div>
+</body></html>

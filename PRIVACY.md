@@ -105,6 +105,13 @@ in-app disclosure for each layer says what it can and cannot see.
 - **Full Disk Access or browser-profile access (Mac, optional):** inspect the
   browser guard's own configuration. Hisn does not read page content through it.
 
+- **Approximate location (Islamic edition, iPhone and Android, optional):** asked
+  for only when you tap "Use my location" in the prayer-times city list. One
+  reading is rounded to about a kilometre, saved in the app's settings and used to
+  work out prayer times on the device. It is not sent anywhere or looked up
+  online; the place is named after the nearest city in the app's own list. Pick a
+  city instead, or revoke the permission, at any time.
+
 ## Children and families
 
 Hisn is intended for a person who chooses it for themselves, or for a minor's

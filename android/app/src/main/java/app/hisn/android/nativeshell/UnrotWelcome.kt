@@ -67,7 +67,7 @@ internal fun UnrotWelcomePage(onPreview: () -> Unit) {
         Text(
             stringResource(R.string.unrot_welcome_what).uppercase(appLocale()),
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
-            color = if (LocalDarkTheme.current) androidx.compose.ui.graphics.Color(0xFFF2C94F)
+            color = if (LocalDarkTheme.current) androidx.compose.ui.graphics.Color(0xFFE7C684)
                 else androidx.compose.ui.graphics.Color(0xFF8A5E0C),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
@@ -144,7 +144,7 @@ private fun FeedArt(modifier: Modifier) {
     val ink = colors.onSurface
     val paper = colors.surfaceContainerLowest
     val tomato = Color(0xFFE5553A)
-    val gold = Color(0xFFF4C34E)
+    val gold = Color(0xFFE7C684)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(modifier) {
         val u = size.height / 190f

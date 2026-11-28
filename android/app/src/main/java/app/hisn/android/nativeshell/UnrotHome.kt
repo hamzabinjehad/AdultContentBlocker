@@ -204,7 +204,7 @@ private fun RoundTool(icon: ImageVector, label: String, lit: Boolean = false, on
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
-            Modifier.size(72.dp).pressScale(interaction)
+            Modifier.size(72.dp).touchLift(interaction)
                 .background(Brush.verticalGradient(listOf(Color(0xFF2E2A26), Color(0xFF171513))), CircleShape)
                 .border(1.dp, if (lit) Color(0xFFE7C684) else Color.White.copy(alpha = .08f), CircleShape),
             contentAlignment = Alignment.Center
@@ -265,11 +265,11 @@ internal fun UnrotInsteadSheet(state: HisnState, onDismiss: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Box(Modifier.size(36.dp).background(Color.White.copy(alpha = .06f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                        Icon(insteadIcon(key), contentDescription = null, tint = Color(0xFFFFDF8A), modifier = Modifier.size(20.dp))
+                        Icon(insteadIcon(key), contentDescription = null, tint = Color(0xFFF7E6BB), modifier = Modifier.size(20.dp))
                     }
                     Text(action.replaceFirstChar { it.titlecase(appLocale()) }, style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.instead_ten), style = MaterialTheme.typography.labelLarge, color = Color(0xFFFFDF8A),
+                    Text(stringResource(R.string.instead_ten), style = MaterialTheme.typography.labelLarge, color = Color(0xFFF7E6BB),
                         modifier = Modifier.background(Color(0x29E7C684), CircleShape).padding(horizontal = 10.dp, vertical = 5.dp))
                 }
             }

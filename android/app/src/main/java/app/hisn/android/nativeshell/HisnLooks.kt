@@ -8,7 +8,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * The Islamic edition's three looks, chosen by the user in onboarding and Settings:
+ * The Islamic edition's three looks. The person can pick one in onboarding and Tools, or let the
+ * look follow their day (see [HisnLooks]):
  *  - Fajr: dawn rose and indigo (light)
  *  - Madinah: ivory, emerald and gold (light)
  *  - Layl: night indigo and lamp gold (dark)
@@ -111,25 +112,96 @@ data class LookTokens(
     val kept: Color get() = Color(0xFF2FB36B)
 }
 
-/** The chosen look, app-wide. Saved in the shell preferences under "ui.look". */
+/**
+ * One of the six skies of "Follows the day". Each wears one of the three looks, so the cards and
+ * text turn with the sky: dawn rose at Fajr, green by day, night indigo from sunset.
+ * The order is [app.hisn.core.SkyClock]'s.
+ */
+enum class HisnSkyPhase(val look: HisnLook, val backgroundName: String) {
+    SAHAR(HisnLook.LAYL, "hisn_bg_sahar"),
+    FAJR(HisnLook.FAJR, "hisn_bg_fajr"),
+    DAY(HisnLook.MADINAH, "hisn_bg_madinah"),
+    ASR(HisnLook.MADINAH, "hisn_bg_asr"),
+    MAGHRIB(HisnLook.LAYL, "hisn_bg_maghrib"),
+    ISHA(HisnLook.LAYL, "hisn_bg_layl_clear");
+
+    companion object {
+        /** The sky for this minute at the person's place, from the prayer times worked out on the phone. */
+        fun now(context: Context): HisnSkyPhase =
+            entries[app.hisn.core.SkyClock.phase(HisnSkyDebug.minute(context), HisnPrayers.today(context).minutes)]
+    }
+}
+
+/**
+ * The look, app-wide. Either one the person chose ("ui.look"), or, by default, the one that
+ * follows their day ("ui.look.auto"): then [phase] says which sky is up and [current] is its look.
+ */
 object HisnLooks {
     private const val PREFS = "hisn-native"
     private const val KEY = "ui.look"
+    private const val AUTO = "ui.look.auto"
+
+    /** The look the app wears now. */
     val current = mutableStateOf(HisnLook.FAJR)
+    /** The look the person picked; worn when [auto] is off. */
+    val chosen = mutableStateOf(HisnLook.FAJR)
+    val auto = mutableStateOf(true)
+    /** The sky of this hour while the look follows the day; null with a fixed look. */
+    val phase = mutableStateOf<HisnSkyPhase?>(null)
     private var loaded = false
+    private var checkedAt = 0L
 
     fun load(context: Context): HisnLook {
         if (!loaded) {
             loaded = true
-            current.value = HisnLook.of(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null))
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            chosen.value = HisnLook.of(prefs.getString(KEY, null))
+            auto.value = prefs.getBoolean(AUTO, true)
+            if (!auto.value) current.value = chosen.value
         }
+        refresh(context)
         return current.value
     }
 
-    fun set(context: Context, look: HisnLook) {
-        current.value = look
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, look.key).apply()
+    /** Looks at the clock again, at most twice a minute: cheap enough to call from any screen. */
+    fun refresh(context: Context, force: Boolean = false) {
+        if (!auto.value) return
+        val t = android.os.SystemClock.elapsedRealtime()
+        if (!force && phase.value != null && t - checkedAt < 30_000) return
+        checkedAt = t
+        val p = runCatching { HisnSkyPhase.now(context.applicationContext) }.getOrNull() ?: return
+        if (phase.value != p) phase.value = p
+        if (current.value != p.look) current.value = p.look
     }
+
+    fun set(context: Context, look: HisnLook) {
+        chosen.value = look
+        auto.value = false
+        phase.value = null
+        current.value = look
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, look.key).putBoolean(AUTO, false).apply()
+    }
+
+    fun followDay(context: Context) {
+        auto.value = true
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(AUTO, true).apply()
+        refresh(context, force = true)
+    }
+}
+
+/**
+ * Test builds only: `adb shell settings put global hisn_sky_minute 990` shows the sky of 16:30, and
+ * `hisn_sky_hijri_day 14` the moon of the 14th. Release builds never read these.
+ */
+internal object HisnSkyDebug {
+    private fun read(context: Context, key: String): Int? =
+        if (!app.hisn.android.BuildConfig.DEBUG) null
+        else runCatching { android.provider.Settings.Global.getString(context.contentResolver, key)?.toIntOrNull() }.getOrNull()
+
+    fun minute(context: Context): Int = read(context, "hisn_sky_minute")?.coerceIn(0, 1439)
+        ?: java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) }
+
+    fun hijriDay(context: Context): Int? = read(context, "hisn_sky_hijri_day")?.coerceIn(1, 30)
 }
 
 val LocalLook = staticCompositionLocalOf { HisnLook.FAJR }

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ahead of the hard hours, and what the time is for (nativeshell/UnrotAhead.kt). -->
+    <plurals name="ah_in_minutes">
+        <item quantity="one">IN %1$d MINUTE</item>
+        <item quantity="other">IN %1$d MINUTES</item>
+    </plurals>
+    <string name="ah_now">NOW</string>
+    <string name="ah_card_title">Your hard hours start at %1$s</string>
+    <string name="ah_card_body">Most of your pauses fall between %1$s and %2$s.</string>
+    <string name="ah_plan_it">Plan it</string>
+    <string name="ah_page_title">The next hours are your hardest.</string>
+    <string name="ah_page_sub">%1$d of your %2$d pauses fell between %3$s and %4$s. Choosing now is easier than choosing then.</string>
+    <string name="ah_page_unknown">There are too few pauses yet to know your hard hours.</string>
+    <string name="ah_close_feeds">Close the feeds until %1$s</string>
+    <string name="ah_no_feeds">No feed apps are chosen yet, so there is nothing to close.</string>
+    <string name="ah_breathe">Two minutes of breathing</string>
+    <string name="ah_instead">Instead: %1$s</string>
+    <string name="ah_not_tonight">Not tonight</string>
+    <string name="ah_done_closed">Feeds are closed until %1$s.</string>
+    <string name="ah_done_instead">Tonight: %1$s.</string>
+    <string name="ah_planned_title">You planned your hard hours</string>
+    <string name="ah_planned_focus">Feeds are closed for them</string>
+    <string name="ah_planned_breathe">A breath first</string>
+    <string name="ah_planned_instead">Tonight: %1$s</string>
+    <string name="ah_last_night">Last night you planned your hard hours</string>
+    <plurals name="ah_nights">
+        <item quantity="one">%1$d night so far</item>
+        <item quantity="other">%1$d nights so far</item>
+    </plurals>
+    <string name="ah_for_gain">%1$s GIVEN BACK YESTERDAY</string>
+    <string name="ah_for_new_day">A NEW DAY</string>
+    <string name="ah_for_title">What is today’s time for?</string>
+    <string name="ah_for_skip_water">Just water it</string>
+    <string name="ah_for_skip">Not today</string>
+    <string name="ah_for_set">Today’s time is for %1$s</string>
+    <string name="ah_for_set_body">Tap to change</string>
+    <string name="ah_for_moment">Today’s tree is for %1$s.</string>
+    <string name="ah_tree_for">It was for %1$s.</string>
+    <string name="ah_went_title">Your time went to %1$s most.</string>
+    <plurals name="ah_went_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="ah_went_fine">
+        <item quantity="one">Counted from the %1$d day you gave a purpose.</item>
+        <item quantity="other">Counted from the %1$d days you gave a purpose.</item>
+    </plurals>
+</resources>

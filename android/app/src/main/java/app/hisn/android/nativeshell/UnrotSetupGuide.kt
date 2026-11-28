@@ -1,5 +1,7 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -100,6 +102,59 @@ private fun stepWhy(key: SetupStepKey): String = stringResource(when (key) {
     SetupStepKey.Battery -> R.string.setup_step_battery_why
 })
 
+/**
+ * Today's one call to finish setup: how far it is as a ring, the next step by name, one button.
+ * The whole checklist lives on Shield, where this leads.
+ */
+@Composable
+internal fun UnrotSetupCompact(state: HisnState, modifier: Modifier = Modifier, risk: Boolean = false, onOpen: () -> Unit) {
+    val steps = unrotSetupSteps(state)
+    val done = steps.count { it.done }
+    val next = steps.firstOrNull { !it.done } ?: return
+    val scheme = MaterialTheme.colorScheme
+    val gold = scheme.primary
+    val shape = RoundedCornerShape(22.dp)
+    val part = grow(done.toFloat() / steps.size, 250)
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Row(
+        modifier.fillMaxWidth().touchLift(interaction, 0.975f).unrotFrame(shape).clip(shape).background(scheme.surfaceContainer)
+            // risk: adult sites can open right now, so the card wears the same amber edge as an open pane
+            .then(if (risk) Modifier.border(1.dp, Color(0xFFF2A65A).copy(alpha = .55f), shape) else Modifier)
+            .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current,
+                role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            Modifier.size(42.dp).drawBehind {
+                val w = 4.dp.toPx(); val inset = w / 2
+                val arc = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
+                val at = androidx.compose.ui.geometry.Offset(inset, inset)
+                drawArc(Color.White.copy(alpha = .10f), 0f, 360f, false, at, arc, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                drawArc(gold, -90f, 360f * part, false, at, arc,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("$done/${steps.size}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(if (risk) R.string.ut_setup_risk else R.string.setup_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = if (risk) Color(0xFFFFD2A8) else scheme.onSurface, modifier = Modifier.semantics { heading() })
+            Text(if (risk) stringResource(R.string.ut_setup_risk_body) else stringResource(R.string.ut_setup_next, stepTitle(next.key, state)), style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        Text(
+            stringResource(if (risk) R.string.ut_setup_risk_go else R.string.welcome_perm_continue), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+            color = gold,
+            modifier = Modifier.clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = .14f), Color.White.copy(alpha = .07f))))
+                .padding(horizontal = 15.dp, vertical = 9.dp)
+        )
+    }
+}
+
 /** Today's and Shield's card while steps are left: a count, a bar, and the steps in order. */
 @Composable
 internal fun UnrotSetupCard(state: HisnState, modifier: Modifier = Modifier) {
@@ -115,7 +170,7 @@ internal fun UnrotSetupCard(state: HisnState, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .unrotFrame(shape, hero = true)
-            .background(status.warningContainer, shape)
+            .background(MaterialTheme.colorScheme.surfaceContainer, shape)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {

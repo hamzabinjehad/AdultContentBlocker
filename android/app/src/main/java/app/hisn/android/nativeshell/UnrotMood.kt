@@ -50,7 +50,7 @@ internal object UnrotMood {
 
     /** The light at the top of the screen for [mood]. */
     fun glow(mood: GlassMood): Color = when (mood) {
-        GlassMood.GROWING -> Color(0x2996B068)
+        GlassMood.GROWING -> Color(0x1C96B068)
         GlassMood.WORKING -> Color(0x266E96B2)
         GlassMood.HARD -> Color(0x33EC8C5C)
         GlassMood.NIGHT -> Color(0x2B7C80D6)

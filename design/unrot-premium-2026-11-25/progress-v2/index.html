@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot Progress, proposed</title>
+<style>
+  :root { --ground:#09090a; --card:#141415; --raised:#1f1f21; --track:#2b2b2e; --ink:#f6f3ed; --muted:#a29e96; --gold:#e7c684; --gold2:#f7e6bb; --goldBot:#cfa558; --goldInk:#1c1404; --ok:#9fd07a; --night:#8f93e6; --ember:#f1a67c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#050506; color:var(--ink); font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Helvetica Neue", sans-serif; }
+  .wrap { display:flex; gap:36px; justify-content:center; align-items:flex-start; padding:34px 20px 40px; flex-wrap:wrap; }
+  .col { width:340px; }
+  .cap { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:700; margin:0 0 4px; }
+  .sub { font-size:13px; color:var(--muted); margin:0 0 14px; line-height:1.35; min-height:52px; }
+  .ph { width:340px; height:737px; border-radius:36px; overflow:hidden; position:relative; background:var(--ground); box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 30px 80px rgba(0,0,0,.6); }
+  .ph img.shot { width:100%; display:block; }
+  .serif { font-family: "Fraunces", ui-serif, "New York", Georgia, serif; }
+  .in { position:absolute; inset:0 0 68px 0; padding:22px 16px 0; overflow:hidden; }
+  .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .top h1 { margin:0; font-size:27px; font-weight:600; } .top span { font-size:12.5px; color:var(--muted); }
+  .card { background:var(--card); border-radius:22px; box-shadow:inset 0 1px 0 rgba(255,255,255,.10), inset 0 0 0 1px rgba(255,255,255,.06); margin-bottom:11px; }
+
+  .hero { position:relative; height:262px; border-radius:26px; overflow:hidden; margin-bottom:11px; box-shadow:inset 0 0 0 1px rgba(231,198,132,.28); }
+  .hero img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 30%; }
+  .hero::after { content:""; position:absolute; inset:45% 0 0 0; background:linear-gradient(180deg, transparent, rgba(9,9,10,.94) 78%); }
+  .hero .chip { position:absolute; top:12px; left:12px; z-index:2; font-size:11.5px; font-weight:700; padding:5px 10px; border-radius:12px; background:rgba(9,9,10,.6); box-shadow:inset 0 0 0 1px rgba(255,255,255,.14); backdrop-filter:blur(6px); }
+  .hero .num { position:absolute; left:16px; bottom:14px; z-index:2; }
+  .hero .num small { display:block; font-size:10.5px; letter-spacing:.16em; font-weight:700; color:var(--gold); text-transform:uppercase; }
+  .hero .num b { display:block; font-size:40px; font-weight:600; line-height:1.05; letter-spacing:-.01em; }
+  .hero .side { position:absolute; right:16px; bottom:18px; z-index:2; text-align:right; font-size:12px; color:#d8d3c8; line-height:1.3; }
+
+  .week { padding:13px 12px 12px; }
+  .week .h { display:flex; justify-content:space-between; align-items:center; padding:0 3px 6px; }
+  .week .h b { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+  .week .h span { font-size:11.5px; font-weight:700; color:#b9dc98; background:rgba(159,208,112,.13); padding:3px 9px; border-radius:10px; }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:118px; margin-top:22px; }
+  .bars .d { flex:1; text-align:center; font-size:10.5px; font-weight:600; color:rgba(246,243,237,.5); display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; }
+  .bars .d img { width:26px; height:26px; margin-bottom:-3px; }
+  .bars .d i { display:block; width:26px; border-radius:9px 9px 5px 5px; background:linear-gradient(180deg, #4a4638, #2a2925); margin-bottom:5px; }
+  .bars .d.on i { background:linear-gradient(180deg, #f7e6bb, var(--gold) 45%, var(--goldBot)); }
+  .bars .d.on { color:var(--ink); }
+  .bars .d.none i { background:none; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12); height:16px !important; }
+  .pick { display:flex; align-items:center; gap:10px; margin-top:10px; padding:9px 11px; border-radius:16px; background:rgba(255,255,255,.04); font-size:12.5px; }
+  .pick img { width:32px; height:32px; }
+
+  .next { display:flex; align-items:center; gap:12px; padding:12px 14px; }
+  .next img { width:42px; height:42px; filter:grayscale(1); opacity:.6; }
+  .next .t { flex:1; } .next .t b { display:block; font-size:14px; font-weight:650; margin-bottom:7px; }
+  .next .bar { height:5px; border-radius:3px; background:var(--track); overflow:hidden; } .next .bar i { display:block; width:28%; height:100%; background:linear-gradient(90deg, var(--goldBot), var(--gold2)); }
+  .next em { font-style:normal; font-size:12px; color:var(--muted); }
+
+  .gauge { display:flex; align-items:center; gap:14px; padding:14px; }
+  .gauge .ring { width:78px; height:78px; flex:none; border-radius:50%; background:conic-gradient(from 235deg, var(--ok), var(--gold) 34%, var(--track) 0 250deg, transparent 0); display:grid; place-items:center; }
+  .gauge .ring i { width:62px; height:62px; border-radius:50%; background:var(--card); display:grid; place-items:center; font-style:normal; font-size:21px; font-weight:700; }
+  .gauge b { display:block; font-size:16px; font-weight:650; } .gauge span { display:block; font-size:12px; color:var(--muted); line-height:1.35; margin-top:2px; }
+  h2 { font-size:19px; font-weight:600; margin:6px 2px 9px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:11px; }
+  .hab { padding:12px 12px 11px; }
+  .hab .r { display:flex; align-items:center; gap:9px; margin-bottom:9px; } .hab img { width:34px; height:34px; } .hab b { font-size:14px; font-weight:650; }
+  .hab .v { font-size:20px; font-weight:650; line-height:1; } .hab .v small { font-size:11.5px; color:var(--muted); font-weight:500; margin-left:4px; }
+  .hab .bar { height:5px; border-radius:3px; background:var(--track); margin-top:9px; overflow:hidden; } .hab .bar i { display:block; height:100%; border-radius:3px; }
+  .mood { padding:13px 14px; } .mood .h { display:flex; justify-content:space-between; font-size:13.5px; font-weight:650; margin-bottom:11px; } .mood .h span { font-weight:500; color:var(--muted); font-size:12px; }
+  .dots { display:flex; justify-content:space-between; } .dots div { text-align:center; font-size:10.5px; color:rgba(246,243,237,.5); }
+  .dots i { display:block; width:30px; height:30px; border-radius:50%; margin:0 auto 5px; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14); }
+  .dots .g i { background:#b5da82; box-shadow:none; } .dots .y i { background:#e8a96a; box-shadow:none; } .dots .t i { box-shadow:inset 0 0 0 2px var(--gold); } .dots .t { color:var(--ink); font-weight:700; }
+
+  .bar5 { position:absolute; left:0; right:0; bottom:0; height:68px; background:#0f0f10; box-shadow:0 -1px 0 rgba(255,255,255,.07); display:flex; padding:7px 6px 0; }
+  .tab { flex:1; text-align:center; font-size:10.5px; font-weight:600; color:rgba(246,243,237,.52); }
+  .tab i { display:grid; place-items:center; width:52px; height:28px; margin:0 auto 4px; border-radius:14px; }
+  .tab svg { width:22px; height:22px; fill:currentColor; } .tab.on { color:var(--gold); } .tab.on i { background:rgba(231,198,132,.15); }
+  .notes { max-width:900px; margin:0 auto 46px; padding:0 24px; font-size:14px; line-height:1.5; color:#cfcbc2; }
+  .notes h3 { font-size:15px; color:var(--ink); margin:0 0 8px; } .notes li { margin-bottom:5px; } .notes b { color:var(--gold2); font-weight:600; }
+
+  /* v3: richer, lit, more depth */
+  .ph { background:radial-gradient(420px 300px at 50% -40px, rgba(231,198,132,.13), transparent 70%), var(--ground); }
+  .card { background:linear-gradient(180deg, #18181a, #111112); box-shadow:inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.055), 0 14px 30px -18px rgba(0,0,0,.9); }
+  .goldtxt { background:linear-gradient(180deg, #fff6dc 10%, #e7c684 55%, #b98f45); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero2 { position:relative; height:318px; margin:-22px -16px 12px; overflow:hidden; border-radius:0 0 30px 30px; box-shadow:0 1px 0 rgba(231,198,132,.35); }
+  .hero2 img.w { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 38%; animation: drift 14s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform:scale(1.04) translateX(-4px); } to { transform:scale(1.08) translateX(4px); } }
+  .hero2::before { content:""; position:absolute; inset:0 0 62% 0; z-index:1; background:linear-gradient(180deg, rgba(5,7,13,.86), transparent); }
+  .hero2::after { content:""; position:absolute; inset:46% 0 0 0; z-index:1; background:linear-gradient(180deg, transparent, rgba(9,9,10,.80) 55%, #0a0a0b); }
+  .hero2 .hd { position:absolute; top:22px; left:16px; right:16px; z-index:2; display:flex; justify-content:space-between; align-items:center; }
+  .hero2 .hd h1 { margin:0; font-size:27px; font-weight:600; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+  .glass { font-size:11.5px; font-weight:700; padding:6px 11px; border-radius:14px; background:rgba(20,20,22,.55); box-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.10); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; gap:6px; }
+  .glass img { width:16px; height:16px; }
+  .hero2 .num { position:absolute; left:18px; bottom:16px; z-index:2; }
+  .hero2 .num small { display:block; font-size:10.5px; letter-spacing:.18em; font-weight:700; color:var(--gold); text-transform:uppercase; margin-bottom:2px; }
+  .hero2 .num b { display:block; font-size:52px; font-weight:600; line-height:1; letter-spacing:-.02em; }
+  .hero2 .num b i { font-style:normal; font-size:22px; margin:0 8px 0 2px; opacity:.85; }
+  .hero2 .side { position:absolute; right:16px; bottom:18px; z-index:2; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+  .seg { display:flex; padding:3px; border-radius:15px; background:rgba(255,255,255,.05); box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); margin:0 0 11px; }
+  .seg a { flex:1; text-align:center; font-size:12.5px; font-weight:650; padding:7px 0; border-radius:12px; color:var(--muted); }
+  .seg a.on { color:var(--goldInk); background:linear-gradient(180deg, #f5e1b0, var(--goldBot)); box-shadow:0 4px 12px -4px rgba(231,198,132,.6); }
+  .week { position:relative; }
+  .avg { position:absolute; left:14px; right:14px; top:112px; border-top:1.5px dashed rgba(246,243,237,.22); }
+  .avg span { position:absolute; left:0; top:-16px; font-size:10px; color:rgba(246,243,237,.5); }
+  .bars .d i { box-shadow:inset 0 1px 0 rgba(255,255,255,.14); position:relative; }
+  .bars .d.on i { box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 0 22px rgba(231,198,132,.45); }
+  .tip { position:absolute; left:50%; top:-22px; transform:translateX(-38%); z-index:3; font-size:11px; font-weight:700; color:var(--goldInk); background:linear-gradient(180deg, #fff3cf, var(--gold)); padding:4px 9px; border-radius:10px; white-space:nowrap; box-shadow:0 6px 14px -4px rgba(0,0,0,.7); }
+  .tip::after { content:""; position:absolute; left:50%; bottom:-4px; width:8px; height:8px; background:var(--gold); transform:translateX(-50%) rotate(45deg); }
+  .nextring { width:52px; height:52px; flex:none; border-radius:50%; background:conic-gradient(var(--gold) 0 28%, var(--track) 0); display:grid; place-items:center; }
+  .nextring i { width:44px; height:44px; border-radius:50%; background:#141415; display:grid; place-items:center; }
+  .nextring img { width:34px !important; height:34px !important; }
+  .big { padding:16px 16px 14px; }
+  .arc { position:relative; height:118px; }
+  .arc svg { position:absolute; left:50%; top:0; width:220px; height:126px; transform:translateX(-50%); }
+  .arc .n { position:absolute; left:0; right:0; top:42px; text-align:center; font-size:46px; font-weight:600; line-height:1; }
+  .arc .n small { display:block; font-family:ui-rounded,-apple-system,sans-serif; font-size:12px; color:var(--muted); font-weight:500; margin-top:5px; -webkit-text-fill-color:var(--muted); }
+  .vs { display:flex; align-items:center; gap:10px; margin-top:6px; font-size:12px; color:var(--muted); }
+  .vs b { color:var(--ink); font-size:13px; } .vs .l { flex:1; height:6px; border-radius:3px; background:var(--track); position:relative; overflow:hidden; }
+  .vs .l i { position:absolute; inset:0 34% 0 0; border-radius:3px; background:linear-gradient(90deg, var(--ok), var(--gold)); }
+  .hab2 { padding:13px 12px; display:flex; align-items:center; gap:11px; }
+  .hring { width:54px; height:54px; flex:none; border-radius:50%; display:grid; place-items:center; }
+  .hring i { width:45px; height:45px; border-radius:50%; background:#131314; display:grid; place-items:center; } .hring img { width:32px; height:32px; }
+  .hab2 b { display:block; font-size:12px; font-weight:600; color:var(--muted); } .hab2 .v { font-size:22px; font-weight:650; line-height:1.1; } .hab2 em { display:block; font-style:normal; font-size:11px; color:var(--muted); }
+  .medals { display:flex; gap:9px; margin-bottom:11px; }
+  .medal { flex:1; padding:11px 6px 10px; text-align:center; font-size:11px; font-weight:600; line-height:1.2; }
+  .medal img { width:40px; height:40px; display:block; margin:0 auto 5px; }
+  .medal.won { box-shadow:inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(231,198,132,.38), 0 0 26px -8px rgba(231,198,132,.5); }
+  .medal.lock { color:rgba(246,243,237,.45); } .medal.lock img { filter:grayscale(1); opacity:.4; }
+</style></head>
+<body>
+<template id="bar"><div class="bar5">
+  <div class="tab"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg></i>Today</div>
+  <div class="tab"><i><svg viewBox="0 0 24 24"><path d="M12 2.2 4 5.2v6.1c0 5 3.3 8.7 8 10.5 4.7-1.8 8-5.500 8-10.5V5.200z"/></svg></i>Shield</div>
+  <div class="tab"><i><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></g><circle cx="9" cy="7" r="2.900"/><circle cx="15.5" cy="12" r="2.900"/><circle cx="8" cy="17" r="2.900"/></svg></i>Rules</div>
+  <div class="tab on"><i><svg viewBox="0 0 24 24"><rect x="3.500" y="12" width="4.600" height="8.500" rx="1.500"/><rect x="9.700" y="4" width="4.600" height="16.500" rx="1.500"/><rect x="15.900" y="8.500" width="4.600" height="12" rx="1.500"/></svg></i>Progress</div>
+  <div class="tab"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.300"/><path d="M3.800 20.500c.7-4 4.100-6 8.200-6s7.500 2 8.200 6z"/></svg></i>You</div>
+</div></template>
+<div class="wrap">
+  <div class="col">
+    <p class="cap">Now</p>
+    <p class="sub">The wood, then seven different kinds of card. The one number that matters, time given back, is not on the first screen.</p>
+    <div class="ph" style="height:auto"><img class="shot" src="now.png" alt="Progress as it is now"></div>
+  </div>
+  <div class="col">
+    <p class="cap">Proposed · first screen</p>
+    <p class="sub">The wood fills the top of the page and carries the number in gold. Week, month or all time; a line for your average; the day you tap lights up.</p>
+    <div class="ph"><div class="in">
+      <div class="hero2">
+        <img class="w" src="wood.jpg" alt="">
+        <div class="hd"><h1 class="serif">Progress</h1><div class="glass"><img src="../ic2/medal.png" alt="">Day 9</div></div>
+        <div class="num"><small>Given back since 18 Nov</small><b class="serif goldtxt">6<i>h</i>12<i>m</i></b></div>
+        <div class="side"><div class="glass"><img src="unrot_tree_oak.webp" alt="">9 trees</div><div class="glass">≈ 41 m a day</div></div>
+      </div>
+      <div class="seg"><a class="on">Week</a><a>Month</a><a>All</a></div>
+      <div class="card week">
+        <div class="h"><b>This week</b><span>4 h 3 m</span></div>
+        <div class="avg"><span>your average</span></div>
+        <div class="bars">
+          <div class="d"><img src="unrot_tree_oak.webp" alt=""><i style="height:46px"></i>F</div>
+          <div class="d"><img src="unrot_tree_oak.webp" alt=""><i style="height:70px"></i>S</div>
+          <div class="d"><img src="unrot_tree_pine.webp" alt=""><i style="height:34px"></i>S</div>
+          <div class="d on" style="position:relative"><div class="tip">58 m · an oak</div><img src="unrot_tree_oak.webp" alt="" style="width:32px;height:32px"><i style="height:66px"></i>M</div>
+          <div class="d"><img src="unrot_tree_pine.webp" alt=""><i style="height:58px"></i>T</div>
+          <div class="d"><img src="unrot_tree_oak.webp" alt=""><i style="height:40px"></i>W</div>
+          <div class="d"><img src="unrot_tree_sapling.webp" alt=""><i style="height:20px; background:repeating-linear-gradient(135deg, var(--gold) 0 5px, #f7e6bb 5px 10px)"></i>T</div>
+        </div>
+      </div>
+      <div class="card next"><div class="nextring"><i><img src="unrot_tree_pine.webp" alt=""></i></div><div class="t"><b style="margin-bottom:2px">Cherry is next</b><em>Day 14 · 5 days to go</em></div><em style="font-size:20px">›</em></div>
+    </div></div>
+  </div>
+  <div class="col">
+    <p class="cap">Proposed · scrolled</p>
+    <p class="sub">One large gauge against your own “before”, what you have earned, and the four habits as rings.</p>
+    <div class="ph"><div class="in" style="padding-top:14px">
+      <div class="card big">
+        <div class="arc">
+          <svg viewBox="0 0 220 126"><defs><linearGradient id="ga" x1="0" x2="1"><stop offset="0" stop-color="#9fd07a"/><stop offset="1" stop-color="#f7e6bb"/></linearGradient></defs>
+            <path d="M18 116 A92 92 0 0 1 202 116" fill="none" stroke="#2b2b2e" stroke-width="12" stroke-linecap="round"/>
+            <path d="M18 116 A92 92 0 0 1 202 116" fill="none" stroke="url(#ga)" stroke-width="12" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="191"/>
+            <g stroke="rgba(246,243,237,.28)" stroke-width="1.5"><path d="M110 8v7M45 35l5 5M175 35l-5 5"/></g>
+          </svg>
+          <div class="n serif goldtxt">34%<small>less feed time than before</small></div>
+        </div>
+        <div class="vs"><span>now <b>1 h 14 m</b></span><div class="l"><i></i></div><span>before <b>1 h 52 m</b></span></div>
+      </div>
+      <h2 class="serif">Earned</h2>
+      <div class="medals">
+        <div class="card medal won"><img src="../ic2/sprout.png" alt="">First tree</div>
+        <div class="card medal won"><img src="../ic2/medal.png" alt="">7 days</div>
+        <div class="card medal lock"><img src="../ic2/trophy.png" alt="">14 days</div>
+        <div class="card medal lock"><img src="../ic2/star.png" alt="">30 days</div>
+      </div>
+      <h2 class="serif">Four habits</h2>
+      <div class="grid">
+        <div class="card hab2"><div class="hring" style="background:conic-gradient(var(--night) 0 71%, var(--track) 0)"><i><img src="../ic2/moon.png" alt=""></i></div><div><b>Sleep</b><div class="v">5<span style="font-size:13px;color:var(--muted)"> / 7</span></div><em>quiet nights</em></div></div>
+        <div class="card hab2"><div class="hring" style="background:conic-gradient(var(--gold) 0 45%, var(--track) 0)"><i><img src="../ic2/target.png" alt=""></i></div><div><b>Focus</b><div class="v">3 h</div><em>this week</em></div></div>
+        <div class="card hab2"><div class="hring" style="background:conic-gradient(var(--ok) 0 57%, var(--track) 0)"><i><img src="../ic2/wave.png" alt=""></i></div><div><b>Calm</b><div class="v">12</div><em>pauses taken</em></div></div>
+        <div class="card hab2"><div class="hring" style="background:conic-gradient(var(--ember) 0 100%, var(--track) 0)"><i><img src="../ic2/shield.png" alt=""></i></div><div><b>Kept out</b><div class="v">8</div><em>private</em></div></div>
+      </div>
+      <div class="card mood">
+        <div class="h">How the week felt<span>4 of 7 checked in</span></div>
+        <div class="dots"><div class="g"><i></i>Mon</div><div class="g"><i></i>Tue</div><div class="y"><i></i>Wed</div><div class="t"><i></i>Thu</div><div><i></i>Fri</div><div><i></i>Sat</div><div><i></i>Sun</div></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="notes">
+  <h3>What changes</h3>
+  <ul>
+    <li><b>The wood is the top of the page</b>, edge to edge, moving slowly, with the title on it. Time given back is the one large gold number; trees and the daily average sit on glass chips.</li>
+    <li><b>Week, Month, All</b> switch (new). The bars and the total follow it.</li>
+    <li><b>This week as bars</b> with that day’s tree, a dashed line for your average, and a small label on the day you tap. Today is striped because it is still growing.</li>
+    <li><b>One large gauge</b> for “less than before”, with now and before written under it, in place of a small ring and a paragraph.</li>
+    <li><b>Earned</b> (new row): the milestones you have reached in colour, the next ones dim. Nothing here can be lost.</li>
+    <li><b>Four habits as rings</b> around their brass objects, with one number each.</li>
+    <li><b>Kept:</b> how the week felt, the next kind of tree, and the questions about your week further down.</li>
+  </ul>
+</div>
+<script>document.querySelectorAll('.ph .in').forEach(function (el) { el.parentNode.appendChild(document.getElementById('bar').content.cloneNode(true)); });</script>
+</body></html>

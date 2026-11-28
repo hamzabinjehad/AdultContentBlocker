@@ -1,0 +1,42 @@
+/* Ahead of the hard hour, and a destination for the time. 28 Nov. */
+.home .hourcard { margin: 12px 20px 0; padding: 16px 16px 14px; border-radius: 24px; text-align: left; display: block; width: calc(100% - 40px);
+  background: linear-gradient(180deg, rgba(159,176,255,.13), rgba(159,176,255,.02) 70%), linear-gradient(180deg, #1c1c1f, #131315); box-shadow: inset 0 1px 0 rgba(200,210,255,.22), 0 20px 30px -20px #000; }
+.hourcard small { font: 600 12px var(--sans); letter-spacing: .04em; color: #b9c4ff; display: block; }
+.hourcard b { font: 400 22px/1.2 var(--serif); display: block; margin: 6px 0 2px; }
+.hourcard span { font-size: 13.5px; color: var(--mut); }
+.hourcard em { display: inline-block; font-style: normal; font-weight: 600; font-size: 13.5px; color: var(--gold); margin-top: 10px; padding: 7px 14px; border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.07)); }
+/* pulled up under the growth line so the whole card clears Help now on the first screen */
+.home.big.d2 .hourcard, .home.big.d2 .askfor { margin-top: -26px; position: relative; z-index: 3; }
+.askfor p { margin-bottom: 10px; } .home.big.d2 .askfor { padding: 14px 14px 12px; } .home.big.d2 .askfor p { font-size: 22px; margin: 6px 0 9px; }
+
+.layer.plan { background: #060607; padding: 74px 22px 26px; align-content: start; gap: 0; animation: layerIn .5s both; overflow: auto; }
+.plan .moonlight { position: absolute; left: 50%; top: -120px; width: 520px; height: 520px; margin-left: -260px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(159,176,255,.20), rgba(159,176,255,.04) 55%, transparent); }
+.plan .eyebrow { font: 600 12px var(--sans); letter-spacing: .06em; color: #b9c4ff; position: relative; }
+.plan h2 { font: 400 31px/1.12 var(--serif); letter-spacing: -.02em; margin: 8px 0 8px; position: relative; }
+.plan > p { color: var(--mut); font-size: 14.5px; line-height: 1.5; position: relative; }
+.hours { display: flex; align-items: flex-end; gap: 3px; height: 54px; margin: 18px 0 4px; position: relative; }
+.hours i { flex: 1; border-radius: 2px; background: rgba(255,255,255,.14); } .hours i.hot { background: linear-gradient(180deg, #d5dcff, #8e9bea); }
+.hticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); margin-bottom: 18px; }
+.opt { display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; padding: 13px 14px; border-radius: 22px; margin-top: 10px; background: linear-gradient(180deg, #1c1c1f, #131315); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); position: relative; }
+.opt img { width: 40px; height: 40px; flex: none; } .opt b { display: block; font-weight: 600; font-size: 15.5px; } .opt small { font-size: 13px; color: var(--mut); }
+.opt.main { background: linear-gradient(180deg, #f5e1b0, #cfa558); color: var(--goldInk); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 14px 30px -14px rgba(231,198,132,.6); } .opt.main small { color: rgba(28,20,4,.72); }
+.plan .textlink { justify-self: center; margin-top: 14px; }
+
+.home .askfor { margin: 12px 20px 0; padding: 18px 16px 16px; border-radius: 26px; background: linear-gradient(180deg, rgba(231,198,132,.12), rgba(231,198,132,.02) 62%), linear-gradient(180deg, #1e1d1a, #131312); box-shadow: inset 0 1px 0 rgba(248,232,192,.28), inset 0 0 0 1px rgba(231,198,132,.2), 0 26px 40px -24px #000; }
+.askfor small { font: 600 12px var(--sans); letter-spacing: .04em; color: var(--gold); }
+.askfor p { font: 400 25px/1.16 var(--serif); letter-spacing: -.02em; margin: 8px 0 12px; } .askfor p b { font-weight: 400; color: var(--goldHi); }
+.askfor .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.askfor .chips button { display: flex; align-items: center; gap: 7px; padding: 8px 13px 8px 9px; border-radius: 18px; font-size: 14px; font-weight: 600; background: linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.06)); }
+.askfor .chips img { width: 22px; height: 22px; }
+.askfor .skip { display: block; margin-top: 12px; font-size: 13px; color: var(--mut); }
+.home .fortag { text-align: center; font-weight: 600; font-size: 14px; color: #f7e6bb; margin: 2px 20px 0; animation: wordIn .5s both; }
+
+.wood .tag { position: absolute; transform: translate(-50%, 4px); font: 600 10.5px var(--sans); color: #1c1404; background: linear-gradient(180deg, #f5e1b0, #cfa558); padding: 2px 7px; border-radius: 9px; white-space: nowrap; box-shadow: 0 4px 8px rgba(0,0,0,.5); }
+.wood .tr.pick { filter: drop-shadow(0 0 14px rgba(248,232,192,.8)); }
+.home .treeline { margin: 6px 20px 0; padding: 13px 15px; border-radius: 20px; font-size: 14px; color: var(--mut); background: linear-gradient(180deg, #1a1a1c, #131314); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); } .treeline b { color: var(--ink); font-weight: 600; }
+.home .wentto { margin: 12px 20px 0; padding: 18px; border-radius: 24px; background: linear-gradient(180deg, #1c1c1f, #131315); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 30px -20px #000; }
+.wentto h3 { font: 400 24px/1.18 var(--serif); letter-spacing: -.02em; } .wentto h3 b { font-weight: 400; color: var(--goldHi); }
+.wentto .row { display: flex; align-items: center; gap: 12px; margin-top: 12px; } .wentto .row img { width: 34px; height: 34px; }
+.wentto .row div { flex: 1; } .wentto .row b { font-weight: 600; font-size: 14.5px; } .wentto .row i { display: block; height: 6px; border-radius: 3px; margin-top: 5px; background: linear-gradient(90deg, var(--goldLo), var(--goldHi)); }
+.wentto .row em { font: 400 17px var(--serif); font-style: normal; color: var(--goldHi); }
+.wentto .fine2 { font-size: 12.5px; color: var(--faint); margin-top: 14px; }

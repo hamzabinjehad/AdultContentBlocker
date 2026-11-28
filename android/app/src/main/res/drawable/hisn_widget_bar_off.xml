@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hisn widget: a task not yet done today. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#4D808096" />
+    <corners android:radius="9dp" />
+    <size android:width="20dp" android:height="5dp" />
+</shape>

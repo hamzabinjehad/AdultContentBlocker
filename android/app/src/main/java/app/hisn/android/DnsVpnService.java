@@ -134,6 +134,23 @@ public final class DnsVpnService extends VpnService {
     static final String PREFS = "hisn_dns";
     static final String SAFE_SEARCH = "safe_search";
     private static final String RESUME = "resume_after_boot";
+    private static final String REVOKED = "revoked_by_android";
+    /** Android took the VPN slot from a running filter (another VPN started, or it was disconnected
+     *  in Android settings) and the filter has not started again since. While it holds, browsers
+     *  with their own VPN are closed (core TunnelBrowsers.blocks): turning Aloha's VPN on is what
+     *  pushes the filter out. Loaded from the saved value by {@link #loadRevoked}. */
+    public static volatile boolean revoked;
+
+    /** Reads the saved value; the guard calls this when it connects, before any DNS service exists. */
+    public static void loadRevoked(Context context) {
+        try { revoked = context.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(REVOKED, false); }
+        catch (RuntimeException unavailable) { /* Keeps the value already held. */ }
+    }
+
+    private static void setRevoked(Context context, boolean value) {
+        revoked = value;
+        context.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(REVOKED, value).apply();
+    }
     private static final byte[] SERVER = {10, 111, 0, 2};
     private static final byte[] SERVER6 = {(byte) 0xfd, 0, 0x01, 0x11, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0x02};
@@ -182,11 +199,15 @@ public final class DnsVpnService extends VpnService {
         context.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(RESUME, resume).apply();
     }
 
-    /** Optional SafeSearch CNAME rewriting; off by default and read per query.
+    /** On unless a saved choice says otherwise. No screen saved one before 2026-11-28, so the
+     *  filter ran without SafeSearch and Google or Bing image results showed adult pictures. */
+    static final boolean SAFE_SEARCH_DEFAULT = true;
+
+    /** SafeSearch CNAME rewriting, read per query.
      *  Writes go through {@link PolicyStore#updateSafeSearch} so the protection
      *  lock covers this rule like every other one. */
     static boolean safeSearchEnabled(Context context) {
-        return context.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(SAFE_SEARCH, false);
+        return context.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(SAFE_SEARCH, SAFE_SEARCH_DEFAULT);
     }
 
     /** A visible notice that filtering is off, so a vanished VPN key icon is not the only signal. */
@@ -371,6 +392,8 @@ public final class DnsVpnService extends VpnService {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             setResumeRequested(this, false);
+            // The owner's own stop is not a loss of the slot.
+            setRevoked(this, false);
             closeSession();
             state = State.OFF;
             stopSelf();
@@ -392,6 +415,8 @@ public final class DnsVpnService extends VpnService {
                     NotificationManager.IMPORTANCE_LOW);
             startForeground(STATUS_ID, statusNotification(DnsNotice.STARTING));
             setResumeRequested(this, true);
+            // Hisn holds the VPN slot again, so no other VPN does.
+            setRevoked(this, false);
             // The owner has now left DNS on; keep the background loss check scheduled.
             try { LayerWatchdog.syncSchedule(this); }
             catch (RuntimeException ignored) { /* The next app open retries. */ }
@@ -459,6 +484,7 @@ public final class DnsVpnService extends VpnService {
     /** Another VPN took over or the owner disconnected Hisn in Android settings. */
     @Override public void onRevoke() {
         setResumeRequested(this, false);
+        setRevoked(this, true);
         // Close first so a reader failing on the reset tunnel cannot replace this OFF state or notice.
         closeSession();
         state = State.OFF;
@@ -652,7 +678,7 @@ public final class DnsVpnService extends VpnService {
                 DnsPolicy.Rules rules = hostname -> EncryptedDnsProviders.blocks(hostname, privateDnsName)
                         ? DomainPolicy.Decision.BLOCK : browserTest.evaluate(hostname, savedRules);
                 android.content.SharedPreferences dnsChoices = getSharedPreferences(PREFS, MODE_PRIVATE);
-                DnsPolicy.Rewriter rewrite = hostname -> dnsChoices.getBoolean(SAFE_SEARCH, false)
+                DnsPolicy.Rewriter rewrite = hostname -> dnsChoices.getBoolean(SAFE_SEARCH, SAFE_SEARCH_DEFAULT)
                         ? SafeSearch.target(hostname) : null;
                 DnsPolicy policy = new DnsPolicy(hostname -> {
                     // This reserved test name must always be handled locally, regardless of user rules.

@@ -76,6 +76,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -108,15 +109,15 @@ internal fun UnrotScaffold(
         stringResource(R.string.tab_today),
         stringResource(R.string.tab_shield),
         stringResource(R.string.tab_rules),
-        stringResource(R.string.tab_progress),
+        stringResource(R.string.tab_forest),
         stringResource(R.string.tab_you)
     )
     val navItems = listOf(
-        UnrotNavItem(titles[0], Icons.Filled.WbSunny, Icons.Outlined.WbSunny),
-        UnrotNavItem(titles[1], Icons.Filled.Shield, Icons.Outlined.Shield),
-        UnrotNavItem(titles[2], Icons.Filled.Tune, Icons.Outlined.Tune),
-        UnrotNavItem(titles[3], Icons.Filled.InsertChart, Icons.Outlined.InsertChart),
-        UnrotNavItem(titles[4], Icons.Filled.Person, Icons.Outlined.Person)
+        UnrotNavItem(titles[0], UnrotGlyphs.today, UnrotGlyphs.today),
+        UnrotNavItem(titles[1], UnrotGlyphs.shield, UnrotGlyphs.shield),
+        UnrotNavItem(titles[2], UnrotGlyphs.rules, UnrotGlyphs.rules),
+        UnrotNavItem(titles[3], UnrotGlyphs.progress, UnrotGlyphs.progress),
+        UnrotNavItem(titles[4], UnrotGlyphs.you, UnrotGlyphs.you)
     )
     val tagline = todayLine()
     // The prototype's living colour belongs to a screen: Today and Progress grow green, while Shield,
@@ -131,6 +132,10 @@ internal fun UnrotScaffold(
     if (addSheet) UnrotNewRuleSheet(state, onDismiss = { addSheet = false }, onOpen = onOpen)
     var helpSheet by rememberSaveable { mutableStateOf(false) }
     if (helpSheet) ProgressExplainerSheet(onDismiss = { helpSheet = false })
+    // "This tree has dried": the hard-moment sheet sets it when adult content got through (UnrotTrees.kt).
+    UnrotTrees.slip.value?.let { slip ->
+        UnrotSlipMoment(slip, onShield = { onSelect(1) }, onDismiss = { UnrotTrees.slip.value = null })
+    }
 
     val topBar: @Composable () -> Unit = {
         if (selectedTab != 0) UnrotTopBar(
@@ -186,6 +191,7 @@ internal fun UnrotScaffold(
                     // Android's own navigation bar, in the bar colour of the moment, with a gold pill.
                     val scheme = MaterialTheme.colorScheme
                     NavigationBar(
+                        modifier = Modifier.dockLight(selectedTab, navItems.size, scheme.primary),
                         containerColor = scheme.surfaceContainerLow,
                         tonalElevation = 0.dp
                     ) {
@@ -198,11 +204,11 @@ internal fun UnrotScaffold(
                                     Text(item.label, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium)
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = Color.White.copy(alpha = .55f).compositeOver(scheme.primary),
-                                    selectedTextColor = scheme.onSurface,
-                                    indicatorColor = scheme.primary.copy(alpha = .30f).compositeOver(scheme.surfaceContainerLow),
-                                    unselectedIconColor = scheme.onSurface.copy(alpha = .8f),
-                                    unselectedTextColor = scheme.onSurface.copy(alpha = .8f)
+                                    selectedIconColor = scheme.primary,
+                                    selectedTextColor = scheme.primary,
+                                    indicatorColor = Color.Transparent,
+                                    unselectedIconColor = scheme.onSurface.copy(alpha = .42f),
+                                    unselectedTextColor = scheme.onSurface.copy(alpha = .46f)
                                 )
                             )
                         }
@@ -218,16 +224,15 @@ internal fun UnrotScaffold(
 
 @Composable
 private fun UnrotNavIcon(selected: Boolean, item: UnrotNavItem) {
-    AnimatedContent(
-        targetState = selected,
-        transitionSpec = {
-            (fadeIn(tween(180)) + scaleIn(initialScale = 0.86f, animationSpec = tween(220))) togetherWith
-                (fadeOut(tween(90)) + scaleOut(targetScale = 0.9f, animationSpec = tween(120)))
-        },
-        label = "unrot nav icon"
-    ) { isSelected ->
-        Icon(if (isSelected) item.selected else item.unselected, contentDescription = null)
-    }
+    val lift = tabLift(selected)
+    Icon(
+        if (selected) item.selected else item.unselected, contentDescription = null,
+        modifier = Modifier.graphicsLayer {
+            val s = 1f + 0.14f * lift.value
+            scaleX = s; scaleY = s
+            translationY = -1.5.dp.toPx() * lift.value
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -245,16 +250,6 @@ private fun UnrotTopBar(
     val bg = MaterialTheme.colorScheme.background
     TopAppBar(
         actions = {
-            if (selectedTab == 1) {
-                val panes = unrotAdultPanes(state)
-                val open = panes.count { !it }
-                PaneChip(
-                    panes = panes,
-                    label = if (open == 0) stringResource(R.string.ut_chip_closed) else stringResource(R.string.ut_chip_open, open),
-                    warn = open > 0, cracked = false, onClick = {}
-                )
-                Spacer(Modifier.width(8.dp))
-            }
             if (onHelp != null) {
                 IconButton(onClick = onHelp) {
                     Icon(Icons.AutoMirrored.Rounded.HelpOutline,
@@ -267,8 +262,8 @@ private fun UnrotTopBar(
             }
             if (onAdd != null) {
                 Spacer(Modifier.width(10.dp))
-                RoundBarButton(onClick = onAdd, label = stringResource(R.string.ut_new_rule), gold = true) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp))
+                RoundBarButton(onClick = onAdd, label = stringResource(R.string.ut_new_rule), gold = false) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -343,7 +338,10 @@ private fun UnrotTabContent(
                 // Tab order is start -> end; in RTL the slide mirrors.
                 val direction = if (isRtl) -1 else 1
                 val sign = if (targetState > initialState) direction else -direction
-                (slideInHorizontally(tween(HisnMotion.MediumMs + 40, easing = FastOutSlowInEasing)) { sign * it / 6 } +
+                // the new page glides in on a spring and settles; the old one leaves quickly
+                (slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 320f,
+                    visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1))) { sign * it / 5 } +
+                    scaleIn(tween(260, easing = FastOutSlowInEasing), initialScale = 0.985f) +
                     fadeIn(tween(180))) togetherWith
                     (slideOutHorizontally(tween(HisnMotion.MediumMs, easing = FastOutSlowInEasing)) { -sign * it / 8 } +
                         fadeOut(tween(110)))

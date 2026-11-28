@@ -145,6 +145,8 @@ fun SettingsScreen(
             // Debug builds only: a wood of sample days, to look at the trees without weeks of history.
             if (app.hisn.android.BuildConfig.DEBUG) item {
                 androidx.compose.material3.TextButton(onClick = { onOpen("wood:preview") }) { Text("Wood preview (debug)") }
+                val demoContext = androidx.compose.ui.platform.LocalContext.current
+                androidx.compose.material3.TextButton(onClick = { Wins.setDemo(demoContext, !Wins.demo(demoContext)) }) { Text("Sample days on/off (debug, reopen the app)") }
             }
         }
         if (unrotEdition && you) {
@@ -223,6 +225,8 @@ fun SettingsScreen(
                     )
                 }
             }
+            // The tree's optional evening question (UnrotTreePages.kt); off unless the person turns it on.
+            item { UnrotEveningRow() }
         }
         if (!unrotEdition) {
         item { SectionHeader(tr("Protection")) }

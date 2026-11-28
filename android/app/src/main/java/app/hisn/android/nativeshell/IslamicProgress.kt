@@ -62,7 +62,11 @@ internal object HisnNights {
     fun thanks(c: Context, day: Long): String = prefs(c).getString("thanks.$day", "") ?: ""
     fun setThanks(c: Context, day: Long, text: String) = prefs(c).edit().putString("thanks.$day", text).apply()
     fun startDay(c: Context, state: HisnState): Long = LocalDate.now().toEpochDay() - (state.personal.day - 1).coerceAtLeast(0)
-    fun markToday(c: Context, route: String) = prefs(c).edit().putBoolean("today.${LocalDate.now().toEpochDay()}.$route", true).apply()
+    fun markToday(c: Context, route: String) {
+        prefs(c).edit().putBoolean("today.${LocalDate.now().toEpochDay()}.$route", true).apply()
+        // The third task done seals the day (HisnHabit).
+        HisnHabit.afterTask(c)
+    }
 }
 
 @Composable
@@ -80,6 +84,7 @@ internal fun IslamicProgress(state: HisnState, onOpen: (String) -> Unit) {
             Text(ia("Your progress", "تقدّمك"), color = look.t.ink, fontSize = 24.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp))
         }
+        item { HisnHabitProgressTop(state, onOpen, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp)) }
         item {
             Column(Modifier.padding(horizontal = 18.dp).fillMaxWidth().hisnCard(look, 22.dp).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -148,6 +153,8 @@ internal fun IslamicProgress(state: HisnState, onOpen: (String) -> Unit) {
                 }
             }
         }
+        item { RecoveryCard(state, Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) }
+        item { VictoriesCard(Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) }
         item {
             Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatBox(ia("Longest run", "أطول سلسلة"), bigNum(nights), ia("nights", "ليلة"), Modifier.weight(1f))

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot first run, proposed</title>
+<style>
+  :root { --ground:#09090a; --card:#141415; --track:#2b2b2e; --ink:#f6f3ed; --muted:#a29e96; --gold:#e7c684; --gold2:#f7e6bb; --goldBot:#cfa558; --goldInk:#1c1404; --ok:#9fd07a; --warn:#f1a67c; }
+  * { box-sizing:border-box; } body { margin:0; background:#050506; color:var(--ink); font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Helvetica Neue", sans-serif; }
+  h1.page { font-size:22px; font-weight:650; margin:28px 0 4px; text-align:center; } p.lead { text-align:center; color:var(--muted); font-size:13.5px; margin:0 0 6px; }
+  .wrap { display:flex; gap:26px 22px; justify-content:center; align-items:flex-start; padding:20px 16px 30px; flex-wrap:wrap; max-width:1320px; margin:0 auto; }
+  .col { width:290px; }
+  .cap { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:700; margin:0 0 3px; }
+  .sub { font-size:12.5px; color:var(--muted); margin:0 0 10px; line-height:1.35; min-height:50px; }
+  .ph { width:290px; height:600px; border-radius:32px; overflow:hidden; position:relative; background:radial-gradient(340px 260px at 50% -30px, rgba(231,198,132,.14), transparent 70%), var(--ground); box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 26px 60px rgba(0,0,0,.6); }
+  .ph img.shot { width:100%; display:block; }
+  .serif { font-family:"Fraunces", ui-serif, "New York", Georgia, serif; }
+  .in { position:absolute; inset:0; padding:22px 18px 96px; }
+  .eyebrow { font-size:10px; letter-spacing:.16em; font-weight:700; color:var(--gold); text-transform:uppercase; }
+  h2 { font-size:23px; font-weight:600; line-height:1.15; margin:6px 0 8px; } p { font-size:13px; line-height:1.42; color:#cfcbc2; margin:0 0 10px; }
+  .jar { display:block; width:150px; height:150px; margin:8px auto 4px; -webkit-mask-image:radial-gradient(closest-side, #000 62%, transparent 100%); mask-image:radial-gradient(closest-side, #000 62%, transparent 100%); }
+  .card { background:linear-gradient(180deg, #18181a, #111112); border-radius:18px; box-shadow:inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.055); padding:11px 12px; margin-bottom:8px; }
+  .row { display:flex; align-items:center; gap:10px; } .row img { width:30px; height:30px; flex:none; } .row b { display:block; font-size:13.5px; font-weight:650; } .row span { display:block; font-size:11.5px; color:var(--muted); line-height:1.3; }
+  .foot { position:absolute; left:16px; right:16px; bottom:16px; }
+  .btn { height:48px; border-radius:24px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:14.5px; font-weight:700; color:var(--goldInk); background:linear-gradient(180deg, #f5e1b0, var(--goldBot)); box-shadow:0 4px 0 rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,255,255,.3); }
+  .btn img { width:22px; height:22px; } .btn.q { color:var(--ink); background:var(--card); box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); margin-top:8px; height:42px; font-size:13.5px; }
+  .link { text-align:center; font-size:12.5px; color:var(--muted); margin-top:9px; } .link b { color:var(--gold); font-weight:650; }
+  .tag { display:inline-block; font-size:9.5px; letter-spacing:.12em; font-weight:700; text-transform:uppercase; padding:3px 8px; border-radius:8px; }
+  .tag.prev { color:var(--warn); box-shadow:inset 0 0 0 1px rgba(241,166,124,.6); } .tag.ok { color:#0f2410; background:var(--ok); }
+  /* pause preview */
+  .ring { width:150px; height:150px; margin:22px auto 14px; border-radius:50%; background:conic-gradient(var(--gold) 0 64%, var(--track) 0); display:grid; place-items:center; animation: spin 10s linear infinite; }
+  .ring i { width:132px; height:132px; border-radius:50%; background:var(--ground); display:grid; place-items:center; font-style:normal; font-size:40px; font-weight:600; }
+  .app { display:flex; align-items:center; gap:8px; justify-content:center; font-size:12.5px; color:var(--muted); } .app i { width:22px; height:22px; border-radius:6px; background:#ef4444; display:grid; place-items:center; font-style:normal; font-size:11px; font-weight:800; color:#fff; }
+  /* goals */
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .goal { padding:10px; text-align:center; margin:0; } .goal img { width:40px; height:40px; display:block; margin:0 auto 4px; } .goal b { font-size:12.5px; display:block; } .goal span { font-size:10.5px; color:var(--muted); display:block; line-height:1.25; }
+  .goal.on { box-shadow:inset 0 0 0 1.5px var(--gold), 0 0 22px -8px rgba(231,198,132,.6); }
+  /* trust */
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .two .card { margin:0; padding:10px; } .two h3 { font-size:10px; letter-spacing:.12em; text-transform:uppercase; margin:0 0 7px; }
+  .two ul { margin:0; padding:0; list-style:none; font-size:11.5px; line-height:1.3; color:#d8d3c8; } .two li { padding-left:16px; position:relative; margin-bottom:6px; }
+  .two li::before { position:absolute; left:0; top:0; font-weight:800; } .yes li::before { content:"✓"; color:var(--ok); } .no li::before { content:"✕"; color:var(--warn); } .yes h3 { color:var(--ok); } .no h3 { color:var(--warn); }
+  .note { font-size:11.5px; color:var(--muted); line-height:1.4; margin-top:9px; } .note b { color:var(--ink); }
+  /* android dialog */
+  .dlg { background:#ecebe8; color:#1b1b1b; border-radius:6px; padding:12px 13px 8px; margin:10px 6px; box-shadow:0 12px 30px rgba(0,0,0,.6); font-family: Roboto, "Helvetica Neue", sans-serif; }
+  .dlg b { display:block; font-size:14px; margin-bottom:5px; } .dlg span { display:block; font-size:11.5px; line-height:1.35; color:#444; } .dlg div { text-align:right; font-size:11.5px; font-weight:700; color:#00796b; margin-top:9px; letter-spacing:.04em; }
+  .hint { text-align:center; font-size:11px; color:var(--muted); }
+  /* steps */
+  .steps { list-style:none; margin:10px 0 0; padding:0; } .steps li { display:flex; align-items:center; gap:10px; padding:9px 0; font-size:13px; border-bottom:1px solid rgba(255,255,255,.06); }
+  .steps li:last-child { border:0; } .steps i { width:22px; height:22px; border-radius:50%; flex:none; display:grid; place-items:center; font-style:normal; font-size:12px; font-weight:800; }
+  .steps .d i { background:rgba(159,208,122,.18); color:var(--ok); } .steps .n i { box-shadow:inset 0 0 0 2px var(--gold); border-top-color:transparent; animation: spin 1.1s linear infinite; } .steps .w { color:var(--muted); } .steps .w i { box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16); }
+  .steps small { display:block; font-size:11px; color:var(--muted); }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .seal { text-align:center; margin-top:16px; } .seal img { width:74px; height:74px; }
+  .founder { font-size:13px; line-height:1.5; color:#e9e4d9; font-style:italic; } .sign { margin-top:8px; font-size:12px; color:var(--gold2); font-style:normal; }
+  .ph .todo { position:absolute; top:10px; right:10px; font-size:9.5px; font-weight:700; letter-spacing:.08em; color:#111; background:#f1a67c; padding:3px 7px; border-radius:7px; }
+  .notes { max-width:900px; margin:0 auto 46px; padding:0 24px; font-size:14px; line-height:1.5; color:#cfcbc2; } .notes h3 { font-size:15px; color:var(--ink); margin:0 0 8px; } .notes li { margin-bottom:5px; } .notes b { color:var(--gold2); font-weight:600; }
+</style></head>
+<body>
+<h1 class="page serif">Unrot first run · proposed</h1>
+<p class="lead">Try it, pick a goal, see exactly what Unrot reads, watch it start, see it verified. About a minute.</p>
+<div class="wrap">
+  <div class="col"><p class="cap">Now · welcome</p><p class="sub">The big button starts a 4-minute setup. Trying the pause is a small link.</p>
+    <div class="ph" style="height:auto"><img class="shot" src="now.png" alt=""></div></div>
+
+  <div class="col"><p class="cap">1 · Welcome</p><p class="sub">The main button lets you feel it first. Nothing is asked of you yet.</p>
+    <div class="ph"><div class="in">
+      <img class="jar" src="../glass/seed.webp" alt="">
+      <div class="eyebrow" style="text-align:center">Unrot · blocks brainrot, not your phone</div>
+      <h2 class="serif" style="text-align:center">Make your phone boring again.</h2>
+      <p style="text-align:center">Adult sites stay closed. Feeds get a stop. Everything useful keeps working.</p>
+      <div class="foot"><div class="btn"><img src="../ic2/pause.png" alt="">Try a pause · 10 seconds</div><div class="btn q">Quick start</div><div class="link">or the <b>full setup · 4 min</b></div></div>
+    </div></div></div>
+
+  <div class="col"><p class="cap">2 · Try it</p><p class="sub">The real pause screen, marked as a preview so it is never mistaken for protection.</p>
+    <div class="ph"><div class="in" style="text-align:center">
+      <span class="tag prev">Preview · nothing is switched on</span>
+      <div class="ring"><i class="serif">6</i></div>
+      <div class="app"><i>Y</i>before YouTube opens</div>
+      <h2 class="serif" style="margin-top:14px">Breathe out. Still want it?</h2>
+      <p>This is what a rule does. You still decide.</p>
+      <div class="foot"><div class="btn">That would help me</div><div class="btn q">Not for me, just block adult sites</div></div>
+    </div></div></div>
+
+  <div class="col"><p class="cap">3 · Goal</p><p class="sub">Pick any. Each one says what it switches on. This is the only question.</p>
+    <div class="ph"><div class="in">
+      <div class="eyebrow">Your goals</div><h2 class="serif">What do you want back?</h2>
+      <div class="grid">
+        <div class="card goal on"><img src="../ic2/shield.png" alt=""><b>No adult content</b><span>Sites, words, images</span></div>
+        <div class="card goal on"><img src="../ic2/target.png" alt=""><b>Focus</b><span>A breath before feeds</span></div>
+        <div class="card goal"><img src="../ic2/moon.png" alt=""><b>Sleep</b><span>Feeds close at night</span></div>
+        <div class="card goal"><img src="../ic2/heart.png" alt=""><b>Evenings</b><span>A daily limit</span></div>
+      </div>
+      <div class="foot"><div class="btn">2 picked · Next</div></div>
+    </div></div></div>
+
+  <div class="col"><p class="cap">4 · Trust</p><p class="sub">New screen. Shown once, before the first heavy Android permission.</p>
+    <div class="ph"><div class="in">
+      <div class="eyebrow">Before Android asks</div><h2 class="serif">What Unrot can see</h2>
+      <div class="two">
+        <div class="card yes"><h3>It reads</h3><ul><li>Which app is in front</li><li>The address of a site you open</li><li>Adult words on a page</li></ul></div>
+        <div class="card no"><h3>Never</h3><ul><li>Your messages</li><li>Passwords or what you type</li><li>Photos or files</li></ul></div>
+      </div>
+      <div class="card" style="margin-top:8px"><div class="row"><img src="../ic2/phone.png" alt=""><div><b>It stays on this phone</b><span>No account. Nothing is uploaded. It works offline.</span></div></div></div>
+      <p class="note"><b>You can turn it off any time</b> in Shield, unless you choose to lock it yourself. And we tell you <b>what can still get past Unrot</b>.</p>
+      <div class="foot"><div class="btn">I understand · continue</div><div class="link"><b>What can get past Unrot?</b></div></div>
+    </div></div></div>
+
+  <div class="col"><p class="cap">5 · One permission</p><p class="sub">Only the one your goal needs, with the Android box you are about to see.</p>
+    <div class="ph"><div class="in">
+      <div class="eyebrow">Step 1 of 1</div><h2 class="serif">Turn on the website filter</h2>
+      <p>Android will show this box next. It says “VPN” because that is how a phone filters sites. Yours never leaves the phone.</p>
+      <div class="dlg"><b>Connection request</b><span>Unrot wants to set up a VPN connection that allows it to monitor network traffic. Only accept if you trust the source.</span><div>CANCEL &nbsp;&nbsp;&nbsp; OK</div></div>
+      <div class="hint">This is a picture. Tap the button and the real one appears.</div>
+      <div class="foot"><div class="btn">Continue to Android</div><div class="link">Not now · <b>you can do it from Today</b></div></div>
+    </div></div></div>
+
+  <div class="col"><p class="cap">6 · It starts, by name</p><p class="sub">Each step is named while it runs, so nothing happens behind your back.</p>
+    <div class="ph"><div class="in">
+      <div class="eyebrow">Starting</div><h2 class="serif">Closing the door</h2>
+      <div class="card"><ul class="steps">
+        <li class="d"><i>✓</i><div>List loaded<small>229,034 adult sites, checked signature</small></div></li>
+        <li class="d"><i>✓</i><div>Filter running on this phone<small>no server in between</small></div></li>
+        <li class="n"><i></i><div>Testing with a safe test address<small>one harmless lookup, to prove it blocks</small></div></li>
+        <li class="w"><i></i><div>Verified</div></li>
+      </ul></div>
+      <p class="note">If a step fails you get the reason and one button to fix it, not a spinner.</p>
+    </div></div></div>
+
+  <div class="col"><p class="cap">7 · Verified</p><p class="sub">A different look from the preview: green seal, and the glass lights up.</p>
+    <div class="ph"><div class="in" style="text-align:center">
+      <span class="tag ok">Verified just now</span>
+      <div class="seal"><img src="../ic2/shield.png" alt=""></div>
+      <h2 class="serif">Adult sites are closed.</h2>
+      <p>The test address was blocked a moment ago, in every browser on this phone.</p>
+      <div class="card" style="text-align:left"><div class="row"><img src="../ic2/target.png" alt=""><div><b>Next: your Focus pause</b><span>One more switch, from Today, when you are ready.</span></div></div></div>
+      <div class="foot"><div class="btn">Go to Today</div></div>
+    </div></div></div>
+
+  <div class="col"><p class="cap">Optional · a note from you</p><p class="sub">The videos show a signed founder’s note makes an app feel made by a person. Needs your words.</p>
+    <div class="ph"><span class="todo">YOUR WORDS NEEDED</span><div class="in">
+      <div class="eyebrow">Why this exists</div><h2 class="serif">A note before you start</h2>
+      <div class="card"><p class="founder">[Two or three sentences in your own voice: why you built Unrot, and the one promise you make about privacy.]</p><div class="sign">[your name]</div></div>
+      <p class="note">Shown once on the full setup, or under “About” if you prefer it out of the way.</p>
+    </div></div></div>
+</div>
+<div class="notes">
+  <h3>What changes, and where it comes from</h3>
+  <ul>
+    <li><b>Try before anything is asked</b> (Mobbin: the best flows let you try the core thing first; Tim Gabe: move the first test into onboarding). “Try a pause” becomes the main button.</li>
+    <li><b>Preview and verified look different.</b> A preview carries an outlined ember tag; real protection carries a filled green “Verified” seal.</li>
+    <li><b>One trust screen before the first heavy permission</b>: what it reads, what it never reads, that it stays on the phone, that you can turn it off, and a link to what can still get past it.</li>
+    <li><b>The Android box is shown before it appears</b> (Mobbin: a custom screen before a permission pop-up raises acceptance).</li>
+    <li><b>Steps are named while the filter starts</b> (Tim Gabe’s therapy-app case: naming each step calmed people handing over private data).</li>
+    <li><b>Refusing is a normal path</b>: “Not now · you can do it from Today”.</li>
+    <li><b>Not in the picture, unchanged:</b> the full 4-minute setup, the Plus offer at its end, and Plus at the fourth timed rule.</li>
+  </ul>
+</div>
+</body></html>

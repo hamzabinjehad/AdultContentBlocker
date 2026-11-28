@@ -363,7 +363,8 @@ struct HisnTryPage: View {
 enum HisnReminders {
     static var wanted: Bool { UserDefaults.standard.bool(forKey: "hisn.reminders") }
 
-    /// Asks once, then keeps a week of reminders ahead: ten minutes before Fajr, and the reckoning at 21:30.
+    /// Asks once, then keeps the coming days planned: ten minutes before Fajr, the prayers for those who ask,
+    /// the reckoning after ʿIshāʾ, and the morning word, reading and fast of `HisnReminderPlan`.
     static func enable() async -> Bool {
         let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
         UserDefaults.standard.set(granted, forKey: "hisn.reminders")
@@ -371,11 +372,40 @@ enum HisnReminders {
         return granted
     }
 
+    static func disable() {
+        UserDefaults.standard.set(false, forKey: "hisn.reminders")
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: allIDs)
+    }
+
+    private static var allIDs: [String] {
+        (0..<8).map { "hisn.fajr.\($0)" } + ["hisn.reckoning"] + HisnHabits.reckoningIDs + (0..<6).flatMap { d in (1..<5).map { "hisn.prayer.\(d).\($0)" } }
+            + HisnReminderPlan.ownIDs
+    }
+
     static func reschedule() async {
+        HisnReminderPlan.opened()
         guard wanted else { return }
         let center = UNUserNotificationCenter.current()
-        let ids = (0..<8).map { "hisn.fajr.\($0)" } + ["hisn.reckoning"]
-        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removePendingNotificationRequests(withIdentifiers: allIDs)
+        // "Before each prayer" from Settings: Dhuhr to ʿIshāʾ for six days (Fajr has its own below).
+        if UserDefaults.standard.bool(forKey: "hisn.remind.prayers") {
+            let lead = UserDefaults.standard.object(forKey: "hisn.remind.lead") as? Int ?? 10
+            for d in 0..<6 {
+                guard let day = Calendar.current.date(byAdding: .day, value: d, to: Date()) else { continue }
+                let five = HisnPrayers.times(on: day).five
+                for i in 1..<5 {
+                    let minute = five[i] - lead
+                    var parts = Calendar.current.dateComponents([.year, .month, .day], from: day)
+                    parts.hour = minute / 60; parts.minute = minute % 60
+                    guard let when = Calendar.current.date(from: parts), when > Date() else { continue }
+                    let content = UNMutableNotificationContent()
+                    content.title = ia("\(HisnPrayers.names[i].0) in \(lead) minutes", "\(HisnPrayers.names[i].1) بعد \(lead) دقائق")
+                    content.body = ia("Get ready for the prayer.", "تهيّأ للصلاة.")
+                    try? await center.add(UNNotificationRequest(identifier: "hisn.prayer.\(d).\(i)", content: content,
+                                                                trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+                }
+            }
+        }
         for i in 0..<8 {
             guard let day = Calendar.current.date(byAdding: .day, value: i, to: Date()) else { continue }
             let fajr = HisnPrayers.times(on: day).five[0] - 10
@@ -388,11 +418,9 @@ enum HisnReminders {
             try? await center.add(UNNotificationRequest(identifier: "hisn.fajr.\(i)", content: content,
                                                         trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
         }
-        let content = UNMutableNotificationContent()
-        content.title = ia("The evening reckoning", "محاسبة المساء")
-        content.body = ia("One minute before you sleep.", "دقيقة واحدة قبل أن تنام.")
-        try? await center.add(UNNotificationRequest(identifier: "hisn.reckoning", content: content,
-                                                    trigger: UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: 21, minute: 30), repeats: true)))
+        // The reckoning: after ʿIshāʾ, and only on days not yet sealed.
+        await HisnHabits.scheduleReckoning(center)
+        await HisnReminderPlan.schedule(center)
     }
 }
 
@@ -402,7 +430,7 @@ struct HisnNotifyPage: View {
         VStack(spacing: 12) {
             Spacer(minLength: 20)
             ForEach([(ia("Fajr in 10 minutes", "الفجر بعد 10 دقائق"), ia("Start the day with the One who keeps you.", "ابدأ يومك مع من يحفظك."), ia("now", "الآن")),
-                     (ia("The evening reckoning", "محاسبة المساء"), ia("One minute before you sleep.", "دقيقة واحدة قبل أن تنام."), "21:30")], id: \.0) { n in
+                     (ia("Your day is not sealed yet", "بقي ختم يومك"), ia("One minute, then sleep on an intention.", "دقيقة واحدة، ثم نم على نيّة."), ia("after ʿIshāʾ", "بعد العشاء"))], id: \.0) { n in
                 HStack(alignment: .top, spacing: 10) {
                     HisnGateMark().fill(.white, style: FillStyle(eoFill: true)).frame(width: 20, height: 20).padding(6)
                         .background(RoundedRectangle(cornerRadius: 8).fill(look.pri))

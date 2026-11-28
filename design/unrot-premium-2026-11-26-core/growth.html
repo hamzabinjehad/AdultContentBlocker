@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot prototype: how the plant grows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="prototype.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="day1.css">
+<link rel="stylesheet" href="growth.css">
+</head>
+<body class="proto">
+<div class="stagewrap">
+  <div class="side wide">
+    <h1>How the plant grows</h1>
+    <p class="lede">The plant used to grow only from minutes taken back from feeds. A light user barely moved, and a Tree had nowhere to go. Now it grows on water from three sources, and a grown tree is planted so a new seed can start.</p>
+
+    <p class="mlabel">Try a person</p>
+    <div class="ctl"><label>Usual day in feeds <b id="vBefore"></b></label><input type="range" id="before" min="30" max="360" step="15" value="60"></div>
+    <div class="ctl"><label>They cut it by <b id="vCut"></b></label><input type="range" id="cut" min="0" max="100" step="10" value="50"></div>
+    <div class="ctl"><label>Walk away or breathe, a day <b id="vActs"></b></label><input type="range" id="acts" min="0" max="3" step="1" value="2"></div>
+
+    <div class="cmpgrow">
+      <div><small>Before: minutes only</small><b id="oldDays"></b><span>to a Tree</span><i id="oldBar"></i></div>
+      <div class="now"><small>Now: water from three sources</small><b id="newDays"></b><span>to a Tree</span><i id="newBar"></i></div>
+    </div>
+    <p class="fine" id="fine"></p>
+
+    <p class="mlabel">Live the days on the phone</p>
+    <div class="modes">
+      <button id="bAct">Walk away from a feed</button><button id="bDay">A day passes</button><button id="bWeek">A week passes</button><button id="bReset" class="reset2">Start again</button>
+    </div>
+    <ul class="try" id="notes">
+      <li><b>Fair pace:</b> time back is measured against the person's own usual day. Halving 1 hour counts as much as halving 3.</li>
+      <li><b>Clean days water it:</b> 15 m for each finished day the glass did not break. This is the app's first job.</li>
+      <li><b>Acts water it:</b> 5 m each time you walk away or take a breath, 3 a day. The first one makes it sprout.</li>
+      <li><b>The Tree is planted:</b> after it stands a while it goes to the wood, and a new seed starts: “Seed · jar 2”.</li>
+      <li><b>“Given back” stays real minutes</b> on Progress. Water is only how the plant grows.</li>
+    </ul>
+  </div>
+  <div class="phone home big" id="phone"></div>
+</div>
+<script src="core.js"></script>
+<script src="growth.js"></script>
+</body>
+</html>

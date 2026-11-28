@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Welcome · Unrot</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="own-pages.css">
+</head>
+<body class="op">
+<main class="op-wrap">
+  <p class="op-top"><img src="icons/sprout.webp" alt=""><span>Unrot</span></p>
+  <div class="op-two">
+    <section class="op-stage" style="justify-items: start; text-align: start" aria-labelledby="title">
+      <span class="u-lamp" aria-hidden="true"></span>
+      <span class="u-live" aria-hidden="true"><span class="halo"></span><img class="u-jar" id="jar" src="glass-seed.webp" alt=""><span class="glint"></span></span>
+      <h1 class="op-h" id="title">Unrot is in this browser.</h1>
+      <p class="op-lead" id="lead">Adult content is already closed. Three small things make it whole. About a minute.</p>
+    </section>
+    <div class="op-col">
+      <div class="u-lit wl-step" id="stepShield">
+        <img src="icons/shield.webp" alt="">
+        <div class="b"><b>Adult content is closed</b><small id="shieldDetail">Known adult sites, the words on a page, pictures and video. Nothing to switch on.</small></div>
+        <span class="st" id="shieldState" hidden><span class="u-dot"></span>Done</span>
+      </div>
+      <div class="u-lit wl-step" id="stepPrivate">
+        <img src="icons/incognito.webp" alt="">
+        <div class="b"><b>Cover private windows</b><small id="privateDetail">The browser keeps every extension out of private windows until you say so. It is one switch.</small>
+          <div class="acts" id="privateActs"><button type="button" class="u-btn stone small" id="privateShow">Show me the switch</button></div></div>
+        <span class="st" id="privateState" hidden><span class="u-dot"></span>Done</span>
+      </div>
+      <div class="u-lit wl-step" id="stepReason">
+        <img src="icons/book.webp" alt="">
+        <div class="b"><b>Write your reason</b><small>One line in your own words. It is what a closed page shows you.</small>
+          <input class="wl-in" type="text" id="reason" maxlength="140" autocomplete="off" placeholder="I want my evenings back" aria-label="Your reason">
+          <div class="acts"><button type="button" class="u-btn stone small" id="saveReason">Save</button><span class="op-msg" id="msgReason" role="status"></span></div></div>
+      </div>
+      <div class="u-lit wl-step">
+        <img src="icons/hourglass.webp" alt="">
+        <div class="b"><b>Limits, pauses and Focus</b><small>Open a site that pulls you and press the Unrot button: a limit for the day, a pause before it opens, or closed until tomorrow. Kept in this browser.</small></div>
+      </div>
+      <div class="u-lit wl-step" id="stepApp">
+        <img src="icons/laptop.webp" alt="">
+        <div class="b"><b id="appTitle">Unrot on your Mac · optional</b><small id="appDetail">The Mac app carries the same rules across every app, not only this browser. Unrot works here without it.</small></div>
+        <span class="st" id="appState" hidden><span class="u-dot"></span>Connected</span>
+      </div>
+      <div class="op-foot">
+        <p>Everything on this page stays in this browser.</p>
+        <button type="button" class="u-btn gold shine tall" id="done">Done</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script type="module" src="welcome.js"></script>
+</body></html>

@@ -187,8 +187,8 @@ private val UnrotLightColors = lightColorScheme(
 )
 
 private val UnrotDarkColors = darkColorScheme(
-    primary = Color(0xFFF2C14E),
-    onPrimary = Color(0xFF2A1F00),
+    primary = Color(0xFFE7C684),
+    onPrimary = Color(0xFF1C1404),
     primaryContainer = Color(0xFF4A3B12),
     onPrimaryContainer = Color(0xFFFFE3A0),
     inversePrimary = Color(0xFF7A5C00),
@@ -200,13 +200,13 @@ private val UnrotDarkColors = darkColorScheme(
     onTertiary = Color(0xFF5A1708),
     tertiaryContainer = Color(0xFF7A2A18),
     onTertiaryContainer = Color(0xFFFFDCCF),
-    background = Color(0xFF0E0D0B),
+    background = Color(0xFF09090A),
     onBackground = Color(0xFFF3ECDF),
-    surface = Color(0xFF0E0D0B),
+    surface = Color(0xFF09090A),
     onSurface = Color(0xFFF3ECDF),
     surfaceVariant = Color(0xFF3A362F),
     onSurfaceVariant = Color(0xFFCFC6B6),
-    surfaceTint = Color(0xFFF2C14E),
+    surfaceTint = Color(0xFFE7C684),
     inverseSurface = Color(0xFFF3ECDF),
     inverseOnSurface = Color(0xFF1F2A23),
     error = Color(0xFFFFB4AB),
@@ -275,11 +275,11 @@ private val UnrotDarkStatusColors = HisnStatusColors(
     success = Color(0xFF9CD3A8),
     successContainer = Color(0xFF1E3324),
     onSuccessContainer = Color(0xFFD6EBCB),
-    warning = Color(0xFFF2C14E),
-    warningContainer = Color(0xFF3D2F0C),
-    onWarningContainer = Color(0xFFFFE3A0),
-    card = Color(0xFF1A1915),
-    cardMuted = Color(0xFF22201B)
+    warning = Color(0xFFE7C684),
+    warningContainer = Color(0xFF231C10),
+    onWarningContainer = Color(0xFFF7E6BB),
+    card = Color(0xFF141415),
+    cardMuted = Color(0xFF1F1F21)
 )
 
 val LocalHisnStatusColors = staticCompositionLocalOf { LightStatusColors }

@@ -13,7 +13,7 @@
   --u: clamp(9.5px, min(1vw, 1.62vh), 13.5px);
   min-height: 100vh;
   background:
-    radial-gradient(calc(var(--u) * 90) calc(var(--u) * 40) at 12% -10%, rgba(240, 185, 60, .17), transparent 62%),
+    radial-gradient(calc(var(--u) * 90) calc(var(--u) * 40) at 12% -10%, rgba(231, 198, 132, .17), transparent 62%),
     var(--page);
   background-attachment: fixed;
   font-size: max(13px, calc(var(--u) * 1.12));
@@ -66,7 +66,7 @@
 .mo-btn.pri:hover:not([disabled]) { background: #f5c552; }
 .mo-btn.pri img { width: max(20px, calc(var(--u) * 1.7)); height: max(20px, calc(var(--u) * 1.7)); object-fit: contain; margin-inline-start: calc(var(--u) * -.3); }
 .mo-btn.q { background: none; box-shadow: none; color: var(--gold-text); padding: 0 max(8px, calc(var(--u) * .7)); }
-.mo-btn.q:hover:not([disabled]) { background: rgba(240, 185, 60, .08); }
+.mo-btn.q:hover:not([disabled]) { background: rgba(231, 198, 132, .08); }
 .mo-btn[disabled] { opacity: .45; cursor: default; }
 
 .mo-f { margin: 0; font-size: max(12px, calc(var(--u) * 1)); color: var(--quiet); }
@@ -82,7 +82,7 @@
            display: inline-flex; align-items: center; gap: calc(var(--u) * .4); }
 button.mo-chip { cursor: pointer; }
 button.mo-chip:hover:not([disabled]) { background: rgba(255, 255, 255, .04); }
-.mo-chip[aria-pressed="true"], .mo-chip[aria-current="true"] { background: var(--gold-soft); box-shadow: 0 0 0 1px rgba(240, 185, 60, .45); color: var(--gold-text); }
+.mo-chip[aria-pressed="true"], .mo-chip[aria-current="true"] { background: var(--gold-soft); box-shadow: 0 0 0 1px rgba(231, 198, 132, .45); color: var(--gold-text); }
 .mo-chip img { width: max(18px, calc(var(--u) * 1.5)); height: max(18px, calc(var(--u) * 1.5)); object-fit: contain; }
 .mo-row.ans { margin: 0 0 calc(var(--u) * .3); }
 .mo-row.ans .mo-chip { height: max(32px, calc(var(--u) * 2.6)); font-size: max(13px, calc(var(--u) * 1.05)); color: var(--text); }
@@ -93,7 +93,7 @@ button.mo-chip:hover:not([disabled]) { background: rgba(255, 255, 255, .04); }
    lock to end is dashed. */
 .mo-row.words .mo-chip { color: var(--text); }
 .mo-row.words .mo-chip.done { text-decoration: line-through; color: var(--quiet); box-shadow: 0 0 0 1px var(--hair); }
-.mo-row.words .mo-chip.waits { box-shadow: 0 0 0 1px rgba(240, 185, 60, .45); border: 1px dashed transparent; }
+.mo-row.words .mo-chip.waits { box-shadow: 0 0 0 1px rgba(231, 198, 132, .45); border: 1px dashed transparent; }
 /* The four checks are an explanation, not a choice: only the real one is lit. */
 .mo-row.why .mo-chip { opacity: .62; }
 .mo-row.why .mo-chip[aria-current="true"] { opacity: 1; }
@@ -113,9 +113,16 @@ button.mo-chip:hover:not([disabled]) { background: rgba(255, 255, 255, .04); }
 /* The right column. */
 .mo-side { align-self: center; justify-self: center; display: grid; justify-items: center; gap: calc(var(--u) * .8); text-align: center; min-width: 0; }
 .mo-art { width: max(200px, calc(var(--u) * 19)); height: max(200px, calc(var(--u) * 19)); object-fit: cover; border-radius: max(18px, calc(var(--u) * 2));
-          box-shadow: 0 0 0 1px rgba(240, 185, 60, .3), 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(0, 0, 0, .5); }
+          box-shadow: 0 0 0 1px rgba(231, 198, 132, .3), 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(0, 0, 0, .5); }
 .mo-big { font: 600 max(46px, calc(var(--u) * 5.4))/1 var(--serif); color: var(--gold-text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .mo-side small { font-size: max(12.5px, calc(var(--u) * 1.05)); color: var(--quiet); }
+
+/* The jar as a scene of its own: large, in lamp light, never cut into a square. */
+.mo-stage { position: relative; display: block; width: max(280px, calc(var(--u) * 30)); height: max(280px, calc(var(--u) * 30)); }
+.mo-stage .u-lamp { inset: -30%; }
+.mo-stage .u-jar { width: 100%; height: 100%; }
+.mo-walked { font: 600 max(14px, calc(var(--u) * 1.2)) var(--rounded); color: var(--gold-text); margin-top: calc(var(--u) * -1.5); position: relative; }
+.mo-flower > span { position: relative; color: var(--gold-ink); font-size: max(26px, calc(var(--u) * 2.9)); }
 
 /* The ring: the wait counting down, or a breath. Filled by stroke-dashoffset
    on a 52-radius circle (326.7 around). */
@@ -131,6 +138,12 @@ button.mo-chip:hover:not([disabled]) { background: rgba(255, 255, 255, .04); }
 .mo-breath .fi { transition-property: stroke-dashoffset; transition-timing-function: ease-in-out; }
 .mo-breath.full .fi { stroke-dashoffset: 0; }
 .mo-breath span { font: 600 max(18px, calc(var(--u) * 1.6))/1.15 var(--serif); color: var(--gold-text); white-space: nowrap; }
+/* Unrot's own breath flower inside the thin ring, the words under it. */
+.mo-ring.mo-flower { width: max(230px, calc(var(--u) * 24)); height: max(230px, calc(var(--u) * 24)); }
+.mo-flower canvas { position: absolute; inset: 9%; width: 82%; height: 82%; }
+.mo-flower .tr { stroke: rgba(246, 243, 237, .12); }
+.mo-ring.mo-flower circle { stroke-width: 2.4; }
+.mo-breath-word { font: 400 max(20px, calc(var(--u) * 1.9))/1.15 var(--serif); color: var(--text); }
 .mo-breath-steps { display: flex; gap: 6px; justify-content: center; }
 .mo-breath-steps i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .16); }
 .mo-breath-steps i.done { background: var(--gold); }
@@ -142,6 +155,7 @@ button.mo-chip:hover:not([disabled]) { background: rgba(255, 255, 255, .04); }
   .mo-txt { align-self: start; }
   .mo-side { padding-bottom: 8px; }
   .mo-art { width: 180px; height: 180px; }
+  .mo-stage { width: 230px; height: 230px; }
   .mo-ring { width: 140px; height: 140px; }
 }
 @media (max-width: 420px) {

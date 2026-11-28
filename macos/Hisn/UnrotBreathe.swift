@@ -119,8 +119,8 @@ struct UnrotBreatheView: View {
     static let patternKey = "unrot.breathe.pattern"
     static let roundsKey = "unrot.breathe.rounds"
     static let night = Color(red: 0x0E / 255, green: 0x0D / 255, blue: 0x0B / 255)
-    private static let gold = Color(red: 0xF0 / 255, green: 0xB9 / 255, blue: 0x3C / 255)
-    private static let goldInk = Color(red: 0x2A / 255, green: 0x1D / 255, blue: 0x00 / 255)
+    private static let gold = Color(red: 0xE7 / 255, green: 0xC6 / 255, blue: 0x84 / 255)
+    private static let goldInk = Color(red: 0x1C / 255, green: 0x14 / 255, blue: 0x04 / 255)
     private static let cream = Color(red: 0.96, green: 0.94, blue: 0.89)
 
     let onClose: () -> Void
@@ -371,7 +371,7 @@ struct UnrotBreatheView: View {
                 ForEach(BreatheAlternative.allCases) { option in
                     Button { chosen = option } label: {
                         HStack(spacing: 10) {
-                            Text(verbatim: option.emoji).font(.system(size: 20)).accessibilityHidden(true)
+                            UnrotObject(option.emoji, size: 20).accessibilityHidden(true)
                             Text(option.title).font(.system(size: 14, weight: .medium))
                                 .foregroundStyle(chosen == option ? Self.goldInk : Self.cream)
                                 .lineLimit(1).minimumScaleFactor(0.8)
@@ -438,7 +438,7 @@ struct UnrotBreatheView: View {
         Button(action: action) {
             Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Self.goldInk)
                 .frame(maxWidth: 380).frame(height: 46)
-                .background(Capsule().fill(LinearGradient(colors: [Color(red: 0.96, green: 0.78, blue: 0.35), Self.gold],
+                .background(Capsule().fill(LinearGradient(colors: [Color(red: 0.961, green: 0.882, blue: 0.69), Self.gold],
                                                           startPoint: .top, endPoint: .bottom)))
                 .contentShape(Capsule())
         }
@@ -463,18 +463,18 @@ struct BreathFlower: View {
                 var arc = Path()
                 arc.addArc(center: centre, radius: radius, startAngle: .degrees(-90),
                            endAngle: .degrees(-90 + 360 * min(1, progress)), clockwise: false)
-                context.stroke(arc, with: .color(Color(red: 0.94, green: 0.73, blue: 0.24)),
+                context.stroke(arc, with: .color(Color(red: 0.906, green: 0.776, blue: 0.518)),
                                style: StrokeStyle(lineWidth: stroke, lineCap: .round))
             }
             let inner = radius - 16
             let glow = inner * 1.05
             context.fill(Path(ellipseIn: CGRect(x: centre.x - glow, y: centre.y - glow, width: glow * 2, height: glow * 2)),
-                         with: .radialGradient(Gradient(colors: [Color(red: 0.94, green: 0.73, blue: 0.24)
+                         with: .radialGradient(Gradient(colors: [Color(red: 0.906, green: 0.776, blue: 0.518)
                                                                     .opacity(0.35 * min(1, max(0.4, scale))), .clear]),
                                                center: centre, startRadius: 0, endRadius: glow))
-            let colours: [Color] = [Color(red: 0.79, green: 0.55, blue: 0.13), Color(red: 0.88, green: 0.66, blue: 0.20),
-                                    Color(red: 0.94, green: 0.73, blue: 0.24), Color(red: 1.0, green: 0.85, blue: 0.47),
-                                    Color(red: 1.0, green: 0.95, blue: 0.77)]
+            let colours: [Color] = [Color(red: 0.72, green: 0.56, blue: 0.28), Color(red: 0.812, green: 0.647, blue: 0.345),
+                                    Color(red: 0.906, green: 0.776, blue: 0.518), Color(red: 0.961, green: 0.882, blue: 0.69),
+                                    Color(red: 0.99, green: 0.96, blue: 0.86)]
             for (layer, ratio) in [1.0, 0.8, 0.6, 0.41, 0.22].enumerated() {
                 let big = inner * ratio * (0.62 + 0.38 * scale)
                 var petal = Path()

@@ -26,6 +26,9 @@
     <string name="us_pane_lock_off">is off: nothing holds the shield shut</string>
 
     <string name="us_num_sites">sites closed</string>
+    <string name="us_num_sites_ready">sites ready to close</string>
+    <string name="us_keep_running">Keep Unrot running</string>
+    <string name="us_keep_running_body">Your phone may put it to sleep to save battery</string>
     <string name="us_num_pages">pages stopped this week</string>
     <string name="us_num_requests">requests blocked today</string>
 
@@ -77,4 +80,10 @@
     <string name="ulk_guardian_add">Add a guardian</string>
     <string name="ulk_guardian_add_body">They pair from their laptop with a six-digit code. Their rules can only make yours stricter.</string>
     <string name="ulk_button_extend">Add %1$s</string>
+    <string name="us_ring_count">%1$d of %2$d panes closed</string>
+    <plurals name="us_ring_open">
+        <item quantity="one">%d pane is still open. Close it and the ring is whole.</item>
+        <item quantity="other">%d panes are still open. Close the next one and the ring fills.</item>
+    </plurals>
+    <string name="us_next">Next</string>
 </resources>

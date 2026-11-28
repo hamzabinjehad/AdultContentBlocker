@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Close
@@ -103,7 +104,7 @@ import java.time.format.DateTimeFormatter
 
 private val Amber = Color(0xFFF2A65A)
 
-/** One of the five panes that keep adult content out on Android. */
+/** A pane of the Shield: one of the layers that keep adult content out, or a setting that keeps them running. */
 internal class ShieldPane(
     val key: String,
     val icon: Int,
@@ -114,12 +115,18 @@ internal class ShieldPane(
     /** Turns the pane on, or takes the person where it is turned on. */
     val fix: () -> Unit,
     /** The switch: null when the row only opens a page. */
-    val toggle: ((Boolean) -> Unit)?
+    val toggle: ((Boolean) -> Unit)?,
+    /**
+     * True for what keeps the Shield working but closes nothing itself (usage access, the lock).
+     * These are listed, never counted: the ring and "N of M closed" speak only for real protection.
+     */
+    val support: Boolean = false
 )
 
 /**
- * The five panes, the same on Today and Shield: seeing which app is open, the website filter,
- * adult words in apps, usage access and the lock. An unset pane is an open pane.
+ * The panes, the same on Today and Shield. Three keep adult content out and are counted: seeing
+ * which app is open, the website filter and adult words in apps. Usage access and the lock keep
+ * those running and are listed as support. An unset pane is an open pane.
  */
 @Composable
 internal fun unrotShieldPanes(state: HisnState, onOpen: (String) -> Unit): List<ShieldPane> {
@@ -147,10 +154,10 @@ internal fun unrotShieldPanes(state: HisnState, onOpen: (String) -> Unit): List<
             state.tags.on && guardReady, R.string.us_pane_words_off, fix = { state.tags.set(true) }, toggle = state.tags::set),
         ShieldPane("usage", R.drawable.unrot_3d_battery, R.string.us_pane_usage, stringResource(R.string.us_pane_usage_body),
             usage, R.string.us_pane_usage_off, fix = { state.openPermission("usage") },
-            toggle = { state.openPermission("usage") }),
+            toggle = { state.openPermission("usage") }, support = true),
         ShieldPane("lock", R.drawable.unrot_3d_lock, R.string.us_pane_lock,
             if (locked) stringResource(R.string.us_pane_lock_on, lockEnds) else stringResource(R.string.us_pane_lock_off_body),
-            locked, R.string.us_pane_lock_off, fix = { onOpen("lock") }, toggle = null)
+            locked, R.string.us_pane_lock_off, fix = { onOpen("lock") }, toggle = null, support = true)
     )
 }
 
@@ -159,8 +166,13 @@ internal fun unrotShieldPanes(state: HisnState, onOpen: (String) -> Unit): List<
 internal fun UnrotShieldScreen(state: HisnState, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     val haptics = rememberHisnHaptics()
-    val panes = unrotShieldPanes(state, onOpen)
+    val everyPane = unrotShieldPanes(state, onOpen)
+    // Counted: the panes that keep adult content out. Listed under them: what keeps those running.
+    val panes = everyPane.filter { !it.support }
+    val supporting = everyPane.filter { it.support }
     val closed = panes.count { it.on }
+    // Today's gold ring: every look at the shield counts (UnrotRings).
+    RecordRings(panes.isNotEmpty() && closed == panes.size)
     val firstOpen = panes.firstOrNull { !it.on }
     val sitesOn = panes.first { it.key == "sites" }.on
     val stepsLeft = setupStepsLeft(state)
@@ -170,46 +182,126 @@ internal fun UnrotShieldScreen(state: HisnState, onOpen: (String) -> Unit) {
     val refused = stringResource(R.string.us_locked_refused)
     // The most common setup error: another VPN holds Android's one VPN slot.
     val vpnConflict = state.dns.on && !state.runtime.dnsAttached && otherVpnActive()
+    val steps = unrotSetupSteps(state)
+    var guide by rememberSaveable { mutableStateOf<String?>(null) }
+    guide?.let { name ->
+        val key = SetupStepKey.valueOf(name)
+        UnrotSetupSheet(key = key, number = steps.indexOfFirst { it.key == key } + 1, total = steps.size, state = state, onDismiss = { guide = null })
+    }
 
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 32.dp)
     ) {
-        // One shield, one sentence, one button.
-        item(key = "big") {
-            Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ShieldMark(warn = firstOpen != null)
+        // The shield in its ring of five panes, how many are closed, and one sentence.
+        item(key = "big") { EnterRise(0) {
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.coachTarget("shield-ring")) { PaneRing(panes.map { it.on }, panes.indexOfFirst { !it.on }) { ShieldMark(warn = firstOpen != null) } }
                 Text(
-                    stringResource(if (sitesOn || closed >= 3) R.string.us_closed else R.string.us_open_sites),
+                    stringResource(R.string.us_ring_count, closed, panes.size),
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                    color = if (firstOpen != null) Amber else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+                Text(
+                    stringResource(if (app.hisn.core.ShieldVerdict.closed(sitesOn, closed - (if (sitesOn) 1 else 0))) R.string.us_closed else R.string.us_open_sites),
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp, lineHeight = 29.sp),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp).semantics { heading() }
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).semantics { heading() }
                 )
                 Text(
-                    buildAnnotatedString {
-                        if (firstOpen == null) append(stringResource(R.string.us_all_working, panes.size))
-                        else {
-                            append(stringResource(R.string.us_some_working, closed, panes.size)); append(" ")
-                            withStyle(SpanStyle(color = Amber, fontWeight = FontWeight.SemiBold)) { append(stringResource(firstOpen.title)) }
-                            append(" "); append(stringResource(firstOpen.offReason)); append(".")
-                        }
-                    },
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp),
-                    color = muted, textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn290().padding(bottom = 14.dp)
+                    if (firstOpen == null) stringResource(R.string.us_all_working, panes.size)
+                    else pluralStringResource(R.plurals.us_ring_open, panes.size - closed, panes.size - closed),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                    color = muted, textAlign = TextAlign.Center, modifier = Modifier.widthIn290()
                 )
-                if (firstOpen != null) GoldButton(stringResource(R.string.us_fix)) { haptics.confirm(); firstOpen.fix() }
             }
-        }
-        if (stepsLeft > 0) item(key = "setup") { Box(Modifier.padding(top = 10.dp)) { UnrotSetupCard(state) } }
-        if (vpnConflict) item(key = "vpn") {
+        } }
+
+        if (vpnConflict) item(key = "vpn") { EnterRise(2) {
             Box(Modifier.padding(top = 10.dp)) {
                 UnrotVpnConflict(onSettings = { state.openPhoneSetting("vpn") }, onKeep = { state.dns.set(false) })
             }
-        }
+        } }
 
+
+
+
+
+
+
+        // The five panes as the one list: the next one to close is open, with its one button.
+        item(key = "panes") { EnterRise(2) {
+            val shape = RoundedCornerShape(24.dp)
+            Column(Modifier.fillMaxWidth().unrotFrame(shape).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)) {
+                (panes + supporting).forEachIndexed { index, pane ->
+                    val toggle = pane.toggle
+                    val isNext = pane === firstOpen
+                    val act = {
+                        val step = paneStep(pane.key)
+                        if (!pane.on && step != null && steps.any { it.key == step && !it.done }) { haptics.tap(); guide = step.name }
+                        // Words are on but the guard that reads them is off: setting them on again would do nothing.
+                        else if (pane.key == "words" && !pane.on && state.tags.on) { haptics.tap(); guide = SetupStepKey.Watch.name }
+                        else if (toggle != null && pane.on) {
+                            if (locked) { haptics.reject(); snackbar(HisnMessage(refused)) } else { haptics.toggle(false); toggle(false) }
+                        } else { haptics.confirm(); pane.fix() }
+                    }
+                    if (pane.support && index == panes.size) Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.background))
+                    else if (index > 0 && !isNext) Box(Modifier.padding(start = 62.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f)))
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .then(if (isNext) Modifier.coachTarget("shield-next")
+                                .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = .11f), MaterialTheme.colorScheme.primary.copy(alpha = .03f))))
+                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .38f), if (index == 0) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp) else RoundedCornerShape(0.dp))
+                                else Modifier.clickable(role = Role.Button, onClick = act))
+                            .padding(horizontal = 14.dp, vertical = if (isNext) 13.dp else 11.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Image(painterResource(pane.icon), contentDescription = null, modifier = Modifier.size(36.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(pane.title), style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                // The same reason under each switch as on "Close your glass" (UnrotNewPages.kt).
+                                val why = when (pane.key) { "apps" -> R.string.cg_why_apps; "sites" -> R.string.cg_why_sites; "words" -> R.string.cg_why_words; else -> null }
+                                Text(if (why != null) stringResource(why) else pane.body, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp), color = muted,
+                                    maxLines = if (why != null) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
+                            when {
+                                isNext -> Text(stringResource(R.string.us_next),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = Amber)
+                                pane.on && toggle != null -> UnrotSwitch(true) { want ->
+                                    if (!want && locked) { haptics.reject(); snackbar(HisnMessage(refused)) } else { haptics.toggle(want); toggle(want) }
+                                }
+                                pane.on -> Box(Modifier.size(24.dp).background(Color(0x299FD07A), CircleShape), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF9FD07A), modifier = Modifier.size(15.dp))
+                                }
+                                toggle != null -> UnrotSwitch(false) { act() }
+                                else -> Chevron()
+                            }
+                        }
+                        if (isNext) {
+                            Text(
+                                stringResource(pane.title) + " " + stringResource(pane.offReason) + ".",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = .82f), modifier = Modifier.padding(top = 9.dp, bottom = 11.dp)
+                            )
+                            GoldButton(stringResource(R.string.us_fix), onClick = act)
+                        }
+                    }
+                }
+            }
+        } }
+        // The maker's battery setting is not a pane: it keeps the panes running.
+        steps.firstOrNull { it.key == SetupStepKey.Battery && !it.done }?.let {
+            item(key = "battery") { EnterRise(3) {
+                Box(Modifier.padding(top = 10.dp)) {
+                    ListRow(R.drawable.unrot_3d_flash, stringResource(R.string.us_keep_running),
+                        stringResource(R.string.us_keep_running_body), trailing = { Chevron() }) { haptics.tap(); guide = SetupStepKey.Battery.name }
+                }
+            } }
+        }
         // Numbers that make the list real.
-        item(key = "numbers") {
+        item(key = "numbers") { EnterRise(3) {
             val locale = appLocale()
             val format = java.text.NumberFormat.getIntegerInstance(locale)
             val sites = BuildConfig.DOMAIN_SEED_COUNT
@@ -218,42 +310,27 @@ internal fun UnrotShieldScreen(state: HisnState, onOpen: (String) -> Unit) {
             }
             val requests = remember(state.blockedLookups) { StepIns.keptOutToday(context) }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CoverTile(if (sites >= 10_000) "${format.format(sites / 1000)}k" else format.format(sites), stringResource(R.string.us_num_sites)) { onOpen("lists") }
+                CoverTile(if (sites >= 10_000) "${format.format(sites / 1000)}k" else format.format(sites),
+                    // "closed" only while the website filter pane is on, the same reading the verdict above uses.
+                    stringResource(if (sitesOn) R.string.us_num_sites else R.string.us_num_sites_ready)) { onOpen("lists") }
                 CoverTile(format.format(pages), stringResource(R.string.us_num_pages)) { onOpen("progress") }
                 CoverTile(if (state.runtime.dnsAttached) format.format(requests) else "–", stringResource(R.string.us_num_requests)) { onOpen("diagnostics") }
             }
-        }
-
-        item(key = "lists-h") { SectionTitle(stringResource(R.string.us_own_lists)) }
-        item(key = "lists") {
+        } }
+        item(key = "lists-h") { EnterRise(4) { SectionTitle(stringResource(R.string.us_own_lists)) } }
+        item(key = "lists") { EnterRise(5) {
             ListRow(R.drawable.unrot_3d_notebook, stringResource(R.string.us_always),
                 stringResource(R.string.us_always_body, state.domains.size, state.words.size, state.blockedApps.size),
                 trailing = { Chevron() }) { haptics.tap(); onOpen("lists") }
-        }
+        } }
 
-        item(key = "panes-h") { SectionTitle(stringResource(R.string.us_five)) }
-        items(panes, key = { "pane-" + it.key }) { pane ->
-            val toggle = pane.toggle
-            ListRow(
-                pane.icon, stringResource(pane.title), pane.body,
-                trailing = {
-                    if (toggle != null) UnrotSwitch(pane.on) { want ->
-                        if (!want && locked) { haptics.reject(); snackbar(HisnMessage(refused)) } else { haptics.toggle(want); toggle(want) }
-                    } else Chevron()
-                }
-            ) {
-                if (toggle != null) {
-                    if (pane.on && locked) { haptics.reject(); snackbar(HisnMessage(refused)) } else { haptics.toggle(!pane.on); toggle(!pane.on) }
-                } else { haptics.tap(); pane.fix() }
-            }
-        }
 
-        item(key = "more-h") { SectionTitle(stringResource(R.string.us_more)) }
-        item(key = "more-lock") {
+        item(key = "more-h") { EnterRise(0) { SectionTitle(stringResource(R.string.us_more)) } }
+        item(key = "more-lock") { EnterRise(0) {
             ListRow(R.drawable.unrot_3d_lock, stringResource(R.string.us_lock_row), stringResource(R.string.us_lock_row_body),
                 trailing = { Chevron() }) { haptics.tap(); onOpen("lock") }
-        }
-        item(key = "more-images") {
+        } }
+        item(key = "more-images") { EnterRise(0) {
             val supported = android.os.Build.VERSION.SDK_INT >= 34
             ListRow(R.drawable.unrot_3d_magic_trick, stringResource(R.string.us_images),
                 stringResource(if (supported) R.string.us_images_body else R.string.shield_row_images_unsupported),
@@ -261,8 +338,8 @@ internal fun UnrotShieldScreen(state: HisnState, onOpen: (String) -> Unit) {
                     if (!want && locked) { haptics.reject(); snackbar(HisnMessage(refused)) } else state.images.set(want)
                 } }
             ) { if (supported) { if (state.images.on && locked) snackbar(HisnMessage(refused)) else state.images.set(!state.images.on) } }
-        }
-        if (android.os.Build.VERSION.SDK_INT >= 34) item(key = "more-faces") {
+        } }
+        if (android.os.Build.VERSION.SDK_INT >= 34) item(key = "more-faces") { EnterRise(0) {
             var mode by remember { mutableStateOf(PersonBlur.mode(context)) }
             val on = state.images.on && PersonBlur.on(mode)
             ListRow(R.drawable.unrot_3d_eye, stringResource(R.string.us_faces),
@@ -276,27 +353,73 @@ internal fun UnrotShieldScreen(state: HisnState, onOpen: (String) -> Unit) {
                 if (on && locked) { snackbar(HisnMessage(refused)); return@ListRow }
                 PersonBlur.set(context, if (on) PersonBlur.OFF else PersonBlur.ALL); mode = PersonBlur.mode(context)
             }
-        }
-        item(key = "more-private") {
+        } }
+        item(key = "more-private") { EnterRise(0) {
             var on by remember { mutableStateOf(PrivateTabsStore.on(context)) }
             ListRow(R.drawable.unrot_3d_lock, stringResource(R.string.us_private), stringResource(R.string.us_private_body),
                 trailing = { UnrotSwitch(on) { want -> if (PrivateTabsStore.set(context, want)) on = want else snackbar(HisnMessage(refused)) } }
             ) { if (PrivateTabsStore.set(context, !on)) on = !on else snackbar(HisnMessage(refused)) }
-        }
-        item(key = "more-guardian") {
+        } }
+        item(key = "more-guardian") { EnterRise(0) {
             ListRow(R.drawable.unrot_3d_hand, stringResource(R.string.us_guardian), stringResource(R.string.us_guardian_body),
                 trailing = { Chevron() }) { haptics.tap(); state.openGuardian() }
-        }
-        item(key = "more-bypass") {
+        } }
+        item(key = "more-bypass") { EnterRise(0) {
             ListRow(R.drawable.unrot_3d_bulb, stringResource(R.string.us_bypass), stringResource(R.string.us_bypass_body),
                 trailing = { Chevron() }) { haptics.tap(); onOpen("info:bypass") }
-        }
+        } }
     }
 }
 
 private fun Modifier.widthIn290(): Modifier = this.then(Modifier.padding(horizontal = 18.dp))
 
 /** The shield object with its own soft glow, amber when a pane is open. */
+/** The setup guide that belongs to a pane, where there is one with pictures of Android's own screens. */
+private fun paneStep(key: String): SetupStepKey? = when (key) {
+    "apps" -> SetupStepKey.Watch
+    "sites" -> SetupStepKey.Sites
+    "usage" -> SetupStepKey.Usage
+    else -> null
+}
+
+/**
+ * The five panes as a ring around the shield: gold when closed, the next one to close pulsing
+ * in ember, the rest quiet. It fills as the panes close.
+ */
+@Composable
+private fun PaneRing(on: List<Boolean>, next: Int, content: @Composable () -> Unit) {
+    val gold = MaterialTheme.colorScheme.primary
+    val reduce = LocalReduceMotion.current
+    val t = rememberInfiniteTransition(label = "pane ring")
+    val beat by t.animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "beat")
+    val fill = grow(1f, 200)
+    Box(
+        Modifier.size(196.dp).drawBehind {
+            val w = 7.dp.toPx(); val inset = w / 2 + 2.dp.toPx()
+            val arc = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
+            val at = androidx.compose.ui.geometry.Offset(inset, inset)
+            val each = 360f / on.size; val gap = 12f
+            val whole = on.all { it }
+            val light = if (whole) Color(0xFFE7C684) else Amber
+            drawCircle(Brush.radialGradient(listOf(light.copy(alpha = .20f), Color.Transparent), radius = size.minDimension * .95f), radius = size.minDimension * .95f)
+            on.forEachIndexed { i, closed ->
+                val start = -90f + i * each + gap / 2
+                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawArc(if (closed) Color(0xFF3D3D42) else Amber.copy(alpha = .22f), start, each - gap, false, at, arc, style = stroke)
+                when {
+                    closed -> {
+                        drawArc(Color(0xFFE7C684).copy(alpha = .22f * fill), start, (each - gap) * fill, false, at, arc,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(w * 2.4f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                        drawArc(Brush.linearGradient(listOf(Color(0xFFF7E6BB), Color(0xFFCFA558))), start, (each - gap) * fill, false, at, arc, style = stroke)
+                    }
+                    i == next -> drawArc(Amber.copy(alpha = if (reduce) .8f else .35f + .55f * beat), start, each - gap, false, at, arc, style = stroke)
+                }
+            }
+        },
+        contentAlignment = Alignment.Center
+    ) { content() }
+}
+
 @Composable
 private fun ShieldMark(warn: Boolean) {
     val gold = MaterialTheme.colorScheme.primary
@@ -305,14 +428,15 @@ private fun ShieldMark(warn: Boolean) {
     val g by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2250, easing = LinearEasing), RepeatMode.Reverse), label = "glow")
     val glow = if (warn) Amber else gold
     Box(
-        Modifier.size(168.dp).drawBehind {
+        Modifier.size(160.dp).drawBehind {
             val a = .20f + (if (reduce) .5f else g) * .10f
             drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = a), Color.Transparent), radius = size.minDimension * .46f),
                 radius = size.minDimension * .46f)
         },
         contentAlignment = Alignment.Center
     ) {
-        Image(painterResource(R.drawable.unrot_3d_shield), contentDescription = null, modifier = Modifier.size(138.dp))
+        Image(painterResource(R.drawable.unrot_3d_shield), contentDescription = null,
+            colorFilter = if (warn) OpenShieldFilter else null, alpha = if (warn) .62f else 1f, modifier = Modifier.size(122.dp))
     }
 }
 
@@ -427,7 +551,8 @@ internal fun UnrotPage(
                 .clickable(role = Role.Button, onClick = onBack).padding(end = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null) }
+            // The Row is the one button; the arrow sits in the same 48 dp the IconButton took.
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.padding(12.dp))
             Text(back, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Medium,
                 fontFamily = MaterialTheme.typography.bodyLarge.fontFamily))
         }
@@ -615,7 +740,7 @@ internal fun UnrotBlockListsPage(state: HisnState, onBack: () -> Unit, onOpen: (
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun UnrotLockPage(state: HisnState, onBack: () -> Unit) {
+internal fun UnrotLockPage(state: HisnState, onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
     val haptics = rememberHisnHaptics()
     val resources = androidx.compose.ui.platform.LocalResources.current
     var days by rememberSaveable { mutableIntStateOf(7) }
@@ -659,6 +784,14 @@ internal fun UnrotLockPage(state: HisnState, onBack: () -> Unit) {
             Text(stringResource(R.string.ulk_until, ends), style = MaterialTheme.typography.bodySmall, color = muted)
         }
         item(key = "uninstall") {
+            // The direct build offers "Make Unrot stay": Android itself holds the app while a lock runs.
+            // A phone that already has it, and the Play build, keep the plain row.
+            val stayContext = androidx.compose.ui.platform.LocalContext.current
+            val held = remember(state.uninstallSummary) { app.hisn.android.Stay.isOwner(stayContext) }
+            if (BuildConfig.SELF_PROTECTION) ListRow(R.drawable.unrot_3d_key,
+                stringResource(R.string.stay_row, if (appLocale().language == "ar") app.hisn.android.Edition.NAME_AR else app.hisn.android.Edition.NAME),
+                stringResource(if (held) R.string.stay_row_held else R.string.stay_row_body),
+                trailing = { Chevron() }) { haptics.tap(); onOpen("stay") }
             ListRow(R.drawable.unrot_3d_shield, stringResource(R.string.ulk_uninstall),
                 if (BuildConfig.SELF_PROTECTION) state.uninstallSummary.ifEmpty { stringResource(R.string.ulk_uninstall_body) }
                 else stringResource(R.string.ulk_uninstall_play),

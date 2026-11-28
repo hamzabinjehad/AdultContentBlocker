@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.HourglassTop
 
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 
 import androidx.compose.ui.semantics.onClick
 
@@ -92,6 +93,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -109,6 +113,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.hisn.android.R
+import app.hisn.core.HonestStart
 import app.hisn.core.SetupPlan
 import app.hisn.core.SocialApps
 import kotlinx.coroutines.Dispatchers
@@ -135,7 +140,7 @@ interface UnrotSetupActions : OnboardingActions {
 }
 
 private enum class Step {
-    Hello, Demo1, Demo2, Demo3, Name, Age, Goals, When, Feel, Start, Year, Cost, Tricks, Hard, Helps, Wave, Lives, Expect, Solve, Instead,
+    Hello, Demo1, Demo2, Demo3, Name, Age, Goals, When, Feel, Answers, Start, Year, Cost, Tricks, Hard, Glass, Helps, Wave, Lives, Expect, Solve, Day, Instead,
     Apps, Firm, Try, Quiet, Note, Plan, Switches, Notify, Test, Hold, Done
 }
 
@@ -146,9 +151,9 @@ private enum class Step {
 private val Chapters = listOf(R.string.obg_chapter_you, R.string.obg_chapter_why, R.string.obg_chapter_helps, R.string.obg_chapter_plan)
 
 private fun chapterOf(step: Step): Int = when (step) {
-    Step.Hello, Step.Demo1, Step.Demo2, Step.Demo3, Step.Name, Step.Age, Step.Goals, Step.When, Step.Feel, Step.Start -> 0
+    Step.Hello, Step.Demo1, Step.Demo2, Step.Demo3, Step.Name, Step.Age, Step.Goals, Step.When, Step.Feel, Step.Answers, Step.Start -> 0
     Step.Year, Step.Cost, Step.Tricks, Step.Hard -> 1
-    Step.Helps, Step.Wave, Step.Lives, Step.Expect, Step.Solve, Step.Instead -> 2
+    Step.Glass, Step.Helps, Step.Wave, Step.Lives, Step.Expect, Step.Solve, Step.Day, Step.Instead -> 2
     else -> 3
 }
 
@@ -179,6 +184,9 @@ private fun quietWindow(text: String): Pair<Int, Int> =
 @Composable
 fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: String) {
     var step by rememberSaveable { mutableStateOf(Step.Hello) }
+    // The first thing a new person does is plant the seed with their own hand (UnrotPlantOpening.kt).
+    var opened by rememberSaveable { mutableStateOf(initialReason.isNotEmpty()) }
+    if (!opened) { UnrotPlantOpening { opened = true }; return }
     var forward by rememberSaveable { mutableStateOf(true) }
     var chosenText by rememberSaveable { mutableStateOf<String?>(null) }
     var strengthText by rememberSaveable { mutableStateOf("") }
@@ -189,6 +197,9 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     var age by rememberSaveable { mutableStateOf("") }
     var preview by rememberSaveable { mutableStateOf<String?>(null) }
     var saved by rememberSaveable { mutableStateOf(false) }
+    // The short way in: pick a goal, pick the apps, try the pause, switch it on, test it. The story,
+    // the personal questions, quiet hours, the note and notifications wait for later (Replay setup).
+    var quick by rememberSaveable { mutableStateOf(false) }
     // About you: every answer is used (see UnrotAnswers).
     var name by rememberSaveable { mutableStateOf("") }
     var goalsText by rememberSaveable { mutableStateOf("") }
@@ -196,6 +207,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     var feelText by rememberSaveable { mutableStateOf("") }
     var insteadText by rememberSaveable { mutableStateOf("") }
     var guessMinutes by rememberSaveable { mutableStateOf(180) }
+    var guessSet by rememberSaveable { mutableStateOf(false) }
     var why by rememberSaveable { mutableStateOf(false) }
     // Plus is offered once, after the seed is planted (see UnrotPlusOffer.kt). Builds with no shop skip it.
     var plusOffer by rememberSaveable { mutableStateOf(false) }
@@ -241,8 +253,16 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         strengthText = (others + "$pkg=${strength.name}").joinToString(";")
     }
     val labels = apps.orEmpty().associate { it.packageName to it.label }
-    val dailyMs = if (usageOn && point?.hasData == true) point!!.dailyMs else guessMinutes * 60_000L
-    val estimate = !(usageOn && point?.hasData == true)
+    // A measured week under 20 minutes a day is too thin to turn into "days a year": the person may
+    // set their usual day instead, and until they do the sums are simply not shown (HonestStart).
+    val measured = usageOn && point?.hasData == true
+    val thin = measured && !HonestStart.usable(point!!.dailyMs)
+    // With usage access on but nothing measured, only a guess the person really gave counts.
+    val ownGuess = (!measured && (guessSet || !usageOn)) || (thin && guessSet)
+    val dailyMs = if (ownGuess) guessMinutes * 60_000L else if (measured) point!!.dailyMs else 0L
+    val estimate = ownGuess
+    // A thin week nobody corrected: no "days a year" anywhere.
+    val noSums = thin && !guessSet
 
     /** Quiet hours from the answers, until the person drags the dial themselves. */
     fun suggestQuiet() {
@@ -275,7 +295,8 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     }
 
     fun plan(): SetupPlan {
-        val (start, end) = quietWindow(quiet)
+        // Quiet hours close the chosen apps; with none chosen there is nothing for them to close.
+        val (start, end) = if (strengths.isEmpty()) -1 to -1 else quietWindow(quiet)
         return SetupPlan(strengths, adult || "adult" in goals, start, end)
     }
     val accessOn = remember(refresh) { actions.protectionState("accessibility") } == OnboardingProtectionState.ON
@@ -292,6 +313,18 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     }
     fun saveAnswers() = UnrotAnswers.save(context, goals, whenKey, feel, instead)
     fun next() {
+        if (quick) when (step) {
+            // Sleep is the one goal that is itself a timed rule, so choosing it brings quiet hours along.
+            Step.Goals -> { saveAnswers(); quiet = if ("sleep" in goals) "${23 * 60},${7 * 60}" else "none"; go(Step.Apps); return }
+            Step.Apps -> { go(if (chosen.isEmpty()) Step.Plan else Step.Try); return }
+            Step.Try -> { go(Step.Plan); return }
+            Step.Switches -> { go(if (canTest) Step.Test else Step.Done); return }
+            Step.Test -> { go(Step.Done); return }
+            // No Plus offer here: its numbers come from the usage and answers the short way never asked for.
+            // Plus is offered later at a real limit, the fourth timed rule.
+            Step.Done -> { actions.completeSetup(); return }
+            else -> {}
+        }
         when (step) {
             Step.Hello -> go(Step.Demo1)
             Step.Demo1 -> go(Step.Demo2)
@@ -301,17 +334,20 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             Step.Age -> { UnrotAnswers.saveAge(context, age); go(Step.Goals) }
             Step.Goals -> go(Step.When)
             Step.When -> { suggestQuiet(); go(Step.Feel) }
-            Step.Feel -> go(Step.Start)
+            Step.Feel -> go(Step.Answers)
+            Step.Answers -> go(Step.Start)
             Step.Start -> if (!usageOn) actions.request("usage") else go(Step.Year)
             Step.Year -> go(Step.Cost)
             Step.Cost -> go(Step.Tricks)
             Step.Tricks -> go(Step.Hard)
-            Step.Hard -> go(Step.Helps)
+            Step.Hard -> go(Step.Glass)
+            Step.Glass -> go(Step.Helps)
             Step.Helps -> go(Step.Wave)
             Step.Wave -> go(Step.Lives)
             Step.Lives -> go(Step.Expect)
             Step.Expect -> go(Step.Solve)
-            Step.Solve -> go(Step.Instead)
+            Step.Solve -> go(Step.Day)
+            Step.Day -> go(Step.Instead)
             Step.Instead -> { saveAnswers(); go(Step.Apps) }
             Step.Apps -> go(if (chosen.isEmpty()) Step.Note else Step.Firm)
             Step.Firm -> go(Step.Try)
@@ -338,6 +374,15 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     }
     fun back() {
         val order = Step.entries
+        if (quick) when (step) {
+            Step.Goals -> { quick = false; quiet = "${22 * 60},${7 * 60}"; go(Step.Hello, false); return }
+            Step.Apps -> { go(Step.Goals, false); return }
+            Step.Try -> { go(Step.Apps, false); return }
+            Step.Plan -> { go(if (chosen.isEmpty()) Step.Apps else Step.Try, false); return }
+            Step.Test -> { go(Step.Switches, false); return }
+            Step.Done -> { go(if (canTest) Step.Test else Step.Switches, false); return }
+            else -> {}
+        }
         when (step) {
             Step.Hello -> actions.completeSetup()
             Step.Note -> go(if (chosen.isEmpty()) Step.Apps else Step.Quiet, false)
@@ -349,12 +394,14 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     }
     BackHandler(onBack = ::back)
     if (plusOffer) {
-        UnrotPlusOffer(minutesADay = guessMinutes, onLeave = { plusOffer = false }, onDone = { actions.completeSetup() })
+        UnrotPlusOffer(minutesADay = if (noSums) 0 else (dailyMs / 60_000L).toInt(), onLeave = { plusOffer = false }, onDone = { actions.completeSetup() })
         return
     }
 
     val primary: String? = when (step) {
         Step.Hello -> stringResource(R.string.unrot_setup_start)
+        Step.Demo1 -> stringResource(R.string.op_demo1_yes)
+        Step.Demo2 -> stringResource(R.string.op_demo2_yes)
         Step.Demo3 -> stringResource(R.string.demo_set_up)
         Step.When -> null
         // The pledge has its own hold button; "Next" appears once the seed is planted.
@@ -367,6 +414,15 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         Step.Year -> stringResource(R.string.why_year_next)
         Step.Cost -> stringResource(R.string.why_cost_next)
         Step.Hard -> stringResource(R.string.solve_next)
+        Step.Glass -> stringResource(R.string.gl_next)
+        Step.Answers -> stringResource(R.string.an_next)
+        Step.Tricks -> stringResource(R.string.vo_tricks)
+        Step.Helps -> stringResource(R.string.vo_helps)
+        Step.Wave -> stringResource(R.string.vo_wave)
+        Step.Lives -> stringResource(R.string.vo_lives)
+        Step.Expect -> stringResource(R.string.vo_expect)
+        Step.Firm -> stringResource(R.string.vo_firm)
+        Step.Day -> stringResource(R.string.dy_next)
         Step.Solve -> stringResource(R.string.year_next)
         Step.Age -> stringResource(if (age.isBlank()) R.string.setup_skip_step else R.string.unrot_setup_next)
         Step.Apps -> if (chosen.isEmpty()) stringResource(R.string.unrot_setup_next)
@@ -380,6 +436,8 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         else -> stringResource(R.string.unrot_setup_next)
     }
     val secondary: Pair<String, () -> Unit>? = when (step) {
+        // Quiet hours are a rule nobody chose on the short way, so they are left out of its plan.
+        Step.Hello -> stringResource(R.string.unrot_setup_quick) to { quick = true; quiet = "none"; go(Step.Goals) }
         Step.Start -> if (!usageOn) stringResource(R.string.start_use_guess) to { go(Step.Year) } else null
         Step.Notify -> stringResource(R.string.notify_not_now) to { go(if (canTest) Step.Test else Step.Hold) }
         Step.Hold -> if (planted) null else stringResource(R.string.hold_skip) to { go(Step.Done) }
@@ -449,25 +507,29 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                     Step.Goals -> GoalsStep(goals) { key ->
                         goalsText = (if (key in goals) goals - key else goals + key).joinToString(",")
                     }
-                    Step.When -> WhenStep(whenKey) { key -> whenKey = key; next() }
+                    Step.When -> WhenStep(whenKey) { key -> if (step == Step.When) { whenKey = key; next() } }
                     Step.Feel -> FeelStep(feel) { key ->
                         feelText = (if (key in feel) feel - key else feel + key).joinToString(",")
                     }
-                    Step.Start -> StartStep(point, usageOn, guessMinutes, labels) { guessMinutes = it }
-                    Step.Year -> YearStep(name.trim(), dailyMs, estimate, age)
+                    Step.Start -> StartStep(point, usageOn, if ((thin || (usageOn && !measured)) && !guessSet) 0 else guessMinutes, labels,
+                        appsLoaded = apps != null) { guessMinutes = it; guessSet = true }
+                    Step.Year -> YearStep(name.trim(), dailyMs, estimate, age, light = noSums)
                     Step.Cost -> CostStep(point, goals, whenKey, feel, adult || "adult" in goals)
                     Step.Tricks -> TricksStep()
-                    Step.Hard -> HardStep()
+                    Step.Hard -> if (unrotEdition) NotWillpowerStep() else HardStep()
+                    Step.Answers -> AnswersStep(goals, whenKey, if (chosen.isEmpty()) "none" else quiet)
+                    Step.Glass -> GlassOverFeedStep()
+                    Step.Day -> DayWithUnrotStep()
                     Step.Helps -> HelpsStep()
                     Step.Wave -> WaveStep()
                     Step.Lives -> LivesStep()
                     Step.Expect -> ExpectStep()
                     Step.Solve -> SolveStep()
-                    Step.Age -> AgeStep(age) { key -> age = key; next() }
+                    Step.Age -> AgeStep(age) { key -> if (step == Step.Age) { age = key; next() } }
                     Step.Instead -> {
                         // The time back, shown as what grows from it: the sprout under glass.
                         GlassArt(R.drawable.unrot_glass_sprout, 150.dp, stringResource(R.string.obg_sprout_art))
-                        InsteadStep(name.trim(), (dailyMs * 365 / 86_400_000L / 2).toInt(), instead) { key ->
+                        InsteadStep(name.trim(), HonestStart.daysAYear(if (noSums) 0L else dailyMs) / 2, instead) { key ->
                             insteadText = (if (key in instead) instead - key else instead + key).joinToString(",")
                         }
                     }
@@ -479,7 +541,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                     Step.Firm -> FirmStep(chosen.toList(), labels, strengths, ::setStrength)
                     Step.Try -> TryStep(chosen.toList(), labels, strengths) { preview = it }
                     Step.Quiet -> QuietStep(quiet, hint = quietHint(goals, whenKey, point)) { quiet = it; quietTouched = true }
-                    Step.Note -> NoteStep(note, noteTitle(point, labels), noteIdeas(feel, instead, quiet)) { note = it }
+                    Step.Note -> NoteStep(note, noteTitle(point, labels), noteIdeas(feel, instead, if (chosen.isEmpty()) "none" else quiet)) { note = it }
                     Step.Plan -> PlanStep(name.trim(), planNodes(plan(), labels), planExtra(plan(), note))
                     Step.Switches -> SwitchesStep(actions, refresh, adult || "adult" in goals, saved)
                     Step.Notify -> NotifyStep(note.trim())
@@ -491,7 +553,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                     }
                     Step.Hold -> PledgeStep(note.trim(), adult || "adult" in goals, planted) { planted = true }
                     Step.Done -> DoneStep(plan(), labels, accessOn = accessOn, worked = worked, name = name.trim(),
-                        aimMs = if (estimate) 0L else dailyMs / 2, onGreen = finish)
+                        aimMs = if (estimate || noSums) 0L else dailyMs / 2, onGreen = finish)
                 }
             }
         }
@@ -555,6 +617,20 @@ private fun SetupBar(chapter: Int, fill: Float, onBack: () -> Unit, onWhy: () ->
                 maxLines = 1
             )
         }
+        // The jar beside the chapters: a seed at the start, a sprout from the halfway chapter, with a small
+        // pop when it changes. No tree yet: the tree grows on clean days after the setup (TreeRuns).
+        val stage = if (chapter < Chapters.size / 2) R.drawable.unrot_glass_seed else R.drawable.unrot_glass_sprout
+        val pop = remember { androidx.compose.animation.core.Animatable(1f) }
+        androidx.compose.runtime.LaunchedEffect(stage) {
+            pop.snapTo(0.6f)
+            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 260f))
+        }
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(stage), contentDescription = null,
+            modifier = Modifier.padding(start = 10.dp).size(34.dp)
+                .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                .clip(CircleShape)
+        )
         // "Why are we asking?": CleanPath's quiz help button, used for every step.
         IconButton(onClick = onWhy) {
             Box(Modifier.size(26.dp).background(colors.onSurface, CircleShape), contentAlignment = Alignment.Center) {
@@ -599,7 +675,7 @@ private fun WhySheet(step: String, onDismiss: () -> Unit) {
         "When" -> R.string.why_when
         "Feel" -> R.string.why_feel
         "Start", "Year" -> R.string.why_start
-        "Cost", "Tricks", "Hard", "Helps", "Wave", "Lives", "Expect", "Solve" -> R.string.why_why
+        "Cost", "Tricks", "Hard", "Glass", "Helps", "Wave", "Lives", "Expect", "Solve", "Day" -> R.string.why_why
         "Instead" -> R.string.why_instead
         "Apps", "Firm", "Try" -> R.string.why_apps
         "Quiet" -> R.string.why_quiet
@@ -629,7 +705,8 @@ private fun stepGlow(step: Step): Color = when (step) {
     Step.Demo2, Step.Goals, Step.When, Step.Quiet, Step.Cost -> SetupSky
     Step.Hard -> SetupButter
     Step.Tricks -> SetupSky
-    Step.Helps -> SetupSage
+    Step.Helps, Step.Day -> SetupSage
+    Step.Glass -> SetupButter
     Step.Wave -> SetupSky
     Step.Lives -> SetupSage
     Step.Expect -> SetupButter
@@ -1070,7 +1147,7 @@ private fun SwitchesStep(actions: UnrotSetupActions, refresh: Int, adult: Boolea
     }
     val access = remember(refresh) { actions.protectionState("accessibility") }
     SwitchCard(
-        icon = Icons.Rounded.Shield,
+        art = R.drawable.unrot_3d_eye,
         title = R.string.unrot_setup_switch_apps,
         body = R.string.unrot_setup_switch_apps_body,
         state = access,
@@ -1079,7 +1156,7 @@ private fun SwitchesStep(actions: UnrotSetupActions, refresh: Int, adult: Boolea
     if (adult) {
         val dns = remember(refresh) { actions.protectionState("dns") }
         SwitchCard(
-            icon = Icons.Rounded.Language,
+            art = R.drawable.unrot_3d_globe,
             title = R.string.unrot_setup_switch_sites,
             body = R.string.unrot_setup_switch_sites_body,
             state = dns,
@@ -1087,7 +1164,7 @@ private fun SwitchesStep(actions: UnrotSetupActions, refresh: Int, adult: Boolea
         )
         val tags = remember(refresh) { actions.checkOn("tags") }
         SwitchCard(
-            icon = Icons.Rounded.Visibility,
+            art = R.drawable.unrot_3d_book,
             title = R.string.unrot_setup_switch_words,
             body = R.string.unrot_setup_switch_words_body,
             state = if (tags) OnboardingProtectionState.ON else OnboardingProtectionState.OFF,
@@ -1098,7 +1175,7 @@ private fun SwitchesStep(actions: UnrotSetupActions, refresh: Int, adult: Boolea
 
 @Composable
 private fun SwitchCard(
-    icon: ImageVector,
+    art: Int,
     title: Int,
     body: Int,
     state: OnboardingProtectionState,
@@ -1117,14 +1194,13 @@ private fun SwitchCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .background(if (on) status.successContainer else colors.secondaryContainer, RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(if (on) Icons.Rounded.Check else icon, contentDescription = null,
-                tint = if (on) status.onSuccessContainer else colors.onSecondaryContainer)
+        // The painted object; once it is on, a small green tick sits on its corner.
+        Box(Modifier.size(48.dp)) {
+            Float3D(art, 48.dp)
+            if (on) Box(
+                Modifier.align(Alignment.BottomEnd).size(18.dp).background(status.success, CircleShape),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp)) }
         }
         Column(Modifier.weight(1f)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
@@ -1188,7 +1264,7 @@ private fun ColumnScope.DoneStep(
         Modifier
             .align(Alignment.CenterHorizontally)
             .size(96.dp)
-            .background(androidx.compose.ui.graphics.Color(0xFFF4C34E), RoundedCornerShape(48.dp)),
+            .background(androidx.compose.ui.graphics.Color(0xFFE7C684), RoundedCornerShape(48.dp)),
         contentAlignment = Alignment.Center
     ) {
         Icon(Icons.Rounded.Check, contentDescription = null, tint = UnrotInk, modifier = Modifier.size(44.dp))
@@ -1300,7 +1376,7 @@ private fun ColumnScope.TestStep(pkg: String, label: String, started: Boolean, o
     Button(
         onClick = onOpen,
         colors = ButtonDefaults.buttonColors(
-            containerColor = androidx.compose.ui.graphics.Color(0xFFF4C34E),
+            containerColor = androidx.compose.ui.graphics.Color(0xFFE7C684),
             contentColor = UnrotInk
         ),
         shape = RoundedCornerShape(18.dp),
@@ -1404,9 +1480,8 @@ private fun WelcomePromise(art: Int, title: Int, detail: Int) {
 
 /** A numbered row on the tricks and helps pages: a gold mark, a short title, two plain lines. */
 @Composable
-private fun GlassRow(icon: ImageVector, title: Int, body: Int, extra: (@Composable () -> Unit)? = null) {
+private fun GlassRow(art: Int, title: Int, body: Int, extra: (@Composable () -> Unit)? = null) {
     val shape = MaterialTheme.shapes.large
-    val gold = glassGold()
     Row(
         Modifier
             .fillMaxWidth()
@@ -1417,12 +1492,8 @@ private fun GlassRow(icon: ImageVector, title: Int, body: Int, extra: (@Composab
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            Modifier.size(40.dp).background(gold.copy(alpha = 0.16f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = gold, modifier = Modifier.size(22.dp))
-        }
+        // The painted brass objects, as in the mockup: never a line icon in a circle.
+        Float3D(art, 48.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1438,10 +1509,8 @@ private fun TricksStep() {
         stringResource(R.string.obg_tricks_eyebrow), stringResource(R.string.obg_tricks_title),
         stringResource(R.string.obg_tricks_title_mark), stringResource(R.string.obg_tricks_body)
     )
-    GlassRow(Icons.Rounded.KeyboardDoubleArrowDown, R.string.obg_trick_scroll_title, R.string.obg_trick_scroll_body)
-    GlassRow(Icons.Rounded.Casino, R.string.obg_trick_reward_title, R.string.obg_trick_reward_body)
-    GlassRow(Icons.Rounded.PlayCircle, R.string.obg_trick_autoplay_title, R.string.obg_trick_autoplay_body)
-    GlassRow(Icons.Rounded.NotificationsActive, R.string.obg_trick_notify_title, R.string.obg_trick_notify_body)
+    // Each trick is tried in a little phone instead of read from a list (UnrotTryScenes.kt).
+    TrickLab()
     Text(
         stringResource(R.string.obg_tricks_foot),
         style = MaterialTheme.typography.titleMedium.storySerif(),
@@ -1464,8 +1533,25 @@ private fun WaveStep() {
     val peaks = stringResource(R.string.obg_wave_peaks)
     val passes = stringResource(R.string.obg_wave_passes)
     val shape = MaterialTheme.shapes.large
+    // The person rides it: holding moves the dot over the wave; letting go stops it where it is.
+    val ride = remember { androidx.compose.animation.core.Animatable(0f) }
+    val rideScope = androidx.compose.runtime.rememberCoroutineScope()
+    var letGo by remember { mutableStateOf(false) }
+    val waveHaptics = rememberHisnHaptics()
     Column(
         Modifier.fillMaxWidth().unrotFrame(shape, hero = true).background(LocalHisnStatusColors.current.card, shape)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    letGo = false
+                    val job = rideScope.launch {
+                        ride.animateTo(1f, androidx.compose.animation.core.tween(((1f - ride.value) * 5200).toInt().coerceAtLeast(1), easing = androidx.compose.animation.core.LinearEasing))
+                        waveHaptics.confirm()
+                    }
+                    waitForUpOrCancellation()
+                    job.cancel(); if (ride.value < 1f) letGo = true
+                }
+            }
             .padding(16.dp).clearAndSetSemantics { contentDescription = desc },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -1483,7 +1569,10 @@ private fun WaveStep() {
             val fill = androidx.compose.ui.graphics.Path().apply { addPath(path); lineTo(w, h * .85f); lineTo(0f, h * .85f); close() }
             drawPath(fill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(gold.copy(alpha = .35f), gold.copy(alpha = .02f))))
             drawPath(path, gold, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 6f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-            drawCircle(gold, 9f, androidx.compose.ui.geometry.Offset(w * .45f, h * .08f))
+            val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(path, false) }
+            val at = measure.getPosition(measure.length * ride.value)
+            drawCircle(gold.copy(alpha = .30f), 22f, at)
+            drawCircle(androidx.compose.ui.graphics.Color(0xFFF8E8C0), 11f, at)
         }
         Row(Modifier.fillMaxWidth()) {
             Text(rises, style = MaterialTheme.typography.labelMedium, color = line, modifier = Modifier.weight(1f))
@@ -1491,8 +1580,8 @@ private fun WaveStep() {
             Text(passes, style = MaterialTheme.typography.labelMedium, color = line, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
         }
     }
-    Text(stringResource(R.string.obg_wave_line), style = MaterialTheme.typography.titleMedium.storySerif(),
-        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    Text(stringResource(if (ride.value >= 1f) R.string.obg_wave_line else if (letGo) R.string.wv_again else R.string.wv_hold),
+        style = MaterialTheme.typography.titleMedium.storySerif(), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     Text(stringResource(R.string.obg_wave_source), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 }
@@ -1561,9 +1650,9 @@ private fun HelpsStep() {
         stringResource(R.string.obg_helps_eyebrow), stringResource(R.string.obg_helps_title),
         stringResource(R.string.obg_helps_title_mark), stringResource(R.string.obg_helps_body)
     )
-    GlassRow(Icons.Rounded.VideocamOff, R.string.obg_help_feeds_title, R.string.obg_help_feeds_body)
-    GlassRow(Icons.Rounded.HourglassTop, R.string.obg_help_pause_title, R.string.obg_help_pause_body)
-    GlassRow(Icons.Rounded.Bedtime, R.string.obg_help_quiet_title, R.string.obg_help_quiet_body)
+    GlassRow(R.drawable.unrot_3d_mobile, R.string.obg_help_feeds_title, R.string.obg_help_feeds_body)
+    GlassRow(R.drawable.unrot_3d_pause, R.string.obg_help_pause_title, R.string.obg_help_pause_body)
+    GlassRow(R.drawable.unrot_3d_moon, R.string.obg_help_quiet_title, R.string.obg_help_quiet_body)
     // The glass: the cracked dome, then the same dome sealed with gold after Breathe.
     val shape = MaterialTheme.shapes.large
     val gold = glassGold()

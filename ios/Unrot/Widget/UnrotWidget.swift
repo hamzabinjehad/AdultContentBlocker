@@ -40,7 +40,9 @@ struct UnrotWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     private var givenBack: Int { entry.snapshot?.givenBack ?? 0 }
-    private var stage: Int { GlassStage.stage(givenBackMinutes: givenBack) }
+    /// The plant grows on water; an older snapshot without it falls back to time given back.
+    private var water: Int { entry.snapshot?.water ?? givenBack }
+    private var stage: Int { GlassGrowth.stage(water) }
     private var glass: GlassState { entry.snapshot?.glass(at: entry.date) ?? GlassState(look: .clear, sealLeft: 0) }
     private var art: String { GlassStage.art(stage: stage, look: glass.look, night: entry.snapshot?.night ?? false) }
 
@@ -64,7 +66,7 @@ struct UnrotWidgetView: View {
 
     /// Lock Screen: a ring to the next stage, or the number in a line. Tapping opens Breathe.
     @ViewBuilder private var lockScreen: some View {
-        let part = GlassStage.part(givenBackMinutes: givenBack)
+        let part = GlassGrowth.part(water)
         switch family {
         case .accessoryCircular:
             Gauge(value: part) {
@@ -137,7 +139,8 @@ struct UnrotWidgetView: View {
     }
 
     @ViewBuilder private var next: some View {
-        if glass.look == .clear, let left = GlassStage.minutesToNext(givenBackMinutes: givenBack) {
+        if glass.look == .clear, stage < GlassStage.last {
+            let left = GlassGrowth.toNext(water)
             let nextName = Text(LocalizedStringKey(GlassStage.nameKeys[stage + 1]))
             let leftText = UnrotFormat.short(minutes: left)
             Text("u.stageUp.next \(nextName) \(leftText)")

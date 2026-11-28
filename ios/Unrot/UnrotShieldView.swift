@@ -21,6 +21,24 @@ struct UnrotShieldFacts {
     var ruleApps = 0
     var checked = false
 
+    /// The panes that keep adult content out, in the order to close them. Only these are
+    /// counted, on Today and Shield alike (Android counts its three the same way): Safari's
+    /// blockers, the DNS filter for every app, and Apple's adult filter through Screen Time.
+    static let counted: [Pane] = [.safari, .everyApp, .screenTime]
+    /// Listed under the counted panes, never counted: the app rule is about feeds and time,
+    /// and the lock keeps the others on but closes nothing by itself.
+    static let support: [Pane] = [.feeds, .lock]
+
+    var closedCount: Int { Self.counted.filter { on[$0] == true }.count }
+    var countedClosed: [Bool] { Self.counted.map { on[$0] == true } }
+    /// The next counted pane to close; nil while unchecked or when all are closed.
+    var nextOpen: Pane? { checked ? Self.counted.first { on[$0] != true } : nil }
+    /// Adult sites are kept out in every browser: the DNS filter or Apple's filter is on.
+    /// Safari's blockers alone cover Safari only, so they never make this true.
+    var sitesClosed: Bool { on[.everyApp] == true || on[.screenTime] == true }
+    /// The signed list is in force somewhere: Safari's blockers or the DNS filter use it.
+    var listApplied: Bool { on[.safari] == true || on[.everyApp] == true }
+
     var openPanes: [Pane] { Pane.allCases.filter { $0 != .lock && on[$0] != true } }
     /// What to close first: adult layers before feeds, like the Home banner.
     var firstFix: Pane? { [Pane.safari, .screenTime, .everyApp, .feeds].first { on[$0] != true } }
@@ -330,28 +348,20 @@ struct UnrotShieldPage: View {
 
     @Environment(\.uTones) private var t
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var glow = false
 
-    private let panes = UnrotShieldFacts.Pane.allCases
-    private var closed: Int { panes.filter { facts.on[$0] == true }.count }
-    /// What to fix first: adult layers before feeds, then the lock.
-    private var firstOpen: UnrotShieldFacts.Pane? {
-        guard facts.checked else { return nil }
-        return [UnrotShieldFacts.Pane.safari, .everyApp, .screenTime, .feeds, .lock].first { facts.on[$0] != true }
-    }
-    private var sitesClosed: Bool { facts.on[.safari] == true || facts.on[.everyApp] == true || facts.on[.screenTime] == true }
+    private let counted = UnrotShieldFacts.counted
+    private let support = UnrotShieldFacts.support
+    private var closed: Int { facts.closedCount }
+    private var next: UnrotShieldFacts.Pane? { facts.nextOpen }
+    private let amber = Color(red: 0.949, green: 0.651, blue: 0.353)
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("u.tab.shield").font(.uDisplay(36)).foregroundStyle(t.ink).accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    chip
-                }
-                .padding(.top, 6)
-                hero.padding(.top, 4)
+                Text("u.tab.shield").font(.uDisplay(36)).foregroundStyle(t.ink).accessibilityAddTraits(.isHeader)
+                    .padding(.top, 6)
+                hero.padding(.top, 6)
+                panes.padding(.top, 14)
                 cover.padding(.top, 12)
                 section("u.sh.ownLists")
                 card {
@@ -361,25 +371,12 @@ struct UnrotShieldPage: View {
                     }
                     .buttonStyle(.plain)
                 }
-                section("u.sh.five")
-                card {
-                    ForEach(Array(panes.enumerated()), id: \.element) { index, pane in
-                        if index > 0 { divider }
-                        NavigationLink {
-                            UnrotPaneDestination(pane: pane, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice)
-                        } label: {
-                            row(art(pane), Text(uKey("u.pane.", pane.rawValue)), Text(uKey("u.pane.", pane.rawValue + ".sub")),
-                                trailing: AnyView(state(pane)))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
                 section("u.sh.more")
                 card {
                     NavigationLink {
                         UnrotLockView(protection: protection, vault: vault, lockDevice: lockDevice)
                     } label: {
-                        row("obj_lock", Text("u.sh.hardToDelete"), Text("u.sh.hardToDeleteBody"), trailing: chevron)
+                        row("obj_key", Text("u.sh.hardToDelete"), Text("u.sh.hardToDeleteBody"), trailing: chevron)
                     }
                     .buttonStyle(.plain)
                     divider
@@ -391,7 +388,7 @@ struct UnrotShieldPage: View {
                                 next.safeSearch = on; next.youtubeRestricted = on
                                 protection.setDNSRewrites(next)
                             }))
-                            .labelsHidden().tint(Color(red: 0.204, green: 0.78, blue: 0.349))))
+                            .labelsHidden().tint(t.gold)))
                     divider
                     NavigationLink {
                         UnrotLockView(protection: protection, vault: vault, lockDevice: lockDevice)
@@ -418,80 +415,124 @@ struct UnrotShieldPage: View {
         }
         .scrollIndicators(.hidden)
         .refreshable { await protection.refresh() }
-        .onAppear { glow = true }
     }
 
-    // MARK: Header chip and hero
-
-    private var chip: some View {
-        let closedPanes = panes.map { facts.on[$0] == true }
-        let open = closedPanes.filter { !$0 }.count
-        return HStack(spacing: 9) {
-            PaneDome(closed: closedPanes)
-            Group {
-                if !facts.checked { Text("u.chip.checking") }
-                else if open == 0 { Text("u.td.chip.closed") }
-                else { Text("u.chip.open \(open)") }
-            }
-            .font(.system(size: 12.5, weight: .semibold)).lineLimit(1).fixedSize()
-            .foregroundStyle(facts.checked && open == 0 ? Color(red: 0.953, green: 0.918, blue: 0.839) : Color(red: 1, green: 0.773, blue: 0.541))
-        }
-        .padding(.leading, 10).padding(.trailing, 12)
-        .frame(height: 34)
-        .background(LinearGradient(colors: [Color(white: 0.21), Color(white: 0.14)], startPoint: .top, endPoint: .bottom), in: Capsule())
-        .overlay { Capsule().strokeBorder(Color.white.opacity(0.08)) }
-        .accessibilityElement(children: .combine)
-    }
+    // MARK: Hero: the shield in its ring of panes, the count, the verdict
 
     private var hero: some View {
-        let warn = firstOpen != nil
-        let glowColor = warn ? Color(red: 0.949, green: 0.651, blue: 0.353) : t.gold
-        return VStack(spacing: 4) {
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [glowColor.opacity(glow && !reduceMotion ? 0.32 : 0.22), .clear],
-                                         center: .center, startRadius: 0, endRadius: 80))
-                    .frame(width: 168, height: 168)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 2.25).repeatForever(autoreverses: true), value: glow)
-                Image("obj_shield").resizable().scaledToFit().frame(width: 138, height: 138)
+        VStack(spacing: 0) {
+            PaneRing(closed: facts.countedClosed, next: next.flatMap { counted.firstIndex(of: $0) },
+                     checked: facts.checked, size: 196, line: 7) {
+                Image("obj_shield").resizable().scaledToFit().frame(width: 122, height: 122)
                     .shadow(color: .black.opacity(0.55), radius: 11, y: 12)
-                    .accessibilityHidden(true)
             }
-            Text(sitesClosed || !facts.checked ? "u.td.adult.closed" : "u.sh.openSites")
-                .font(.uDisplay(25)).foregroundStyle(t.ink).multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-            sentence
-                .font(.system(size: 14.5)).foregroundStyle(t.mut)
-                .multilineTextAlignment(.center).frame(maxWidth: 300)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 10)
-            if let first = firstOpen {
-                NavigationLink {
-                    UnrotPaneDestination(pane: first, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice)
-                } label: {
-                    Text("u.sh.fix").font(.system(size: 16, weight: .semibold)).foregroundStyle(t.goldInk)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(t.goldFill, in: Capsule())
-                        .shadow(color: t.gold.opacity(0.25), radius: 10, y: 6)
-                }
-                .buttonStyle(UPressStyle())
+            .accessibilityHidden(true)
+            Group {
+                if facts.checked { Text("u.sh.ringCount \(closed) \(counted.count)") } else { Text("u.chip.checking") }
             }
+            .font(.system(size: 13.5, weight: .semibold))
+            .foregroundStyle(!facts.checked ? t.mut : next == nil ? t.gold : amber)
+            .padding(.top, 6)
+            Group {
+                if !facts.checked { Text("u.shield.checking") }
+                else if facts.sitesClosed { Text("u.td.adult.closed") }
+                else { Text("u.sh.openSites") }
+            }
+            .font(.uDisplay(25)).foregroundStyle(t.ink).multilineTextAlignment(.center)
+            .padding(.top, 4).padding(.bottom, 4)
+            .accessibilityAddTraits(.isHeader)
+            Group {
+                if !facts.checked { Text("u.shield.checkingSub") }
+                else if next == nil { Text("u.sh.allWorking \(counted.count)") }
+                else if counted.count - closed == 1 { Text("u.sh.ringOpenOne") }
+                else { Text("u.sh.ringOpen \(counted.count - closed)") }
+            }
+            .font(.system(size: 14)).foregroundStyle(t.mut)
+            .multilineTextAlignment(.center).frame(maxWidth: 320)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
     }
 
-    private var sentence: Text {
-        guard facts.checked else { return Text("u.shield.checkingSub") }
-        guard let first = firstOpen else { return Text("u.sh.allWorking \(panes.count)") }
-        let amber = Color(red: 0.949, green: 0.651, blue: 0.353)
-        return Text("u.sh.someWorking \(closed) \(panes.count)") + Text(verbatim: " ")
-            + Text(uKey("u.sh.off.", first.rawValue)).foregroundColor(amber).fontWeight(.semibold)
-            + Text(uKey("u.sh.why.", first.rawValue))
+    // MARK: The panes, as one list
+
+    /// The counted panes, then a gap, then what keeps them running. The next open pane is
+    /// expanded with its reason and the page's one gold button.
+    private var panes: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(counted.enumerated()), id: \.element) { index, pane in
+                if index > 0 && pane != next { divider }
+                if pane == next { nextPane(pane, first: index == 0) } else { paneLink(pane) }
+            }
+            Rectangle().fill(t.cv).frame(height: 8)
+            Text("u.sh.support").font(.system(size: 12, weight: .semibold)).foregroundStyle(t.mut)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 2)
+            ForEach(Array(support.enumerated()), id: \.element) { index, pane in
+                if index > 0 { divider }
+                paneLink(pane)
+            }
+        }
+        .background(t.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private func paneLink(_ pane: UnrotShieldFacts.Pane) -> some View {
+        NavigationLink {
+            UnrotPaneDestination(pane: pane, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice)
+        } label: {
+            paneRow(pane, trailing: AnyView(state(pane)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func nextPane(_ pane: UnrotShieldFacts.Pane, first: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            paneRow(pane, trailing: AnyView(Text("u.sh.next").font(.system(size: 13, weight: .semibold)).foregroundStyle(amber)))
+            (Text(uKey("u.sh.off.", pane.rawValue)).fontWeight(.semibold) + Text(uKey("u.sh.why.", pane.rawValue)))
+                .font(.system(size: 13.5)).foregroundStyle(t.ink.opacity(0.82))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14).padding(.bottom, 12)
+            NavigationLink {
+                UnrotPaneDestination(pane: pane, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice)
+            } label: {
+                Text("u.sh.fix").font(.system(size: 16, weight: .semibold)).foregroundStyle(t.goldInk)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(t.goldFill, in: Capsule())
+                    .shadow(color: t.gold.opacity(0.22), radius: 10, y: 6)
+            }
+            .buttonStyle(UPressStyle())
+            .padding(.horizontal, 14).padding(.bottom, 14)
+        }
+        .background(LinearGradient(colors: [t.gold.opacity(0.11), t.gold.opacity(0.03)], startPoint: .top, endPoint: .bottom))
+        .overlay {
+            TopRounded(radius: first ? 22 : 0).stroke(t.gold.opacity(0.38), lineWidth: 1).padding(0.5)
+        }
+    }
+
+    private func paneRow(_ pane: UnrotShieldFacts.Pane, trailing: AnyView) -> some View {
+        HStack(spacing: 12) {
+            Image(art(pane)).resizable().scaledToFit().frame(width: 36, height: 36)
+                .shadow(color: .black.opacity(0.45), radius: 2, y: 3)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(uKey("u.pane.", pane.rawValue)).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(t.ink).lineLimit(1)
+                Text(uKey("u.pane.", pane.rawValue + ".sub")).font(.system(size: 12.5)).foregroundStyle(t.mut)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 6)
+            trailing
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     private var cover: some View {
         HStack(spacing: 8) {
-            coverTile(facts.listCount > 0 ? facts.listCount.formatted(.number.notation(.compactName)) : "—", "u.sh.num.sites")
+            // "closed" only while the signed list is really in force; before that it is a promise.
+            coverTile(facts.listCount > 0 ? facts.listCount.formatted(.number.notation(.compactName)) : "—",
+                      facts.listApplied ? "u.sh.num.sites" : "u.sh.num.sitesReady")
             coverTile("\(triesThisWeek)", "u.sh.num.tries")
             coverTile("\(facts.ruleApps)", "u.num.apps")
         }
@@ -511,7 +552,7 @@ struct UnrotShieldPage: View {
     // MARK: Rows
 
     private func art(_ pane: UnrotShieldFacts.Pane) -> String {
-        ["feeds": "obj_dial", "safari": "obj_star", "everyApp": "obj_shield", "screenTime": "obj_hourglass", "lock": "obj_lock"][pane.rawValue] ?? "obj_shield"
+        ["feeds": "obj_dial", "safari": "obj_globe", "everyApp": "obj_mobile", "screenTime": "obj_eye", "lock": "obj_lock"][pane.rawValue] ?? "obj_shield"
     }
 
     private func state(_ pane: UnrotShieldFacts.Pane) -> some View {
@@ -519,9 +560,9 @@ struct UnrotShieldPage: View {
         return HStack(spacing: 8) {
             Text(on ? "u.pane.on" : (pane == .lock ? "u.pane.optional" : "u.pane.off"))
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(on ? t.gold : (pane == .lock ? t.mut : Color(red: 1, green: 0.773, blue: 0.541)))
+                .foregroundStyle(on ? t.gold : t.mut)
                 .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(on ? t.gold.opacity(0.14) : Color(red: 0.949, green: 0.651, blue: 0.353).opacity(pane == .lock ? 0 : 0.16), in: Capsule())
+                .background(on ? t.gold.opacity(0.14) : Color.white.opacity(0.06), in: Capsule())
             Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(t.mut)
         }
     }
@@ -531,7 +572,7 @@ struct UnrotShieldPage: View {
     }
 
     private var divider: some View {
-        Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1).padding(.leading, 56)
+        Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1).padding(.leading, 62)
     }
 
     private func section(_ key: LocalizedStringKey) -> some View {
@@ -557,6 +598,79 @@ struct UnrotShieldPage: View {
         .padding(.horizontal, 14).padding(.vertical, 13)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A rectangle with only its top corners rounded (iOS 16 has no uneven rounded rectangle).
+private struct TopRounded: Shape {
+    let radius: CGFloat
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + radius))
+        p.addArc(center: CGPoint(x: r.minX + radius, y: r.minY + radius), radius: radius, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        p.addLine(to: CGPoint(x: r.maxX - radius, y: r.minY))
+        p.addArc(center: CGPoint(x: r.maxX - radius, y: r.minY + radius), radius: radius, startAngle: .degrees(270), endAngle: .degrees(0), clockwise: false)
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// The counted panes as a ring of arcs round the shield: gold when closed, the next one to
+/// close beating in amber, the rest a quiet amber track. Shield draws it large; Today small.
+struct PaneRing<Content: View>: View {
+    let closed: [Bool]
+    let next: Int?
+    var checked = true
+    var size: CGFloat = 196
+    var line: CGFloat = 7
+    @ViewBuilder var content: Content
+
+    @Environment(\.uTones) private var t
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var beat = false
+    private let amber = Color(red: 0.949, green: 0.651, blue: 0.353)
+
+    var body: some View {
+        let n = max(1, closed.count)
+        let each = 1.0 / Double(n)
+        let gap = (size > 80 ? 12.0 : 30.0) / 360
+        let whole = checked && closed.allSatisfy { $0 }
+        ZStack {
+            ForEach(0..<n, id: \.self) { i in
+                let from = Double(i) * each + gap / 2, to = Double(i + 1) * each - gap / 2
+                let arc = Circle().trim(from: from, to: to)
+                let isClosed = checked && closed[i]
+                arc.stroke(isClosed ? Color(red: 0.24, green: 0.24, blue: 0.26) : (checked ? amber.opacity(0.22) : Color.white.opacity(0.10)),
+                           style: StrokeStyle(lineWidth: line, lineCap: .round))
+                if isClosed {
+                    arc.stroke(t.gold.opacity(0.22), style: StrokeStyle(lineWidth: line * 2.4, lineCap: .round))
+                    arc.stroke(LinearGradient(colors: [Color(red: 0.969, green: 0.902, blue: 0.733), t.goldBot],
+                                              startPoint: .top, endPoint: .bottom),
+                               style: StrokeStyle(lineWidth: line, lineCap: .round))
+                } else if checked && i == next {
+                    arc.stroke(amber.opacity(reduceMotion ? 0.8 : (beat ? 0.9 : 0.35)), style: StrokeStyle(lineWidth: line, lineCap: .round))
+                }
+            }
+            .rotationEffect(.degrees(-90))
+            .padding(line / 2 + (size > 80 ? 2 : 1))
+            .frame(width: size, height: size)
+            content
+        }
+        .frame(width: size, height: size)
+        .background {
+            // The light behind the shield spills past the ring without making the ring any larger.
+            if size > 80 {
+                Circle().fill(RadialGradient(colors: [(whole ? t.gold : amber).opacity(checked ? 0.18 : 0.06), .clear],
+                                             center: .center, startRadius: 0, endRadius: size * 0.55))
+                    .frame(width: size * 1.3, height: size * 1.3)
+            }
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { beat = true }
+        }
     }
 }
 
@@ -725,21 +839,27 @@ struct UnrotRulesPage: View {
                     HStack {
                         Text("u.tab.rules").font(.uDisplay(36)).foregroundStyle(t.ink).accessibilityAddTraits(.isHeader)
                         Spacer()
-                        Button(action: onRule) {
-                            Image(systemName: "plus").font(.system(size: 17, weight: .bold)).foregroundStyle(t.goldInk)
-                                .frame(width: 38, height: 38).background(t.goldFill, in: Circle())
+                        // With no rule yet the page's one gold button is "Write this rule" below.
+                        if config != nil {
+                            Button(action: onRule) {
+                                Image(systemName: "plus").font(.system(size: 17, weight: .bold)).foregroundStyle(t.goldInk)
+                                    .frame(width: 38, height: 38).background(t.goldFill, in: Circle())
+                            }
+                            .buttonStyle(UPressStyle())
+                            .accessibilityLabel(Text("u.ru.newRule"))
                         }
-                        .buttonStyle(UPressStyle())
-                        .accessibilityLabel(Text("u.ru.newRule"))
                     }
                     .padding(.top, 6)
-                    subline(now)
-                    section("u.ru.now")
+                    if config != nil || store.focusActive || store.feed[store.today(now)] != nil { subline(now) }
+                    if config != nil || store.focusActive {
+                        UDayBar(config: config, focusFrom: store.focusActive ? store.focusUntil - Double(store.focusLength * 60) : nil,
+                                focusUntil: store.focusActive ? store.focusUntil : nil, now: now)
+                            .padding(.top, 14)
+                    }
+                    if config == nil && !store.focusActive { firstRule }
+                    if store.focusActive || (config != nil && !quietWaiting) { section("u.ru.now") }
                     if store.focusActive { focusRow(now) }
                     if let config, !quietWaiting { ruleRow(config, waiting: false, now: now) }
-                    if !store.focusActive && (config == nil || quietWaiting) {
-                        Text("u.ru.nothingNow").font(.subheadline).foregroundStyle(t.mut).padding(.bottom, 6)
-                    }
                     if let config, quietWaiting {
                         section("u.ru.upcoming")
                         ruleRow(config, waiting: true, now: now)
@@ -751,7 +871,7 @@ struct UnrotRulesPage: View {
                     }
                     .padding(.bottom, 9)
                     if config == nil {
-                        suggestion("obj_hourglass", "u.ru.idea.limit", "u.ru.idea.limitBody", "u.ru.add", action: onRule)
+                        if store.focusActive { suggestion("obj_hourglass", "u.ru.idea.limit", "u.ru.idea.limitBody", "u.ru.add", action: onRule) }
                         suggestion("obj_moon", "u.ru.idea.quiet", "u.ru.idea.quietBody", "u.ru.add", action: onRule)
                     }
                     NavigationLink { UnrotWebOnlyView() } label: {
@@ -768,6 +888,39 @@ struct UnrotRulesPage: View {
             }
             .scrollIndicators(.hidden)
         }
+    }
+
+    /// Day one: one rule, already written, and the page's one gold button.
+    private var firstRule: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("u.ru.first.kicker").font(.system(size: 12, weight: .semibold)).foregroundStyle(t.gold)
+                .textCase(.uppercase).tracking(0.8)
+            HStack(alignment: .top, spacing: 12) {
+                Image("obj_hourglass").resizable().scaledToFit().frame(width: 46, height: 46)
+                    .shadow(color: .black.opacity(0.45), radius: 3, y: 4).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("u.ru.first.title").font(.uDisplay(22)).foregroundStyle(t.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("u.ru.idea.limitBody").font(.system(size: 13.5)).foregroundStyle(t.mut)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.top, 10)
+            Button(action: onRule) {
+                Text("u.ru.first.go").font(.system(size: 16, weight: .semibold)).foregroundStyle(t.goldInk)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(t.goldFill, in: Capsule())
+                    .shadow(color: t.gold.opacity(0.22), radius: 10, y: 6)
+            }
+            .buttonStyle(UPressStyle())
+            .padding(.top, 14)
+        }
+        .padding(16)
+        .background(LinearGradient(colors: [t.gold.opacity(0.11), t.gold.opacity(0.03)], startPoint: .top, endPoint: .bottom),
+                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(t.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(t.gold.opacity(0.32), lineWidth: 1) }
+        .padding(.top, 14)
     }
 
     private func subline(_ now: Date) -> some View {
@@ -940,5 +1093,99 @@ struct UnrotWebOnlyView: View {
         .padding(.horizontal, 14).padding(.vertical, 13)
         .background(t.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+}
+
+
+/// The person's day as one bar, like Android's Rules: quiet hours as a cool striped band,
+/// a running Focus in gold, and a white line for now. With quiet hours off, their usual
+/// night (22:00 to 07:00) is drawn as a dashed outline, an idea rather than a rule.
+struct UDayBar: View {
+    let config: AppUsageConfiguration?
+    let focusFrom: TimeInterval?
+    let focusUntil: TimeInterval?
+    let now: Date
+    @Environment(\.uTones) private var t
+
+    private func minute(_ date: Date) -> Double {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return Double((c.hour ?? 0) * 60 + (c.minute ?? 0))
+    }
+
+    /// Spans of the day, as fractions 0...1, for a window that may cross midnight.
+    private func spans(_ start: Int, _ end: Int) -> [(Double, Double)] {
+        let a = Double(start) / 1440, b = Double(end) / 1440
+        return b >= a ? [(a, b)] : [(0, b), (a, 1)]
+    }
+
+    var body: some View {
+        let quiet = config?.mode == .quietHours ? config : nil
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("u.ru.day").font(.uDisplay(18, weight: .regular)).foregroundStyle(t.ink)
+                Spacer()
+                if let quiet {
+                    Text("u.ru.day.quiet \(RuleSummary.time(quiet.windowStart)) \(RuleSummary.time(quiet.windowEnd))")
+                        .font(.caption.weight(.semibold)).foregroundStyle(t.mut)
+                }
+            }
+            GeometryReader { geo in
+                let w = geo.size.width
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white.opacity(0.06))
+                    if let quiet {
+                        ForEach(Array(spans(quiet.windowStart, quiet.windowEnd).enumerated()), id: \.offset) { _, span in
+                            Rectangle()
+                                .fill(Color(red: 0.55, green: 0.65, blue: 0.9).opacity(0.32))
+                                .overlay(Stripes().stroke(Color(red: 0.55, green: 0.65, blue: 0.9).opacity(0.35), lineWidth: 2))
+                                .frame(width: max(2, w * (span.1 - span.0)))
+                                .offset(x: w * span.0)
+                        }
+                    } else {
+                        ForEach(Array(spans(22 * 60, 7 * 60).enumerated()), id: \.offset) { _, span in
+                            Rectangle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                                .foregroundStyle(Color.white.opacity(0.22))
+                                .frame(width: max(2, w * (span.1 - span.0)))
+                                .offset(x: w * span.0)
+                        }
+                    }
+                    if let focusFrom, let focusUntil {
+                        let a = minute(Date(timeIntervalSince1970: focusFrom)) / 1440
+                        let b = minute(Date(timeIntervalSince1970: focusUntil)) / 1440
+                        Rectangle().fill(t.gold.opacity(0.8))
+                            .frame(width: max(3, w * max(0, b - a)))
+                            .offset(x: w * a)
+                    }
+                    Rectangle().fill(Color.white).frame(width: 2)
+                        .shadow(color: .white, radius: 4)
+                        .offset(x: w * minute(now) / 1440 - 1)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            }
+            .frame(height: 34)
+            HStack {
+                ForEach(["0", "6", "12", "18", "24"], id: \.self) { h in
+                    Text(verbatim: h).font(.caption2).foregroundStyle(t.mut)
+                    if h != "24" { Spacer() }
+                }
+            }
+        }
+        .padding(16)
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08)) }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct Stripes: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        var x = rect.minX - rect.height
+        while x < rect.maxX {
+            p.move(to: CGPoint(x: x, y: rect.maxY))
+            p.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+            x += 8
+        }
+        return p
     }
 }

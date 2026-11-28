@@ -756,7 +756,7 @@ struct DistractionPanelView: View {
         }
     }
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-    private let gold = Color(red: 0.94, green: 0.73, blue: 0.24)
+    private let gold = Color(red: 0.906, green: 0.776, blue: 0.518)
 
     var body: some View {
         ZStack {
@@ -874,9 +874,9 @@ struct DistractionPanelView: View {
     private func primary(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 38)
-                .foregroundColor(Color(red: 0.17, green: 0.11, blue: 0.01))
-                .background(Capsule().fill(LinearGradient(colors: [Color(red: 0.95, green: 0.76, blue: 0.35),
-                                                                   Color(red: 0.85, green: 0.60, blue: 0.12)],
+                .foregroundColor(Color(red: 0.11, green: 0.078, blue: 0.016))
+                .background(Capsule().fill(LinearGradient(colors: [Color(red: 0.961, green: 0.882, blue: 0.69),
+                                                                   Color(red: 0.812, green: 0.647, blue: 0.345)],
                                                           startPoint: .top, endPoint: .bottom)))
         }
         .buttonStyle(.plain)

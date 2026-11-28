@@ -444,4 +444,11 @@ export default {
   "moment.block.openSettings": "افتح الإعدادات",
   "moment.block.failClosed": "تطبيق Unrot لا يجيب، فشُدّدت الحماية تلقائيًا.",
   "moment.block.closeTab": "أغلق هذا التبويب",
+  "moment.block.yourReason": "سببك",
+  "moment.block.walked.one": "ابتعدتَ مرة واحدة اليوم.",
+  "moment.block.walked.many": "ابتعدتَ {0} مرات اليوم.",
+  "moment.block.seal": "نَفَسٌ واحد يسدّ الشقّ بالذهب.",
+  "moment.block.sealed": "سُدَّ بالذهب.",
+  "moment.wait.flower": "تنفّس مع الزهرة: شهيق حين تتفتّح، وزفير حين تنغلق.",
+  "moment.wait.week": "وقفاتك، آخر 7 أيام",
 };

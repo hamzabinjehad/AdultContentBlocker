@@ -84,6 +84,20 @@ public final class GuardTestSetupActivity extends Activity {
                         + " CONNECTED " + TextGuardService.connected + " OUTCOME " + TextGuardService.inspectionOutcome);
                 return;
             }
+            if ("setup-browsers".equals(mode)) {
+                // The onboarding default, without walking onboarding: adult words on and the
+                // phone's browsers read by the word and image checks. Only adds coverage.
+                PolicyStore store = PolicyStore.get(this);
+                synchronized (store) {
+                    PolicyStore.Snapshot rules = store.snapshot();
+                    Set<String> scans = new LinkedHashSet<>(rules.scannedApps);
+                    for (ChosenApps.Entry browser : ChosenApps.browsers(this)) scans.add(browser.packageName);
+                    store.update(store.domainText(), store.wordText(), rules.blockedApps, scans, true);
+                }
+                AdultPolicyAssets.ensureLoaded(this);
+                report("PASS " + mode + " SCANS " + store.snapshot().scannedApps);
+                return;
+            }
             if ("schedule-policy-test".equals(mode)) {
                 SchedulePolicyChecks.run(this);
                 report("PASS " + mode);

@@ -187,7 +187,7 @@ struct ContentView: View {
                 }
                 .id(page ?? .overview)
                 .hnHiddenScrollContentBackground()
-                .background(HnPalette.canvas)
+                .background(HnPageGround())
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if page == .lock && !lock.isLocked {
                         LockActionBar(lock: lock, status: lockPageStatus)
@@ -900,7 +900,7 @@ private struct OverviewPage: View {
             Button { goTo(.lock) } label: {
                 HoverSurface {
                     HStack(spacing: 12) {
-                        Text(verbatim: lock.isLocked ? "🔒" : "🔓").font(.system(size: 30)).frame(width: 40, height: 40)
+                        UnrotObject(lock.isLocked ? "🔒" : "🔓", size: 30).frame(width: 40, height: 40)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: lock.isLocked ? String(localized: "Locked") : String(localized: "No lock running"))
@@ -959,7 +959,7 @@ private struct OverviewPage: View {
     private func unrotRow(_ layer: ProtectionStatus.Layer, link: Bool) -> some View {
         HoverSurface {
             HStack(spacing: 12) {
-                Text(verbatim: Self.emoji(for: layer)).font(.system(size: 30)).frame(width: 40, height: 40)
+                UnrotObject(Self.emoji(for: layer), size: 30).frame(width: 40, height: 40)
                     .opacity(layer.ok ? 1 : 0.55)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -3977,7 +3977,7 @@ struct SettingsPage: View {
                 .buttonStyle(.plain)
                 .keyboardShortcut("[", modifiers: .command)
                 HStack(spacing: 10) {
-                    Text(verbatim: pane.emoji).font(.system(size: 24)).accessibilityHidden(true)
+                    UnrotObject(pane.emoji, size: 24).accessibilityHidden(true)
                     Text(pane.title).font(.hnDisplay()).foregroundStyle(HnPalette.ink)
                         .accessibilityAddTraits(.isHeader)
                 }
@@ -3996,7 +3996,7 @@ struct SettingsPage: View {
                         Button { pane = item; message = nil } label: {
                             HoverSurface {
                                 HStack(spacing: 12) {
-                                    Text(verbatim: item.emoji).font(.system(size: 26)).frame(width: 40, height: 36)
+                                    UnrotObject(item.emoji, size: 26).frame(width: 40, height: 36)
                                         .accessibilityHidden(true)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.title).font(.system(size: 16, weight: .medium)).foregroundStyle(HnPalette.ink)
@@ -4082,7 +4082,7 @@ struct SettingsPage: View {
                              button: LocalizedStringKey?, action: @escaping () -> Void) -> some View {
         HoverSurface {
             HStack(alignment: .center, spacing: 12) {
-                Text(verbatim: emoji).font(.system(size: 26)).frame(width: 38).accessibilityHidden(true)
+                UnrotObject(emoji, size: 26).frame(width: 38).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(.system(size: 15, weight: .medium)).foregroundStyle(HnPalette.ink)
                     Text(detail).font(.system(size: 12.5)).foregroundStyle(HnPalette.muted)

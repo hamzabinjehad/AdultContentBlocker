@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hisn's daily loop (design/hisn-premium-habits-2026-11-27): open the day, seal it, the shelf,
+     gifts and the Friday harvest. Islamic edition only; Unrot never shows these. -->
+<resources>
+    <string name="hh_legend_adhkar">Adhkār</string>
+    <string name="hh_legend_wird">Wird</string>
+    <string name="hh_legend_reckoning">Reckoning</string>
+    <string name="hh_ring_desc">Today: %1$d of 3 done</string>
+
+    <string name="hh_intent_label">Your intention from last night</string>
+    <string name="hh_intent_from">You wrote it in last night’s reckoning. This is its day.</string>
+    <string name="hh_open_day">Bismillāh, I begin my day</string>
+    <string name="hh_open_none">Tonight’s reckoning lets you leave an intention for tomorrow.</string>
+    <string name="hh_today_intent">Today’s intention: %1$s</string>
+
+    <string name="hh_path_label">On the road</string>
+    <plurals name="hh_gift_in">
+        <item quantity="one">A wrapped gift in 1 night</item>
+        <item quantity="other">A wrapped gift in %1$d nights</item>
+    </plurals>
+    <string name="hh_gift_waiting">A gift is waiting for you</string>
+    <string name="hh_gift_waiting_sub">You reached night %1$d. Open it.</string>
+    <string name="hh_gift_open">Open the gift</string>
+    <string name="hh_path_done">All eight gifts are on your shelf</string>
+    <plurals name="hh_to_station">
+        <item quantity="one">1 night to %2$s</item>
+        <item quantity="other">%1$d nights to %2$s</item>
+    </plurals>
+
+    <string name="hh_sealed_title">Your day is sealed</string>
+    <string name="hh_sealed_tasks">Adhkār · Wird · Reckoning</string>
+    <string name="hh_key_sealed">Sealed</string>
+    <string name="hh_key_back">Slipped, then came back</string>
+    <string name="hh_key_open">Open</string>
+    <string name="hh_hadith_src">Ṣaḥīḥ al-Bukhārī 6464 · tr. Muhsin Khan</string>
+    <string name="hh_tomorrow_label">Tomorrow’s intention</string>
+    <string name="hh_tomorrow_sub">You will find it waiting at Fajr.</string>
+    <string name="hh_good_night">Good night</string>
+    <string name="hh_alhamdulillah">Alḥamdulillāh</string>
+    <string name="hh_left_title">Your day is still open</string>
+    <string name="hh_left_sub">It is sealed the moment the third one is done, whichever it is.</string>
+    <string name="hh_left_later">Later</string>
+    <string name="hh_task_adhkar">Morning adhkār</string>
+    <string name="hh_task_read">Today’s reading</string>
+    <string name="hh_task_reflect">Evening reckoning</string>
+
+    <string name="hh_intent_title">Tomorrow’s intention</string>
+    <string name="hh_intent_ask">One small thing you mean to do tomorrow. You will see it at Fajr.</string>
+    <string name="hh_intent_hint">For example: phone outside the room</string>
+    <string name="hh_intent_ideas">Ideas</string>
+    <string name="hh_intent_save">Save the intention</string>
+    <string name="hh_intent_skip">Skip</string>
+    <string name="hh_fix_phone">Phone outside the room</string>
+    <string name="hh_fix_adhkar">Morning adhkār</string>
+    <string name="hh_fix_walk">A walk after ʿAṣr</string>
+    <string name="hh_fix_monday">Fast on Monday</string>
+    <string name="hh_plan_masjid">ʿIshāʾ in the masjid</string>
+    <string name="hh_plan_friend">Tell someone who knows</string>
+
+    <string name="hh_steady_label">Steadiness</string>
+    <plurals name="hh_sealed_days">
+        <item quantity="one">sealed day</item>
+        <item quantity="other">sealed days</item>
+    </plurals>
+    <string name="hh_stat_week">this week</string>
+    <string name="hh_stat_nights">nights of light</string>
+    <string name="hh_steady_line">A day not sealed stays open; it never erases the days before it.</string>
+    <string name="hh_shelf_label">Your shelf</string>
+    <string name="hh_shelf_count">%1$d of 9</string>
+    <plurals name="hh_shelf_next">
+        <item quantity="one">next in 1 night</item>
+        <item quantity="other">next in %1$d nights</item>
+    </plurals>
+    <string name="hh_shelf_waiting">one is waiting</string>
+    <string name="hh_shelf_full">all on the shelf</string>
+    <string name="hh_shelf_closed">Wrapped</string>
+    <string name="hh_night_n">Night %1$d</string>
+    <string name="hh_harvest_row">Your week’s harvest</string>
+    <string name="hh_harvest_row_sub">%1$s to %2$s</string>
+
+    <string name="hh_gift_header">Night %1$d · a gift on the road</string>
+    <string name="hh_gift_with">With it, a word that stays in your library</string>
+    <string name="hh_gift_source">%1$s · from Hisn’s library</string>
+    <string name="hh_gift_keep">Put it on my shelf</string>
+    <string name="hh_gift_kept">On your shelf</string>
+    <string name="hh_gift_share">Share the word</string>
+    <string name="hh_gift_candle">Candle</string>
+    <string name="hh_gift_hilal">Crescent</string>
+    <string name="hh_gift_medal">Medal</string>
+    <string name="hh_gift_lamp">Lamp</string>
+    <string name="hh_gift_lantern">Lantern</string>
+    <string name="hh_gift_moon">Full moon</string>
+    <string name="hh_gift_olive">Olive branch</string>
+    <string name="hh_gift_dome">Dome</string>
+    <string name="hh_gift_fortress">Fortress</string>
+
+    <string name="hh_friday_card">It’s Friday: your week’s harvest is ready</string>
+    <string name="hh_harvest_title">Your week’s harvest</string>
+    <string name="hh_harvest_range">%1$s · %2$s to %3$s</string>
+    <string name="hh_h_nights">nights</string>
+    <string name="hh_h_prayers">prayers</string>
+    <string name="hh_h_victories">victories</string>
+    <string name="hh_seen_label">What we saw</string>
+    <string name="hh_seen_title">Your hardest hours: %1$s to %2$s</string>
+    <string name="hh_seen_sub">%1$d of your %2$d victories this week came in them.</string>
+    <string name="hh_seen_button">A reminder before these hours</string>
+    <string name="hh_next_label">For next week</string>
+    <string name="hh_next_title">What will you hold on to?</string>
+    <string name="hh_share_label">Share your week</string>
+    <string name="hh_share_name">Hisn</string>
+    <plurals name="hh_share_nights">
+        <item quantity="one">night of light</item>
+        <item quantity="other">nights of light</item>
+    </plurals>
+    <plurals name="hh_share_sealed">
+        <item quantity="one">1 day sealed this week</item>
+        <item quantity="other">%1$d days sealed this week</item>
+    </plurals>
+    <!-- The other home-screen widgets -->
+    <string name="hh_w_prayers">Hisn · Prayers</string>
+    <string name="hh_w_prayers_desc">The next prayer and the five of today</string>
+    <string name="hh_w_saying">Hisn · Saying of the day</string>
+    <string name="hh_w_saying_desc">One saying from the library each day</string>
+    <string name="hh_w_road">Hisn · The road</string>
+    <string name="hh_w_road_desc">Nights left to your next gift</string>
+    <!-- Sample words for the pictures the widget picker shows (the *_preview layouts). -->
+    <string name="hh_w_day_desc">Nights of light, the next prayer and the three tasks of today</string>
+    <string name="hh_pv_nights_label">nights of light</string>
+    <string name="hh_pv_asr">ʿAṣr</string>
+    <string name="hh_pv_left">Reckoning left</string>
+    <string name="hh_pv_help">Help</string>
+    <string name="hh_pv_next_label">Next prayer</string>
+    <string name="hh_pv_next">ʿAṣr  15:41</string>
+    <string name="hh_pv_p0">Fajr</string>
+    <string name="hh_pv_p1">Dhuhr</string>
+    <string name="hh_pv_p2">ʿAṣr</string>
+    <string name="hh_pv_p3">Maghrib</string>
+    <string name="hh_pv_p4">ʿIshāʾ</string>
+    <string name="hh_pv_saying">لولا تقديرُ الذنب هلكَ ابنُ آدمَ من العُجْبِ</string>
+    <string name="hh_pv_saying_source">— Ibn al-Qayyim · الفوائد لابن القيم, p. 94</string>
+    <string name="hh_pv_night">night</string>
+    <string name="hh_pv_road_line">to the gift of night 12</string>
+</resources>

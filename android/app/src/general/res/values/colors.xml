@@ -3,7 +3,7 @@
      resources (the launch screen, notifications, the widget and the older view-based screens).
      Contrast pairs match the Compose theme (Theme.kt) and keep at least 4.5:1 for body text. -->
 <resources>
-    <color name="splash_background">#1F2A23</color>
+    <color name="splash_background">#09090A</color>
     <color name="background">#F5EFE3</color>
     <color name="surface">#FFFDF8</color>
     <color name="surface_alt">#EFE7D8</color>

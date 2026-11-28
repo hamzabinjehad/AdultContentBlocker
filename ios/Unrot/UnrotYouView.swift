@@ -58,7 +58,7 @@ struct UnrotYouView: View {
         UCard {
             HStack(spacing: 14) {
                 // The sprout as the avatar: the glass painting for today's stage.
-                Image(GlassStage.art(stage: GlassStage.stage(givenBackMinutes: store.givenBackMinutes), look: .clear, night: false))
+                Image(TreeRuns.jarArt(stage: store.forest().stage, look: .clear, night: false))
                     .resizable().scaledToFill()
                     .frame(width: 84, height: 84)
                     .frame(width: 64, height: 64)
@@ -70,8 +70,12 @@ struct UnrotYouView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     (store.answers.name.isEmpty ? Text("u.you.gardener") : Text(verbatim: store.answers.name))
                         .font(.uDisplay(22)).foregroundStyle(UPalette.ink)
-                    Text("u.you.since \(store.day()) \(UnrotFormat.short(minutes: store.givenBackMinutes))")
-                        .font(.footnote).foregroundStyle(UPalette.dim)
+                    Group {
+                        // Day one has nothing given back yet: say when they began, not "0 m".
+                        if store.givenBackMinutes == 0 && store.day() <= 1 { Text("u.you.sinceToday") }
+                        else { Text("u.you.since \(store.day()) \(UnrotFormat.short(minutes: store.givenBackMinutes))") }
+                    }
+                    .font(.footnote).foregroundStyle(UPalette.dim)
                 }
             }
             if !store.answers.reason.isEmpty {
@@ -83,15 +87,17 @@ struct UnrotYouView: View {
 
     // MARK: - Record and share
 
-    private var stage: Int { GlassStage.stage(givenBackMinutes: store.givenBackMinutes) }
+    private var stage: Int { store.forest().stage }
 
     /// What they have grown, never what they were shielded from.
     private var record: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-            recordTile(UnrotFormat.short(minutes: store.givenBackMinutes), "u.you.recordGiven")
-            recordTile("\(store.seams)", "u.you.recordSeams")
+            // Only what has grown: a zero is not a record.
+            if store.givenBackMinutes > 0 { recordTile(UnrotFormat.short(minutes: store.givenBackMinutes), "u.you.recordGiven") }
+            if store.seams > 0 { recordTile("\(store.seams)", "u.you.recordSeams") }
             recordTile("\(store.day())", "u.you.recordDays")
-            recordTile(nil, "u.you.recordStage", stageKey: LocalizedStringKey(GlassStage.nameKeys[stage]))
+            recordTile(nil, "u.you.recordStage", stageKey: LocalizedStringKey(TreeRuns.stageKeys[stage]))
+            if store.forest().safeTrees > 0 { recordTile("\(store.forest().safeTrees)", "u.you.recordJarTrees") }
         }
     }
 
@@ -116,25 +122,25 @@ struct UnrotYouView: View {
             .environment(\.locale, Locale(identifier: language.isEmpty ? Locale.current.identifier : language))
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
-        return renderer.uiImage.map { Image(uiImage: $0) } ?? Image(GlassStage.art(stage: stage, look: .clear, night: false))
+        return renderer.uiImage.map { Image(uiImage: $0) } ?? Image(TreeRuns.jarArt(stage: stage, look: .clear, night: false))
     }
 
     private var shareButton: some View {
         ShareLink(item: shareImage, preview: SharePreview(Text("u.you.share"), image: shareImage)) {
             HStack(spacing: 12) {
-                Image(systemName: "square.and.arrow.up").font(.title3.weight(.semibold))
+                Image("obj_leaf").resizable().scaledToFit().frame(width: 40, height: 40).frame(width: 48)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("u.you.share").font(.headline.weight(.heavy))
-                    Text("u.you.shareSub").font(.caption).opacity(0.8).multilineTextAlignment(.leading)
+                    Text("u.you.share").font(.uDisplay(18)).foregroundStyle(UPalette.ink)
+                    Text("u.you.shareSub").font(.caption).foregroundStyle(UPalette.dim).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(Color(red: 0.16, green: 0.11, blue: 0.01))
-            .padding(.horizontal, 16).padding(.vertical, 12)
+            // A quiet slab: gold is kept for the one thing each page asks for.
+            .padding(.horizontal, 14).padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 64)
-            .background(LinearGradient(colors: [Color(red: 1, green: 0.84, blue: 0.42), Color(red: 0.85, green: 0.6, blue: 0.12)],
-                                       startPoint: .top, endPoint: .bottom),
-                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(UPalette.cardLine, lineWidth: 1) }
         }
         .buttonStyle(.plain)
     }
@@ -180,7 +186,7 @@ struct UnrotYouView: View {
             ULabel("u.you.settings")
             Toggle(isOn: Binding(get: { remindersOn }, set: { setReminders($0) })) {
                 HStack(spacing: 12) {
-                    Image(systemName: "bell").foregroundStyle(UPalette.gold).frame(width: 28)
+                    youIcon("bell")
                     VStack(alignment: .leading, spacing: 2) {
                         Text("u.rem.title").foregroundStyle(UPalette.ink)
                         Text("u.rem.detail").font(.caption).foregroundStyle(UPalette.dim)
@@ -195,8 +201,26 @@ struct UnrotYouView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Divider().overlay(UPalette.cardLine)
+            // The evening question is off unless the person wants it. No answer counts as yes.
             HStack {
-                Image(systemName: "globe").foregroundStyle(UPalette.gold).frame(width: 28)
+                Image("obj_moon").resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("u.evening.setting").foregroundStyle(UPalette.ink)
+                    Text("u.evening.settingSub").font(.caption).foregroundStyle(UPalette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Picker("u.evening.setting", selection: Binding(get: { store.eveningMode }, set: { store.setEveningMode($0) })) {
+                    Text("u.evening.off").tag(0)
+                    Text("u.evening.daily").tag(1)
+                    Text("u.evening.weekly").tag(2)
+                }
+                .labelsHidden().tint(UPalette.goldLight)
+            }
+            .font(.subheadline)
+            Divider().overlay(UPalette.cardLine)
+            HStack {
+                youIcon("globe")
                 Text("u.you.language").foregroundStyle(UPalette.ink)
                 Spacer()
                 Picker("u.you.language", selection: $language) {
@@ -238,10 +262,28 @@ struct UnrotYouView: View {
             .buttonStyle(.plain)
     }
 
+    /// Row icons are Unrot's brass objects, never line symbols: each symbol name used on this page maps to
+    /// the object that means the same. A name with no object falls back to the symbol.
+    private static let objects: [String: String] = [
+        "hourglass": "obj_hourglass", "book.closed": "obj_notebook", "lightbulb": "obj_bulb", "quote.opening": "obj_pencil",
+        "slider.horizontal.3": "obj_dial", "lock.shield": "obj_shield", "lock": "obj_lock", "key": "obj_key",
+        "checkmark.shield": "obj_tick", "bell": "obj_bell", "globe": "obj_globe", "ellipsis.circle": "obj_book",
+        "questionmark.circle": "obj_lifebuoy", "sparkles": "obj_point", "arrow.counterclockwise": "obj_sprout"
+    ]
+
+    @ViewBuilder
+    private func youIcon(_ name: String) -> some View {
+        if let object = Self.objects[name] {
+            Image(object).resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
+        } else {
+            Image(systemName: name).foregroundStyle(UPalette.gold).frame(width: 28)
+        }
+    }
+
     private func rowLabel(_ icon: String, _ title: LocalizedStringKey, value: LocalizedStringKey?,
                           verbatim: String? = nil) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).foregroundStyle(UPalette.gold).frame(width: 28)
+            youIcon(icon)
             Text(title).foregroundStyle(UPalette.ink)
             Spacer()
             if let verbatim { Text(verbatim: verbatim).foregroundStyle(UPalette.dim) }
@@ -332,10 +374,10 @@ struct SproutShareCard: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(GlassStage.art(stage: stage, look: .clear, night: false))
+            Image(TreeRuns.jarArt(stage: stage, look: .clear, night: false))
                 .resizable().scaledToFit().frame(width: 300, height: 300)
             Text(verbatim: "UNROT").font(.caption.weight(.heavy)).tracking(4).foregroundStyle(UPalette.gold)
-            Text(LocalizedStringKey(GlassStage.nameKeys[stage])).font(.title3.weight(.heavy)).foregroundStyle(.white)
+            Text(LocalizedStringKey(TreeRuns.stageKeys[stage])).font(.title3.weight(.heavy)).foregroundStyle(.white)
             Text(verbatim: UnrotFormat.short(minutes: givenBack))
                 .font(.system(size: 44, weight: .heavy)).foregroundStyle(UPalette.goldLight)
             Text("u.you.shareLine").font(.footnote).foregroundStyle(UPalette.dim)

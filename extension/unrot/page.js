@@ -74,19 +74,41 @@
                place-items: center; cursor: pointer; color: rgba(255,255,255,.55); font: 400 16px/1 system-ui, sans-serif;
                margin-left: 2px; }
     .note .x:hover { color: #fff; background: rgba(255,255,255,.1); }
-    .note .x:focus-visible, .pill:focus-visible { outline: 2px solid #f0b93c; outline-offset: 2px; }
+    .note .x:focus-visible, .pill:focus-visible { outline: 2px solid #e7c684; outline-offset: 2px; }
     .pill { position: fixed; right: 24px; bottom: 24px; padding: 10px 15px 10px 12px; cursor: grab; touch-action: none;
             transition: background-color .25s ease, color .25s ease, box-shadow .2s ease; }
-    .pill b { color: #f0b93c; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .pill b { color: #e7c684; font-weight: 650; font-variant-numeric: tabular-nums; }
     .pill .bar { width: 72px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden;
                  flex: none; margin-left: 2px; }
-    .pill .bar i { display: block; height: 100%; border-radius: inherit; background: #f0b93c; transition: width .6s ease; }
-    .pill.gold { background: #f0b93c; color: #2a1d00; box-shadow: 0 6px 20px rgba(0,0,0,.35), 0 0 0 1px rgba(42,29,0,.25); }
-    .pill.gold b { color: #2a1d00; font-weight: 700; }
-    .pill.gold .bar { background: rgba(42,29,0,.18); }
-    .pill.gold .bar i { background: #2a1d00; }
+    .pill .bar i { display: block; height: 100%; border-radius: inherit; background: #e7c684; transition: width .6s ease; }
+    .pill.gold { background: #e7c684; color: #1c1404; box-shadow: 0 6px 20px rgba(0,0,0,.35), 0 0 0 1px rgba(28,20,4,.25); }
+    .pill.gold b { color: #1c1404; font-weight: 700; }
+    .pill.gold .bar { background: rgba(28,20,4,.18); }
+    .pill.gold .bar i { background: #1c1404; }
     .pill.drag { cursor: grabbing; box-shadow: 0 12px 32px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.16); transition: none; }
-    @media (prefers-reduced-motion: reduce) { .pill, .pill .bar i { transition: none; } }
+    .card { position: fixed; width: 300px; max-width: calc(100vw - 16px); padding: 16px; border-radius: 20px; pointer-events: auto;
+            font: 500 13px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; color: #f6f3ed;
+            background: linear-gradient(180deg, #212123, #151516); -webkit-font-smoothing: antialiased;
+            box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.13); animation: card-in .18s ease-out; }
+    .card .top { display: flex; align-items: center; gap: 12px; }
+    .card .top img { width: 36px; height: 36px; object-fit: contain; flex: none; }
+    .card .big { font: 400 23px/1.1 ui-serif, "New York", Georgia, serif; letter-spacing: -.01em; }
+    .card .big b { color: #efd6a0; font-weight: 400; }
+    .card small { display: block; color: #a8a49b; font-size: 12px; }
+    .card .bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin: 14px 0; }
+    .card .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #cfa95c, #f0d49a); }
+    .card .acts { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
+    .card button { all: unset; box-sizing: border-box; height: 38px; border-radius: 12px; text-align: center; cursor: pointer; font-weight: 620;
+                   background: linear-gradient(180deg, #262628, #1a1a1c); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+    .card button.gold { background: linear-gradient(180deg, #f0d49a, #dcb86e); color: #1c1404; font-weight: 680; box-shadow: inset 0 1px 0 rgba(255,255,255,.55); }
+    .card button:focus-visible { outline: 2px solid #e7c684; outline-offset: 2px; }
+    @keyframes card-in { from { opacity: 0; transform: translateY(6px); } }
+    .nudge { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); padding: 10px 18px 10px 12px;
+             background: #e7c684; color: #1c1404; box-shadow: 0 6px 20px rgba(0,0,0,.35), 0 0 0 1px rgba(28,20,4,.25);
+             animation: nudge-in .35s ease-out; }
+    .nudge b { font-weight: 700; }
+    @keyframes nudge-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+    @media (prefers-reduced-motion: reduce) { .pill, .pill .bar i { transition: none; } .nudge, .card { animation: none; } }
   `;
   let layer = null;
   function ui() {
@@ -201,7 +223,8 @@
     });
     const end = (event) => {
       if (!drag || event.pointerId !== drag.id) return;
-      if (drag.moved) saveOffset(offset);
+      // A press that did not drag opens the card (or closes it).
+      if (drag.moved) saveOffset(offset); else if (event.type === "pointerup") toggleCard();
       drag = null;
       box.classList.remove("drag");
     };
@@ -209,8 +232,11 @@
     box.addEventListener("pointercancel", end);
     // Arrow keys move it too, for anyone not using a pointer.
     box.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); toggleCard(); return; }
+      if (event.key === "Escape" && card) { event.stopPropagation(); closeCard(); return; }
       const step = { ArrowLeft: [NUDGE, 0], ArrowRight: [-NUDGE, 0], ArrowUp: [0, NUDGE], ArrowDown: [0, -NUDGE] }[event.key];
       if (!step) return;
+      closeCard();
       event.preventDefault();
       event.stopPropagation();
       const rect = box.getBoundingClientRect();
@@ -221,9 +247,80 @@
     l.pill = { box, value, rest, bar, fill, placed: false, offset: () => offset };
     return l.pill;
   }
+  // ── The pill opened: time left, and two ways to step away ──────────────
+  let card = null;
+  function closeCard() {
+    card?.box.remove();
+    card = null;
+    layer?.pill?.box.setAttribute("aria-expanded", "false");
+  }
+  function act(type) {
+    closeCard();
+    try { chrome.runtime.sendMessage({ type }).catch(() => {}); } catch { /* the extension went away */ }
+  }
+  function toggleCard() {
+    if (card) { closeCard(); return; }
+    const pill = layer?.pill;
+    if (!pill) return;
+    const box = document.createElement("div");
+    box.className = "card";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Time left on this site");
+    const top = document.createElement("div");
+    top.className = "top";
+    const img = document.createElement("img");
+    img.src = icon("hourglass");
+    img.alt = "";
+    const words = document.createElement("div");
+    const big = document.createElement("div");
+    big.className = "big";
+    const small = document.createElement("small");
+    words.append(big, small);
+    top.append(img, words);
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const fill = document.createElement("i");
+    bar.append(fill);
+    const acts = document.createElement("div");
+    acts.className = "acts";
+    const leave = document.createElement("button");
+    leave.type = "button";
+    leave.className = "gold";
+    leave.textContent = "Close this site";
+    leave.addEventListener("click", () => act("unrotLeave"));
+    const breathe = document.createElement("button");
+    breathe.type = "button";
+    breathe.textContent = "Breathe";
+    breathe.addEventListener("click", () => act("unrotBreathe"));
+    acts.append(leave, breathe);
+    box.append(top, bar, acts);
+    box.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.stopPropagation(); closeCard(); pill.box.focus(); } });
+    layer.root.append(box);
+    card = { box, big, small, fill };
+    pill.box.setAttribute("aria-expanded", "true");
+    renderCard();
+    leave.focus();
+  }
+  function renderCard() {
+    if (!card || !reply?.pill || !layer?.pill) { if (card) closeCard(); return; }
+    const state = C.pillState(reply.pill, counted);
+    const limit = reply.pill.limitSeconds;
+    card.big.replaceChildren();
+    if (state.value) { const b = document.createElement("b"); b.textContent = state.value; card.big.append(b, " left today"); }
+    else card.big.textContent = "No time left today";
+    card.small.textContent = limit ? `${C.pillTime(Math.max(0, limit - Math.ceil(state.left / 60) * 60))} of ${C.pillTime(limit)} used on this site` : "";
+    card.fill.style.width = `${Math.round((state.fraction ?? 0) * 100)}%`;
+    // The card sits just above the pill, on the same side, and stays on screen.
+    const rect = layer.pill.box.getBoundingClientRect();
+    card.box.style.right = `${Math.max(8, innerWidth - rect.right)}px`;
+    card.box.style.bottom = `${Math.min(innerHeight - 120, innerHeight - rect.top + 10)}px`;
+  }
+  // A press anywhere else on the page closes the card.
+  document.addEventListener("pointerdown", (event) => { if (card && event.target !== layer?.el) closeCard(); }, true);
+
   function renderPill() {
     const state = reply?.pill ? C.pillState(reply.pill, counted) : null;
-    if (!state) { layer?.pill?.box.remove(); if (layer) layer.pill = null; return; }
+    if (!state) { closeCard(); layer?.pill?.box.remove(); if (layer) layer.pill = null; return; }
     const pill = makePill();
     if (!pill.box.isConnected) layer.root.append(pill.box);
     pill.value.textContent = state.value;
@@ -234,7 +331,36 @@
     pill.box.setAttribute("aria-label", state.value
       ? `${state.value.replace(/ h/, " hours").replace(/ m/, " minutes").replace(/ s$/, " seconds")} left today on this site. Arrow keys move it.`
       : "No time left today on this site.");
+    if (!pill.box.hasAttribute("aria-expanded")) pill.box.setAttribute("aria-expanded", "false");
     if (!pill.placed) { pill.placed = true; place(pill.box, pill.offset()); }
+    renderCard();
+  }
+
+  // ── One word when five minutes are left ────────────────────────────────
+  // Once a day per site, for ten seconds, and only when the person left it on.
+  const NUDGE_SECONDS = 5 * 60;
+  const NUDGE_KEY = `unrot-nudge:${HOST}`;
+  let nudgeBox = null;
+  function nudge() {
+    if (!reply?.nudge || !reply.pill || nudgeBox) return;
+    const left = reply.pill.leftSeconds - counted;
+    if (left > NUDGE_SECONDS || left < NUDGE_SECONDS - 60) return;
+    const today = new Date().toDateString();
+    try { if (localStorage.getItem(NUDGE_KEY) === today) return; localStorage.setItem(NUDGE_KEY, today); } catch { return; }
+    const box = document.createElement("div");
+    box.className = "chip nudge";
+    box.setAttribute("role", "status");
+    const img = document.createElement("img");
+    img.src = icon("hourglass");
+    img.alt = "";
+    const text = document.createElement("span");
+    const strong = document.createElement("b");
+    strong.textContent = "5 minutes";
+    text.append(strong, " left here today");
+    box.append(img, text);
+    ui().root.append(box);
+    nudgeBox = box;
+    setTimeout(() => box.remove(), 10000);
   }
 
   // ── Pictures hidden on the page ─────────────────────────────────────────
@@ -278,6 +404,7 @@
       layer.notes.style.bottom = ruleNote ? "62px" : "16px";
     }
     renderPill();
+    nudge();
     switchAutoplayOff();
   }
 
@@ -333,7 +460,7 @@
         if (!chrome.runtime?.id) { stop(); return; }
       }
       if (answer?.ok === true) {
-        reply = { calm: C.cleanCalm(answer.calm), gray: answer.gray === true || answer.calm?.gray === true,
+        reply = { calm: C.cleanCalm(answer.calm), gray: answer.gray === true || answer.calm?.gray === true, nudge: answer.nudge === true,
                   pill: answer.pill && Number.isFinite(answer.pill.leftSeconds) ? answer.pill : null };
         replyAt = Date.now();
         counted = 0;
@@ -372,6 +499,7 @@
     onNavigate();
     if (reply?.pill) {
       renderPill();
+      nudge();
       if (visible && now - replyAt >= REFRESH_MS) ask();
     }
     if (layer && !layer.el.isConnected) render();

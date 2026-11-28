@@ -273,7 +273,7 @@ final class UnrotCoreTests: XCTestCase {
 
     func testShareCardCarriesGrowthOnly() {
         let lines = ShareCardContent.lines(stage: 9, givenBack: 710, day: 9)
-        XCTAssertEqual(lines.stageKey, "u.stage.tree")
+        XCTAssertEqual(lines.stageKey, "u.tree.full", "a stage past the last is the full tree")
         XCTAssertEqual(lines.givenBack, "11 h 50")
         // The card's whole content is these three lines: no adult counts, notes or check-ins.
         XCTAssertEqual(Mirror(reflecting: lines).children.count, 3)
@@ -575,5 +575,145 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertEqual(WoodLayout.kind(dayNumber: 6), "oak")
         XCTAssertTrue(["oak", "pine"].contains(WoodLayout.kind(dayNumber: 9)))
         XCTAssertFalse((1..<45).map { WoodLayout.kind(dayNumber: $0) }.contains("willow"))
+    }
+
+    // MARK: - Glass growth (water), as Android's GlassGrowthTest
+
+    func testLightDayGrowsAsFastAsHeavyOne() {
+        let hour = 60
+        let heavy = GlassGrowth.timeWater(givenBack: 90, before: 3 * hour)
+        let light = GlassGrowth.timeWater(givenBack: 30, before: hour)
+        XCTAssertEqual(heavy, 90, "the reference day counts minute for minute")
+        XCTAssertEqual(light, heavy, "halving one hour waters as much as halving three")
+        XCTAssertEqual(GlassGrowth.timeWater(givenBack: 2 * hour, before: 6 * hour), 2 * hour, "a heavier day is not weighed down")
+        XCTAssertEqual(GlassGrowth.timeWater(givenBack: 10, before: 0), 10, "an unknown before counts minute for minute")
+        XCTAssertEqual(GlassGrowth.timeWater(givenBack: 5, before: 10), 30, "a very light day is weighed up six times at most")
+        XCTAssertEqual(GlassGrowth.timeWater(givenBack: -5, before: hour), 0, "nothing given back is no water")
+    }
+
+    func testActsAndTotals() {
+        XCTAssertEqual(GlassGrowth.actsWater(0), 0)
+        XCTAssertEqual(GlassGrowth.actsWater(1), 5, "the first act reaches the sprout")
+        XCTAssertEqual(GlassGrowth.actsWater(9), 15, "three acts a day give water, more do not")
+        XCTAssertEqual(GlassGrowth.actsWater(-2), 0)
+        XCTAssertEqual(GlassGrowth.total(time: 10, clean: 15, acts: 5, reachedBefore: 0), 30, "the three sources add up")
+        XCTAssertEqual(GlassGrowth.total(time: 0, clean: 0, acts: 0, reachedBefore: 40), 40, "water never goes down")
+    }
+
+    func testStagesOnWaterAndPlanting() {
+        let hour = 60
+        XCTAssertEqual(GlassGrowth.stage(0), 0)
+        XCTAssertEqual(GlassGrowth.stage(5), 1)
+        XCTAssertEqual(GlassGrowth.stage(59), 2)
+        XCTAssertEqual(GlassGrowth.stage(24 * hour), 6)
+        XCTAssertEqual(GlassGrowth.toNext(0), 5)
+        XCTAssertEqual(GlassGrowth.part(10), 0.5, accuracy: 0.0001)
+        let quietDay = GlassGrowth.cleanDay + GlassGrowth.actsWater(3)
+        XCTAssertEqual(quietDay, 30, "a clean day with three acts is half an hour of water")
+        XCTAssertEqual(GlassGrowth.stage(2 * quietDay), 3, "two such days make a young plant")
+        let jar = GlassGrowth.jar
+        XCTAssertEqual(jar, 30 * hour, "the tree stands a quarter longer, then it is planted")
+        XCTAssertEqual(GlassGrowth.stage(jar - 1), 6)
+        XCTAssertEqual(GlassGrowth.jarTrees(jar - 1), 0)
+        XCTAssertEqual(GlassGrowth.stage(jar), 0)
+        XCTAssertEqual(GlassGrowth.jarTrees(jar), 1)
+        XCTAssertEqual(GlassGrowth.stage(jar + 5), 1, "the second plant sprouts like the first")
+        XCTAssertEqual(GlassGrowth.jarTrees(3 * jar + hour), 3)
+        XCTAssertEqual(GlassGrowth.toNext(26 * hour), 4 * hour, "a tree counts down to planting")
+        let water = GlassWater(total: jar + 3)
+        XCTAssertEqual(water.jarNumber, 2)
+        XCTAssertEqual(water.step, GlassStage.last + 1, "the new seed is a step on, but stage 0")
+        XCTAssertEqual(GlassWater(total: 26 * hour).toPlanting, 4 * hour)
+        XCTAssertNil(GlassWater(total: 26 * hour).toNextStage)
+    }
+
+    func testLedgerSettlesFinishedDaysOnce() {
+        let breaths = ["2026-11-20": 5, "2026-11-21": 1]
+        let first = GlassGrowth.settle(WaterLedger(), startDay: "2026-11-20", today: "2026-11-23",
+                                       brokenDays: ["2026-11-21"], acts: { breaths[$0] ?? 0 })
+        XCTAssertEqual(first.settledThrough, "2026-11-22")
+        XCTAssertEqual(first.cleanDays, 2, "the 21st broke; the 20th and 22nd were clean")
+        XCTAssertEqual(first.clean, 30)
+        XCTAssertEqual(first.actCount, 4, "three of five on the 20th, one on the 21st")
+        XCTAssertEqual(first.acts, 20)
+        let again = GlassGrowth.settle(first, startDay: "2026-11-20", today: "2026-11-23", brokenDays: [], acts: { _ in 3 })
+        XCTAssertEqual(again, first, "a settled day is never counted twice")
+        let back = GlassGrowth.settle(first, startDay: "2026-11-20", today: "2026-11-21", brokenDays: [], acts: { _ in 3 })
+        XCTAssertEqual(back, first, "a clock moved backwards settles nothing")
+    }
+
+    func testStagePathOnWaterDatesTheCurrentJar() {
+        let days = ["2026-11-20": 10, "2026-11-21": 50, "2026-11-22": GlassGrowth.jar - 10]
+        let first = StagePath.steps(dailyWater: days, startDay: "2026-11-20", jarTrees: 0)
+        XCTAssertEqual(first[1].reached, "2026-11-20")
+        XCTAssertEqual(first[3].reached, "2026-11-21")
+        let second = StagePath.steps(dailyWater: days, startDay: "2026-11-20", jarTrees: 1)
+        XCTAssertEqual(second[0].reached, "2026-11-22")
+        XCTAssertEqual(second[2].reached, "2026-11-22")
+        XCTAssertNil(second[3].reached)
+    }
+
+    // MARK: - Tree runs, as Android's TreeRunsTest
+
+    func testTreeGrowsWithCleanDaysAndIsPlantedAtThirty() {
+        let d0 = 2_000
+        let first = TreeRuns.read(startDay: d0, today: d0, brokenDays: [])
+        XCTAssertEqual(first.currentDay, 1); XCTAssertTrue(first.trees.isEmpty); XCTAssertEqual(first.cleanDays, 1)
+        XCTAssertEqual(first.stage, 0); XCTAssertEqual(first.currentKind, "oak"); XCTAssertEqual(first.daysToSafe, 29)
+        XCTAssertEqual([2, 3, 7, 13, 14, 29, 30].map(TreeRuns.stage), [0, 1, 2, 2, 3, 3, 4])
+        XCTAssertEqual(TreeRuns.nextStageDay(12), 14); XCTAssertNil(TreeRuns.nextStageDay(30))
+        let day30 = TreeRuns.read(startDay: d0, today: d0 + 29, brokenDays: [])
+        XCTAssertEqual(day30.currentDay, 30); XCTAssertTrue(day30.trees.isEmpty, "day 30 stands under the glass")
+        let day31 = TreeRuns.read(startDay: d0, today: d0 + 30, brokenDays: [])
+        XCTAssertEqual(day31.trees, [TreeRuns.Tree(start: d0, days: 30, safe: true, kind: "oak")], "then it is planted alive")
+        XCTAssertEqual(day31.currentDay, 1); XCTAssertEqual(day31.currentKind, "pine"); XCTAssertEqual(day31.cleanDays, 31)
+    }
+
+    func testASlipDriesTheTreeAndStartsAWillow() {
+        let d0 = 2_000, slip = d0 + 11
+        let slipDay = TreeRuns.read(startDay: d0, today: slip, brokenDays: [slip])
+        XCTAssertEqual(slipDay.currentDay, 0); XCTAssertEqual(slipDay.currentKind, TreeRuns.willow)
+        XCTAssertEqual(slipDay.trees, [TreeRuns.Tree(start: d0, days: 11, safe: false, kind: "oak")])
+        XCTAssertEqual(slipDay.cleanDays, 11, "the 11 clean days are never taken away")
+        let after = TreeRuns.read(startDay: d0, today: slip + 1, brokenDays: [slip])
+        XCTAssertEqual(after.currentDay, 1); XCTAssertEqual(after.currentStart, slip + 1); XCTAssertEqual(after.cleanDays, 12)
+        // A safe tree is never touched by a later slip.
+        let safe = TreeRuns.read(startDay: d0, today: d0 + 41, brokenDays: [d0 + 40])
+        XCTAssertEqual(safe.safeTrees, 1); XCTAssertEqual(safe.dryTrees, 1)
+        XCTAssertEqual(safe.trees[1], TreeRuns.Tree(start: d0 + 30, days: 10, safe: false, kind: "pine"))
+        // A willow that reaches 30 days is planted as a willow; the oak that never stood comes next.
+        let willow = TreeRuns.read(startDay: d0, today: slip + 31, brokenDays: [slip])
+        XCTAssertEqual(willow.trees.last, TreeRuns.Tree(start: slip + 1, days: 30, safe: true, kind: TreeRuns.willow))
+        XCTAssertEqual(willow.currentKind, "oak"); XCTAssertEqual(willow.currentDay, 1)
+        // A slip on the very morning a 30-day tree would be planted: the tree is already safe.
+        let edge = TreeRuns.read(startDay: d0, today: d0 + 30, brokenDays: [d0 + 30])
+        XCTAssertEqual(edge.trees, [TreeRuns.Tree(start: d0, days: 30, safe: true, kind: "oak")])
+        XCTAssertEqual(edge.currentDay, 0); XCTAssertEqual(edge.cleanDays, 30)
+        // Two slips in a row leave no empty dry tree.
+        let twice = TreeRuns.read(startDay: d0, today: slip + 2, brokenDays: [slip, slip + 1])
+        XCTAssertEqual(twice.trees.count, 1); XCTAssertEqual(twice.currentDay, 1); XCTAssertEqual(twice.cleanDays, 12)
+        // Bad input never breaks it.
+        XCTAssertEqual(TreeRuns.read(startDay: d0 + 5, today: d0, brokenDays: []).currentDay, 1)
+        XCTAssertEqual(TreeRuns.read(startDay: d0, today: d0 + 3, brokenDays: [d0 - 9, d0 + 99]).currentDay, 4)
+    }
+
+    func testSeedsOpenWithTimeGivenBack() {
+        XCTAssertTrue(TreeRuns.seedOpen("oak", givenBack: 0) && TreeRuns.seedOpen("pine", givenBack: 0) && TreeRuns.seedOpen("olive", givenBack: 0))
+        XCTAssertFalse(TreeRuns.seedOpen("cherry", givenBack: 179)); XCTAssertTrue(TreeRuns.seedOpen("cherry", givenBack: 180))
+        XCTAssertTrue(TreeRuns.seedOpen("maple", givenBack: 360)); XCTAssertFalse(TreeRuns.seedOpen("lemon", givenBack: 719))
+        XCTAssertFalse(TreeRuns.seedOpen("palm", givenBack: 99_999)); XCTAssertNil(TreeRuns.seedMinutes("palm"))
+        XCTAssertEqual(TreeRuns.nextSeed(givenBack: 0), "cherry"); XCTAssertEqual(TreeRuns.nextSeed(givenBack: 400), "lemon")
+        XCTAssertNil(TreeRuns.nextSeed(givenBack: 720))
+        XCTAssertEqual(TreeRuns.kind(2, false), "olive"); XCTAssertEqual(TreeRuns.kind(3, false), "oak")
+    }
+
+    func testFullnessIsMeasuredAgainstTheOwnUsualDay() {
+        XCTAssertEqual(TreeRuns.fullness(givenBack: 15, before: 60, acts: 0), 1)
+        XCTAssertEqual(TreeRuns.fullness(givenBack: 15, before: 240, acts: 0), 0.25)
+        XCTAssertEqual(TreeRuns.fullness(givenBack: 60, before: 240, acts: 0), 1)
+        XCTAssertEqual(TreeRuns.fullness(givenBack: 0, before: 240, acts: 2), 0.2, accuracy: 1e-9)
+        XCTAssertEqual(TreeRuns.fullness(givenBack: 0, before: 240, acts: 9), 0.3, accuracy: 1e-9)
+        XCTAssertEqual(TreeRuns.fullness(givenBack: -5, before: 0, acts: -1), 0)
+        XCTAssertEqual(TreeRuns.fullDayMinutes(before: 20), 10); XCTAssertEqual(TreeRuns.fullDayMinutes(before: 0), 30)
     }
 }

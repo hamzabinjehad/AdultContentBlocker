@@ -8,7 +8,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import app.hisn.android.Edition
@@ -33,7 +35,17 @@ private val IvoryShadow = Color(0xFF5A4512)
 internal fun Modifier.unrotFrame(shape: Shape, hero: Boolean = false): Modifier {
     if (Edition.islamic) return this
     return if (LocalDarkTheme.current) {
-        this.border(1.dp, if (hero) UnrotGold.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.07f), shape)
+        // A card is lit from above: its edge is brighter at the top and fades down, and a faint
+        // sheen lies over the upper part of whatever the card holds. One recipe for every card.
+        val edge = if (hero) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(UnrotGold.copy(alpha = 0.55f), UnrotGold.copy(alpha = 0.20f)))
+            else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.04f)))
+        val sheen = if (hero) UnrotGold.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.035f)
+        this.drawWithContent {
+            drawContent()
+            val outline = shape.createOutline(size, layoutDirection, this)
+            drawOutline(outline, androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(sheen, Color.Transparent), startY = 0f, endY = size.height * 0.55f))
+        }.border(1.dp, edge, shape)
     } else {
         this.shadow(
             elevation = if (hero) 18.dp else 8.dp, shape = shape, clip = false,
@@ -90,6 +102,11 @@ internal fun art3D(icon: androidx.compose.ui.graphics.vector.ImageVector): Int? 
         "Star", "StarRate" -> app.hisn.android.R.drawable.unrot_3d_star
         "Notifications" -> app.hisn.android.R.drawable.unrot_3d_toggle
         "Bolt", "BatteryChargingFull" -> app.hisn.android.R.drawable.unrot_3d_flash
+        "People", "Group", "Groups", "SupervisorAccount" -> app.hisn.android.R.drawable.unrot_3d_people
+        "ColorLens", "Palette" -> app.hisn.android.R.drawable.unrot_3d_magic_trick
+        "Vibration", "NotificationsActive" -> app.hisn.android.R.drawable.unrot_3d_bell
+        "DateRange", "CalendarMonth", "Event", "InsertChart", "BarChart" -> app.hisn.android.R.drawable.unrot_3d_chart
+        "Tune", "Settings" -> app.hisn.android.R.drawable.unrot_3d_dial
         else -> null
     }
 
@@ -149,3 +166,13 @@ internal fun androidx.compose.ui.text.TextStyle.storySerif(): androidx.compose.u
         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
     )
 }
+
+/** Keeps a page that is painted only for the Onyx room dark when the phone is in light mode. */
+@Composable
+internal fun UnrotNight(content: @Composable () -> Unit) {
+    if (LocalDarkTheme.current) content() else HisnTheme(darkTheme = true, content = content)
+}
+
+/** The shield painting carries a gold tick. While a pane is still open it is shown drained of its gold, so the tick only shines when it is true. */
+internal val OpenShieldFilter: androidx.compose.ui.graphics.ColorFilter =
+    androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(.08f) })

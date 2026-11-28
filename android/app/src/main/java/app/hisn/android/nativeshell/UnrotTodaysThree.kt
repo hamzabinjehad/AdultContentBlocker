@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +31,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,7 +135,7 @@ private fun ThreeRow(icon: String, done: Boolean, title: String, body: String, a
             Box(
                 Modifier.size(32.dp).background(if (done) Color(0xFFE7C684) else Color.White.copy(alpha = .08f), CircleShape),
                 contentAlignment = Alignment.Center
-            ) { Text(if (done) "✓" else icon, color = if (done) Color(0xFF2A1C02) else Color(0xFFFFDF8A), fontWeight = FontWeight.Bold) }
+            ) { Text(if (done) "✓" else icon, color = if (done) Color(0xFF2A1C02) else Color(0xFFF7E6BB), fontWeight = FontWeight.Bold) }
             if (!last) Box(Modifier.padding(top = 4.dp).width(2.dp).height(22.dp).background(Color.White.copy(alpha = .1f)))
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -158,8 +162,8 @@ private fun ThreeRow(icon: String, done: Boolean, title: String, body: String, a
 @Composable
 internal fun CheckInDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
-        var mood by remember { mutableIntStateOf(2) }
-        var pull by remember { mutableIntStateOf(-1) }
+        var mood by rememberSaveable { mutableIntStateOf(2) }
+        var pull by rememberSaveable { mutableIntStateOf(-1) }
         AlertDialog(
             onDismissRequest = onDismiss,
             confirmButton = {
@@ -175,7 +179,7 @@ internal fun CheckInDialog(onDismiss: () -> Unit) {
                         moodFaces.forEachIndexed { i, face ->
                             val label = stringResource(moodNames[i])
                             Column(
-                                Modifier.clickable(role = Role.RadioButton, onClickLabel = label) { mood = i },
+                                Modifier.selectable(selected = mood == i, role = Role.RadioButton, onClick = { mood = i }),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(
@@ -196,9 +200,12 @@ internal fun CheckInDialog(onDismiss: () -> Unit) {
                                 stringResource(res),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (pull == i) Color(0xFF2A1C02) else MaterialTheme.colorScheme.onSurface,
+                                // 48 dp to touch; the chip itself keeps its size, centred in it.
                                 modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .selectable(selected = pull == i, role = Role.RadioButton, onClick = { pull = i })
+                                    .wrapContentHeight()
                                     .background(if (pull == i) Color(0xFFE7C684) else Color.White.copy(alpha = .08f), CircleShape)
-                                    .clickable(role = Role.RadioButton) { pull = i }
                                     .padding(horizontal = 14.dp, vertical = 8.dp)
                             )
                         }

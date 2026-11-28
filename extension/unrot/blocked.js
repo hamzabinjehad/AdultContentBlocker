@@ -17,6 +17,7 @@
 
 import { initLanguage, t } from "../lib/i18n.js";
 import { BREATH, recordPause } from "../lib/pause.js";
+import { EDITION } from "../edition.js";
 
 /* ── Shared with the moment page ─────────────────────────────────────────── */
 
@@ -93,6 +94,69 @@ export function fillPlacesRow(row, labelEl, places, go) {
   row.hidden = false;
 }
 
+/* The breath flower: the same one the Unrot app draws (BreathRing in the
+   Android app, drawBreathPetals): five gold layers with a five-lobed outline,
+   opening on the in-breath and closing on the out-breath. Drawn on a canvas so
+   every size is sharp. Never a second design: one flower in every Unrot. */
+const FLOWER_COLOURS = ["#C98D22", "#E0A832", "#E7C684", "#FFD978", "#FFF1C4"];
+const FLOWER_LAYERS = [1, 0.8, 0.6, 0.41, 0.22];
+
+/** One frame of the flower. `open` is 0 (closed) to 1 (open). */
+export function drawFlower(canvas, open) {
+  const ratio = Math.min(3, globalThis.devicePixelRatio || 1);
+  const box = canvas.clientWidth || 200;
+  if (canvas.width !== Math.round(box * ratio)) canvas.width = canvas.height = Math.round(box * ratio);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const scale = Math.max(0, Math.min(1, open));
+  const c = canvas.width / 2, radius = c * 0.94;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const glow = ctx.createRadialGradient(c, c, 0, c, c, radius * 1.05);
+  glow.addColorStop(0, `rgba(231, 198, 132, ${0.35 * Math.max(0.4, scale)})`);
+  glow.addColorStop(1, "rgba(231, 198, 132, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(c, c, radius * 1.05, 0, Math.PI * 2); ctx.fill();
+  FLOWER_LAYERS.forEach((layer, i) => {
+    const big = radius * layer * (0.62 + 0.38 * scale);
+    ctx.beginPath();
+    for (let deg = 0; deg <= 360; deg += 3) {
+      const t = deg * Math.PI / 180;
+      const r = big * (0.8 + 0.2 * Math.abs(Math.cos(2.5 * t)) ** 0.55);
+      const x = c + r * Math.cos(t - Math.PI / 2), y = c + r * Math.sin(t - Math.PI / 2);
+      if (deg === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = FLOWER_COLOURS[i];
+    ctx.fill();
+  });
+}
+
+/**
+ * A flower that moves: `to(open, ms)` eases it there. With reduced motion it
+ * jumps. `stop()` ends the animation.
+ */
+export function flower(canvas, start = 0.38) {
+  let now = start, from = start, target = start, began = 0, length = 0, frame = null, stopped = false;
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+  const step = (time) => {
+    frame = null;
+    if (stopped) return;
+    const t = length <= 0 ? 1 : Math.min(1, (time - began) / length);
+    now = from + (target - from) * ease(t);
+    drawFlower(canvas, now);
+    if (t < 1) frame = requestAnimationFrame(step);
+  };
+  requestAnimationFrame(() => drawFlower(canvas, now));
+  return {
+    to(open, ms) {
+      from = now; target = open; began = performance.now();
+      length = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
+      if (frame === null) frame = requestAnimationFrame(step);
+    },
+    stop() { stopped = true; if (frame !== null) cancelAnimationFrame(frame); },
+  };
+}
+
 const RING = 326.7;
 const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
@@ -107,16 +171,27 @@ export function breathe(side, done) {
   ring.className = "mo-ring mo-breath";
   ring.setAttribute("role", "timer");
   ring.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="52"/><circle class="fi" cx="60" cy="60" r="52"/></svg>';
+  // Unrot breathes with its own flower; the ring stays as the thin line around it.
+  let bloom = null;
+  if (EDITION === "unrot") {
+    ring.classList.add("mo-flower");
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    ring.append(canvas);
+    bloom = flower(canvas);
+  }
   const word = document.createElement("span");
   word.setAttribute("aria-live", "polite");
-  ring.append(word);
+  if (!bloom) ring.append(word);
   const steps = document.createElement("div");
   steps.className = "mo-breath-steps";
   steps.setAttribute("aria-hidden", "true");
   for (let i = 0; i < BREATH.cycles; i++) steps.append(document.createElement("i"));
   const hint = document.createElement("small");
   hint.textContent = t("moment.breathHint");
-  side.replaceChildren(ring, steps, hint);
+  // With the flower the words sit under it, where they can be read over nothing.
+  if (bloom) side.replaceChildren(ring, word, steps, hint); else side.replaceChildren(ring, steps, hint);
+  if (bloom) word.className = "mo-breath-word";
   const fill = ring.querySelector(".fi");
   if (reducedMotion()) ring.classList.add("full");
 
@@ -128,6 +203,7 @@ export function breathe(side, done) {
       fill.style.transitionDuration = `${inhale ? BREATH.inMs : BREATH.outMs}ms`;
       ring.classList.toggle("full", inhale);
     }
+    bloom?.to(inhale ? 1 : 0, inhale ? BREATH.inMs : BREATH.outMs);
     word.textContent = t(inhale ? "moment.breatheIn" : "moment.breatheOut");
     setTimeout(() => {
       if (stopped) return;
@@ -142,7 +218,7 @@ export function breathe(side, done) {
   // One frame at empty first, so the first fill animates from nothing.
   requestAnimationFrame(() => requestAnimationFrame(() => phase(true)));
   if (side.scrollIntoView && side.getBoundingClientRect().top > innerHeight - 80) side.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
-  return () => { stopped = true; };
+  return () => { stopped = true; bloom?.stop(); };
 }
 
 /* ── The block page ──────────────────────────────────────────────────────── */
@@ -248,7 +324,33 @@ async function blockPage() {
   breatheBtn.addEventListener("click", () => {
     stopBreath?.();
     breatheBtn.disabled = true;
-    stopBreath = breathe(side, () => { side.replaceChildren(art); breatheBtn.disabled = false; stopBreath = null; });
+    const kept = [...side.childNodes];
+    stopBreath = breathe(side, () => {
+      // The breath is done: the crack is sealed with gold, as in the app.
+      side.replaceChildren(...kept);
+      $("seal").textContent = t("moment.block.sealed");
+      $("jar").src = "unrot/glass-gold.webp";
+      // Unrot's own page listens for this and wakes the plant behind the mended glass
+      // (unrot/blocked-life.js). This file is shared with the Hisn build, which has no jar.
+      document.dispatchEvent(new CustomEvent("unrot-sealed"));
+      breatheBtn.disabled = false;
+      stopBreath = null;
+    });
+  });
+
+  // The person's own reason, and how often they already walked away today.
+  // Both are kept in this browser; neither names a site.
+  ask({ type: "unrotPrefs" }).then((res) => {
+    const reason = typeof res?.prefs?.reason === "string" ? res.prefs.reason.trim() : "";
+    if (!reason) return;
+    $("ownText").textContent = reason;            // the person's words: text, never markup
+    $("own").hidden = false;
+  });
+  ask({ type: "unrotDay" }).then((res) => {
+    const walked = Number.isInteger(res?.walked) ? res.walked : 0;
+    if (walked < 1) return;
+    $("walked").textContent = walked === 1 ? t("moment.block.walked.one") : t("moment.block.walked.many", walked);
+    $("walked").hidden = false;
   });
 
   // The day's count of walked-away moments, kept exactly as Hisn's page keeps it.

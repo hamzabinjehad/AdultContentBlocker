@@ -276,7 +276,7 @@ private fun MonthCalendar(
                                     })
                                 Spacer(Modifier.size(2.dp))
                                 Box(Modifier.size(5.dp).background(
-                                    if (n in marked) (if (isPicked) UnrotInk else androidx.compose.ui.graphics.Color(0xFFE0A532)) else androidx.compose.ui.graphics.Color.Transparent,
+                                    if (n in marked) (if (isPicked) UnrotInk else androidx.compose.ui.graphics.Color(0xFFC9A055)) else androidx.compose.ui.graphics.Color.Transparent,
                                     CircleShape))
                             }
                         }

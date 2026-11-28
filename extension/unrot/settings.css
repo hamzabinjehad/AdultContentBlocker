@@ -50,7 +50,7 @@ a.row:hover { background: rgba(255, 255, 255, .08); }
 .row .hint { margin: -4px 0 0; }
 
 /* The dashed note: what this page is for, without the app. */
-.dashed { margin: 0; border: 1px dashed rgba(240, 185, 60, .4); border-radius: 14px; padding: 11px 14px;
+.dashed { margin: 0; border: 1px dashed rgba(231, 198, 132, .4); border-radius: 14px; padding: 11px 14px;
           font-size: 13px; color: #f6d98c; line-height: 1.45; }
 
 /* Standalone controls. */
@@ -77,10 +77,10 @@ textarea:disabled, input:disabled { opacity: .55; }
 .place-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: place; }
 .place { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.5fr) auto; align-items: center; gap: 10px;
          padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .06); }
-.place.first { box-shadow: inset 0 0 0 1px rgba(240, 185, 60, .35); }
+.place.first { box-shadow: inset 0 0 0 1px rgba(231, 198, 132, .35); }
 .obj-btn { width: 44px; height: 44px; border: 0; border-radius: 12px; padding: 5px; cursor: pointer;
            background: linear-gradient(160deg, var(--tile-a), var(--tile-b)); box-shadow: 0 0 0 1px var(--hair); }
-.obj-btn:hover { box-shadow: 0 0 0 1px rgba(240, 185, 60, .5); }
+.obj-btn:hover { box-shadow: 0 0 0 1px rgba(231, 198, 132, .5); }
 .obj-btn img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .place .field { display: grid; gap: 3px; min-width: 0; }
 .place .field span { font-size: 10px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--quiet); padding-inline-start: 2px; }
@@ -97,7 +97,7 @@ textarea:disabled, input:disabled { opacity: .55; }
 .save-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 
 /* The preview of a closed page's buttons. */
-.preview { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: #131210;
+.preview { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: #09090a;
            box-shadow: 0 0 0 1px var(--line); }
 .preview .u-eb { margin: 0; padding: 0; }
 .preview-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -114,7 +114,7 @@ textarea:disabled, input:disabled { opacity: .55; }
 .picker-grid { display: grid; grid-template-columns: repeat(5, 44px); gap: 6px; }
 .picker-grid button { width: 44px; height: 44px; padding: 5px; border: 0; border-radius: 11px; cursor: pointer;
                       background: linear-gradient(160deg, var(--tile-a), var(--tile-b)); box-shadow: 0 0 0 1px var(--hair); }
-.picker-grid button:hover { box-shadow: 0 0 0 1px rgba(240, 185, 60, .5); }
+.picker-grid button:hover { box-shadow: 0 0 0 1px rgba(231, 198, 132, .5); }
 .picker-grid button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--gold); }
 .picker-grid img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
@@ -146,3 +146,7 @@ textarea:disabled, input:disabled { opacity: .55; }
   .place .field.url, .place .tools { grid-column: 2; }
   .range { padding-inline-start: 0; }
 }
+
+/* Your reason: one line, in the serif the closed page shows it in. */
+#reason { width: 100%; height: 42px; border: 0; border-radius: 11px; padding: 0 13px; background: rgba(255, 255, 255, .07); color: var(--text); font: 400 16px var(--serif); }
+#reason::placeholder { color: rgba(246, 243, 237, .38); }

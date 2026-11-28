@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot: small wording fixes from the 28 Nov polish run. -->
+<resources>
+    <string name="fxm_milestone_quiet">You stayed with it, day after day. That was your choice every time.</string>
+</resources>

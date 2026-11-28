@@ -174,7 +174,7 @@ struct UnrotMenuPanel: View {
     private func row(emoji: String, name: String, line: String, trailing: String?, fraction: Double?) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text(verbatim: emoji).font(.system(size: 20)).frame(width: 26).accessibilityHidden(true)
+                UnrotObject(emoji, size: 20).frame(width: 26).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: name).font(.system(size: 13, weight: .medium)).foregroundStyle(HnPalette.ink).lineLimit(1)
                     Text(verbatim: line).font(.system(size: 11.5)).foregroundStyle(HnPalette.muted).lineLimit(1)
@@ -209,14 +209,14 @@ struct UnrotMenuPanel: View {
                 ForEach(summary.days) { day in
                     VStack(spacing: 4) {
                         ZStack(alignment: .bottom) {
-                            RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white.opacity(0.06))
+                            Capsule().fill(Color.white.opacity(0.07))
                             if let share = day.share {
-                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                Capsule()
                                     .fill(day.isToday ? HnPalette.accent : HnPalette.accent.opacity(0.45))
-                                    .frame(height: max(3, 40 * share))
+                                    .frame(height: max(10, 40 * share))
                             }
                         }
-                        .frame(height: 40)
+                        .frame(width: 10, height: 40)
                         Text(verbatim: day.letter).font(.system(size: 10, weight: day.isToday ? .bold : .regular))
                             .foregroundStyle(day.isToday ? HnPalette.ink : HnPalette.faint)
                     }
@@ -233,7 +233,7 @@ struct UnrotMenuPanel: View {
         HStack(spacing: 8) {
             Button(action: onFocus) {
                 Label(summary.focus == nil ? "Focus 25 m" : "Focus is on", systemImage: "play.fill")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(red: 0.16, green: 0.11, blue: 0))
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(red: 0.11, green: 0.078, blue: 0.016))
                     .frame(maxWidth: .infinity).frame(height: 34)
                     .background(Capsule().fill(HnPalette.accent))
             }

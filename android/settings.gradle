@@ -3,7 +3,19 @@ pluginManagement {
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories { google(); mavenCentral() }
+    repositories {
+        google(); mavenCentral()
+        // Direct build only: the on-phone "make it stay" setup talks to the phone's own wireless
+        // debugging through libadb-android, which is published on JitPack alone. Nothing else
+        // may resolve from there.
+        exclusiveContent {
+            forRepository { maven { url = uri('https://jitpack.io') } }
+            filter {
+                includeGroup 'com.github.MuntashirAkon'
+                includeGroup 'com.github.MuntashirAkon.spake2-java'
+            }
+        }
+    }
 }
 rootProject.name = 'HisnAndroid'
 include ':app'

@@ -5,8 +5,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Cities for prayer times, chosen without any location permission: the default is the city of the
- * phone's time zone, and the user can pick another in Settings. Each city carries the calculation
+ * Cities for prayer times: the default is the city of the phone's time zone, the user can pick
+ * another in Settings, or ask for their approximate location ("here"). Each city carries the calculation
  * method its people usually follow.
  */
 public final class PrayerPlaces {
@@ -116,5 +116,41 @@ public final class PrayerPlaces {
     public static Place forZone(String zoneId) {
         if (zoneId != null) for (Place p : ALL) if (p.zone.equals(zoneId)) return p;
         return ALL.get(0);
+    }
+
+    /** The listed city closest to a point. It names "My location" and lends it its method. */
+    public static Place nearest(double latitude, double longitude) {
+        Place best = ALL.get(0);
+        double bestDistance = Double.MAX_VALUE;
+        for (Place p : ALL) {
+            double dLat = p.latitude - latitude;
+            double dLon = (p.longitude - longitude) * Math.cos(Math.toRadians((p.latitude + latitude) / 2));
+            double d = dLat * dLat + dLon * dLon;
+            if (d < bestDistance) { bestDistance = d; best = p; }
+        }
+        return best;
+    }
+
+    /** "My location": an approximate position in the phone's own time zone, named after the nearest city. */
+    public static Place here(double latitude, double longitude, String zoneId) {
+        Place near = nearest(latitude, longitude);
+        return new Place("here", "My location \u00b7 near " + near.en, "\u0645\u0648\u0642\u0639\u064a \u00b7 \u0642\u0631\u0628 " + near.ar,
+                latitude, longitude, zoneId, near.method);
+    }
+
+    /**
+     * The place prayer times are worked out for: the saved position when the key is "here" and a
+     * position is saved, else the chosen city, else the city of the time zone.
+     */
+    public static Place resolve(String key, String latitude, String longitude, String zoneId) {
+        if ("here".equals(key) && latitude != null && longitude != null) {
+            try {
+                return here(Double.parseDouble(latitude), Double.parseDouble(longitude), zoneId);
+            } catch (NumberFormatException damaged) {
+                // Fall through to the time zone's city.
+            }
+        }
+        Place chosen = byKey(key);
+        return chosen != null ? chosen : forZone(zoneId);
     }
 }

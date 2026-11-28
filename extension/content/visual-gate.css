@@ -3,9 +3,19 @@
    Selected media of every nonzero size is checked; small thumbnails are not
    exempt. Pending/unknown (including zero-area and unreadable media) remains
    withheld until a verified result or an explicit applicable opt-out. */
-html:not([data-hisn-visual-gate="off"]):not([data-hisn-visual-images="off"]) img:not([data-hisn-visual="checked"]):not([data-hisn-visual="pending"]),
-html:not([data-hisn-visual-gate="off"]):not([data-hisn-visual-videos="off"]) video:not([data-hisn-visual="checked"]):not([data-hisn-visual="pending"]){
+html:not([data-hisn-visual-wait="blur"]):not([data-hisn-visual-gate="off"]):not([data-hisn-visual-images="off"]) img:not([data-hisn-visual="checked"]):not([data-hisn-visual="pending"]),
+html:not([data-hisn-visual-wait="blur"]):not([data-hisn-visual-gate="off"]):not([data-hisn-visual-videos="off"]) video:not([data-hisn-visual="checked"]):not([data-hisn-visual="pending"]){
   visibility:hidden!important;
+}
+/* Only people are being covered, and with a blur (data-hisn-visual-wait="blur",
+   set by content/visual.js; never while adult-media checks are on). Then a
+   picture that is not checked yet, or could not be checked, is blurred like a
+   covered one instead of removed: the person chose a blur, and a page of empty
+   boxes reads as broken. Nothing is shown clearly until it has a verdict. */
+html[data-hisn-visual-wait="blur"]:not([data-hisn-visual-gate="off"]):not([data-hisn-visual-images="off"]) img:not([data-hisn-visual="checked"]),
+html[data-hisn-visual-wait="blur"]:not([data-hisn-visual-gate="off"]):not([data-hisn-visual-videos="off"]) video:not([data-hisn-visual="checked"]){
+  filter:blur(24px) grayscale(1) brightness(.88)!important;
+  clip-path:inset(0)!important;
 }
 /* Being checked right now: covered by the same strong blur the person cover
    uses, not removed from the page. The wait for a verdict is short, and a page

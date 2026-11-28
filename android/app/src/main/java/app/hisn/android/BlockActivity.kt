@@ -1,5 +1,8 @@
 package app.hisn.android
 
+import app.hisn.android.nativeshell.UnrotStoneButton
+import app.hisn.android.nativeshell.UnrotGoldButton
+import app.hisn.android.nativeshell.ShieldInRing
 import app.hisn.android.nativeshell.arabicDigitsContext
 import app.hisn.android.nativeshell.HisnBlockMoment
 import app.hisn.android.nativeshell.ia
@@ -84,6 +87,25 @@ class BlockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Prayer calm (Islamic edition): the phone is quiet for the prayer, so this page shows the
+        // prayer instead of a rule. "I prayed" marks it on Home; either answer ends this window.
+        val prayer = PrayerCalm.currentPrayer(this)
+        if (intent.getBooleanExtra("prayer", false) && prayer >= 0) {
+            setContent {
+                HisnTheme(darkTheme = isSystemInDarkTheme()) {
+                    app.hisn.android.nativeshell.PrayerCalmPage(prayer, PrayerCalm.minutesLeft(this),
+                        onPrayed = {
+                            val today = java.time.LocalDate.now()
+                            if (app.hisn.android.nativeshell.HisnPrayers.prayed(this, today) and (1 shl prayer) == 0) {
+                                app.hisn.android.nativeshell.HisnPrayers.togglePrayed(this, prayer, today)
+                            }
+                            PrayerCalm.release(this); finish()
+                        },
+                        onUrgent = { PrayerCalm.release(this); finish() })
+                }
+            }
+            return
+        }
         if (savedInstanceState == null) { ShieldMoments.mark(this); StepIns.record(this, StepIns.CLOSED) }
         // Only an installed app is named: an unknown package would show as a raw ID.
         val raw = intent.getStringExtra("app")?.takeIf { it.isNotEmpty() && it != packageName }
@@ -216,7 +238,11 @@ class BlockActivity : ComponentActivity() {
                     Reason.APP -> R.drawable.unrot_3d_lock
                     Reason.PAGE_WORD, Reason.PAGE_VISUAL -> R.drawable.unrot_3d_shield
                 } else null
-                if (art != null) {
+                val adultPage = reason == Reason.PAGE_WORD || reason == Reason.PAGE_VISUAL
+                if (adultPage) {
+                    // an adult page that stayed closed: the shield whole in its gold ring
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().popIn(), contentAlignment = androidx.compose.ui.Alignment.Center) { ShieldInRing() }
+                } else if (art != null) {
                     androidx.compose.foundation.layout.Box(Modifier.popIn().size(112.dp)) {
                         Float3D(art, 104.dp)
                         if (app != null) androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.BottomEnd)) {
@@ -276,25 +302,20 @@ class BlockActivity : ComponentActivity() {
                 Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 16.dp, top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Button(
-                    onClick = { haptics.confirm(); goHome() },
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                ) { Text(stringResource(R.string.block_back), style = MaterialTheme.typography.titleMedium) }
+                val breathe = {
+                    haptics.tap()
+                    startActivity(PauseEntry.intent(this@BlockActivity).putExtra(BreatheActivity.EXTRA_QUICK, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    finish()
+                }
+                // One gold button: a breath after an adult page, walking away after anything else.
+                if (reason == Reason.PAGE_WORD || reason == Reason.PAGE_VISUAL) {
+                    UnrotGoldButton(stringResource(R.string.block_breathe), icon = R.drawable.unrot_3d_pause, onClick = breathe)
+                    UnrotStoneButton(stringResource(R.string.block_back)) { haptics.confirm(); goHome() }
+                } else {
+                    UnrotGoldButton(stringResource(R.string.block_back)) { haptics.confirm(); goHome() }
+                    UnrotStoneButton(stringResource(R.string.block_breathe), onClick = breathe)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(
-                        onClick = {
-                            haptics.tap()
-                            startActivity(PauseEntry.intent(this@BlockActivity).putExtra(BreatheActivity.EXTRA_QUICK, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            finish()
-                        },
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)
-                    ) {
-                        Icon(Icons.Rounded.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.size(8.dp))
-                        Text(stringResource(R.string.block_breathe))
-                    }
                     if (reason == Reason.FEED && app != null && label != null) {
                         TextButton(onClick = { haptics.tap(); openRest(app) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                             Text(stringResource(R.string.block_open_rest, label), maxLines = 2)

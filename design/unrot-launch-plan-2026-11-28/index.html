@@ -1,0 +1,397 @@
+<title>Unrot Launch Plan 2027</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column; a week-by-week ledger with two tracks (build / tell) side by side, stacking on phones. Unrot's own onyx + champagne gold. */
+:root{
+  --bg:#0b0b0c; --surface:#141416; --raise:#1b1b1e; --line:#2a2a2e;
+  --fg:#ece8df; --muted:#9d988d; --gold:#e7c684; --gold-ink:#e7c684;
+  --warn:#f0a07a; --ok:#9fcf9a;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f5f4f1; --surface:#ffffff; --raise:#efede8; --line:#dfdcd5;
+  --fg:#18181b; --muted:#5e5a52; --gold:#c9a24e; --gold-ink:#7c5d17;
+  --warn:#a4471f; --ok:#2f6b2a; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f5f4f1; --surface:#ffffff; --raise:#efede8; --line:#dfdcd5;
+  --fg:#18181b; --muted:#5e5a52; --gold:#c9a24e; --gold-ink:#7c5d17;
+  --warn:#a4471f; --ok:#2f6b2a; color-scheme:light}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 4rem}
+.wrap{max-width:60rem;margin:0 auto}
+.read{max-width:42rem}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.2rem,5vw,3.4rem);letter-spacing:-.01em}
+h2{font-size:1.9rem;margin-bottom:.6rem}
+h3{font-size:1.2rem;margin-bottom:.4rem}
+p{margin:0 0 .9rem}
+a{color:var(--gold-ink)}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.lede{font-size:1.15rem;color:var(--muted);max-width:40rem}
+header.top{padding-block:3.5rem 2rem;border-bottom:1px solid var(--line);display:grid;gap:1rem}
+section{padding-block:3rem 0;display:grid;gap:1rem}
+.num{font-variant-numeric:tabular-nums}
+.gold{color:var(--gold-ink)}
+
+/* goal strip */
+.goal{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.goal div{background:var(--surface);padding:1.1rem 1.2rem;display:grid;gap:.15rem;min-width:0}
+.goal b{font-family:var(--display);font-size:1.9rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--gold-ink)}
+.goal span{font-size:.88rem;color:var(--muted)}
+
+/* decisions */
+.decide{display:grid;gap:.75rem}
+.dec{border:1px solid var(--line);border-left:3px solid var(--warn);background:var(--surface);border-radius:10px;padding:1rem 1.2rem;display:grid;gap:.3rem}
+.dec .by{font-size:.8rem;font-weight:600;color:var(--warn);letter-spacing:.06em;text-transform:uppercase}
+.dec p{margin:0}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:34rem;font-size:.93rem}
+th,td{text-align:left;padding:.7rem .9rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--raise)}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+
+/* weeks */
+.week{border-top:1px solid var(--line);padding-block:1.6rem .4rem;display:grid;grid-template-columns:12rem 1fr;gap:1.5rem}
+.week .when{display:grid;align-content:start;gap:.3rem}
+.week .when b{font-family:var(--display);font-size:1.3rem;font-weight:600}
+.week .when span{font-size:.88rem;color:var(--muted)}
+.tracks{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;min-width:0}
+.track{min-width:0}
+.track h4{margin:0 0 .5rem;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.track.dev h4::before{content:"Build · ";color:var(--gold-ink)}
+.track.mkt h4::before{content:"Tell · ";color:var(--gold-ink)}
+.week.launch .when b{color:var(--gold-ink)}
+ul.check{list-style:none;padding:0;margin:0;display:grid;gap:.45rem}
+ul.check li{display:grid;grid-template-columns:1.3rem 1fr;gap:.5rem;align-items:start;font-size:.95rem}
+ul.check input{margin:.3rem 0 0;accent-color:var(--gold);width:1rem;height:1rem}
+ul.check label{cursor:pointer}
+ul.check .hot{color:var(--warn);font-weight:600}
+@media (max-width:760px){.week{grid-template-columns:1fr;gap:.8rem}.tracks{grid-template-columns:1fr}}
+
+/* cards for pillars */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.2rem;min-width:0}
+.card p:last-child,.card ul:last-child{margin-bottom:0}
+.card ul{padding-left:1.1rem;margin:.3rem 0 0}
+.card li{margin-bottom:.25rem}
+.hook{font-family:var(--display);font-size:1.05rem;border-left:2px solid var(--gold);padding-left:.8rem;margin:.5rem 0}
+blockquote{margin:0;padding:1rem 1.2rem;background:var(--raise);border-radius:10px;font-size:.95rem;white-space:pre-line}
+.note{font-size:.9rem;color:var(--muted)}
+ol.steps{padding-left:1.2rem;margin:0;display:grid;gap:.4rem}
+.progress{font-size:.85rem;color:var(--muted)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="eyebrow">Unrot · launch plan · written 28 November 2026</div>
+  <h1>Ship on 1 January.<br>Reach 5,000 paying people by the end of 2027.</h1>
+  <p class="lede">A five-week plan to launch and then a year to grow, for mostly European, non-religious people who want to quit porn and stop scrolling. Each week has a build track and a tell track. Marketing costs €400 at most, and nearly all reach comes from our own free videos.</p>
+  <p class="progress" id="prog">0 of 0 tasks ticked (saved in this browser only)</p>
+</header>
+
+<section>
+  <div class="eyebrow">The target in numbers</div>
+  <div class="goal">
+    <div><b class="num">5,000</b><span>paying Plus members by 31 Dec 2027</span></div>
+    <div><b class="num">≈170k</b><span>installs needed at a 3% free-to-paid rate</span></div>
+    <div><b class="num">€29.99</b><span>a year for Plus (proposed, not decided)</span></div>
+    <div><b class="num">≈€127k</b><span>a year after the stores' 15% cut, if we hit 5,000</span></div>
+    <div><b class="num">€400</b><span>paid marketing, total, no more</span></div>
+  </div>
+  <p class="read note">About 3% is a normal rate for a good freemium app that sells a subscription. Opal went from 20% to 9% when it opened a real free tier, but its income doubled. We plan with 3% so that we're not surprised.</p>
+</section>
+
+<section>
+  <div class="eyebrow">Settle these this week</div>
+  <h2>Five decisions that block everything else</h2>
+  <div class="decide">
+    <div class="dec"><span class="by">By Mon 30 Nov</span><h3>The name</h3><p>Another iOS screen-time app is already called "Unrot". If we build social accounts under this name, people who search for it find their app, and we risk a trademark complaint. Choose the final name now, check the EU trademark database (EUIPO TMview), both stores and the @handles, then claim every handle on the same day.</p></div>
+    <div class="dec"><span class="by">By Mon 30 Nov</span><h3>Your Google Play account type</h3><p>A <b>personal</b> Play developer account created after 13 November 2023 has to run a closed test with at least 12 testers for 14 days in a row before it can publish. To be live on 1 January, that test must start by <b>Mon 7 December</b>. An organization account, or an older personal account, skips this rule.</p></div>
+    <div class="dec"><span class="by">By Wed 2 Dec</span><h3>Which platforms launch on day one</h3><p>My recommendation: <b>Android</b> launches with Plus for sale. The <b>Mac app and Chrome extension</b> launch free as a public beta. The <b>iPhone</b> follows by the end of January, once Apple approves the Screen Time entitlement. Plus syncing across phone, Mac and browser isn't built, so we don't sell it yet.</p></div>
+    <div class="dec"><span class="by">By Wed 2 Dec</span><h3>Price and the free tier</h3><p>Adult-content blocking, Breathe and the lock stay free forever. That's our edge over BlockerX and Quitum, which lock everything behind roughly €125 a year. Plus is €29.99 a year or €4.99 a month, with a 7-day trial. We test €39.99 in the spring.</p></div>
+    <div class="dec"><span class="by">By Fri 4 Dec</span><h3>The non-commercial block lists</h3><p>Three of the nine block-list sources (the UT1 lists) are free for non-commercial use only. Because Unrot sells Plus, either turn them off in <code>blocklist/sources.json</code> for the Unrot build, or write to the university for permission. Check that the hagezi GPL list is credited.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Five weeks to launch</div>
+  <h2>Week by week</h2>
+  <p class="read note">Tick tasks as you go. The ticks stay in this browser only.</p>
+
+  <div class="week">
+    <div class="when"><b>Week 1</b><span class="num">30 Nov – 6 Dec</span><span>Accounts, the name, the store paperwork</span></div>
+    <div class="tracks">
+      <div class="track dev"><h4>App and stores</h4><ul class="check">
+        <li><input type="checkbox" id="w1d1"><label for="w1d1">Commit the uncommitted Unrot work (Onyx look, Plus offer, truth fixes, extension) in small, clear commits</label></li>
+        <li><input type="checkbox" id="w1d2"><label for="w1d2" class="hot">Play Console: create the Unrot app, a payments profile, and the Plus products (yearly, monthly, 7-day trial)</label></li>
+        <li><input type="checkbox" id="w1d3"><label for="w1d3">Fill in Play's Data safety form ("no data collected") and the VPN service and accessibility declarations, with a short screen recording of each</label></li>
+        <li><input type="checkbox" id="w1d4"><label for="w1d4" class="hot">Apple Developer Program ($99): enrol, then request the Family Controls distribution entitlement the same day, because Apple can take weeks</label></li>
+        <li><input type="checkbox" id="w1d5"><label for="w1d5">Chrome Web Store developer account ($5)</label></li>
+        <li><input type="checkbox" id="w1d6"><label for="w1d6">Turn the UT1 lists off for the Unrot build, or get permission</label></li>
+        <li><input type="checkbox" id="w1d7"><label for="w1d7">Upload a release-signed AAB to Play internal testing; check that billing works with a license tester account</label></li>
+      </ul></div>
+      <div class="track mkt"><h4>Audience</h4><ul class="check">
+        <li><input type="checkbox" id="w1m1"><label for="w1m1">Claim the handles: TikTok, Instagram, YouTube, X, Reddit user, Threads</label></li>
+        <li><input type="checkbox" id="w1m2"><label for="w1m2">A one-page site with an email waitlist (MailerLite or Buttondown free tier) and a privacy policy</label></li>
+        <li><input type="checkbox" id="w1m3"><label for="w1m3">Get the 10 core books and start the idea notes (list further down)</label></li>
+        <li><input type="checkbox" id="w1m4"><label for="w1m4">Film 10 short videos in one session; post one a day from Tuesday</label></li>
+        <li><input type="checkbox" id="w1m5"><label for="w1m5">Start being useful on r/pornfree, r/NoFap and r/nosurf. No links yet</label></li>
+        <li><input type="checkbox" id="w1m6"><label for="w1m6">Find the first 12 closed testers: friends, the waitlist, a Reddit post asking for testers</label></li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="week">
+    <div class="when"><b>Week 2</b><span class="num">7 – 13 Dec</span><span>Closed test starts. The 14-day clock is running</span></div>
+    <div class="tracks">
+      <div class="track dev"><h4>App and stores</h4><ul class="check">
+        <li><input type="checkbox" id="w2d1"><label for="w2d1" class="hot">Mon 7 Dec: Play closed test live with 12 or more opted-in testers</label></li>
+        <li><input type="checkbox" id="w2d2"><label for="w2d2">Fix what the study found: weak first-day states on Rules, Progress and You, and the nine reading screens in a row in setup</label></li>
+        <li><input type="checkbox" id="w2d3"><label for="w2d3">Real-phone run on a Samsung, a Xiaomi and a Pixel: setup, blocking, reboot, battery (the owner runs it)</label></li>
+        <li><input type="checkbox" id="w2d4"><label for="w2d4">Mac: Developer ID signing, notarization and a .pkg for the Unrot edition; install it on a clean Mac</label></li>
+        <li><input type="checkbox" id="w2d5"><label for="w2d5">Extension: load it in real Chrome for the first time; test the rule book alone and with the Mac app</label></li>
+      </ul></div>
+      <div class="track mkt"><h4>Audience</h4><ul class="check">
+        <li><input type="checkbox" id="w2m1"><label for="w2m1">Publish the first long YouTube video: "What porn does to your dopamine, explained without shame" (8–12 min)</label></li>
+        <li><input type="checkbox" id="w2m2"><label for="w2m2">Cut 6 shorts out of it; one a day on TikTok, Reels and Shorts</label></li>
+        <li><input type="checkbox" id="w2m3"><label for="w2m3">List 40 small creators (5k–30k followers) in self-improvement, Stoicism, NoFap and digital minimalism</label></li>
+        <li><input type="checkbox" id="w2m4"><label for="w2m4">Write the store listing: title, short line, 8 screenshots, a 20-second video</label></li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="week">
+    <div class="when"><b>Week 3</b><span class="num">14 – 20 Dec</span><span>Freeze features; only fixes from here</span></div>
+    <div class="tracks">
+      <div class="track dev"><h4>App and stores</h4><ul class="check">
+        <li><input type="checkbox" id="w3d1"><label for="w3d1" class="hot">Feature freeze on Wednesday 16 December</label></li>
+        <li><input type="checkbox" id="w3d2"><label for="w3d2">Fix every crash and bug the testers report; read Play's pre-launch report</label></li>
+        <li><input type="checkbox" id="w3d3"><label for="w3d3">Submit the extension to the Chrome Web Store as unlisted; justify each permission in plain words</label></li>
+        <li><input type="checkbox" id="w3d4"><label for="w3d4">Mac: add Sparkle updates before the first public build</label></li>
+        <li><input type="checkbox" id="w3d5"><label for="w3d5">Set up Play promo codes for creators and a referral offer (one free month for each friend invited)</label></li>
+      </ul></div>
+      <div class="track mkt"><h4>Audience</h4><ul class="check">
+        <li><input type="checkbox" id="w3m1"><label for="w3m1">Send the first 20 creator messages (template further down)</label></li>
+        <li><input type="checkbox" id="w3m2"><label for="w3m2">Second long video: "The 90 seconds after an urge: what to do, step by step"</label></li>
+        <li><input type="checkbox" id="w3m3"><label for="w3m3">Announce "Unrot January" to the waitlist: a free 31-day challenge starting 1 January</label></li>
+        <li><input type="checkbox" id="w3m4"><label for="w3m4">Look at the numbers: which 2 shorts did best? Make 3 more like them</label></li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="week">
+    <div class="when"><b>Week 4</b><span class="num">21 – 27 Dec</span><span>Apply for production; review over the holidays</span></div>
+    <div class="tracks">
+      <div class="track dev"><h4>App and stores</h4><ul class="check">
+        <li><input type="checkbox" id="w4d1"><label for="w4d1" class="hot">Mon 21 Dec: 14 days done. Apply for production access in Play Console</label></li>
+        <li><input type="checkbox" id="w4d2"><label for="w4d2">Prepare the production release with a staged rollout (20%, then 100% after 48 h without crashes)</label></li>
+        <li><input type="checkbox" id="w4d3"><label for="w4d3">Website: download buttons, privacy policy, support page ("I can't turn it off" and "How do I cancel Plus?")</label></li>
+        <li><input type="checkbox" id="w4d4"><label for="w4d4">Write a plan B: if Play hasn't approved by 30 Dec, launch on the 1st with the extension and Mac beta, and Android follows</label></li>
+      </ul></div>
+      <div class="track mkt"><h4>Audience</h4><ul class="check">
+        <li><input type="checkbox" id="w4m1"><label for="w4m1">Film the launch-week videos ahead of time (people are online over the holidays and so are you)</label></li>
+        <li><input type="checkbox" id="w4m2"><label for="w4m2">Book 3–5 creators for 1–7 January posts</label></li>
+        <li><input type="checkbox" id="w4m3"><label for="w4m3">Draft the Product Hunt page and a Show HN post ("I built a free, on-device porn and scroll blocker")</label></li>
+        <li><input type="checkbox" id="w4m4"><label for="w4m4">Post the "New Year, new brain" video series: 31 Dec, 1 Jan, 2 Jan</label></li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="week launch">
+    <div class="when"><b>Launch week</b><span class="num">28 Dec – 3 Jan</span><span>Friday 1 January 2027</span></div>
+    <div class="tracks">
+      <div class="track dev"><h4>App and stores</h4><ul class="check">
+        <li><input type="checkbox" id="w5d1"><label for="w5d1" class="hot">1 Jan: Android at 20%, the extension listed publicly, the Mac beta downloadable</label></li>
+        <li><input type="checkbox" id="w5d2"><label for="w5d2">Watch crash reports and Play reviews twice a day; answer every review within 24 h</label></li>
+        <li><input type="checkbox" id="w5d3"><label for="w5d3">Fix release ready the same day if anything breaks blocking</label></li>
+      </ul></div>
+      <div class="track mkt"><h4>Audience</h4><ul class="check">
+        <li><input type="checkbox" id="w5m1"><label for="w5m1">Email the waitlist at 08:00 CET on 1 January</label></li>
+        <li><input type="checkbox" id="w5m2"><label for="w5m2">"I built this" posts on r/pornfree and r/nosurf (read each subreddit's self-promotion rules first)</label></li>
+        <li><input type="checkbox" id="w5m3"><label for="w5m3">Product Hunt launch on Tuesday 5 January (not a holiday); Show HN the same morning</label></li>
+        <li><input type="checkbox" id="w5m4"><label for="w5m4">Unrot January, day 1 video; one video for every day of the challenge</label></li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Build track · the details</div>
+  <h2>Where each platform stands</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Platform</th><th>Today</th><th>Needs before launch</th><th>Launch state</th></tr></thead>
+    <tbody>
+      <tr><td><b>Android</b></td><td>Unrot (general) edition built; Play Billing 7.1 and the Plus offer are in; Onyx look and truth fixes uncommitted; no real-phone run</td><td>Commit, Play listing, 14-day closed test, real-phone run on 3 brands, policy declarations</td><td class="gold">Public, Plus on sale</td></tr>
+      <tr><td><b>Chrome extension</b></td><td>Own rule book, pause and closed pages, Breathe, and Your day all built; never run in real Chrome</td><td>A real Chrome test, a store listing, a store id wired into the Mac app</td><td>Public, free</td></tr>
+      <tr><td><b>Mac</b></td><td>Limits and Focus, the app watcher and the Unrot look built (build 34+); unsigned</td><td>Developer ID, notarization, a .pkg and Sparkle updates</td><td>Free public beta</td></tr>
+      <tr><td><b>iPhone and iPad</b></td><td>Unrot app and Safari extension run in the simulator; no Apple team; Plus not on sale</td><td>Family Controls distribution entitlement, a device test, StoreKit products, App Review</td><td>Late January (target)</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid2">
+    <div class="card"><h3>Build rules until launch</h3><ul>
+      <li>No new features after 16 December. A bug that stops blocking beats everything else.</li>
+      <li>Every line on screen must be true on day one. The study found three that weren't.</li>
+      <li>Hisn stays parked; only keep it compiling.</li>
+      <li>No tracking SDKs. We measure with store reports, UTM links and promo codes, so the privacy promise holds.</li>
+    </ul></div>
+    <div class="card"><h3>Small features that help marketing</h3><ul>
+      <li><b>Invite a friend:</b> both get one free month of Plus.</li>
+      <li><b>Share card:</b> days of focus and hours saved. Never adult numbers.</li>
+      <li><b>Unrot January:</b> a 31-day path on Today, one small task a day.</li>
+      <li><b>Review prompt:</b> ask only after a good moment (7 clean days, a full Focus), never after a block.</li>
+    </ul></div>
+  </div>
+
+  <h3>After launch</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>When</th><th>Build</th></tr></thead>
+    <tbody>
+      <tr><td class="num">January</td><td>Fixes from reviews; iPhone through App Review; Android to 100%</td></tr>
+      <tr><td class="num">February – March</td><td>Plus on iPhone; the weekly report; a price test (€29.99 vs €39.99)</td></tr>
+      <tr><td class="num">April – June</td><td>Sync across phone, Mac and browser (then sell Plus "on every device"); Mac Plus; German, French and Spanish texts</td></tr>
+      <tr><td class="num">July – December</td><td>Family plan; Windows if the waitlist asks for it; a back-to-school campaign in September</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <div class="eyebrow">Tell track · the details</div>
+  <h2>Who we talk to, and how</h2>
+  <div class="read">
+    <p><b>Who:</b> Europeans aged 18 to 34, mostly men, who have tried to quit porn more than once and feel their phone eats their day. The second group is students and young workers who mainly want to stop scrolling Shorts and Reels.</p>
+    <p><b>The voice:</b> science and self-respect, never shame or religion. We talk like a friend who quit, not like a doctor or a preacher. "Your brain isn't broken. It's trained, and it can be retrained."</p>
+    <p><b>Three things we repeat:</b> the blocker is free forever; nothing leaves your phone (Europeans care a lot about this); it holds when you're weak, because the lock is real.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>Pillar 1 · Understand it</h3><p>What addiction is, dopamine, why willpower fails, the brain science, without fear.</p><p class="hook">"You don't lack discipline. You're fighting a billion-dollar algorithm with a 2-second attention span."</p></div>
+    <div class="card"><h3>Pillar 2 · Tactics</h3><p>What to do in the moment: the 90-second rule, leave the room, phone out of the bedroom, the urge wave.</p><p class="hook">"The urge peaks in about 90 seconds. Here's what to do with them."</p></div>
+    <div class="card"><h3>Pillar 3 · Motivation</h3><p>Stoic lines, the person you become, small wins, day counters. This is the most shareable type.</p><p class="hook">"Marcus Aurelius ran an empire and still wrote notes to himself about self-control."</p></div>
+    <div class="card"><h3>Pillar 4 · Brainrot and scrolling</h3><p>Screen-time reveals, the cost of a year of Shorts, feeds-only blocking. This is the easiest type to advertise.</p><p class="hook">"I checked: 2 h a day of Shorts is 30 full days a year."</p></div>
+  </div>
+
+  <h3>The weekly content machine</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Day</th><th>What</th><th>Where</th><th class="r">Time</th></tr></thead>
+    <tbody>
+      <tr><td>Monday</td><td>Film one long video (8–12 min) from a book idea</td><td>YouTube</td><td class="r num">3 h</td></tr>
+      <tr><td>Tuesday</td><td>Cut it into 6 shorts with captions</td><td>CapCut (free)</td><td class="r num">2 h</td></tr>
+      <tr><td>Every day</td><td>Post 1 short at 18:00 CET</td><td>TikTok, Reels, Shorts</td><td class="r num">15 min</td></tr>
+      <tr><td>Every day</td><td>Help in 2 or 3 Reddit threads, no link</td><td>Reddit</td><td class="r num">20 min</td></tr>
+      <tr><td>Wednesday</td><td>2 quote cards and 1 carousel</td><td>Instagram, X</td><td class="r num">1 h</td></tr>
+      <tr><td>Friday</td><td>Read the numbers; make more of what worked</td><td>All</td><td class="r num">30 min</td></tr>
+      <tr><td colspan="3"><b>Total each week</b></td><td class="r num"><b>≈11 h</b></td></tr>
+    </tbody>
+  </table></div>
+  <p class="read note"><b>The first 2 seconds decide everything.</b> Open on a sentence that stops the scroll, put captions on every video, and show a face, hands or a real phone screen. Viewers skip videos that look made by AI. On TikTok and Instagram, don't write "porn" in captions or on screen: use "PMO", "the habit", "NoFap" or "p*rn", or the post gets hidden. YouTube allows more for educational videos.</p>
+
+  <h3>The books, and how we use them</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Book</th><th>What we take from it</th></tr></thead>
+    <tbody>
+      <tr><td>Dopamine Nation (Anna Lembke)</td><td>The pleasure–pain balance; the 30-day dopamine fast</td></tr>
+      <tr><td>Your Brain on Porn (Gary Wilson)</td><td>Escalation and recovery stories; his site is free to read</td></tr>
+      <tr><td>Atomic Habits (James Clear)</td><td>Make it invisible, hard and unsatisfying; habit stacking</td></tr>
+      <tr><td>The Power of Habit (Charles Duhigg)</td><td>Cue, routine, reward; swap the routine</td></tr>
+      <tr><td>Stolen Focus (Johann Hari)</td><td>Why we can't focus, and the role of the apps</td></tr>
+      <tr><td>The Anxious Generation (Jonathan Haidt)</td><td>Phones and young people; strong data for brainrot videos</td></tr>
+      <tr><td>Digital Minimalism (Cal Newport)</td><td>The 30-day declutter, which fits Unrot January exactly</td></tr>
+      <tr><td>Indistractable (Nir Eyal)</td><td>Internal triggers; time boxing</td></tr>
+      <tr><td>Easy Peasy Method (free online)</td><td>Reframing the urge; very popular in NoFap circles</td></tr>
+      <tr><td><b>Seneca, Marcus Aurelius, Epictetus</b></td><td><b>Public domain: quote freely</b>, and Stoicism is huge with young European men</td></tr>
+    </tbody>
+  </table></div>
+  <p class="read note">For the modern books: explain the idea in our own words and name the book ("In Dopamine Nation, Lembke says…"). Don't post long passages as quote images; that invites copyright takedowns that can close an account. The Stoics we can quote word for word.</p>
+
+  <h3>Free channels beyond short video</h3>
+  <div class="grid2">
+    <div class="card"><h3>Reddit</h3><p>r/pornfree, r/NoFap (over a million members), r/nosurf, r/digitalminimalism, r/productivity. Help for three weeks before any link. On launch day, post one honest "I built this, it's free" post where the rules allow it.</p></div>
+    <div class="card"><h3>Product Hunt and Hacker News</h3><p>Open source, on-device, no account: this crowd likes that. A good day brings thousands of visits and the first press.</p></div>
+    <div class="card"><h3>Store search (ASO)</h3><p>Title and first line carry the words people type: porn blocker, block Shorts, screen time, dopamine detox, NoFap. Update the screenshots each month from what converts.</p></div>
+    <div class="card"><h3>Press and newsletters</h3><p>Tech writers love "a young developer built a free blocker". Write to 20 European tech and wellbeing newsletters in January. It costs nothing.</p></div>
+  </div>
+
+  <h3>Message to creators</h3>
+  <blockquote>Hi [name], I loved your video on [specific video]. I built Unrot, a free blocker for porn and endless scrolling. Everything stays on the phone, with no account.
+Would you try it for a week? If it helps, I'd pay €[30–50] for one honest video, and your followers get one free month of Plus with your code. If it doesn't help, no video, no problem.</blockquote>
+  <p class="read note">European creators cost more than Arab ones. Look at small accounts (5k–30k) with real comments. Offer lifetime Plus plus a small fee, or a share of each subscription made with their code.</p>
+</section>
+
+<section>
+  <div class="eyebrow">Money</div>
+  <h2>The €400</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>What</th><th class="r">€</th><th>Rule</th></tr></thead>
+    <tbody>
+      <tr><td>Small creators (4–6 posts)</td><td class="r num">200</td><td>Only after they've tried the app; one promo code each, so we see who brings members</td></tr>
+      <tr><td>Boosting our own winning videos</td><td class="r num">150</td><td>Only a video that already did well for free; brainrot videos, because ads that name porn get refused</td></tr>
+      <tr><td>Reserve</td><td class="r num">50</td><td>For the one video that suddenly takes off</td></tr>
+      <tr><td><b>Marketing total</b></td><td class="r num"><b>400</b></td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p class="read note">Store fees come on top and aren't marketing: Apple $99 a year, Google Play $25 once (if the account is new), Chrome Web Store $5 once. Play and the App Store collect and pay EU VAT for us.</p>
+</section>
+
+<section>
+  <div class="eyebrow">How we know it's working</div>
+  <h2>Checkpoints through 2027</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>By the end of</th><th class="r">Installs (total)</th><th class="r">Paying members</th><th>If we're behind</th></tr></thead>
+    <tbody>
+      <tr><td>January</td><td class="r num">5,000</td><td class="r num">150</td><td>Change the first 2 seconds of every video; ask testers for reviews</td></tr>
+      <tr><td>March</td><td class="r num">20,000</td><td class="r num">600</td><td>Check the paywall: trial starts vs installs; try the price test</td></tr>
+      <tr><td>June</td><td class="r num">60,000</td><td class="r num">1,800</td><td>Add German, French and Spanish store pages and video captions</td></tr>
+      <tr><td>September</td><td class="r num">110,000</td><td class="r num">3,300</td><td>Back-to-school push; more creators with the income from Plus</td></tr>
+      <tr><td>December</td><td class="r num">170,000</td><td class="r num">5,000</td><td>Second New Year campaign, with a year of stories</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="card"><h3>Read every Friday</h3><ul>
+      <li>Views and saves for each short (saves matter more than likes)</li>
+      <li>Store page visits → installs (aim for 30%)</li>
+      <li>Installs → protection turned on (aim for 60%)</li>
+      <li>Trials started → paid after 7 days (aim for 40%)</li>
+      <li>Rating (stay above 4.5)</li>
+    </ul></div>
+    <div class="card"><h3>Risks</h3><ul>
+      <li><b>Play rejects the accessibility use:</b> ship without that feature first, then appeal.</li>
+      <li><b>Apple is slow with the entitlement:</b> the iPhone goes later; launch day doesn't depend on it.</li>
+      <li><b>A TikTok account gets restricted:</b> keep YouTube and Instagram equal; never ask anyone for followers.</li>
+      <li><b>Burnout:</b> 11 hours a week of content is the ceiling. Film in batches.</li>
+    </ul></div>
+  </div>
+</section>
+</div>
+
+<script>
+(function(){
+  var KEY='unrot-launch-plan-ticks';
+  var boxes=[].slice.call(document.querySelectorAll('ul.check input'));
+  var saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){saved={}}
+  function count(){
+    var n=boxes.filter(function(b){return b.checked}).length;
+    document.getElementById('prog').textContent=n+' of '+boxes.length+' tasks ticked (saved in this browser only)';
+  }
+  boxes.forEach(function(b){
+    if(saved[b.id])b.checked=true;
+    b.addEventListener('change',function(){
+      saved[b.id]=b.checked;
+      try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
+      count();
+    });
+  });
+  count();
+})();
+</script>

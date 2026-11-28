@@ -19,6 +19,10 @@ public final class AddressBarHostTest {
         host("www-example-com.translate.goog/?_x_tr_sl=auto", "www-example-com.translate.goog");
         host("bücher.de/", "xn--bcher-kva.de");
         host("EXAMPLE.COM.", "example.com");
+        // Samsung Internet's bar: an invisible direction mark before the host, and the host alone.
+        host("\u200eexample.com", "example.com");
+        host("\u200e\u2068m.example.com\u2069/watch", "m.example.com");
+        host("\u200fexample.com\u200e", "example.com");
         // A typed search, a browser page or an address that names no site.
         for (String none : new String[] {null, "", "   ", "adult video", "search terms here", "localhost",
                 "localhost:3000/x", "192.168.1.1", "http://10.0.0.1/admin", "[::1]:80", "chrome://settings",

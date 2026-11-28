@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot prototype: moments that end on a win</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="prototype.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="day1.css">
+<link rel="stylesheet" href="moments2.css">
+</head>
+<body class="proto m2">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="sway" x="-10%" y="-10%" width="120%" height="120%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.011 0.019" numOctaves="1" seed="4" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G">
+    <animate attributeName="scale" values="-6;7;-6" dur="6.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .6 1;.4 0 .6 1"/>
+  </feDisplacementMap></filter></svg>
+<div class="stagewrap">
+  <div class="side">
+    <h1>Moments that end on a win</h1>
+    <p class="lede">Part A: four moments, each ending on something earned. Part B: four weak spots of the first run. Pick a state; the phone works from there.</p>
+    <div class="grp"><h3>A · The moments</h3>
+      <div class="modes" id="pickA"></div>
+      <div class="vrow" id="pv"><span>Line under the pause:</span><div class="seg"><button data-pv="quote">Quote</button><button data-pv="reason">Their reason</button><button data-pv="count">Their number</button></div></div>
+    </div>
+    <div class="grp"><h3>B · The first run</h3><div class="modes" id="pickB"></div></div>
+    <button class="nowbtn" id="now">Show the real app beside it</button>
+    <p class="note-h" id="nh"></p>
+    <ul class="try" id="new"></ul>
+  </div>
+  <div class="phone home big" id="phone"></div>
+</div>
+<script src="core.js"></script>
+<script src="moments2.js"></script>
+</body>
+</html>

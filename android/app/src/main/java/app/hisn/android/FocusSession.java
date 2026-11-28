@@ -19,8 +19,10 @@ public final class FocusSession {
     private static final String PREFS = "focus";
     private static final String UNTIL = "until";
     private static final String APPS = "apps";
+    /** The whole length of the running session, in milliseconds, so every screen draws the same ring. */
+    private static final String LENGTH = "length";
     /** The longest focus offered; a damaged stored end further away than this is ignored. */
-    static final long MAX_MILLIS = 4L * 60L * 60_000L;
+    public static final long MAX_MILLIS = 4L * 60L * 60_000L;
 
     private static volatile boolean loaded;
     private static volatile long until;
@@ -54,9 +56,15 @@ public final class FocusSession {
     /** Starts a session of {@code minutes} over {@code packages}; false when there is nothing to close. */
     public static boolean start(Context context, int minutes, Set<String> packages) {
         if (minutes <= 0 || packages == null || packages.isEmpty()) return false;
-        long end = System.currentTimeMillis() + Math.min(minutes * 60_000L, MAX_MILLIS);
+        long now = System.currentTimeMillis();
+        long end = now + Math.min(minutes * 60_000L, MAX_MILLIS);
+        // A later end for a session still running extends it ("+5 min"): its length grows by the
+        // same amount. Anything else is a new session as long as it runs from now.
+        long oldEnd = until(context);
+        long oldLength = length(context);
+        long length = oldEnd > now && end >= oldEnd && oldLength > 0L ? oldLength + (end - oldEnd) : end - now;
         Set<String> copy = Collections.unmodifiableSet(new HashSet<>(packages));
-        prefs(context).edit().putLong(UNTIL, end).putStringSet(APPS, new HashSet<>(packages)).apply();
+        prefs(context).edit().putLong(UNTIL, end).putLong(LENGTH, length).putStringSet(APPS, new HashSet<>(packages)).apply();
         apps = copy;
         until = end;
         loaded = true;
@@ -121,6 +129,16 @@ public final class FocusSession {
     /** When the session ends, in wall-clock milliseconds; 0 when none is running. */
     public static long until(Context context) {
         return active(context) ? until : 0L;
+    }
+
+    /** The whole length of the running session in milliseconds; 0 when none runs or it was not recorded. */
+    public static long length(Context context) {
+        if (!active(context)) return 0L;
+        try {
+            return Math.max(0L, prefs(context).getLong(LENGTH, 0L));
+        } catch (RuntimeException damaged) {
+            return 0L;
+        }
     }
 
     public static Set<String> apps(Context context) {

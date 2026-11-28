@@ -17,6 +17,8 @@ object GlassMoments {
     private const val SEALED = "sealed_at"
     private const val SEAMS = "gold_seams"
     private const val BROKEN = "broken_at"
+    /** Every day (epoch day) the glass broke, as strings: each one dried that day's tree. */
+    private const val BROKEN_DAYS = "broken_days"
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -48,7 +50,7 @@ object GlassMoments {
                 android.content.Intent(context, BreatheActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK), flags)
             val body = context.getString(R.string.glass_notice_body, app.hisn.android.nativeshell.glassShort(GlassState.SEAL_WINDOW_MS))
             val b = Compat.builder(context, CHANNEL, android.app.NotificationManager.IMPORTANCE_DEFAULT)
-                .setSmallIcon(R.drawable.ic_pause).setColor(0xFFF2C14E.toInt())
+                .setSmallIcon(R.drawable.ic_pause).setColor(0xFFE7C684.toInt())
                 .setContentTitle(context.getString(R.string.glass_notice_title))
                 .setContentText(body)
                 .setStyle(android.app.Notification.BigTextStyle().bigText(body))
@@ -81,7 +83,12 @@ object GlassMoments {
     /** The person's own report that adult content got through: the glass breaks. */
     @JvmStatic
     fun broke(context: Context) {
-        runCatching { prefs(context).edit().putLong(BROKEN, System.currentTimeMillis()).apply() }
+        runCatching {
+            val p = prefs(context)
+            val days = HashSet(p.getStringSet(BROKEN_DAYS, emptySet()) ?: emptySet())
+            days.add(LocalDate.now(ZoneId.systemDefault()).toEpochDay().toString())
+            p.edit().putLong(BROKEN, System.currentTimeMillis()).putStringSet(BROKEN_DAYS, days).apply()
+        }
         clearNotice(context)
         DayWidget.update(context)
     }
@@ -97,6 +104,15 @@ object GlassMoments {
         val at = prefs(context).getLong(BROKEN, 0L)
         if (at <= 0L) -1L else Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
     }.getOrDefault(-1L)
+
+    /** Every day the glass broke (epoch days), the legacy single [brokenDay] included. */
+    fun brokenDays(context: Context): LongArray = runCatching {
+        val days = (prefs(context).getStringSet(BROKEN_DAYS, emptySet()) ?: emptySet())
+            .mapNotNull { it.toLongOrNull() }.toMutableSet()
+        val last = brokenDay(context)
+        if (last >= 0L) days.add(last)
+        days.sorted().toLongArray()
+    }.getOrDefault(LongArray(0))
 
     fun seams(context: Context): Int = runCatching { prefs(context).getInt(SEAMS, 0) }.getOrDefault(0)
 
@@ -118,13 +134,23 @@ object GlassMoments {
 
     fun lastGiven(context: Context): Long = runCatching { prefs(context).getLong(GIVEN, 0L) }.getOrDefault(0L)
 
+    /** The plant's water as Today last read it, so the widget shows the same stage as the glass. */
+    fun rememberWater(context: Context, ms: Long) {
+        runCatching {
+            val p = prefs(context)
+            if (p.getLong("water_ms", -1L) != ms) { p.edit().putLong("water_ms", ms).apply(); DayWidget.update(context) }
+        }
+    }
+
+    private fun lastWater(context: Context): Long = runCatching { prefs(context).getLong("water_ms", -1L) }.getOrDefault(-1L)
+
     /** The widget's picture: the glass's painting for its state, or the stage's painting. */
     @JvmStatic
     fun widgetArt(context: Context): Int = when (now(context).look) {
         GlassState.Look.CRACKED -> R.drawable.unrot_glass_cracked
         GlassState.Look.GOLD -> R.drawable.unrot_glass_gold
         GlassState.Look.BROKEN -> R.drawable.unrot_glass_broken
-        else -> app.hisn.android.nativeshell.glassArtFor(lastGiven(context))
+        else -> app.hisn.android.nativeshell.glassArtFor(lastWater(context).takeIf { it >= 0L } ?: lastGiven(context))
     }
 
     /** "2h 35m" for the widget, or null before anything is given back. */

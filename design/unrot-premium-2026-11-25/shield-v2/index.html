@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot Shield, proposed</title>
+<style>
+  :root { --ground:#09090a; --card:#141415; --raised:#1f1f21; --track:#2b2b2e; --ink:#f6f3ed; --muted:#a29e96; --gold:#e7c684; --gold2:#f7e6bb; --goldBot:#cfa558; --goldInk:#1c1404; --ok:#9fd07a; --warn:#f1a67c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#050506; color:var(--ink); font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Helvetica Neue", sans-serif; }
+  .wrap { display:flex; gap:44px; justify-content:center; align-items:flex-start; padding:34px 24px 40px; flex-wrap:wrap; }
+  .col { width:360px; }
+  .cap { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:700; margin:0 0 4px; }
+  .sub { font-size:13px; color:var(--muted); margin:0 0 14px; line-height:1.35; min-height:36px; }
+  .ph { width:360px; height:780px; border-radius:38px; overflow:hidden; position:relative; background:var(--ground); box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 30px 80px rgba(0,0,0,.6); }
+  .ph img.shot { width:100%; display:block; }
+  .serif { font-family: "Fraunces", ui-serif, "New York", Georgia, serif; }
+
+  .glow { position:absolute; inset:0 0 auto 0; height:360px; background:radial-gradient(240px 240px at 50% 150px, rgba(241,166,124,.20), rgba(231,198,132,.05) 55%, transparent 75%); pointer-events:none; }
+  .top { position:absolute; top:26px; left:20px; right:20px; display:flex; justify-content:space-between; align-items:center; }
+  .top h1 { margin:0; font-size:28px; font-weight:600; }
+  .top .wind { width:40px; height:40px; border-radius:50%; background:var(--card); display:grid; place-items:center; box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); }
+  .top .wind img { width:24px; height:24px; }
+
+  .hero { position:absolute; top:74px; left:50%; width:168px; height:168px; transform:translateX(-50%); }
+  .hero svg { position:absolute; inset:0; }
+  .hero img { position:absolute; inset:30px; width:108px; height:108px; animation: float 6s ease-in-out infinite; }
+  @keyframes float { 50% { transform:translateY(-4px); } }
+  .seg { fill:none; stroke:#3d3d42; stroke-width:7; stroke-linecap:round; }
+  .seg.on { stroke:url(#g); }
+  .seg.next { stroke:var(--warn); opacity:.9; animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.35; } }
+
+  .count { position:absolute; top:250px; left:0; right:0; text-align:center; font-size:10.5px; letter-spacing:.2em; font-weight:700; color:var(--warn); }
+  .head { position:absolute; top:270px; left:24px; right:24px; text-align:center; font-size:25px; font-weight:600; line-height:1.15; }
+  .line { position:absolute; top:304px; left:34px; right:34px; text-align:center; font-size:13px; color:var(--muted); line-height:1.35; }
+
+  .list { position:absolute; top:356px; left:16px; right:16px; background:var(--card); border-radius:24px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); overflow:hidden; }
+  .row { display:flex; align-items:center; gap:12px; padding:11px 14px; position:relative; }
+  .row + .row::before { content:""; position:absolute; top:0; left:60px; right:0; height:1px; background:rgba(255,255,255,.07); }
+  .row img { width:34px; height:34px; flex:none; }
+  .row .t { flex:1; min-width:0; }
+  .row .t b { display:block; font-size:14.5px; font-weight:620; }
+  .row .t span { display:block; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tick { width:24px; height:24px; border-radius:50%; background:rgba(159,208,122,.16); display:grid; place-items:center; flex:none; }
+  .tick svg { width:14px; height:14px; stroke:var(--ok); fill:none; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+  .chev { color:rgba(246,243,237,.38); font-size:20px; flex:none; }
+  .row.next { background:linear-gradient(180deg, rgba(231,198,132,.10), rgba(231,198,132,.03)); box-shadow:inset 0 0 0 1px rgba(231,198,132,.38); border-radius:24px 24px 0 0; display:block; padding:13px 14px 14px; }
+  .row.next .in { display:flex; align-items:center; gap:12px; }
+  .row.next p { margin:9px 0 11px; font-size:12.5px; line-height:1.4; color:#cfcbc2; }
+  .row.next .go { height:42px; border-radius:21px; display:grid; place-items:center; font-size:14.5px; font-weight:700; color:var(--goldInk); background:linear-gradient(180deg, #f5e1b0, var(--goldBot)); box-shadow:0 4px 0 rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,255,255,.3); }
+  .tag { font-size:10px; letter-spacing:.12em; font-weight:700; color:var(--warn); text-transform:uppercase; flex:none; }
+
+  .fade { position:absolute; left:0; right:0; bottom:72px; height:50px; background:linear-gradient(180deg, transparent, var(--ground)); }
+  .bar { position:absolute; left:0; right:0; bottom:0; height:72px; background:#0f0f10; box-shadow:0 -1px 0 rgba(255,255,255,.07); display:flex; padding:8px 6px 0; }
+  .tab { flex:1; text-align:center; font-size:11px; font-weight:600; color:rgba(246,243,237,.52); }
+  .tab i { display:grid; place-items:center; width:54px; height:30px; margin:0 auto 4px; border-radius:15px; }
+  .tab svg { width:23px; height:23px; fill:currentColor; }
+  .tab.on { color:var(--gold); } .tab.on i { background:rgba(231,198,132,.15); }
+
+  .notes { max-width:820px; margin:0 auto 46px; padding:0 24px; font-size:14px; line-height:1.5; color:#cfcbc2; }
+  .notes h2 { font-size:15px; color:var(--ink); margin:0 0 8px; }
+  .notes li { margin-bottom:5px; } .notes b { color:var(--gold2); font-weight:600; }
+</style></head>
+<body>
+<div class="wrap">
+  <div class="col">
+    <p class="cap">Now</p>
+    <p class="sub">A big button, then a checklist, then the same five things again as switches further down.</p>
+    <div class="ph" style="height:auto"><img class="shot" src="now.png" alt="Shield as it is now"></div>
+  </div>
+  <div class="col">
+    <p class="cap">Proposed</p>
+    <p class="sub">The shield shows the five panes as a ring. One list: the pane to close next is open, with its one button.</p>
+    <div class="ph">
+      <div class="glow"></div>
+      <div class="top"><h1 class="serif">Shield</h1><div class="wind"><img src="../ic2/wave.png" alt=""></div></div>
+
+      <div class="hero">
+        <svg viewBox="0 0 168 168">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e6bb"/><stop offset="1" stop-color="#cfa558"/></linearGradient></defs>
+          <!-- five arcs of 60 degrees with 12 degree gaps, starting at the top -->
+          <g transform="rotate(-90 84 84)">
+            <circle class="seg on"   cx="84" cy="84" r="78" stroke-dasharray="81.700 408.400" stroke-dashoffset="-8.200"/>
+            <circle class="seg next" cx="84" cy="84" r="78" stroke-dasharray="81.700 408.400" stroke-dashoffset="-106.200"/>
+            <circle class="seg"      cx="84" cy="84" r="78" stroke-dasharray="81.700 408.400" stroke-dashoffset="-204.200"/>
+            <circle class="seg"      cx="84" cy="84" r="78" stroke-dasharray="81.700 408.400" stroke-dashoffset="-302.200"/>
+            <circle class="seg"      cx="84" cy="84" r="78" stroke-dasharray="81.700 408.400" stroke-dashoffset="-400.200"/>
+          </g>
+        </svg>
+        <img src="../ic2/shield.png" alt="">
+      </div>
+      <div class="count">1 OF 5 PANES CLOSED</div>
+      <div class="head serif">Adult sites can open</div>
+      <div class="line">Four panes are still open. Close the next one and the ring fills.</div>
+
+      <div class="list">
+        <div class="row next">
+          <div class="in"><img src="../ic2/eye.png" alt=""><div class="t"><b>See which app is open</b><span>Closes feeds and apps you chose</span></div><span class="tag">Next</span></div>
+          <p>Android needs your OK in Accessibility. Unrot reads only which app is in front, never what is in it.</p>
+          <div class="go">Open Accessibility</div>
+        </div>
+        <div class="row"><img src="../ic2/globe.png" alt=""><div class="t"><b>Filter websites</b><span>Off · every browser</span></div><span class="chev">›</span></div>
+        <div class="row"><img src="../ic2/book.png" alt=""><div class="t"><b>Adult words in apps</b><span>Off · search bars and captions</span></div><span class="chev">›</span></div>
+        <div class="row"><img src="../ic2/hourglass.png" alt=""><div class="t"><b>Usage access</b><span>On · real minutes per app</span></div><span class="tick"><svg viewBox="0 0 16 16"><path d="M3.500 8.500l3 3 6-7"/></svg></span></div>
+        <div class="row"><img src="../ic2/lock.png" alt=""><div class="t"><b>Lock</b><span>Off · for the days you don’t trust yourself</span></div><span class="chev">›</span></div>
+      </div>
+
+      <div class="fade"></div>
+      <div class="bar">
+        <div class="tab"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg></i>Today</div>
+        <div class="tab on"><i><svg viewBox="0 0 24 24"><path d="M12 2.2 4 5.2v6.1c0 5 3.3 8.7 8 10.5 4.7-1.8 8-5.500 8-10.5V5.200z"/></svg></i>Shield</div>
+        <div class="tab"><i><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></g><circle cx="9" cy="7" r="2.900"/><circle cx="15.5" cy="12" r="2.900"/><circle cx="8" cy="17" r="2.900"/></svg></i>Rules</div>
+        <div class="tab"><i><svg viewBox="0 0 24 24"><rect x="3.500" y="12" width="4.600" height="8.500" rx="1.500"/><rect x="9.700" y="4" width="4.600" height="16.500" rx="1.500"/><rect x="15.900" y="8.500" width="4.600" height="12" rx="1.500"/></svg></i>Progress</div>
+        <div class="tab"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.300"/><path d="M3.800 20.500c.7-4 4.100-6 8.200-6s7.500 2 8.200 6z"/></svg></i>You</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="notes">
+  <h2>What changes</h2>
+  <ul>
+    <li><b>One list in place of three things.</b> Today the page has “Fix it now”, the “Finish setup” checklist and “The five panes” switches, and they are mostly the same items. The proposal keeps the five panes as the one list.</li>
+    <li><b>The next pane is open</b> with one sentence of why and one gold button that goes straight to the Android setting. The others are a row each: a tick when closed, an arrow when not.</li>
+    <li><b>The ring around the shield</b> is the five panes: gold when closed, the next one pulsing. It fills as you go, and the page’s light turns from ember to gold when all five are closed.</li>
+    <li><b>Brass objects without the dark tiles</b>, larger, so each pane is recognisable.</li>
+    <li><b>Moved down, not removed:</b> the three numbers (sites closed, pages stopped, requests blocked), your own lists, the battery step for your phone’s maker, and everything under “More” stay below this list.</li>
+  </ul>
+</div>
+</body></html>

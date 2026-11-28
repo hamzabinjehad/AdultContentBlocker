@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مخادعات النفس</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3a1830}a:hover{color:#1f0c1a}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; box-sizing: border-box; overflow-y: auto; background: linear-gradient(180deg, #fbe2dd 0%, #f6d3d6 100%); color: #3a1830; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; padding: 56px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <span style="font-size: 17px; font-weight: 700">اطلب العون</span>
+    <button aria-label="إغلاق" style="width: 44px; height: 44px; border: 0; background: transparent; color: #3a1830; cursor: pointer; display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+  </div>
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+    <img src="/_blob/482d58eba8245385265c359b29eac798" alt="" style="width: 76px; height: 76px; object-fit: contain">
+    <h1 style="margin: 0; font-family: 'Noto Naskh Arabic', serif; font-size: 26px; font-weight: 700; text-align: center">ماذا تقول لك نفسك الآن؟</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 1.7; text-align: center; color: rgba(58,24,48,0.82)">في لحظة الضعف تأتي النفس بأعذار تبدو معقولة. سمِّها باسمها تضعف.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <sc-for list="{{ tricks }}" as="t" hint-placeholder-count="5">
+      <div style="{{ t.cardStyle }}">
+        <button onClick="{{ t.toggle }}" aria-expanded="{{ t.expanded }}" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 10px 14px; border: 0; background: transparent; cursor: pointer; font: inherit; color: #3a1830; text-align: right">
+          <span style="font-size: 15.5px; font-weight: 700">«{{ t.says }}»</span>
+          <span style="font-size: 12px; font-weight: 600; opacity: 0.75">{{ t.name }}</span>
+        </button>
+        <sc-if value="{{ t.open }}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; padding: 0 14px 14px; font-size: 14px; line-height: 1.75">{{ t.answer }}</p>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto">
+    <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 99px; background: #c8443c; color: #ffffff; font-size: 16px; font-weight: 700; text-decoration: none">ليس الآن: ابدأ الـ 15 دقيقة</a>
+    <a href="Slip.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 99px; background: rgba(255,255,255,0.6); color: #3a1830; font-size: 15px; font-weight: 600; text-decoration: none">وقعتُ</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { open: 'last' };
+  }
+  renderVals() {
+    const list = [
+      ['last', 'هذه آخر مرة', 'الوداع الأخير', 'قيلت هذه الجملة مرات كثيرة ولم تكن الأخيرة. الوداع الحقيقي أن تقوم الآن قبلها، لا بعدها.'],
+      ['later', 'أبدأ من السبت القادم', 'التأجيل', 'كل تأجيل يُثقل النفس أكثر. لا تعد بأسبوع، ابدأ بهذه الدقيقة فقط.'],
+      ['small', 'دقيقتان فقط، ليست زلّة', 'تسمية الشيء بغير اسمه', 'سمِّ الأشياء بأسمائها. الدقيقتان هما أول الطريق كله، والنظرة الأولى منه.'],
+      ['stress', 'أنا مضغوط، أستحق أن أرتاح', 'تبرير لحظة السقوط', 'الضيق حقيقي والراحة حقّك، لكن هذا تخدير لا راحة. تنفّس، أو امشِ، أو كلّم أحدًا.'],
+      ['fine', 'أنا لست مثل غيري، أموري تحت السيطرة', 'كثرة الجدال مع النفس', 'لا تناقش نفسك في هذه اللحظة، فكل نقاش الآن لصالح الرغبة. قُم من مكانك.']
+    ];
+    const tricks = list.map(([id, says, name, answer]) => {
+      const open = this.state.open === id;
+      return {
+        says, name, answer, open,
+        expanded: open ? 'true' : 'false',
+        cardStyle: 'border-radius: 16px; background: ' + (open ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.55)') + '; border: 1.5px solid ' + (open ? '#c8443c' : 'transparent'),
+        toggle: () => this.setState((s) => ({ open: s.open === id ? '' : id }))
+      };
+    });
+    return { tricks };
+  }
+}
+</script>
+</body>
+</html>

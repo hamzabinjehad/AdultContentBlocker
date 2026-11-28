@@ -13,8 +13,11 @@
     const restore=value=>{if(node.style.getPropertyValue('filter')===value){if(before)node.style.setProperty('filter',before,priority);else node.style.removeProperty('filter');}};
     if (personRegion === 'full') {
       if (personEffect !== 'blur') return null;
-      const value=combine('blur(24px)');
-      node.style.setProperty('filter',value,'important');
+      // Strong, grey and a little dim: no outline or skin tone survives, and nothing glows through.
+      node.style.setProperty('filter',combine('blur(24px) grayscale(1) brightness(0.88)'),'important');
+      // Compare with what the browser stored, not with what was written: it rewrites numbers
+      // (.88 becomes 0.88), and a cover that looks "changed" would be checked again for ever.
+      const value=node.style.getPropertyValue('filter');
       return {valid:()=>node.style.getPropertyValue('filter')===value,dispose(){restore(value);}};
     }
     if (!Array.isArray(regions) || !regions.length || regions.length > 10) return null;
@@ -62,14 +65,16 @@
     primitive('feComposite',{in:'SourceGraphic',in2:'mask',operator:'out',result:'outside'});
     let protectedResult='mask';
     if(personEffect==='blur'){
-      primitive('feGaussianBlur',{in:'SourceGraphic',stdDeviation:.07,result:'blurred'});
+      // A wider blur than before (.07 left features readable on large faces), then drained of colour.
+      primitive('feGaussianBlur',{in:'SourceGraphic',stdDeviation:.1,result:'soft'});
+      primitive('feColorMatrix',{in:'soft',type:'saturate',values:0,result:'blurred'});
       primitive('feComposite',{in:'blurred',in2:'mask',operator:'in',result:'covered'});protectedResult='covered';
     }
     const merge=primitive('feMerge',{});
     for(const value of ['outside',protectedResult]){const item=document.createElementNS(namespace,'feMergeNode');item.setAttribute('in',value);merge.append(item);}
     defs.append(filter);svg.append(defs);(document.body||document.documentElement).append(svg);
-    const value=combine(`url("${location.href.split('#')[0].replaceAll('"','%22')}#${id}")`);
-    node.style.setProperty('filter',value,'important');
+    node.style.setProperty('filter',combine(`url("${location.href.split('#')[0].replaceAll('"','%22')}#${id}")`),'important');
+    const value=node.style.getPropertyValue('filter');
     return {valid:()=>svg.isConnected&&node.style.getPropertyValue('filter')===value&&validGeometry(),dispose(){restore(value);svg.remove();}};
   }
   globalThis.HisnVisualEffects={apply};

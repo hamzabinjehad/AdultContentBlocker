@@ -72,7 +72,7 @@ addEventListener("hashchange", showView);
 // ── State ─────────────────────────────────────────────────────────────────
 let state = null;          // getState
 let popup = null;          // unrotPopup {tabId: null}: shield and app
-let prefs = { timePill: true };
+let prefs = { timePill: true, nudge: true, reason: "" };
 let places = DEFAULT_PLACES.map((p) => ({ ...p }));
 let draft = places.map((p) => ({ ...p }));
 let calmAll = {};
@@ -122,7 +122,7 @@ function renderBrowser() {
     status($("appState"), "warn", "Not connected");
     $("appDetail").textContent = managed
       ? "The Unrot app hasn’t answered. Open it on your Mac."
-      : "This browser is on its own. Install the Unrot app on your Mac for limits and rules.";
+      : "This browser is on its own and keeps its own limits, pauses and Focus. The Unrot app adds them across your whole Mac.";
   }
 
   $("browserLead").textContent = state && state.ok !== false && !managed
@@ -131,6 +131,9 @@ function renderBrowser() {
   $("placesSummary").textContent = placesSummary(places);
   $("timePill").checked = prefs.timePill !== false;
   $("timePill").disabled = busy;
+  $("nudge").checked = prefs.nudge !== false;
+  $("nudge").disabled = busy;
+  if (document.activeElement !== $("reason")) $("reason").value = prefs.reason ?? "";
 
   const locked = state ? restrictionsActive(state) : false;
   const shorts = $("blockShortVideo");
@@ -152,6 +155,24 @@ $("timePill").addEventListener("change", async () => {
   else say("msgBrowser", problem(reply), "err");
   renderBrowser();
 });
+
+$("nudge").addEventListener("change", async () => {
+  const on = $("nudge").checked;
+  busy = true; renderBrowser();
+  const reply = await send({ type: "unrotPrefsSet", prefs: { nudge: on } });
+  busy = false;
+  if (reply.ok) { prefs = reply.prefs ?? { ...prefs, nudge: on }; say("msgBrowser", ""); }
+  else say("msgBrowser", problem(reply), "err");
+  renderBrowser();
+});
+
+async function saveReason() {
+  const reply = await send({ type: "unrotPrefsSet", prefs: { reason: $("reason").value } });
+  if (reply.ok) { prefs = reply.prefs ?? prefs; $("reason").value = prefs.reason ?? ""; say("msgReason", prefs.reason ? "Saved. A closed page will show it." : "Removed."); }
+  else say("msgReason", "Keep it to one line of 140 characters.", "err");
+}
+$("saveReason").addEventListener("click", saveReason);
+$("reason").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); saveReason(); } });
 
 $("blockShortVideo").addEventListener("change", async () => {
   const on = $("blockShortVideo").checked;
@@ -493,6 +514,7 @@ async function loadPrefs() {
   const reply = await send({ type: "unrotPrefs" });
   if (reply.ok && reply.prefs) prefs = reply.prefs;
   $("timePill").disabled = false;
+  $("nudge").disabled = false;
   renderBrowser();
 }
 async function loadPlaces() {

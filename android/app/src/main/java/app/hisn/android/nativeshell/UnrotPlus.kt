@@ -287,9 +287,9 @@ internal fun UnrotPlusRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val owned = remember(UnrotPlus.version.intValue) { UnrotPlus.active(context) }
     val shape = RoundedCornerShape(22.dp)
     Row(
-        modifier.fillMaxWidth().clip(shape)
+        // A quiet row like its neighbours: on You the one gold thing is the person's own reason, not the sale.
+        modifier.fillMaxWidth().unrotFrame(shape).clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), shape)
             .clickable(role = Role.Button, onClick = onOpen)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)

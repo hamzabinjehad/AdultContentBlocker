@@ -52,6 +52,12 @@ def value_problems(where, text):
 def main():
     en_strings, en_plurals = load(RES / "values/strings.xml")
     ar_strings, ar_plurals = load(RES / "values-ar/strings.xml")
+    # Hisn's habit loop keeps its words in a file of its own; its widgets name them from XML.
+    for extra in ("strings_hisn_habit.xml",):
+        for target, folder in (((en_strings, en_plurals), "values"), ((ar_strings, ar_plurals), "values-ar")):
+            more_strings, more_plurals = load(RES / folder / extra)
+            target[0].update(more_strings)
+            target[1].update(more_plurals)
     problems = []
 
     for kind, en, ar in (("string", en_strings, ar_strings), ("plurals", en_plurals, ar_plurals)):

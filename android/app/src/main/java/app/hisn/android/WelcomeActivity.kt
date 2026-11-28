@@ -16,6 +16,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,6 +25,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.hisn.android.nativeshell.HisnTheme
 import app.hisn.android.nativeshell.HisnOnboarding
+import app.hisn.android.nativeshell.LocalReduceMotion
+import app.hisn.android.nativeshell.systemReduceMotion
 import app.hisn.android.nativeshell.OnboardingActions
 import app.hisn.android.nativeshell.OnboardingProtectionState
 import app.hisn.android.nativeshell.OnboardingProtectionState.NEEDS_ATTENTION
@@ -104,11 +107,14 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
                         refresh = refresh
                     )
                 } else {
-                    UnrotOnboarding(
-                        actions = this,
-                        refresh = refresh,
-                        initialReason = if (saved.preset == PersonalProfile.CUSTOM) saved.reason else ""
-                    )
+                    // As in the shell: "Remove animations" reaches every reduce-motion branch of setup.
+                    CompositionLocalProvider(LocalReduceMotion provides systemReduceMotion(this@WelcomeActivity)) {
+                        UnrotOnboarding(
+                            actions = this@WelcomeActivity,
+                            refresh = refresh,
+                            initialReason = if (saved.preset == PersonalProfile.CUSTOM) saved.reason else ""
+                        )
+                    }
                 }
             }
         }
@@ -255,7 +261,7 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
                     }
                 }
             }
-            if (plan.quietHours()) store.updateSchedule(plan.schedule())
+            if (plan.quietHours() && plan.apps.isNotEmpty()) store.updateSchedule(plan.schedule())
             if (note.isNotBlank()) {
                 val profile = PersonalStore(this).profile()
                 PersonalStore(this).save(profile.name, PersonalProfile.CUSTOM, note)

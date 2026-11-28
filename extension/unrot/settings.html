@@ -43,12 +43,30 @@
       <input type="checkbox" class="u-switch" id="timePill" disabled>
     </label>
     <label class="row">
+      <img class="e" src="icons/wave.webp" alt="">
+      <div class="txt"><b>A word at 5 minutes left</b><small>One quiet line on the page, once, before a limit runs out</small></div>
+      <input type="checkbox" class="u-switch" id="nudge" disabled>
+    </label>
+    <div class="row col">
+      <div class="head">
+        <img class="e" src="icons/book.webp" alt="">
+        <div class="txt"><b>Your reason</b><small>One line in your own words. A closed page shows it to you. Kept in this browser.</small></div>
+      </div>
+      <input type="text" id="reason" maxlength="140" autocomplete="off" placeholder="I want my evenings back" aria-label="Your reason">
+      <div class="acts"><button type="button" class="u-btn gold small" id="saveReason">Save reason</button><span class="msg" id="msgReason" role="status"></span></div>
+    </div>
+    <a class="row link" href="day.html">
+      <img class="e" src="icons/chart.webp" alt="">
+      <div class="txt"><b>Your day</b><small>Time on the sites that pull you, and the rules kept in this browser</small></div>
+      <span class="u-chev" aria-hidden="true">›</span>
+    </a>
+    <label class="row">
       <img class="e" src="icons/phone.webp" alt="">
       <div class="txt"><b>Short videos</b><small id="shortDetail">Shorts, Reels and Spotlight closed everywhere</small></div>
       <input type="checkbox" class="u-switch" id="blockShortVideo" disabled>
     </label>
     <p class="msg" id="msgBrowser" role="status"></p>
-    <div class="dashed" id="aloneNote">Without the Mac app this page also shows your block list, words and strictness, so the extension still works on its own.</div>
+    <div class="dashed" id="aloneNote">Unrot works here with or without the Mac app. Alone, this browser keeps its own limits, pauses and Focus (add them from the Unrot button on any site), and this page shows your block list, words and strictness.</div>
   </div>
 
   <!-- Only while no app has ever connected: this browser authors its own lists. -->

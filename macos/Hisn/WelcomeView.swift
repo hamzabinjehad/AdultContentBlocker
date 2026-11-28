@@ -35,8 +35,7 @@ struct WelcomeView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 if MacEdition.isUnrot {
-                    Image("UnrotGlassSprout").resizable().scaledToFill()
-                        .frame(width: 24, height: 24).clipShape(Circle()).accessibilityHidden(true)
+                    UnrotObject("🌱", size: 22).accessibilityHidden(true)
                     Text(verbatim: MacEdition.unrot.displayName)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(HnPalette.ink)

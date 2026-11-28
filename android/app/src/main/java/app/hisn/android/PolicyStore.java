@@ -512,10 +512,10 @@ public final class PolicyStore {
                 && next.schedule.preserves(previous.schedule, next.blockedApps);
     }
 
-    /** Optional SafeSearch rewrite. It is a saved rule, so the same lock applies. */
+    /** SafeSearch rewrite, on by default. It is a saved rule, so the same lock applies. */
     public synchronized boolean safeSearchEnabled() {
         return context.getSharedPreferences(DnsVpnService.PREFS, Context.MODE_PRIVATE)
-                .getBoolean(DnsVpnService.SAFE_SEARCH, false);
+                .getBoolean(DnsVpnService.SAFE_SEARCH, DnsVpnService.SAFE_SEARCH_DEFAULT);
     }
 
     public synchronized void updateSafeSearch(boolean enabled) {

@@ -96,4 +96,19 @@
     <string name="ur_feeds_off_body">تُفتح شورتس وريلز وسبوتلايت وتيك توك مجددًا في تطبيقاتها.</string>
     <string name="ur_feeds_off_yes">افتحها</string>
     <string name="ur_feeds_off_keep">أبقِها مغلقة</string>
+    <string name="ur_day">يومك</string>
+    <string name="ur_day_none">لا قاعدة موقّتة بعد</string>
+    <string name="ur_day_hint">الإطار هو ساعات الهدوء. أضفها فيمتلئ.</string>
+    <string name="ur_day_quiet_now">ساعات الهدوء الآن</string>
+    <string name="ur_day_quiet_in">ساعات الهدوء بعد %1$s</string>
+    <string name="ur_day_focus">تركيز حتى %1$s</string>
+    <string name="ur_start">ابدأ بواحدة</string>
+    <string name="ur_more_ideas">أفكار أخرى</string>
+    <string name="ur_rec_label">ابدأ بهذه</string>
+    <string name="ur_rec_sentence_app">حين أفتح [%1$s]، [أنتظر %2$d ثوانٍ].</string>
+    <string name="ur_rec_sentence_any">حين أفتح [تطبيق خلاصات]، [أنتظر %1$d ثوانٍ].</string>
+    <string name="ur_rec_why">نَفَس أولًا. في أغلب المرات تزول الرغبة قبل أن يُفتح التطبيق.</string>
+    <string name="ur_rec_go">اكتب هذه القاعدة</string>
+    <string name="ur_day_said">يومك من منتصف الليل إلى منتصف الليل، مع الساعات التي تعمل فيها قواعدك</string>
+    <string name="ur_for_goal">لهدفك</string>
 </resources>

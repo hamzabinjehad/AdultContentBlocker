@@ -86,6 +86,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.hisn.android.nativeshell.HisnTheme
+import app.hisn.android.nativeshell.coachTarget
 import app.hisn.android.nativeshell.rememberHisnHaptics
 import app.hisn.android.nativeshell.storySerif
 import app.hisn.android.nativeshell.systemReduceMotion
@@ -279,7 +280,12 @@ private fun Breathing(
     val context = LocalContext.current
     val reduceMotion = remember { systemReduceMotion(context) }
     val haptics = rememberHisnHaptics()
-    var elapsed by remember(run, pattern, rounds) { mutableLongStateOf(0L) }
+    // Unrot keeps the session's start across a rotation, so the breath goes on where it was.
+    val unrot = !app.hisn.android.Edition.islamic
+    val startedAt = rememberSaveable(run, pattern, rounds) { android.os.SystemClock.elapsedRealtime() }
+    var elapsed by remember(run, pattern, rounds) {
+        mutableLongStateOf(if (unrot) (android.os.SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L) else 0L)
+    }
     val totalMillis = pattern.breathMillis() * rounds
 
     // The clock is the frame clock: no timers to drift, and it stops with the screen.
@@ -287,7 +293,7 @@ private fun Breathing(
         val start = withFrameMillis { it }
         while (true) {
             val now = withFrameMillis { it }
-            elapsed = now - start
+            elapsed = if (unrot) (android.os.SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L) else now - start
             if (elapsed >= totalMillis) break
         }
         haptics.celebrate()
@@ -452,7 +458,7 @@ private fun StartBreathing(
             )
             Spacer(Modifier.height(28.dp))
             // The flower waits closed: it only opens once the first breath begins.
-            Box(Modifier.size(290.dp)) { BreathRing(scale = BreathPattern.REST, progress = 0f) }
+            Box(Modifier.size(290.dp).coachTarget("breathe-flower")) { BreathRing(scale = BreathPattern.REST, progress = 0f) }
         }
         // The choice sits by the Start button, so the flower has the page to itself.
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) {
@@ -513,6 +519,7 @@ private fun StartBreathing(
                 .fillMaxWidth()
                 .padding(start = 20.dp, end = 20.dp, bottom = 16.dp, top = 8.dp)
                 .heightIn(min = 60.dp)
+                .coachTarget("breathe-start")
                 .semantics { contentDescription = startDescription }
         ) {
             Text(stringResource(R.string.brs_start), style = MaterialTheme.typography.titleLarge)

@@ -1,0 +1,27 @@
+/* How the plant grows, 28 Nov. */
+.side.wide { max-width: 430px; }
+.ctl { margin: 10px 0 0; display: block; width: 100%; } .ctl label { display: flex !important; justify-content: space-between; gap: 10px; width: 100%; font-size: 13.5px; color: var(--mut); } .ctl label b { color: var(--ink); font-weight: 600; }
+.ctl input { display: block; width: 100% !important; accent-color: var(--gold); margin-top: 4px; }
+.cmpgrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.cmpgrow > div { padding: 14px 14px 12px; border-radius: 20px; background: linear-gradient(180deg, #1a1a1c, #131314); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+.cmpgrow > div.now { background: linear-gradient(180deg, rgba(231,198,132,.13), rgba(231,198,132,.02) 70%), #151412; box-shadow: inset 0 1px 0 rgba(248,232,192,.28), inset 0 0 0 1px rgba(231,198,132,.2); }
+.cmpgrow small { font-size: 12px; color: var(--mut); display: block; }
+.cmpgrow b { font: 300 38px/1.1 var(--serif); display: block; margin-top: 4px; } .cmpgrow .now b { color: var(--goldHi); }
+.cmpgrow span { font-size: 12.5px; color: var(--mut); }
+.cmpgrow i { display: block; height: 5px; border-radius: 3px; margin-top: 10px; background: #3a3a3f; transition: width .4s; } .cmpgrow .now i { background: linear-gradient(90deg, var(--goldLo), var(--goldHi)); }
+.fine { font-size: 12.5px; color: var(--faint); margin-top: 8px; }
+.reset2 { color: var(--gold) !important; }
+
+.home .grow3 { margin: 12px 20px 0; padding: 14px 16px; border-radius: 24px; background: linear-gradient(180deg, #1c1c1f, #131315); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 30px -20px #000; }
+.grow3 h3 { font: 400 19px var(--serif); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; } .grow3 h3 small { font: 600 13px var(--sans); color: var(--goldHi); }
+.grow3 .src { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.grow3 .src:first-of-type { border-top: 0; }
+.grow3 .src img { width: 34px; height: 34px; flex: none; }
+.grow3 .src div { flex: 1; } .grow3 .src b { font-weight: 600; font-size: 14.5px; display: block; } .grow3 .src small { font-size: 12.5px; color: var(--mut); }
+.grow3 .src em { font: 400 17px var(--serif); font-style: normal; color: var(--goldHi); }
+.home .momentline { text-align: center; font-weight: 600; font-size: 14px; color: #f7e6bb; margin: 2px 20px 0; min-height: 20px; animation: wordIn .5s both; }
+.home .given { text-align: center; font-size: 12.5px; color: var(--faint); margin: 14px 20px 0; }
+.home .given b { color: var(--mut); font-weight: 600; }
+.jarwrap.planting { animation: plantOut 1.6s cubic-bezier(.4,0,.2,1) both; }
+@keyframes plantOut { 40% { transform: translateY(-14px) scale(1.04); filter: brightness(1.5); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .jarwrap.planting, .home .momentline { animation: none; } }

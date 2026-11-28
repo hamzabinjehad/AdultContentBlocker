@@ -70,7 +70,7 @@ private class PlanData(
 
 private val PlanSage = Color(0xFF9EC39A)
 private val PlanSky = Color(0xFF9CC8E0)
-private val PlanButter = Color(0xFFF4C34E)
+private val PlanButter = Color(0xFFE7C684)
 private val PlanLilac = Color(0xFFC9C3EA)
 private val PlanBlush = Color(0xFFF2A08F)
 

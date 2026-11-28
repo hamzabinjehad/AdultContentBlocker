@@ -43,7 +43,300 @@ struct GlassState: Equatable {
     }
 }
 
-/// The sprout's seven stages, by time given back only, so it never shrinks.
+/// What makes the plant under the glass grow: "water", in minutes, a faithful port of
+/// Android's app.hisn.core.GlassGrowth (which counts in milliseconds). Three sources the
+/// phone really records: time given back from feeds weighed against the person's own
+/// usual day, each finished day the glass did not break, and each act (walking away from
+/// a feed at the pause, or a breath), a few a day. Water is never taken away. When the
+/// tree has stood a quarter longer than it took to grow, it is planted in the wood and a
+/// new seed goes under the glass.
+enum GlassGrowth {
+    /// The usual day the stage amounts were drawn for. Lighter days are weighed up to it.
+    static let referenceDay = 3 * 60
+    /// A very light day is not weighed up without limit: at most this many times.
+    static let maxWeight = 6
+    /// Water for one finished day on which the glass did not break.
+    static let cleanDay = 15
+    /// Water for one act: walking away from a feed, or a breathing pause.
+    static let act = 5
+    /// Acts that give water in one day. More are welcome; they just do not add water.
+    static let actsADay = 3
+    /// How long the tree stands under the glass before it is planted out: 30 h.
+    static let jar = GlassStage.thresholds[GlassStage.thresholds.count - 1]
+        + GlassStage.thresholds[GlassStage.thresholds.count - 1] / 4
+
+    static func stageAt(_ stage: Int) -> Int {
+        GlassStage.thresholds[max(0, min(GlassStage.last, stage))]
+    }
+
+    /// Time given back, weighed against the person's own usual day: halving one hour counts
+    /// as much as halving three. A heavier day is never weighed down; an unknown before counts
+    /// minute for minute.
+    static func timeWater(givenBack: Int, before: Int) -> Int {
+        guard givenBack > 0 else { return 0 }
+        guard before > 0, before < referenceDay else { return givenBack }
+        let weight = min(Double(maxWeight), Double(referenceDay) / Double(before))
+        return Int((Double(givenBack) * weight).rounded())
+    }
+
+    /// Water from one day's acts.
+    static func actsWater(_ actsThatDay: Int) -> Int {
+        max(0, min(actsADay, actsThatDay)) * act
+    }
+
+    /// All water so far. It never goes below what was already reached.
+    static func total(time: Int, clean: Int, acts: Int, reachedBefore: Int) -> Int {
+        max(max(0, time) + max(0, clean) + max(0, acts), max(0, reachedBefore))
+    }
+
+    /// Trees that grew under the glass and were planted in the wood.
+    static func jarTrees(_ water: Int) -> Int { water <= 0 ? 0 : water / jar }
+
+    /// The water of the plant that is under the glass now.
+    static func inJar(_ water: Int) -> Int { water <= 0 ? 0 : water % jar }
+
+    /// The stage, 0 to 6, of the plant under the glass now.
+    static func stage(_ water: Int) -> Int {
+        let inside = inJar(water)
+        return GlassStage.thresholds.lastIndex { inside >= $0 } ?? 0
+    }
+
+    /// How far the plant is from its stage to the next, 0 to 1. A tree is on its way to being planted out.
+    static func part(_ water: Int) -> Double {
+        let inside = inJar(water), current = stage(water)
+        let from = GlassStage.thresholds[current]
+        let to = current < GlassStage.last ? GlassStage.thresholds[current + 1] : jar
+        return max(0, min(1, Double(inside - from) / Double(to - from)))
+    }
+
+    /// Water still needed for the next stage, or for planting out when the plant is a tree.
+    static func toNext(_ water: Int) -> Int {
+        let inside = inJar(water), current = stage(water)
+        let to = current < GlassStage.last ? GlassStage.thresholds[current + 1] : jar
+        return max(0, to - inside)
+    }
+
+    /// The finished days not yet banked, settled into the ledger: 15 m for each one the glass
+    /// did not break, and that day's acts. `startDay` and `today` are day keys; today is never
+    /// settled (it is not over), and a clock moved backwards settles nothing.
+    static func settle(_ ledger: WaterLedger, startDay: String, today: String, brokenDays: Set<String>,
+                       acts: (String) -> Int, calendar: Calendar = .current) -> WaterLedger {
+        var next = ledger
+        let first: Date?
+        if let done = ledger.settledThrough, done >= startDay {
+            first = UnrotFormat.date(fromKey: done, calendar: calendar).flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }
+        } else {
+            first = UnrotFormat.date(fromKey: startDay, calendar: calendar)
+        }
+        guard var day = first else { return ledger }
+        var guardDays = 0
+        while guardDays < 20_000 {
+            let key = UnrotFormat.dayKey(day, calendar: calendar)
+            guard key < today else { break }
+            if !brokenDays.contains(key) { next.clean += cleanDay; next.cleanDays += 1 }
+            let counted = max(0, min(actsADay, acts(key)))
+            next.acts += counted * act
+            next.actCount += counted
+            next.settledThrough = key
+            guard let following = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = following
+            guardDays += 1
+        }
+        return next
+    }
+}
+
+/// Unrot's tree rule (design/unrot-concept-2026-11-28), a faithful port of Android's
+/// app.hisn.core.TreeRuns: one tree grows under the glass across a run of clean days.
+///
+/// - Every clean day makes the tree one day taller: seed, sprout on day 3, sapling on day 7,
+///   young tree on day 14, full tree on day 30.
+/// - A day on which adult content got through dries the tree. It stays in the forest as a dry
+///   tree, as tall as the days it lived, and a new seed starts. The next tree is a willow.
+/// - A tree that stood 30 clean days is planted alive the next morning and can never dry.
+///   So a slip costs only the tree under the glass; clean days are never taken away.
+///
+/// Everything follows from the first day, today, and the days the glass broke. Days here are
+/// whole-day numbers (any origin), so the rule needs no calendar.
+enum TreeRuns {
+    static let safeDays = 30
+    private static let stageFrom = [1, 3, 7, 14, 30]
+    static var lastStage: Int { stageFrom.count - 1 }
+    static let stageKeys = ["u.tree.seed", "u.tree.sprout", "u.tree.sapling", "u.tree.young", "u.tree.full"]
+    private static let kinds = ["oak", "pine", "olive"]
+    /// Every seed kind in seed-box order, and the time given back that opens each (minutes).
+    static let seedKinds = ["oak", "pine", "olive", "cherry", "maple", "lemon"]
+    private static let seedNeeds = [0, 0, 0, 180, 360, 720]
+
+    /// Minutes of time given back that open this seed; 0 for a free one, nil for an unknown kind.
+    static func seedMinutes(_ kind: String) -> Int? { seedKinds.firstIndex(of: kind).map { seedNeeds[$0] } }
+
+    /// Whether the person may plant this kind: time opens seeds, and they stay open.
+    static func seedOpen(_ kind: String, givenBack: Int) -> Bool {
+        seedMinutes(kind).map { max(0, givenBack) >= $0 } ?? false
+    }
+
+    /// The next seed still closed; nil when every seed is open.
+    static func nextSeed(givenBack: Int) -> String? {
+        zip(seedKinds, seedNeeds).first { max(0, givenBack) < $0.1 }?.0
+    }
+    static let willow = "willow"
+    static let actsADay = 3
+
+    /// A tree that left the glass: planted alive after 30 days, or dried by a slip.
+    struct Tree: Equatable, Identifiable {
+        /// Its first clean day.
+        let start: Int
+        /// Clean days it stood: 30 for a safe tree, 1 to 29 for a dry one.
+        let days: Int
+        let safe: Bool
+        let kind: String
+        var id: Int { start }
+    }
+
+    /// The forest and the tree under the glass, as of today.
+    struct Forest: Equatable {
+        /// Finished trees, oldest first.
+        var trees: [Tree] = []
+        var currentStart = 0
+        /// 1 to 30; 0 on a day the glass broke (a new seed, not yet a day old).
+        var currentDay = 1
+        var currentKind = "oak"
+        /// Every clean day so far, today included unless it broke. Never goes down.
+        var cleanDays = 1
+
+        var safeTrees: Int { trees.filter(\.safe).count }
+        var dryTrees: Int { trees.count - safeTrees }
+        var stage: Int { TreeRuns.stage(currentDay) }
+        var daysToSafe: Int { max(0, TreeRuns.safeDays - currentDay) }
+    }
+
+    static func read(startDay: Int, today: Int, brokenDays: Set<Int>) -> Forest {
+        var start = min(startDay, today)
+        if today - start > 20_000 { start = today - 20_000 }
+        var forest = Forest(trees: [], currentStart: start, currentDay: 0, currentKind: "oak", cleanDays: 0)
+        var planted = 0, streak = 0, streakStart = start, afterDry = false
+        for day in start...today {
+            if brokenDays.contains(day) {
+                // A tree that already stood its 30 days is safe: a slip the next morning cannot dry it.
+                if streak == safeDays {
+                    forest.trees.append(Tree(start: streakStart, days: safeDays, safe: true, kind: kind(planted, afterDry)))
+                    if !afterDry { planted += 1 }
+                } else if streak > 0 {
+                    forest.trees.append(Tree(start: streakStart, days: streak, safe: false, kind: kind(planted, afterDry)))
+                }
+                afterDry = true
+                streak = 0
+                streakStart = day + 1
+                continue
+            }
+            // Yesterday was the tree's 30th day: it is planted this morning and a new seed starts.
+            if streak == safeDays {
+                forest.trees.append(Tree(start: streakStart, days: safeDays, safe: true, kind: kind(planted, afterDry)))
+                if !afterDry { planted += 1 }
+                afterDry = false
+                streak = 0
+                streakStart = day
+            }
+            streak += 1
+            forest.cleanDays += 1
+        }
+        forest.currentStart = streakStart
+        forest.currentDay = streak
+        forest.currentKind = kind(planted, afterDry)
+        return forest
+    }
+
+    static func kind(_ plantedBefore: Int, _ afterDry: Bool) -> String {
+        afterDry ? willow : kinds[((plantedBefore % kinds.count) + kinds.count) % kinds.count]
+    }
+
+    /// 0 seed, 1 sprout, 2 sapling, 3 young tree, 4 full tree.
+    static func stage(_ day: Int) -> Int { stageFrom.lastIndex { day >= $0 } ?? 0 }
+
+    /// The first day of the next stage; nil when the tree is full.
+    static func nextStageDay(_ day: Int) -> Int? {
+        let current = stage(day)
+        return current >= lastStage ? nil : stageFrom[current + 1]
+    }
+
+    /// How far the tree is to being safe, 0 to 1.
+    static func part(_ day: Int) -> Double { max(0, min(1, Double(day) / Double(safeDays))) }
+
+    /// Minutes to take back for a full day: a quarter of the person's own usual feed time.
+    static func fullDayMinutes(before: Int) -> Int { before > 0 ? max(10, before / 4) : 30 }
+
+    /// How full today is, 0 to 1: time taken back against the person's own usual day, plus a
+    /// tenth for each act (walking away, a breath), three a day.
+    static func fullness(givenBack: Int, before: Int, acts: Int) -> Double {
+        let time = Double(max(0, givenBack)) / Double(fullDayMinutes(before: before))
+        return max(0, min(1, time + 0.1 * Double(max(0, min(actsADay, acts)))))
+    }
+
+    /// The painted jar for the tree's stage; the tree pictures for the forest.
+    static func jarArt(stage: Int, look: GlassState.Look, night: Bool) -> String {
+        switch look {
+        case .broken: return "glass_broken"
+        case .cracked: return "glass_cracked"
+        case .gold: return "glass_gold"
+        case .clear: break
+        }
+        if night { return "glass_night" }
+        if stage <= 0 { return "glass_seed" }
+        if stage >= lastStage { return "glass_tree" }
+        return "glass_sprout"
+    }
+
+    /// A whole-day number for a date, for `read`.
+    static func dayNumber(_ date: Date, calendar: Calendar = .current) -> Int {
+        let origin = calendar.date(from: DateComponents(year: 2020, month: 1, day: 1)) ?? Date(timeIntervalSince1970: 0)
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: origin), to: calendar.startOfDay(for: date)).day ?? 0
+    }
+}
+
+/// The banked part of the water, kept in UserDefaults so days older than the store's
+/// records are never lost: clean days and acts up to the last settled day, and the
+/// highest total ever reached.
+struct WaterLedger: Codable, Equatable {
+    /// The last finished day already banked (a day key); nil before the first.
+    var settledThrough: String?
+    var clean = 0
+    var cleanDays = 0
+    var acts = 0
+    var actCount = 0
+    var highest = 0
+}
+
+/// The plant's water right now, with its three parts (minutes).
+struct GlassWater: Equatable {
+    /// From time given back, weighed against the person's usual day.
+    var time = 0
+    /// From finished days on which the glass did not break, and how many.
+    var clean = 0
+    var cleanDays = 0
+    /// From acts, banked and today's, and how many gave water.
+    var acts = 0
+    var actCount = 0
+    /// Today's acts that gave water (0 to 3).
+    var actsToday = 0
+    /// Never below the highest reached.
+    var total = 0
+
+    var jarTrees: Int { GlassGrowth.jarTrees(total) }
+    /// 1 for the first jar, 2 after the first tree is planted.
+    var jarNumber: Int { jarTrees + 1 }
+    var inJar: Int { GlassGrowth.inJar(total) }
+    var stage: Int { GlassGrowth.stage(total) }
+    var part: Double { GlassGrowth.part(total) }
+    /// Water to the next stage; nil when the plant is a tree.
+    var toNextStage: Int? { stage < GlassStage.last ? GlassGrowth.toNext(total) : nil }
+    /// Water until the tree is planted out (only while it is a tree).
+    var toPlanting: Int? { stage == GlassStage.last ? GlassGrowth.toNext(total) : nil }
+    /// One step for every stage ever reached, across jars, for celebrations.
+    var step: Int { jarTrees * (GlassStage.last + 1) + stage }
+}
+
+/// The sprout's seven stages, now counted on water (GlassGrowth), so it never shrinks.
 enum GlassStage {
     /// Seed, Sprout, Two leaves, Young plant, Bud, Flower, Tree (minutes).
     static let thresholds = [0, 5, 15, 60, 3 * 60, 8 * 60, 24 * 60]
@@ -250,7 +543,7 @@ enum MoodWeek {
 
 /// Unrot's own links (widgets, Shortcuts): unrot://breathe, unrot://notes, unrot://home.
 enum UnrotLink: String, CaseIterable {
-    case home, breathe, notes, checkin, focus
+    case home, breathe, notes, checkin, focus, help, closed
     static let scheme = "unrot"
     var url: URL { URL(string: "\(Self.scheme)://\(rawValue)")! }
     init?(url: URL) {
@@ -264,6 +557,8 @@ enum UnrotLink: String, CaseIterable {
 struct WidgetSnapshot: Codable, Equatable {
     static let key = "unrot.widget"
     var givenBack: Int
+    /// The plant's water (GlassGrowth); nil from an app that wrote no water yet.
+    var water: Int? = nil
     var day: Int
     var crackedAt: TimeInterval
     var sealedAt: TimeInterval
@@ -366,6 +661,23 @@ enum StagePath {
         for day in gains.keys.sorted() {
             total += gains[day] ?? 0
             for (stage, threshold) in GlassStage.thresholds.enumerated() where stage > 0 && reached[stage] == nil && total >= threshold {
+                reached[stage] = day
+            }
+        }
+        return GlassStage.thresholds.indices.map { Step(stage: $0, reached: reached[$0]) }
+    }
+
+    /// The same path on water, for the plant under the glass now: `dailyWater` is each
+    /// recorded day's water, and `jarTrees` the trees already planted, so a later jar's
+    /// stages are dated from its own seed. Days whose records are gone simply have no date.
+    static func steps(dailyWater: [String: Int], startDay: String?, jarTrees: Int) -> [Step] {
+        let offset = max(0, jarTrees) * GlassGrowth.jar
+        var total = 0
+        var reached: [Int: String] = [:]
+        if offset == 0, let startDay { reached[0] = startDay }
+        for day in dailyWater.keys.sorted() {
+            total += dailyWater[day] ?? 0
+            for (stage, threshold) in GlassStage.thresholds.enumerated() where reached[stage] == nil && total >= offset + threshold {
                 reached[stage] = day
             }
         }

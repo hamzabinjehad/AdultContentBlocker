@@ -1,5 +1,6 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -142,13 +143,17 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
     var resumes by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
     val usageOn = remember(resumes) { Usage.hasAccess(context) }
-    val apps = remember(resumes, state.blockedApps.size, state.appLimits.size) { FeedHistories.feedApps(context, state) }
-    val ruled = remember(resumes, state.blockedApps.size, state.appLimits.size, state.shortVideos.on) {
-        FeedHistories.ruledApps(context, state)
+    // Both scan the installed apps, so they are read off the main thread; null / empty until then.
+    val apps by produceState<Set<String>?>(null, resumes, state.blockedApps.size, state.appLimits.size) {
+        value = withContext(Dispatchers.IO) { FeedHistories.feedApps(context, state) }
+    }
+    val ruled by produceState<Set<String>>(emptySet(), resumes, state.blockedApps.size, state.appLimits.size, state.shortVideos.on) {
+        value = withContext(Dispatchers.IO) { FeedHistories.ruledApps(context, state) }
     }
     val history by produceState<FeedHistory?>(null, resumes, apps, usageOn) {
         if (!usageOn) { value = null; return@produceState }
-        value = withContext(Dispatchers.IO) { FeedHistories.read(context, apps, fresh = resumes > 1) }
+        val feeds = apps ?: return@produceState
+        value = withContext(Dispatchers.IO) { FeedHistories.read(context, feeds, fresh = resumes > 1) }
     }
     val today = LocalDate.now()
     val steps = remember(resumes) { StepIns.range(context, today.minusDays(6), today) }
@@ -158,6 +163,9 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
         value = if (!usageOn) null else withContext(Dispatchers.IO) { runCatching { Wins.read(context, state) }.getOrNull() }
     }
 
+    // The forest: every tree that left the glass, and every clean day (UnrotTrees.kt, TreeRuns).
+    val forest = remember(resumes, GlassUi.version.intValue, state.personal.day) { UnrotTrees.read(context, state.personal.day) }
+    var range by rememberSaveable { mutableIntStateOf(0) }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -167,16 +175,36 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // The wood opens the page, as in the prototype: clean days are the main result.
-        item(key = "wood") { wins?.let { UnrotWoodCard(it) } ?: UnrotWoodCardByDays(state.personal.day.coerceAtLeast(1)) }
-        // The one big number, the week as one card, then the seed box (UnrotProgressPremium.kt, UnrotProgressWeek.kt).
-        wins?.let { w ->
-            if (w.givenBackMs > 0) item(key = "total") { UnrotTotalLine(w) }
-            item(key = "week-card") { UnrotWeekCard(w) }
+        // The forest opens the page: clean days in all are the main result.
+        // It runs edge to edge and carries the one big number (UnrotWood.kt, UnrotForestCard).
+        item(key = "wood") {
+            Box(Modifier.layout { measurable, constraints ->
+                val extra = 16.dp.roundToPx()
+                val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra * 2, maxWidth = constraints.maxWidth + extra * 2))
+                layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+            }) { UnrotForestCard(forest, wins?.givenBackMs ?: 0L, onOpen) }
         }
-        item(key = "seed-box") { UnrotSeedBoxCard(state.personal.day.coerceAtLeast(1)) }
+        // Week, month or all time; then the next kind of tree as one row (UnrotProgressV3.kt, UnrotProgressWeek.kt).
+        wins?.let { w ->
+            item(key = "range") { Box(Modifier.padding(top = 4.dp)) { ProgressRangeSwitch(range) { range = it } } }
+            item(key = "week-card") {
+                when (range) {
+                    0 -> UnrotWeekCard(w)
+                    1 -> UnrotRangeCard(w, 30, stringResource(R.string.pr_month))
+                    else -> UnrotRangeCard(w, 0, stringResource(R.string.pr_all))
+                }
+            }
+        }
+        // The seed box, where the old "next kind on day N" row stood: kinds now open with time given back (UnrotTreePages.kt).
+        item(key = "seedbox") {
+            UnrotSeedBoxRow(wins?.givenBackMs ?: app.hisn.android.GlassMoments.lastGiven(context)) { onOpen("seedbox") }
+        }
+        if (state.permissions["usage"] == true) item(key = "your-day") { UnrotYourDayRow { onOpen("yourday") } }
         // CleanPath's Analytics top: gauge, two tiles, meters (see UnrotAnalyticsTop.kt).
         item(key = "analytics-top") { UnrotAnalyticsTop(wins, state.personal.day, steps) }
+        // Where the time went, once a few days have been given a purpose on Today.
+        item(key = "went-to") { UnrotWentToCard() }
+        item(key = "earned") { UnrotEarnedRow(state.personal.day.coerceAtLeast(1)) }
         // The day count and the next milestone (moved from Home, which now ends like the mockup).
         item(key = "day") {
             UnrotDayCard(
@@ -350,7 +378,7 @@ private fun Bars(
                             .fillMaxHeight(share.coerceAtLeast(0.03f))
                             .background(
                                 Brush.verticalGradient(when {
-                                    isHighlight -> listOf(Color(0xFFF9DE85), Color(0xFFF4C34E), Color(0xFFD99A2B))
+                                    isHighlight -> listOf(Color(0xFFF3DCA8), Color(0xFFE7C684), Color(0xFFC59A4F))
                                     dark -> listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.07f))
                                     else -> listOf(UnrotInk.copy(alpha = 0.17f), UnrotInk.copy(alpha = 0.06f))
                                 }),
@@ -466,7 +494,7 @@ private fun HelpingQuestion(history: FeedHistory?, steps: Map<String, Int>) {
             }
         }
         val parts = listOf(
-            Triple(StepIns.CLOSED, Color(0xFFF4C34E), R.string.ph_closed),
+            Triple(StepIns.CLOSED, Color(0xFFE7C684), R.string.ph_closed),
             Triple(StepIns.WALKED, Color(0xFF9EC39A), R.string.ph_walked),
             Triple(StepIns.BREATHED, Color(0xFF9CC8E0), R.string.ph_breathed),
             Triple(StepIns.OPENED, Color(0xFFE6DDCB), R.string.ph_opened)
@@ -660,10 +688,16 @@ internal fun UnrotDayScreen(state: HisnState, epochDay: Long, onBack: () -> Unit
     var date by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(epochDay) }
     val day = LocalDate.ofEpochDay(date)
     val today = LocalDate.now()
-    val apps = remember { FeedHistories.feedApps(context, state) }
-    val ruled = remember { FeedHistories.ruledApps(context, state) }
-    val history by produceState<FeedHistory?>(null, apps) {
-        value = withContext(Dispatchers.IO) { FeedHistories.read(context, apps) }
+    val appsOrNull by produceState<Set<String>?>(null) {
+        value = withContext(Dispatchers.IO) { FeedHistories.feedApps(context, state) }
+    }
+    val apps = appsOrNull ?: emptySet()
+    val ruled by produceState<Set<String>>(emptySet()) {
+        value = withContext(Dispatchers.IO) { FeedHistories.ruledApps(context, state) }
+    }
+    val history by produceState<FeedHistory?>(null, appsOrNull) {
+        val feeds = appsOrNull ?: return@produceState
+        value = withContext(Dispatchers.IO) { FeedHistories.read(context, feeds) }
     }
     val use by produceState<DayUsage?>(null, date) {
         value = null
@@ -680,7 +714,7 @@ internal fun UnrotDayScreen(state: HisnState, epochDay: Long, onBack: () -> Unit
     val h0 = history
     val index0 = h0?.index(day) ?: -1
     DetailScaffold(title, onBack, actions = {
-        IconButton(onClick = { haptics.tick(); date-- }, enabled = h0 == null || index0 > 0) {
+        IconButton(onClick = { haptics.tick(); date-- }, enabled = h0 != null && index0 > 0) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.pd_prev))
         }
         IconButton(onClick = { haptics.tick(); date++ }, enabled = day.isBefore(today)) {
@@ -694,8 +728,12 @@ internal fun UnrotDayScreen(state: HisnState, epochDay: Long, onBack: () -> Unit
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (h == null || index < 0) {
+                if (h == null) {
                     item { PageIntro(stringResource(if (Usage.hasAccess(context)) R.string.pd_loading else R.string.pd_no_usage)) }
+                    return@LazyColumn
+                }
+                if (index < 0) {
+                    item { PageIntro(stringResource(R.string.fxp_no_record)) }
                     return@LazyColumn
                 }
                 val d = h.days[index]

@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -49,16 +50,34 @@ internal fun Modifier.riseIn(index: Int = 0): Modifier {
     LaunchedEffect(Unit) {
         // Whatever happens to the animation, the element must end fully visible.
         try {
-            progress.animateTo(1f, tween(durationMillis = 320, delayMillis = (index.coerceAtMost(7)) * 55,
-                easing = FastOutSlowInEasing))
+            kotlinx.coroutines.delay(index.coerceAtMost(7) * 55L)
+            // a soft spring: the card arrives, passes its place by a hair and settles
+            progress.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 210f))
         } finally {
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { progress.snapTo(1f) }
         }
     }
     val lift = with(LocalDensity.current) { 18.dp.toPx() }
     return graphicsLayer {
-        alpha = progress.value
+        alpha = progress.value.coerceIn(0f, 1f)
         translationY = (1f - progress.value) * lift
+        val s = 0.965f + 0.035f * progress.value
+        scaleX = s; scaleY = s
+    }
+}
+
+/**
+ * A list row that rises in once: the first rows of a page arrive one after another when the page
+ * opens, and a row never replays when it scrolls away and comes back (the flag is saved with the
+ * list item). The box stays in place either way, so nothing inside loses its state.
+ */
+@Composable
+internal fun EnterRise(index: Int, content: @Composable () -> Unit) {
+    var shown by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    Box(if (shown || LocalReduceMotion.current) Modifier else Modifier.riseIn(index)) { content() }
+    if (!shown) LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(index.coerceAtMost(7) * 55L + 700L)
+        shown = true
     }
 }
 

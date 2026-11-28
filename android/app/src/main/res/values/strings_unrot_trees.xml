@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot's tree runs (design/unrot-concept-2026-11-28, core rule in app.hisn.core.TreeRuns). Unrot only. -->
+<resources>
+    <string name="tab_forest">Forest</string>
+
+    <!-- Today: the tree's day -->
+    <string name="tr_day">Day %1$d</string>
+    <plurals name="tr_until_safe">
+        <item quantity="one">of this tree · %1$d day until it is safe</item>
+        <item quantity="other">of this tree · %1$d days until it is safe</item>
+    </plurals>
+    <string name="tr_line_planted_tomorrow">of this tree · planted alive tomorrow</string>
+    <string name="tr_new_seed">A new seed</string>
+    <string name="tr_new_seed_line">its first day is tomorrow</string>
+
+    <!-- The five stages -->
+    <string name="tr_stage_seed">Seed</string>
+    <string name="tr_stage_sprout">Sprout</string>
+    <string name="tr_stage_sapling">Sapling</string>
+    <string name="tr_stage_young">Young tree</string>
+    <string name="tr_stage_full">Full tree</string>
+    <string name="tr_next_sprout">sprout on day %1$d</string>
+    <string name="tr_next_sapling">sapling on day %1$d</string>
+    <string name="tr_next_young">young tree on day %1$d</string>
+    <string name="tr_next_full">full tree on day %1$d</string>
+    <string name="tr_stage_next">%1$s · %2$s</string>
+    <string name="tr_planted_tomorrow">Planted alive tomorrow</string>
+    <string name="tr_full_today">Today is %1$d%% full</string>
+
+    <!-- The forest row under the jar -->
+    <plurals name="tr_forest_safe">
+        <item quantity="one">%1$d tree safe in your forest</item>
+        <item quantity="other">%1$d trees safe in your forest</item>
+    </plurals>
+    <string name="tr_forest_title">Your forest</string>
+    <plurals name="tr_clean_days_all">
+        <item quantity="one">%1$d clean day in all</item>
+        <item quantity="other">%1$d clean days in all</item>
+    </plurals>
+
+    <!-- The stages sheet -->
+    <string name="tr_stages_open">See how the tree grows</string>
+    <string name="tr_stages_title">How the tree grows</string>
+    <string name="tr_stages_body">One tree grows under the glass, one clean day at a time.</string>
+    <string name="tr_stages_day">day %1$d</string>
+    <string name="tr_stages_rule">A tree that stands %1$d clean days is planted alive the next morning, and it is safe for ever.</string>
+
+    <!-- The slip -->
+    <string name="tr_slip_title">This tree has dried</string>
+    <plurals name="tr_slip_lived">
+        <item quantity="one">It lived %1$d day.</item>
+        <item quantity="other">It lived %1$d days.</item>
+    </plurals>
+    <string name="tr_slip_seed">The seed did not take this time.</string>
+    <string name="tr_slip_body">It goes to your forest as it is, a record of the days you held.</string>
+    <plurals name="tr_slip_safe">
+        <item quantity="one">Your %1$d safe tree is untouched.</item>
+        <item quantity="other">Your %1$d safe trees are untouched.</item>
+    </plurals>
+    <plurals name="tr_slip_clean">
+        <item quantity="one">Your %1$d clean day stays counted.</item>
+        <item quantity="other">Your %1$d clean days stay counted.</item>
+    </plurals>
+    <string name="tr_slip_plant">Plant a new seed</string>
+    <string name="tr_slip_close">Close the pane that let it through</string>
+
+    <!-- The willow morning -->
+    <string name="tr_willow_title">A willow has started</string>
+    <string name="tr_willow_body">The tree of coming back. Day 1 of a new run.</string>
+    <string name="tr_willow_start">Start today</string>
+
+    <!-- Planted alive -->
+    <string name="tr_planted_title">Your tree is planted</string>
+    <string name="tr_planted_body">%1$d clean days. It stands in your forest and is safe for ever. A new seed is under the glass.</string>
+    <string name="tr_planted_see">See your forest</string>
+
+    <!-- A stage reached -->
+    <string name="tr_reached_body">Day %1$d of this tree.</string>
+
+    <!-- The Forest page -->
+    <plurals name="tr_clean_days_label">
+        <item quantity="one">clean day in all</item>
+        <item quantity="other">clean days in all</item>
+    </plurals>
+    <string name="tr_tree_days">%1$d d</string>
+    <string name="tr_forest_desc">Your forest: %1$d clean days in all, %2$d safe trees, %3$d dry trees.</string>
+    <string name="tr_pick_safe">%1$s, planted alive after %2$d clean days</string>
+    <plurals name="tr_pick_dry">
+        <item quantity="one">A dry tree. It lived %1$d day.</item>
+        <item quantity="other">A dry tree. It lived %1$d days.</item>
+    </plurals>
+    <string name="tr_pick_now">Under the glass: day %1$d of this tree</string>
+    <string name="tr_kind_oak">Oak</string>
+    <string name="tr_kind_pine">Pine</string>
+    <string name="tr_kind_cherry">Cherry</string>
+    <string name="tr_kind_maple">Maple</string>
+    <string name="tr_kind_olive">Olive</string>
+    <string name="tr_kind_lemon">Lemon</string>
+    <string name="tr_kind_willow">Willow</string>
+    <string name="tr_tree_now">now</string>
+    <string name="tr_act_walked">You walked away. Today is fuller.</string>
+    <string name="tr_act_breath">A breath. Today is fuller.</string>
+    <string name="tr_act_fuller">Today is fuller.</string>
+    <string name="tr_full_short">today %1$d%% full</string>
+    <string name="tr_confirm_body">This dries the tree under the glass and starts a new seed. Your safe trees and clean days stay.</string>
+    <string name="tr_confirm_yes">Yes, it got through</string>
+    <string name="tr_confirm_no">No, go back</string>
+
+    <!-- Gold rings: days the three counted shield panes stayed closed -->
+    <string name="tr_ring_today">Shield closed today</string>
+    <string name="tr_rings_count">Gold rings: %1$d</string>
+
+    <!-- A tree's page -->
+    <plurals name="tr_tp_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="tr_tp_since">Growing since %1$s</string>
+    <string name="tr_tp_range">%1$s to %2$s</string>
+    <string name="tr_tp_safe">Planted alive</string>
+    <string name="tr_tp_dry">Dried on %1$s</string>
+    <string name="tr_tp_growing">Growing under the glass</string>
+    <plurals name="tr_tp_rings">
+        <item quantity="one">%1$d gold ring in these days</item>
+        <item quantity="other">%1$d gold rings in these days</item>
+    </plurals>
+    <string name="tr_tp_no_rings">No gold rings in these days yet</string>
+    <string name="tr_tp_choose_seed">Choose its seed</string>
+    <string name="tr_tp_notes">Notes under this tree</string>
+    <string name="tr_tp_no_notes">No notes under this tree yet</string>
+
+    <!-- The seed box: kinds open with time given back -->
+    <string name="tr_sb_sub">Three seeds are free. The others open with time given back.</string>
+    <string name="tr_sb_all_open">Every seed is open</string>
+    <string name="tr_sb_next">Next seed: %1$s</string>
+    <string name="tr_sb_progress">%1$s of %2$s given back</string>
+    <string name="tr_sb_chosen">Your next tree: %1$s</string>
+    <string name="tr_sb_chosen_none">Pick an open seed for your next tree.</string>
+    <string name="tr_sb_next_tag">Next tree</string>
+    <string name="tr_sb_now_hint">The tree under the glass is still a seed, so its kind can still change. Now: %1$s.</string>
+    <string name="tr_sb_closed_body">Opens at %1$s given back. So far you have given back %2$s.</string>
+    <string name="tr_sb_is_next">This is the seed for your next tree.</string>
+    <string name="tr_sb_open_body">Open. It can be the seed for your next tree.</string>
+    <string name="tr_sb_pick_next">Seed for my next tree</string>
+    <string name="tr_sb_plant_now">Plant it under the glass now</string>
+    <string name="tr_sb_free">Free</string>
+    <string name="tr_sb_open">Open</string>
+    <string name="tr_sb_opens_at">Opens at %1$s given back</string>
+    <string name="tr_sb_row_next">%1$s opens at %2$s given back</string>
+
+    <!-- The evening question -->
+    <string name="tr_eq_title">Was today clean?</string>
+    <string name="tr_eq_body">No answer counts as yes.</string>
+    <string name="tr_eq_yes">Yes, it was</string>
+    <string name="tr_eq_no">Not today</string>
+    <string name="tr_eq_setting">Evening question</string>
+    <string name="tr_eq_setting_body">After 20:00, Today asks once: was today clean? No answer counts as yes.</string>
+    <string name="tr_eq_off">Off</string>
+    <string name="tr_eq_daily">Every day</string>
+    <string name="tr_eq_weekly">Once a week (Sundays)</string>
+
+    <!-- The first leaf, on day 1 -->
+    <string name="tr_leaf_eyebrow">Your first step</string>
+    <string name="tr_leaf_title">Take one breath with the flower</string>
+    <string name="tr_leaf_body">30 seconds. Today’s tree gets fuller when you finish.</string>
+    <string name="tr_leaf_breathe">Breathe</string>
+</resources>

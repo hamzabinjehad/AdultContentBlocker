@@ -97,8 +97,11 @@ struct UnrotCheckInSheet: View {
 struct UnrotHardMomentSheet: View {
     @ObservedObject var store: UnrotStore
     let onBreathe: () -> Void
+    /// Adult content got through: the tree dried. Called after the sheet has closed.
+    var onBroke: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @State private var scrolledDone = false
+    @State private var confirmThrough = false
 
     var body: some View {
         USheet(title: "u.hard.title", subtitle: "u.hard.body") {
@@ -117,8 +120,16 @@ struct UnrotHardMomentSheet: View {
                 }
                 UOption(title: "u.hard.adult", detail: "u.hard.adultDetail",
                         systemImage: "exclamationmark.triangle", selected: false) {
-                    store.breakGlass()
-                    dismiss()
+                    // Drying a tree takes two taps: one slip of the finger must not cost a tree of many days.
+                    confirmThrough = true
+                }
+                .confirmationDialog("u.tree.confirm.body", isPresented: $confirmThrough, titleVisibility: .visible) {
+                    Button("u.tree.confirm.yes", role: .destructive) {
+                        store.breakGlass()
+                        dismiss()
+                        onBroke()
+                    }
+                    Button("u.tree.confirm.no", role: .cancel) {}
                 }
                 UOption(title: "u.hard.scroll", systemImage: "iphone.gen3", selected: false) {
                     scrolledDone = true
@@ -392,7 +403,7 @@ struct UnrotFocusSheet: View {
         USheet(title: "u.focus.title", subtitle: "u.focus.body") {
             if store.focusActive {
                 running
-                UPillButton(title: "u.focus.end", systemImage: "stop.fill") { onEnd(); dismiss() }
+                UHoldButton(title: "u.focus.hold") { onEnd(); dismiss() }
             } else if !canClose {
                 UCard { Text("u.focus.needsRule").foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true) }
                 UGoldButton(title: "u.feed.choose", systemImage: "apps.iphone", wide: true) {
@@ -482,22 +493,25 @@ struct UnrotFocusSheet: View {
             let leftText = UnrotFormat.short(minutes: (left + 59) / 60)
             VStack(spacing: 10) {
                 ZStack {
-                    Circle().stroke(Color.white.opacity(0.08), lineWidth: 10)
+                    Circle().stroke(Color.white.opacity(0.07), lineWidth: 5)
                     Circle().trim(from: 0, to: part)
-                        .stroke(UPalette.goldFill, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .stroke(UPalette.gold, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .animation(.linear(duration: 1), value: part)
-                    VStack(spacing: 2) {
-                        Text(verbatim: FocusClock.text(seconds: left))
-                            .font(.uDisplay(44)).monospacedDigit().foregroundStyle(UPalette.ink)
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                        Text("u.focus.left").font(.caption.weight(.heavy)).tracking(1.2).textCase(.uppercase)
-                            .foregroundStyle(UPalette.goldLight)
-                    }
-                    .padding(20)
+                    // The plant grows while they work: the jar sits inside the time.
+                    Image(TreeRuns.jarArt(stage: store.forest().stage, look: store.glass().look, night: false))
+                        .resizable().scaledToFit()
+                        .mask(RadialGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55),
+                                                     .init(color: .clear, location: 1)],
+                                             center: .center, startRadius: 0, endRadius: 72))
+                        .frame(width: 150, height: 150)
                 }
-                .frame(width: 210, height: 210)
+                .frame(width: 230, height: 230)
                 .frame(maxWidth: .infinity)
+                Text(verbatim: FocusClock.text(seconds: left))
+                    .font(.uDisplay(46, weight: .regular)).monospacedDigit().foregroundStyle(UPalette.ink)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .contentTransition(.numericText())
                 let until = Date(timeIntervalSince1970: store.focusUntil).formatted(date: .omitted, time: .shortened)
                 Text("u.focus.until \(until)").font(.footnote).foregroundStyle(UPalette.dim)
             }
@@ -510,22 +524,43 @@ struct UnrotFocusSheet: View {
 
 /// What "time given back" means, and where it comes from on iPhone.
 struct UnrotGivenBackInfo: View {
+    @ObservedObject var store: UnrotStore
+
     var body: some View {
         USheet(title: "u.info.title") {
             Text("u.info.body").foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
             Text("u.info.iphone").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
             ULabel("u.info.stagesTitle").padding(.top, 4)
-            ForEach(0...GlassStage.last, id: \.self) { i in
+            let forest = store.forest()
+            ForEach(0...TreeRuns.lastStage, id: \.self) { i in
                 HStack {
-                    Text(LocalizedStringKey(GlassStage.nameKeys[i])).foregroundStyle(UPalette.ink)
+                    Text(LocalizedStringKey(TreeRuns.stageKeys[i]))
+                        .foregroundStyle(i == forest.stage ? UPalette.goldLight : UPalette.ink)
                     Spacer()
-                    Text(verbatim: UnrotFormat.short(minutes: GlassStage.thresholds[i])).foregroundStyle(UPalette.dim)
+                    Text("u.tree.fromDay \([1, 3, 7, 14, 30][i])").foregroundStyle(UPalette.dim)
                 }
                 .font(.subheadline)
             }
+            Text("u.tree.rule").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+            let full = UnrotFormat.short(minutes: TreeRuns.fullDayMinutes(before: store.answers.beforeMinutes))
+            Text("u.tree.fullRule \(full)").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
             ULabel("u.info.glassTitle").padding(.top, 4)
             Text("u.info.glass").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func waterRow(_ art: String, _ title: Text, _ sub: Text, value: String) -> some View {
+        HStack(spacing: 12) {
+            Image(art).resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                title.font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.ink)
+                sub.font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Text(verbatim: value).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink).monospacedDigit()
+        }
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -687,5 +722,149 @@ struct UnrotWeekRecapSheet: View {
         .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(UPalette.cardLine) }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Help now: one line of comfort and four ways through the wave, Breathe picked
+/// already so one more tap starts it. Opened by the gold button on Today and by
+/// the round button beside the tab bar, so it is one thumb away on every tab.
+struct UnrotHelpNowSheet: View {
+    @ObservedObject var store: UnrotStore
+    /// Whether Focus can close the feed apps (a rule with chosen apps exists).
+    let canClose: Bool
+    let onBreathe: () -> Void
+    let onCloseFeeds: () -> Bool
+    let onHard: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+
+    enum Way: Int, CaseIterable { case breathe, closeFeeds, reason, message }
+    @State private var way: Way = .breathe
+    @State private var failed = false
+
+    private var reason: String? {
+        let own = store.answers.reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        return own.isEmpty ? store.notes.first : own
+    }
+
+    private var ways: [Way] {
+        Way.allCases.filter { w in
+            switch w {
+            case .closeFeeds: return canClose
+            case .reason: return reason != nil
+            default: return true
+            }
+        }
+    }
+
+    var body: some View {
+        USheet(title: "u.now.title", subtitle: "u.now.sub") {
+            VStack(spacing: 8) {
+                ForEach(ways, id: \.self) { w in row(w) }
+            }
+            if way == .reason, let reason {
+                Text(verbatim: "“\(reason)”")
+                    .font(.uDisplay(19, weight: .regular)).foregroundStyle(UPalette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(UPalette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(alignment: .leading) { Capsule().fill(UPalette.gold).frame(width: 3).padding(.vertical, 10) }
+                    .transition(.opacity)
+            }
+            if failed {
+                Text("u.focus.failed").font(.footnote).foregroundStyle(UPalette.warn)
+            }
+            UGoldButton(title: way == .reason ? "u.now.breatheToo" : "u.now.start", wide: true) { start() }
+            Button {
+                dismiss()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onHard() }
+            } label: {
+                Text("u.td.hard").font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.dim)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func row(_ w: Way) -> some View {
+        let picked = way == w
+        let art = ["obj_pause", "obj_hourglass", "obj_notebook", "obj_people"][w.rawValue]
+        let title = uKey("u.now.way.", ["breathe", "feeds", "reason", "message"][w.rawValue])
+        let length: LocalizedStringKey? = [w == .breathe ? "u.now.len.breathe" : nil,
+                                           w == .closeFeeds ? "u.now.len.feeds" : nil, nil, nil][w.rawValue]
+        return Button {
+            withAnimation(.easeInOut(duration: 0.2)) { way = w }
+            UISelectionFeedbackGenerator().selectionChanged()
+        } label: {
+            HStack(spacing: 12) {
+                Image(art).resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(UPalette.ink)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                if let length {
+                    Text(length).font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(picked ? UPalette.gold.opacity(0.12) : UPalette.card,
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(picked ? UPalette.gold : UPalette.cardLine, lineWidth: picked ? 1.5 : 1)
+            }
+        }
+        .buttonStyle(UPressStyle())
+        .accessibilityAddTraits(picked ? [.isSelected, .isButton] : .isButton)
+    }
+
+    private func start() {
+        switch way {
+        case .breathe, .reason:
+            dismiss()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { onBreathe() }
+        case .closeFeeds:
+            if onCloseFeeds() { dismiss() } else { failed = true }
+        case .message:
+            dismiss()
+            if let url = URL(string: "sms:") { openURL(url) }
+        }
+    }
+}
+
+
+/// Leaving on purpose: hold for a moment while the ring fills, so a reflex tap
+/// does not end Focus. VoiceOver gets a plain button.
+struct UHoldButton: View {
+    let title: LocalizedStringKey
+    var seconds: Double = 1.5
+    let action: () -> Void
+    @State private var holding = false
+
+    var body: some View {
+        Text(title).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.dim)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(UPalette.toolFill, in: Capsule())
+            .overlay {
+                GeometryReader { geo in
+                    Capsule().fill(UPalette.gold.opacity(0.22))
+                        .frame(width: holding ? geo.size.width : 0)
+                        .animation(holding ? .linear(duration: seconds) : .easeOut(duration: 0.2), value: holding)
+                }
+                .clipShape(Capsule())
+                .allowsHitTesting(false)
+            }
+            .overlay { Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1) }
+            .contentShape(Capsule())
+            .onLongPressGesture(minimumDuration: seconds, perform: {
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                holding = false
+                action()
+            }, onPressingChanged: { pressing in holding = pressing })
+            .accessibilityElement()
+            .accessibilityLabel(Text(title))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { action() }
     }
 }

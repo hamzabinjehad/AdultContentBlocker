@@ -1,60 +1,84 @@
-/* Unrot's toolbar popup. Shared pieces (cards, rows, tiles, buttons, switches,
-   segments, rings, status) are in common.css; only the popup's own frame and
-   the few things it alone draws are here. Sizes follow the approved design
-   (design/extension-unrot-2026-11-24, `.pp`), 1cqw = 12px. No text under 11px. */
+/* Unrot's toolbar popup (prototype 2026-11-27). The jar and one sentence about
+   adult content lead; then this site, calm chips, Focus and the way to the
+   day. Shared pieces are in common.css. No text under 11px. */
 html { background: var(--popup); }
-body.pp { width: 360px; min-height: 120px; background: var(--popup); padding: 14px; display: grid; gap: 9px; align-content: start; }
-main { display: grid; gap: 9px; }
+body.pp { width: 360px; min-height: 160px; background: var(--popup); padding: 0 14px 14px; display: grid; gap: 10px; align-content: start; overflow-x: hidden; }
+main { display: grid; gap: 10px; }
 main:empty { display: none; }
 
-/* Header: the mark, the name, the one status line, the settings dial. */
-.hd { display: flex; align-items: center; gap: 11px; padding-bottom: 2px; }
-.hd-txt { min-width: 0; }
-.hd h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.012em; line-height: 1.15; }
-.hd .u-status { margin-top: 3px; }
-.u-status.wait { background: rgba(255, 255, 255, .07); color: var(--quiet); }
-.gear { margin-inline-start: auto; width: 32px; height: 32px; flex: none; border-radius: 10px; border: 0; padding: 4px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+/* The hero: the jar in lamp light, the sentence, the settings dial. */
+.hero { position: relative; min-height: 136px; margin: 0 -14px; padding: 18px 50px 10px 150px; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.hero .u-lamp { left: -60px; top: -90px; width: 280px; height: 280px; }
+.hero .jar-box { position: absolute; left: 2px; top: -8px; width: 156px; height: 156px; }
+.hero .u-jar { width: 156px; height: 156px; }
+.hero h1 { margin: 0; font-size: 21px; line-height: 1.12; text-wrap: balance; }
+.hero-sub { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 620; color: var(--safe); }
+.hero-sub.warn { color: var(--needs); }
+.hero-sub.wait { color: var(--quiet); }
+.hero-more { all: unset; cursor: pointer; font-size: 11.5px; color: var(--quiet); border-radius: 4px; }
+.hero-more:hover { color: var(--text); }
+.hero-more:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gear { position: absolute; right: 12px; top: 12px; width: 32px; height: 32px; border-radius: 10px; border: 0; padding: 5px; background: rgba(255, 255, 255, .06); cursor: pointer; }
 .gear:hover { background: rgba(255, 255, 255, .1); }
 
-/* Group labels at 11px: the design's 10px is under the popup's floor. */
-.u-eb { font-size: 11px; }
+/* Group labels. */
+.u-eb { font-size: 11px; margin-top: 2px; }
 .u-eb .back { all: unset; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: var(--gold-text); letter-spacing: .07em; border-radius: 4px; }
 .u-eb .back:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .u-eb .back span { font-size: 16px; line-height: 1; letter-spacing: 0; }
+.u-eb em.on { color: var(--gold-text); font-weight: 620; }
 
-/* Rows that are buttons keep the row's look. */
+/* Rows. */
+.u-row { padding: 10px 14px; min-height: 46px; }
 button.u-row { font: inherit; }
 button.u-row:disabled { cursor: default; opacity: .5; }
 button.u-row:disabled:hover { background: none; }
 .u-row > .trail { flex: none; display: flex; align-items: center; gap: 6px; }
 .u-row .off { flex: none; font-size: 11px; font-weight: 600; color: var(--quiet); }
-.u-row.col { flex-direction: column; align-items: stretch; gap: 5px; }
+.u-row.col { flex-direction: column; align-items: stretch; gap: 6px; }
 .u-row.col > .lbl { color: var(--quiet); font-size: 11px; }
-.u-seg button { font-size: 12px; }
 .u-seg button:disabled { opacity: .4; cursor: default; }
-.u-ring span { font-size: 11px; }
-label.u-row { cursor: pointer; }
 
-/* Focus: the time left in gold, and nothing to switch off. */
-.u-num { font-size: 14px; }
+/* This site: the ring or an object, the host, the one sentence. */
+.site { padding: 14px; display: grid; gap: 10px; }
+.site-top { display: flex; align-items: center; gap: 14px; }
+.site-top .u-ring { width: 62px; height: 62px; }
+.site-top .u-ring circle { stroke-width: 9; }
+.site-top .u-ring span { font-size: 12.5px; font-weight: 680; }
+.site-top .u-ic { width: 44px; height: 44px; }
+.site-top .txt { min-width: 0; }
+.site-top .host { font-size: 11.5px; color: var(--quiet); overflow-wrap: anywhere; }
+.site-top .say { font: 400 21px/1.15 var(--serif); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.site-top .det { font-size: 11.5px; color: var(--quiet); }
+.site-line { display: flex; align-items: center; gap: 9px; font-size: 12.5px; padding-top: 10px; border-top: 1px solid var(--hair); }
+.site-line .u-ic { width: 22px; height: 22px; }
+.site-line b { color: var(--gold-text); font-weight: 600; }
+.site-line .u-btn { margin-inline-start: auto; }
+
+/* Chips in a wrapping row. */
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.minutes { display: flex; align-items: center; gap: 7px; }
+.minutes .u-eb { margin: 0 4px 0 0; padding: 0; }
 
 /* A short line under a card: a confirmation, an error, why something is off. */
-.note { margin: -3px 2px 0; font-size: 11px; color: var(--quiet); }
+.note { margin: -3px 2px 0; font-size: 11.5px; color: var(--quiet); }
 .note.ok { color: var(--safe); }
 .note.warn { color: var(--needs); }
 .note:empty { display: none; }
-
-/* The confirmation that replaces the quick rules after one is added. */
 .done b { color: var(--safe); }
 
-/* Focus 25 m and Breathe: two equal buttons, gold first; one during Focus. */
-.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 2px; }
+/* Focus and Breathe: gold first. */
+.btns { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; }
 .btns.one { grid-template-columns: 1fr; }
 .btns .u-btn:disabled { opacity: .5; cursor: default; }
+.btns .u-ic { width: 22px; height: 22px; }
+.focus-on { padding: 12px 14px; display: grid; gap: 10px; }
+.focus-on .top { display: flex; align-items: center; gap: 12px; }
+.focus-on .u-ic { width: 34px; height: 34px; }
+.focus-on .u-num { font: 400 24px var(--serif); margin-inline-start: auto; }
+.focus-on small { display: block; color: var(--quiet); font-size: 11.5px; }
 
-/* Open Unrot: pinned to the foot, a gold-tinted row under a hairline. */
-.pin { margin: 4px -14px -14px; padding: 10px 14px 14px; border-top: 1px solid var(--line); }
-.pin .u-row { background: var(--gold-soft); border-radius: 12px; }
-.pin .u-row:hover { background: rgba(240, 185, 60, .22); }
-.pin b, .pin .u-chev { color: var(--gold-text); }
-.pin b { font-weight: 650; }
+/* The foot: Your day, and the app or the settings. */
+.foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+.foot .u-btn { height: 40px; border-radius: 12px; }
+.foot .u-ic { width: 20px; height: 20px; }

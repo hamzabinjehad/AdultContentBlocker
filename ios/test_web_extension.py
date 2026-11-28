@@ -88,6 +88,60 @@ class SafariWebExtensionTests(unittest.TestCase):
             self.assertFalse((output / "visual/offscreen.html").exists())
             self.assertFalse((output / "visual/package.json").exists())
 
+    def test_unrot_edition_stages_the_scanner_and_every_file_its_pages_import(self):
+        import re
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            metadata = scanner.stage(output, edition="unrot")
+            resources = scanner.edition_resources("unrot")
+            visual = scanner.verified_visual_resources()
+            self.assertEqual(set(metadata["resources"]), set(resources) | {"seed/terms.json"} | set(visual))
+            for name, source in resources.items():
+                self.assertEqual((output / name).read_bytes(), (scanner.ROOT / source).read_bytes(), name)
+            # The scanner is Hisn's own background, byte for byte, and the edition is Unrot.
+            self.assertEqual((output / "scanner.js").read_bytes(),
+                             (scanner.ROOT / "ios/HisnWebExtension/background.js").read_bytes())
+            self.assertIn('"unrot"', (output / "edition.js").read_text())
+            # Every relative import and every page's script, style and picture is in the bundle.
+            missing = []
+            for path in output.rglob("*"):
+                if path.suffix == ".js" and "visual" not in path.parts:
+                    for match in re.finditer(r"""(?:import|export)\s[^;]*?from\s+["'](\.[^"']+)["']|import\s+["'](\.[^"']+)["']""",
+                                             path.read_text(errors="ignore")):
+                        target = (path.parent / (match.group(1) or match.group(2))).resolve()
+                        if not target.is_file(): missing.append((path.name, match.group(1) or match.group(2)))
+                if path.suffix == ".html":
+                    for match in re.finditer(r'(?:src|href)="([^"#:]+)"', path.read_text()):
+                        if not (path.parent / match.group(1)).resolve().is_file(): missing.append((path.name, match.group(1)))
+            self.assertEqual(missing, [])
+            # Chrome-only machinery never ships to Safari.
+            for name in ["rules", "public_key.hex", "worker/native.js", "worker/rules.js", "unrot/settings.html", "options.html.bak"]:
+                self.assertFalse((output / name).exists(), name)
+            harness = output / "unrot_web_extension.test.js"
+            harness.write_bytes((scanner.ROOT / "ios/unrot_web_extension.test.js").read_bytes())
+            jsc = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc"
+            result = subprocess.run([jsc, "-m", harness.name], cwd=output, capture_output=True, text=True, timeout=120)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("Unrot Safari extension checks passed", result.stdout)
+
+    def test_unrot_manifest_adds_only_the_popup_alarms_and_the_page_script(self):
+        hisn = json.loads((scanner.ROOT / scanner.RESOURCES["manifest.json"]).read_text())
+        unrot = json.loads((scanner.ROOT / scanner.UNROT_OVERRIDES["manifest.json"]).read_text())
+        self.assertEqual(unrot["manifest_version"], 3)
+        self.assertEqual(unrot["background"], hisn["background"])
+        self.assertEqual(unrot["permissions"], ["storage", "alarms"])
+        self.assertEqual(unrot["host_permissions"], hisn["host_permissions"])
+        self.assertEqual(unrot["content_scripts"][:2], hisn["content_scripts"])
+        self.assertEqual(unrot["content_scripts"][2], {"matches": ["http://*/*", "https://*/*"],
+            "js": ["unrot/calm-sites.js", "unrot/page.js"], "css": ["unrot/page.css"],
+            "run_at": "document_start", "all_frames": False})
+        self.assertEqual(unrot["action"]["default_popup"], "unrot/popup.html")
+        self.assertEqual(unrot["content_security_policy"], hisn["content_security_policy"])
+        for key in ["key", "declarative_net_request"]: self.assertNotIn(key, unrot)
+        for permission in ["nativeMessaging", "offscreen", "scripting", "tabs"]:
+            self.assertNotIn(permission, unrot["permissions"])
+        with self.assertRaises(Rejected): scanner.edition_resources("other")
+
     def test_manifest_is_minimal_static_mv3_scanner_without_chrome_policies(self):
         manifest = json.loads((scanner.ROOT / scanner.RESOURCES["manifest.json"]).read_text())
         self.assertEqual(manifest["manifest_version"], 3)

@@ -11,6 +11,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import app.hisn.android.nativeshell.HisnArt
+import app.hisn.android.nativeshell.HisnHabitWidget
 import app.hisn.android.nativeshell.HisnPrayers
 import app.hisn.android.nativeshell.HisnReminderWords
 import app.hisn.android.nativeshell.HisnSayings
@@ -155,7 +156,8 @@ class HisnReminders : BroadcastReceiver() {
             d.daysSinceOpen = (epoch - last).coerceAtLeast(0).toInt()
             d.openedMinute = if (p.getLong("open_day", -1) == epoch) p.getInt("open_minute", -1) else -1
             d.readDone = native(context).getBoolean("today.$epoch.hisn:read", false)
-            d.reflectDone = native(context).getBoolean("today.$epoch.hisn:reflect", false)
+            // The reminder after ʿIshāʾ comes only while the day is still open (not sealed).
+            d.reflectDone = native(context).getBoolean("sealed.$epoch", false)
             d.prayedMask = HisnPrayers.prayed(context, date)
         }
 
@@ -206,8 +208,15 @@ class HisnReminders : BroadcastReceiver() {
                         val first = ReminderPlan.forDay(s, day(context, tomorrow, 1)).firstOrNull()
                         tomorrow.atStartOfDay().plusMinutes((first?.minute ?: 3 * 60).toLong())
                     }
-                // Inexact but allowed in Doze: no exact-alarm permission, and a minute or two does not matter.
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), fire)
+                val millis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                // On time where Android allows it without asking the person for the exact-alarm
+                // permission (before Android 12, or when it is already held). Otherwise within five
+                // minutes: a plain inexact alarm may slip an hour, which a prayer time cannot.
+                if (android.os.Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+                    alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, fire)
+                } else {
+                    alarms.setWindow(AlarmManager.RTC_WAKEUP, millis, 5 * 60_000L, fire)
+                }
             }.onFailure { android.util.Log.w(TAG, "Reminder could not be armed", it) }
         }
 
@@ -238,7 +247,7 @@ class HisnReminders : BroadcastReceiver() {
                 ReminderPlan.Kind.WIRD -> HisnReminderWords.wird(ar, todaysReadingRef(epoch))
                 ReminderPlan.Kind.FAST -> HisnReminderWords.fast(ar, monday = date.dayOfWeek.value == 7)
                 ReminderPlan.Kind.EVENING ->
-                    HisnReminderWords.evening(ar, Integer.bitCount(HisnPrayers.prayed(context, date)), nightSaying(context, epoch))
+                    HisnHabitWidget.sealNote(ar, native(context).getBoolean("today.$epoch.hisn:reflect", false))
                 ReminderPlan.Kind.PRAYER -> {
                     val at = HisnPrayers.today(context, date).five()[item.prayer]
                     val place = HisnPrayers.place(context)

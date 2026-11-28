@@ -90,6 +90,9 @@
             <meta-data android:name="android.app.device_admin" android:resource="@xml/commitment_admin" />
             <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED" /></intent-filter>
         </receiver>
+        <!-- Takes the wireless-debugging pairing code typed into Unrot's own notification
+             during the "make it stay" setup. Does nothing in the Play build. -->
+        <receiver android:name=".StayPairReceiver" android:exported="false" />
         <service android:name=".TextGuardService" android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>

@@ -17,7 +17,10 @@ public final class AddressBarHost {
     /** The canonical hostname of the page shown, or null for a search phrase, an IP or a browser page. */
     public static String host(CharSequence address) {
         if (address == null) return null;
-        String text = address.toString().trim();
+        // Samsung Internet puts an invisible left-to-right mark before the host (read from Samsung
+        // Internet 31 on a Galaxy S21 FE, 23 November 2026); format characters are not text, and
+        // with one left in no hostname is read, so no site in that browser's bar is ever checked.
+        String text = address.toString().replaceAll("\\p{Cf}", "").trim();
         if (text.isEmpty() || text.length() > 2048) return null;
         for (int i = 0; i < text.length(); i++) {
             if (Character.isWhitespace(text.charAt(i))) return null;

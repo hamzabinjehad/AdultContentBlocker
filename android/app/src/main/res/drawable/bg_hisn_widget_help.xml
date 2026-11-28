@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hisn widget: the flat red "Help" pill, the same red as the bottom bar's Help. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#D64545" />
+    <corners android:radius="99dp" />
+</shape>

@@ -56,12 +56,18 @@ public final class ShortVideoSurfacesTest {
             check(id.startsWith("com.google.android.youtube:id/"), "YouTube itself is searched only under its own name");
         }
         for (String browser : new String[] {"com.microsoft.emmx", "org.mozilla.firefox", "com.sec.android.app.sbrowser",
-                "com.opera.browser", "com.vivaldi.browser", "com.kiwibrowser.browser", "com.duckduckgo.mobile.android"}) {
+                "com.opera.browser", "com.vivaldi.browser", "com.kiwibrowser.browser", "com.duckduckgo.mobile.android",
+                // Other builds of the same browsers: beta, focus, Tor and Opera Mini.
+                "com.brave.browser_beta", "com.microsoft.emmx.beta", "org.mozilla.firefox_beta", "org.mozilla.focus",
+                "org.torproject.torbrowser", "com.opera.mini.native", "com.opera.gx",
+                "com.sec.android.app.sbrowser.beta", "com.aloha.browser"}) {
             String bar = ShortVideoSurfaces.urlBarViewId(browser);
             check(bar != null && bar.startsWith(browser + ":id/") && ShortVideoSurfaces.watches(browser)
                     && !SetupPlan.hasFeed(browser) && !ShortVideoSurfaces.wholeApp(browser),
                     "browser read by its own address bar, never closed as a feed: " + browser);
         }
+        check("com.aloha.browser:id/addressBarEditText".equals(ShortVideoSurfaces.urlBarViewId("com.aloha.browser")),
+                "Aloha's address bar as read on a phone");
         String fb = "com.facebook.katana";
         check(ShortVideoSurfaces.watches(fb) && ShortVideoSurfaces.labelsPlayer(fb) && !ShortVideoSurfaces.wholeApp(fb)
                 && !SetupPlan.hasFeed(fb), "Facebook is watched for Reels by label, and setup still treats it as an app");

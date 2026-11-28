@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ليس الآن، بعد 15 دقيقة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3a1830}a:hover{color:#1f0c1a}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; box-sizing: border-box; overflow-y: auto; background: linear-gradient(180deg, #fbe2dd 0%, #f6d3d6 100%); color: #3a1830; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; padding: 56px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <span style="font-size: 17px; font-weight: 700">ساعدني الآن</span>
+    <button aria-label="إغلاق" style="width: 44px; height: 44px; border: 0; background: transparent; color: #3a1830; cursor: pointer; display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+    <div style="position: relative; width: 168px; height: 168px; border-radius: 50%; background: conic-gradient(#c8443c {{ringDeg}}deg, rgba(58,24,48,0.12) 0deg); display: flex; align-items: center; justify-content: center">
+      <div style="width: 148px; height: 148px; border-radius: 50%; background: #fdf0ee; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+        <img src="/_blob/86c33666e45e9547b9d53d4b0902ec17" alt="" style="width: 54px; height: 54px; object-fit: contain">
+        <span dir="ltr" style="font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums">{{clock}}</span>
+      </div>
+    </div>
+    <h1 style="margin: 4px 0 0; font-family: 'Noto Naskh Arabic', serif; font-size: 27px; font-weight: 700; text-align: center">ليس الآن… بعد 15 دقيقة</h1>
+    <p style="margin: 0; font-size: 14.5px; line-height: 1.7; text-align: center; color: rgba(58,24,48,0.82)">الرغبة الشديدة لا تدوم. أجّلها، وافعل هذه الخطوات بالترتيب، وعلّم كل خطوة تتمّها.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <sc-for list="{{steps}}" as="step" hint-placeholder-count="6">
+      <button onClick="{{ step.toggle }}" aria-pressed="{{ step.pressed }}" style="{{ step.rowStyle }}">
+        <span style="{{ step.dotStyle }}">{{ step.mark }}</span>
+        <span style="display: flex; flex-direction: column; gap: 2px; flex: 1; text-align: right">
+          <span style="font-size: 15px; font-weight: 600">{{ step.title }}</span>
+          <span style="font-size: 12.5px; color: rgba(58,24,48,0.75)">{{ step.sub }}</span>
+        </span>
+        <img src="{{ step.icon }}" alt="" style="width: 40px; height: 40px; object-fit: contain">
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
+    <a href="Victory.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 99px; background: #c8443c; color: #ffffff; font-size: 16px; font-weight: 700; text-decoration: none">مضت، الحمد لله</a>
+    <a href="Tricks.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 99px; background: rgba(255,255,255,0.6); color: #3a1830; font-size: 15px; font-weight: 600; text-decoration: none">ما زالت الرغبة قوية</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { left: 15 * 60, done: {} };
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      this.setState((s) => ({ left: Math.max(0, s.left - 1) }));
+    }, 1000);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+  renderVals() {
+    const left = this.state.left;
+    const mm = String(Math.floor(left / 60)).padStart(2, '0');
+    const ss = String(left % 60).padStart(2, '0');
+    const list = [
+      ['up', 'قُم واخرج من الغرفة الآن', 'لا تناقش نفسك: عُدّ 3، 2، 1 وقُم.', '/_blob/7134003c6b47e0fb7cb4a752d1b926dd'],
+      ['wudu', 'توضّأ', 'الوضوء يهدّئ الجسد ويقرّبك من الصلاة.', '/_blob/d01aacdc39fa97c873a24378c71eb628'],
+      ['phone', 'أبعد الهاتف', 'ضعه في غرفة أخرى حتى ينتهي الوقت.', '/_blob/c6ffd5e84a471ef279856aec9ffecb0f'],
+      ['after', 'تذكّر شعورك بعدها، لا قبلها', 'الندم الذي يأتي بعد ثوانٍ قليلة.', '/_blob/482d58eba8245385265c359b29eac798'],
+      ['breath', 'تنفّس: 4، ثم 7، ثم 8', 'شهيق 4 ثوانٍ، حبس 7، زفير 8. ثلاث مرات.', '/_blob/86c33666e45e9547b9d53d4b0902ec17'],
+      ['pray', 'صلِّ ركعتين', 'وادعُ أن يثبّتك الله.', '/_blob/919433d56da426383f27b406e81768a5']
+    ];
+    const steps = list.map(([id, title, sub, icon], i) => {
+      const on = !!this.state.done[id];
+      return {
+        title, sub, icon,
+        pressed: on ? 'true' : 'false',
+        mark: on ? '✓' : String(i + 1),
+        rowStyle: 'display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; border-radius: 16px; cursor: pointer; font: inherit; color: #3a1830; text-align: right; border: 1.5px solid ' + (on ? '#2fb36b' : 'transparent') + '; background: ' + (on ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.55)'),
+        dotStyle: 'flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; ' + (on ? 'background: #2fb36b; color: #ffffff' : 'background: rgba(58,24,48,0.1); color: #3a1830'),
+        toggle: () => this.setState((s) => ({ done: { ...s.done, [id]: !s.done[id] } }))
+      };
+    });
+    return { clock: mm + ':' + ss, ringDeg: Math.round((left / 900) * 360), steps };
+  }
+}
+</script>
+</body>
+</html>

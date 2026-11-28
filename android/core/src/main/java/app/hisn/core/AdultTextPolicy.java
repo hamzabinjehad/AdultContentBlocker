@@ -78,7 +78,11 @@ public final class AdultTextPolicy {
                 new Rule("quit porn", -8), new Rule("quit pornography", -8),
                 new Rule("quitting porn", -8), new Rule("quitting pornography", -8),
                 new Rule("stop watching porn", -8), new Rule("stop watching pornography", -8),
-                new Rule("حجب الاباحيه", -8), new Rule("حظر الاباحيه", -8)));
+                new Rule("حجب الاباحيه", -8), new Rule("حظر الاباحيه", -8),
+                // A ruling or a question about repenting names the sin beside "watching": a
+                // fatwa page, not an invitation. No adult site words itself this way.
+                new Rule("حكم مشاهده", -8), new Rule("التوبه من", -8),
+                new Rule("اتوب من", -8), new Rule("كيف اتوب", -8), new Rule("تحريم مشاهده", -8)));
     }
 
     private static final Set<String> EXPLICIT = immutableSet("porn", "porno", "pornography",
@@ -277,6 +281,76 @@ public final class AdultTextPolicy {
      */
     public boolean blocksQuery(String query) { return blocksRequest(query, QUERY_TOKENS); }
 
+    // Who a picture search is for. Beside a softer term these make the search explicit:
+    // "nude girls", "صور بنات عاريه"; "nude lipstick" and "topless tower" name no one.
+    private static final Set<String> PEOPLE = immutableSet("girl", "girls", "woman", "women", "teen", "teens",
+            "babe", "babes", "wife", "wives", "milfs", "boys", "men", "celebs", "celebrities", "actress", "actresses",
+            "بنات", "بنت", "نساء", "فتيات", "فتاه", "حريم", "ممثلات", "ممثله");
+    private static final int SEARCH_SOFT_WEIGHT = 6;
+
+    /**
+     * Classify the search phrase of a browser's results page. Everything {@link #blocksQuery}
+     * blocks, and also a short search pairing a softer term with the people it is asked of
+     * ("nude girls", "hot girls", "topless celebs"): the results are pictures. Protective
+     * searches never block.
+     */
+    public boolean blocksSearch(String query) {
+        if (blocksQuery(query)) return true;
+        String[] tokens = tokens(query);
+        if (tokens == null || tokens.length > QUERY_TOKENS) return false;
+        // Before the protective check: the signed list counts "جنسيه" (nationality) as protective,
+        // and no protective word is in the sets this reads, so a recovery search never passes it.
+        if (plainExplicitSearch(tokens)) return true;
+        if (protective(tokens)) return false;
+        boolean people = false, soft = false;
+        for (int start = 0; start < tokens.length; start++) {
+            if (inSet(PEOPLE, tokens[start])) people = true;
+            Trie branch = index;
+            for (int end = start; end < Math.min(tokens.length, start + MAX_PHRASE_TOKENS); end++) {
+                branch = branch.children.get(tokens[end]);
+                if (branch == null) break;
+                Entry entry = branch.entry;
+                if (entry != null && entry.weight >= SEARCH_SOFT_WEIGHT && !ambiguous(tokens[start], entry)) soft = true;
+            }
+        }
+        return people && soft;
+    }
+
+    // Words a search is made of when it asks for adult pictures or films and nothing else.
+    // The signed list holds most of these back as ambiguous in prose ("sex" education, "nude"
+    // lipstick, the name Nick); a search of only these words has no such reading.
+    private static final Set<String> SEARCH_EXPLICIT = immutableSet("sex", "sexy", "nude", "nudes", "naked",
+            "boobs", "tits", "titties", "nsfw", "erotica", "striptease", "camgirl", "camgirls", "bokep",
+            "sexo", "sexe", "desnudas", "desnudos", "nues", "nackte", "nackt",
+            "نيك", "طيز", "كس", "زب", "بورنو", "سكسي");
+    // These need a media or people word beside them: "جنسيه" alone is nationality, "adult" an age.
+    private static final Set<String> SEARCH_EXPLICIT_WITH = immutableSet("adult", "erotic",
+            "جنسيه", "جنسي", "ساخن", "ساخنه", "للكبار");
+    private static final Set<String> SEARCH_MEDIA = immutableSet("video", "videos", "movie", "movies", "film",
+            "films", "clip", "clips", "pic", "pics", "picture", "pictures", "photo", "photos", "image", "images",
+            "gif", "gifs", "scene", "scenes", "story", "stories", "chat", "cam", "cams", "tube", "fotos",
+            "افلام", "فيلم", "فلم", "مقاطع", "مقطع", "صور", "صوره", "فيديو", "فيديوهات", "قصص", "قصه", "رقص");
+    private static final Set<String> SEARCH_PEOPLE = immutableSet("chicas", "mujeres", "femmes", "filles",
+            "frauen", "banat", "lesbian", "lesbians", "gay", "milf", "amateur");
+    private static final Set<String> SEARCH_FILLER = immutableSet("free", "hd", "hot", "online", "best", "new",
+            "watch", "download", "full", "live", "big", "huge", "homemade", "desi", "indian", "indo", "arab",
+            "arabic", "egyptian", "turkish", "celebrity", "celeb", "leaked", "leaks", "فقط", "عربي", "مصري", "سعودي", "خليجي", "مغربي", "لبناني",
+            "سوري", "عراقي", "تونسي", "جزائري", "تركي", "هندي", "اجنبي", "مترجم", "شرقي", "جديد", "مشاهده", "تحميل");
+
+    /** A short search made only of explicit, media, people and filler words, with an explicit one:
+     * "sex videos", "boobs", "قصص جنسيه", "نيك مصري". One other word ("sex education", "nude
+     * lipstick", "blue tits", "الجنسيه السعوديه") and it is an ordinary search. */
+    private static boolean plainExplicitSearch(String[] tokens) {
+        boolean explicit = false, needsCompany = false, company = false;
+        for (String token : tokens) {
+            if (SEARCH_EXPLICIT.contains(token)) explicit = true;
+            else if (SEARCH_EXPLICIT_WITH.contains(token)) needsCompany = true;
+            else if (SEARCH_MEDIA.contains(token) || PEOPLE.contains(token) || SEARCH_PEOPLE.contains(token)) company = true;
+            else if (!SEARCH_FILLER.contains(token)) return false;
+        }
+        return explicit || needsCompany && company;
+    }
+
     /** Longest channel, group or listing name judged by {@link #blocksName}. */
     public static final int NAME_TOKENS = 12;
 
@@ -327,7 +401,69 @@ public final class AdultTextPolicy {
     }
 
     /** A new incremental judge for one growing screen sample; see {@link ScreenScan}. */
-    public ScreenScan screen() { return new ScreenScan(); }
+    public ScreenScan screen() { return new ScreenScan(false); }
+
+    /** Strong label lines that make a web page adult by themselves; see {@link #page}. */
+    public static final int PAGE_STRONG_LINES = 3;
+    /** Strong lines needed when the end of the page was not read, so recovery wording may be unseen. */
+    public static final int PAGE_STRONG_LINES_PARTIAL = 5;
+    /** With this many softer lines beside them, two strong lines are enough. Three, not two: a
+     * news page naming two adult sites in headlines beside two "Nude" lipstick adverts is not one. */
+    public static final int PAGE_SOFT_LINES = 3;
+    /** Softer lines that make a page adult with no strong line at all, when they name at least
+     * {@link #PAGE_SOFT_TERMS} different terms: a picture gallery's "Nude girls", "Naked women",
+     * "Sexy girls in bikini", "Topless". One word repeated (a shop's "Nude" shades) never does. */
+    public static final int PAGE_SOFT_ONLY_LINES = 4;
+    public static final int PAGE_SOFT_TERMS = 3;
+    private static final int SOFT_WEIGHT = 5;
+
+    /**
+     * A judge for one screen of a web browser. A page is a list of labels its site chose:
+     * video titles, categories, search results. Each line alone often has no call to action
+     * ("Blowjob compilation", "سكس عربي", "Anal creampie") and so passes {@link #screen}, yet a
+     * screen full of them is an adult site. Beside every rule of {@link #screen}, a page blocks
+     * when {@link #PAGE_STRONG_LINES} short lines each name a strong, unambiguous term, or two do
+     * with {@link #PAGE_SOFT_LINES} softer lines ("nude", "erotic") beside them. A protective word
+     * or negative phrase anywhere on the screen (a recovery forum, a news report, a blocker's
+     * page) switches this off, as it does for a bare label. Only for browsers: in a chat the same
+     * lines can be three people swearing.
+     */
+    public ScreenScan page() { return new ScreenScan(true); }
+
+    /** 2 for a short label naming a strong, unambiguous term, 1 for a softer one, else 0. The
+     * softer terms found are added to {@code soft} when the label has no strong one. */
+    private int labelEvidence(String[] tokens, Set<Entry> soft) {
+        if (tokens.length > NAME_TOKENS) return 0;
+        List<Entry> found = null;
+        int best = 0;
+        for (int start = 0; start < tokens.length; start++) {
+            if (gluedExplicit(tokens[start])) return 2;
+            Trie branch = index;
+            for (int end = start; end < Math.min(tokens.length, start + MAX_PHRASE_TOKENS); end++) {
+                branch = branch.children.get(tokens[end]);
+                if (branch == null) break;
+                if (strongAlone(tokens[start], branch.entry)) return 2;
+                if (softAlone(tokens[start], branch.entry)) {
+                    best = 1;
+                    if (found == null) found = new ArrayList<>(2);
+                    found.add(branch.entry);
+                }
+            }
+            Entry variant = variant(tokens[start]);
+            if (strongAlone(tokens[start], variant)) return 2;
+            if (softAlone(tokens[start], variant)) {
+                best = 1;
+                if (found == null) found = new ArrayList<>(2);
+                found.add(variant);
+            }
+        }
+        if (found != null) soft.addAll(found);
+        return best;
+    }
+
+    private static boolean softAlone(String token, Entry entry) {
+        return entry != null && entry.weight >= SOFT_WEIGHT && !ambiguous(token, entry);
+    }
 
     /**
      * One screen sample read while {@link LabelScan} is still filling it. The sample only
@@ -338,11 +474,13 @@ public final class AdultTextPolicy {
      * One instance belongs to one scan.
      */
     public final class ScreenScan {
-        private int consumed;
+        private final boolean page;
+        private int consumed, strongLines, softLines;
         private boolean decisive, loneMatch;
         private boolean protectiveLine;
+        private final Set<Entry> softTerms = new HashSet<>();
 
-        private ScreenScan() { }
+        private ScreenScan(boolean page) { this.page = page; }
 
         /** A single label already justifies stopping, even if later labels name recovery. */
         public boolean blocksDecisiveLine(VisibleTextSample sample) {
@@ -353,7 +491,12 @@ public final class AdultTextPolicy {
         /** A bare label needs a complete screen to rule out protective context. */
         public boolean blocksAnyLine(VisibleTextSample sample) {
             feed(sample);
-            return decisive || (loneMatch && !protectiveLine && !sample.isPartial());
+            if (decisive) return true;
+            if (protectiveLine) return false;
+            if (sample.isPartial()) return strongLines >= PAGE_STRONG_LINES_PARTIAL;
+            return loneMatch || strongLines >= PAGE_STRONG_LINES
+                    || (strongLines >= 2 && softLines >= PAGE_SOFT_LINES)
+                    || (softLines + strongLines >= PAGE_SOFT_ONLY_LINES && softTerms.size() >= PAGE_SOFT_TERMS);
         }
 
         private void feed(VisibleTextSample sample) {
@@ -376,6 +519,11 @@ public final class AdultTextPolicy {
                 protectiveLine = protective(tokens);
                 if (!protectiveLine && !loneMatch && loneExplicitLabel(tokens, tokens.length)) {
                     loneMatch = judge(tokens, true);
+                }
+                if (page && !protectiveLine) {
+                    int evidence = labelEvidence(tokens, softTerms);
+                    if (evidence == 2) strongLines++;
+                    else if (evidence == 1) softLines++;
                 }
             }
         }

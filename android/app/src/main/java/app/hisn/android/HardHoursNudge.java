@@ -55,6 +55,12 @@ public final class HardHoursNudge extends BroadcastReceiver {
         return Permissions.notifications(context);
     }
 
+    /** The person's pauses by local hour, 24 counts: what the hard hours are read from. */
+    public static int[] pauseHours(Context context) {
+        try { return new PersonalStore(context).pauseHours(); }
+        catch (RuntimeException damaged) { return new int[app.hisn.core.PauseHours.HOURS]; }
+    }
+
     /** First hour of the hard hours, or -1 when there are too few pauses to say. */
     public static int peakStart(Context context) {
         return app.hisn.core.PauseHours.peakStart(new PersonalStore(context).pauseHours());

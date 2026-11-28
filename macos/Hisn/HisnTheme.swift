@@ -41,26 +41,26 @@ enum MacEdition: String {
 }
 
 enum HnPalette {
-    static let canvas = dynamic(light: 0xF4F1EB, dark: 0x151412, unrotLight: 0xFAF8F4, unrotDark: 0x1F1F1F)
-    static let sidebar = dynamic(light: 0xECE7DE, dark: 0x1C1A17, unrotLight: 0xF3EBDC, unrotDark: 0x191919)
-    static let card = dynamic(light: 0xFFFFFF, dark: 0x24211C, unrotLight: 0xFFFFFF, unrotDark: 0x2A2A2A)
+    static let canvas = dynamic(light: 0xF4F1EB, dark: 0x151412, unrotLight: 0xFAF8F4, unrotDark: 0x121213)
+    static let sidebar = dynamic(light: 0xECE7DE, dark: 0x1C1A17, unrotLight: 0xF3EBDC, unrotDark: 0x0D0D0E)
+    static let card = dynamic(light: 0xFFFFFF, dark: 0x24211C, unrotLight: 0xFFFFFF, unrotDark: 0x1B1B1D)
     /// A quiet fill for segments, disabled states and grouping.
     static let soft = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.045, darkAlpha: 0.07)
     /// A field or well inside a surface.
-    static let raised = dynamic(light: 0xF6F3EC, dark: 0x302C26, unrotDark: 0x333333)
-    static let ink = dynamic(light: 0x1D1B18, dark: 0xF2EEE6, unrotDark: 0xFFFFFF)
-    static let muted = dynamic(light: 0x6E675D, dark: 0xA9A296, unrotDark: 0x999999)
-    static let faint = dynamic(light: 0x766D61, dark: 0xA29A8D, unrotDark: 0x7A7A7A)
+    static let raised = dynamic(light: 0xF6F3EC, dark: 0x302C26, unrotDark: 0x262628)
+    static let ink = dynamic(light: 0x1D1B18, dark: 0xF2EEE6, unrotDark: 0xF6F3ED)
+    static let muted = dynamic(light: 0x6E675D, dark: 0xA9A296, unrotDark: 0xA29E96)
+    static let faint = dynamic(light: 0x766D61, dark: 0xA29A8D, unrotDark: 0x807C75)
     static let line = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.10, darkAlpha: 0.11)
     static let lineStrong = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.17, darkAlpha: 0.19)
 
     /// The app's one accent: a deep ink blue, fixed so selection, sliders and
     /// the primary action agree even when the system accent is graphite.
-    static let accent = dynamic(light: 0x2A4C8A, dark: 0x93AEFF, unrotLight: 0xD99A1F, unrotDark: 0xF0B93C)
-    static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x15223E, unrotLight: 0x2B1C03, unrotDark: 0x2B1C03)
-    static let accentText = dynamic(light: 0x234174, dark: 0xA9C0FF, unrotLight: 0x8A5A00, unrotDark: 0xF0B93C)
+    static let accent = dynamic(light: 0x2A4C8A, dark: 0x93AEFF, unrotLight: 0xD99A1F, unrotDark: 0xE7C684)
+    static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x15223E, unrotLight: 0x2B1C03, unrotDark: 0x1C1404)
+    static let accentText = dynamic(light: 0x234174, dark: 0xA9C0FF, unrotLight: 0x8A5A00, unrotDark: 0xE7C684)
     static let accentSoft = dynamic(light: 0x2A4C8A, dark: 0x93AEFF, lightAlpha: 0.10, darkAlpha: 0.16,
-                                    unrotLight: 0xC98A12, unrotDark: 0xF0B93C)
+                                    unrotLight: 0xC98A12, unrotDark: 0xE7C684)
 
     static let calm = dynamic(light: 0x3E6B50, dark: 0x8FC6A2)
     static let calmSoft = dynamic(light: 0x3E6B50, dark: 0x8FC6A2, lightAlpha: 0.11, darkAlpha: 0.13)
@@ -122,6 +122,21 @@ struct HnCanvas<Content: View>: View {
         ZStack {
             HnPalette.canvas.ignoresSafeArea()
             content
+        }
+    }
+}
+
+/// What an Unrot page sits on: the canvas with a soft gold light falling from
+/// the top, as on the phone. Hisn keeps its plain canvas.
+struct HnPageGround: View {
+    var body: some View {
+        ZStack(alignment: .top) {
+            HnPalette.canvas
+            if MacEdition.isUnrot {
+                EllipticalGradient(colors: [HnPalette.accent.opacity(0.10), HnPalette.accent.opacity(0.03), .clear],
+                                   center: UnitPoint(x: 0.5, y: 0.42), startRadiusFraction: 0, endRadiusFraction: 0.46)
+                    .frame(height: 640).allowsHitTesting(false)
+            }
         }
     }
 }

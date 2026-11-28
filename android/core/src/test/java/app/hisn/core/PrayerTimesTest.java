@@ -55,6 +55,13 @@ public final class PrayerTimesTest {
         check(PrayerPlaces.forZone("Asia/Riyadh").method == PrayerTimes.Method.UMM_AL_QURA, "Saudi cities use Umm al-Qura");
         check(PrayerPlaces.forZone("Pacific/Nowhere").key.equals("makkah"), "unknown zone falls back to Makkah");
         check(PrayerPlaces.byKey("cairo").method == PrayerTimes.Method.EGYPT, "Cairo uses the Egyptian method");
+        // "My location": the saved position, named and given a method by the nearest listed city.
+        PrayerPlaces.Place giza = PrayerPlaces.resolve("here", "30.01", "31.21", "Africa/Cairo");
+        check(giza.key.equals("here") && giza.method == PrayerTimes.Method.EGYPT && giza.en.endsWith("Cairo"), "a position near Cairo uses the Egyptian method");
+        check(giza.latitude == 30.01 && giza.zone.equals("Africa/Cairo"), "the position and the phone's zone are kept");
+        check(PrayerPlaces.resolve("here", null, null, "Asia/Riyadh") == PrayerPlaces.forZone("Asia/Riyadh"), "no saved position falls back to the zone's city");
+        check(PrayerPlaces.resolve("here", "x", "y", "Asia/Riyadh") == PrayerPlaces.forZone("Asia/Riyadh"), "a damaged position falls back to the zone's city");
+        check(PrayerPlaces.resolve("cairo", "1", "1", "Asia/Riyadh").key.equals("cairo"), "a chosen city wins over a saved position");
         java.util.Set<String> keys = new java.util.HashSet<>();
         for (PrayerPlaces.Place pl : PrayerPlaces.ALL) {
             check(keys.add(pl.key), "unique city key " + pl.key);

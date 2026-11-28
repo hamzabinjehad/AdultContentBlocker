@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Make it stay</title>
+<meta name="description" content="Plug in your Android phone and let Android itself keep the app installed until your lock ends. Nothing is sent anywhere: the page talks to the phone over the cable only.">
+<link rel="stylesheet" href="assets/stay.css">
+</head>
+<body>
+<main class="stay">
+  <header class="bar">
+    <span class="mark"><img src="assets/stay/key.webp" alt="" width="28" height="28"><span data-t="brand">Make it stay</span></span>
+    <button class="lang" type="button" id="lang">العربية</button>
+  </header>
+
+  <section class="panel">
+    <div class="left">
+      <h1 id="title" data-t="title">Make it stay</h1>
+      <p class="lede" id="lede" data-t="lede">Plug your phone into this computer and press the button. The page checks the phone, tells you what is still in the way, and hands the app the key. Nothing is sent to us: the page talks to your phone over the cable only.</p>
+      <button class="go" type="button" id="connect" data-t="connect">Connect my phone</button>
+      <p class="note" id="note" role="status" aria-live="polite"></p>
+      <p class="warn" id="warn" role="alert" hidden></p>
+    </div>
+
+    <ol class="checks" id="checks" aria-label="Steps">
+      <li id="c-phone" data-state="wait">
+        <img src="assets/stay/phone.webp" alt="" width="34" height="34">
+        <div><b data-t="c.phone">Phone connected</b><span id="c-phone-sub" data-t="c.phone.sub">Plug it in with a cable</span></div>
+        <i class="badge" aria-hidden="true">1</i>
+      </li>
+      <li id="c-app" data-state="wait">
+        <img src="assets/stay/shield.webp" alt="" width="34" height="34">
+        <div><b data-t="c.app">App installed</b><span id="c-app-sub" data-t="c.app.sub">Unrot or Hisn, from our website</span></div>
+        <i class="badge" aria-hidden="true">2</i>
+      </li>
+      <li id="c-accounts" data-state="wait">
+        <img src="assets/stay/people.webp" alt="" width="34" height="34">
+        <div><b data-t="c.accounts">Accounts signed out</b><span id="c-accounts-sub" data-t="c.accounts.sub">Android’s rule for handing over the key</span>
+          <ul class="accounts" id="accounts" hidden></ul></div>
+        <i class="badge" aria-hidden="true">3</i>
+      </li>
+      <li id="c-key" data-state="wait">
+        <img src="assets/stay/key.webp" alt="" width="34" height="34">
+        <div><b data-t="c.key">Hand over the key</b><span id="c-key-sub" data-t="c.key.sub">Starts by itself when the list is clear</span></div>
+        <i class="badge" aria-hidden="true">4</i>
+      </li>
+    </ol>
+  </section>
+
+  <section class="before">
+    <h2 data-t="before.title">Before you start</h2>
+    <ul>
+      <li><b data-t="before.debug">Switch on USB debugging.</b> <span data-t="before.debug.body">On the phone: Settings, About phone, tap “Build number” seven times. Then Settings, System, Developer options, “USB debugging”.</span></li>
+      <li><b data-t="before.pw">Know your passwords.</b> <span data-t="before.pw.body">You sign out of your accounts for a few minutes and sign back in right after. Mail, photos and chats stay with each service.</span></li>
+      <li><b data-t="before.browser">Use Chrome or Edge on a computer.</b> <span data-t="before.browser.body">Safari and Firefox cannot talk to a phone over a cable. If Android Studio or another phone tool is open, close it first.</span></li>
+      <li><b data-t="before.back">There is always a way back.</b> <span data-t="before.back.body">Erasing the phone from recovery removes it. Nothing else does while a lock runs, and when the lock ends Android lets go by itself.</span></li>
+    </ul>
+  </section>
+</main>
+<script type="module" src="lib/stay.js"></script>
+</body>
+</html>

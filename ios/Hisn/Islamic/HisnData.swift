@@ -1,7 +1,7 @@
 import Foundation
 
 // The Islamic edition's day-to-day data on iPhone, the same as Android's: prayer times computed on the
-// phone (no location permission; the city comes from the time zone or the person's choice), the
+// phone (the city comes from the time zone, the person's choice, or their approximate location if they ask), the
 // scholars' sayings bundled from Android's sayings.tsv, and the nights of the journey.
 
 // MARK: - Prayer times (port of app.hisn.core.PrayerTimes, the PrayTimes.org formulation)
@@ -146,6 +146,23 @@ struct HisnPlace: Identifiable {
     }()
 
     static func forZone(_ zone: String) -> HisnPlace { all.first { $0.zone == zone } ?? all[0] }
+
+    /// The listed city closest to a point, worked out on the phone. It names the place and lends its method.
+    static func nearest(latitude: Double, longitude: Double) -> HisnPlace {
+        func distance(_ p: HisnPlace) -> Double {
+            let dLat = p.latitude - latitude
+            let dLon = (p.longitude - longitude) * cos((p.latitude + latitude) / 2 * .pi / 180)
+            return dLat * dLat + dLon * dLon
+        }
+        return all.min { distance($0) < distance($1) } ?? all[0]
+    }
+
+    /// "My location": the saved approximate position, in the phone's own time zone, named after the nearest city.
+    static func here(latitude: Double, longitude: Double) -> HisnPlace {
+        let near = nearest(latitude: latitude, longitude: longitude)
+        return HisnPlace(key: "here", en: "My location · near \(near.en)", ar: "موقعي · قرب \(near.ar)",
+                         latitude: latitude, longitude: longitude, zone: TimeZone.current.identifier, method: near.method)
+    }
 }
 
 /// The five prayers: names, today's times for the person's city, and which they marked prayed.
@@ -154,10 +171,20 @@ enum HisnPrayers {
     private static var defaults: UserDefaults { .standard }
 
     static var place: HisnPlace {
+        if defaults.string(forKey: "hisn.prayer.city") == "here", let lat = defaults.object(forKey: "hisn.prayer.here.lat") as? Double,
+           let lon = defaults.object(forKey: "hisn.prayer.here.lon") as? Double {
+            return HisnPlace.here(latitude: lat, longitude: lon)
+        }
         if let key = defaults.string(forKey: "hisn.prayer.city"), let p = HisnPlace.all.first(where: { $0.key == key }) { return p }
         return HisnPlace.forZone(TimeZone.current.identifier)
     }
     static func setPlace(_ key: String) { defaults.set(key, forKey: "hisn.prayer.city") }
+    /// Saves an approximate position (rounded to about 1 km) and makes it the place for prayer times.
+    static func setHere(latitude: Double, longitude: Double) {
+        defaults.set((latitude * 100).rounded() / 100, forKey: "hisn.prayer.here.lat")
+        defaults.set((longitude * 100).rounded() / 100, forKey: "hisn.prayer.here.lon")
+        setPlace("here")
+    }
 
     static func times(on date: Date = Date()) -> HisnPrayerTimes {
         let p = place
@@ -224,7 +251,10 @@ enum HisnJourney {
 
     /// Today's three: morning adhkār, today's reading, the evening reckoning.
     static func done(_ task: String, day: Int = today) -> Bool { defaults.bool(forKey: "hisn.task.\(day).\(task)") }
-    static func markDone(_ task: String, day: Int = today) { defaults.set(true, forKey: "hisn.task.\(day).\(task)") }
+    static func markDone(_ task: String, day: Int = today) {
+        defaults.set(true, forKey: "hisn.task.\(day).\(task)")
+        HisnHabits.taskDone(day: day)
+    }
 }
 
 // MARK: - The scholars' sayings (Android's sayings.tsv, word for word)
@@ -237,6 +267,8 @@ struct HisnSaying: Identifiable {
     let volume: String
     let topics: Int
     let score: Int
+    /// Where the saying was gathered from, as the file marks it ("iq" for the scored search).
+    let origin: String
     let folded: String
     var id: Int { index }
     var pageLabel: String { volume.isEmpty ? "\(page)" : "\(volume)/ \(page)" }
@@ -279,7 +311,7 @@ final class HisnSayings {
                 let text = f[9].replacingOccurrences(of: "\\n", with: "\n")
                 all.append(HisnSaying(index: all.count, text: text, title: books[b].0, authorAr: books[b].2, authorEn: books[b].3,
                                       page: Int(f[2]) ?? 0, volume: f[3], topics: Int(f[4]) ?? 0, score: Int(f[5]) ?? 0,
-                                      folded: Self.fold(text)))
+                                      origin: f[7], folded: Self.fold(text)))
             default: continue
             }
         }
@@ -310,10 +342,39 @@ final class HisnSayings {
     }
 
     /// One saying for the day, stable all day; `skip` moves to the next one.
+    /// The same saying Android shows that day: lengths are counted as Android counts them (UTF-16 units,
+    /// so every haraka counts), and equal scores keep the file's order.
     func daily(day: Int = HisnJourney.today, skip: Int = 0) -> HisnSaying? {
-        let pool = all.filter { $0.text.count <= 240 && $0.score >= 18 && pushable($0) }.sorted { $0.score > $1.score }
+        let pool = dailyPool
         guard !pool.isEmpty else { return nil }
         return pool[((day + skip) % pool.count + pool.count) % pool.count]
+    }
+
+    private(set) lazy var dailyPool: [HisnSaying] = byScore(all.filter { $0.text.utf16.count <= 240 && $0.score >= 18 && pushable($0) })
+
+    /// The pool a reminder's saying comes from: whole sayings short enough to be read in a notification
+    /// without opening it. A passage that starts or ends at a cut is left out.
+    private(set) lazy var notePool: [HisnSaying] = byScore(all.filter { s in
+        // Sayings picked by hand need no score to qualify.
+        guard pushable(s), !(s.score < 18 && s.origin == "iq") else { return false }
+        // «في هذا الشهر» speaks of the month its chapter is about, not of today.
+        guard !s.folded.contains("هذا الشهر") else { return false }
+        return s.text.utf16.count <= 150 && !s.text.contains("\n") && !s.text.hasPrefix("…") && !s.text.hasSuffix("…")
+    })
+
+    /// The morning reminder's saying for a day, by Android's rule; the daily saying when no short one exists.
+    func note(day: Int) -> HisnSaying? {
+        let pool = notePool
+        guard !pool.isEmpty else { return daily(day: day) }
+        func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
+        // A step that shares no factor with the pool's size walks the whole pool before repeating.
+        var step = 7
+        while gcd(step, pool.count) != 1 { step += 1 }
+        return pool[((day * step) % pool.count + pool.count) % pool.count]
+    }
+
+    private func byScore(_ list: [HisnSaying]) -> [HisnSaying] {
+        list.sorted { $0.score != $1.score ? $0.score > $1.score : $0.index < $1.index }
     }
 
     func filter(topic: String?, query: String) -> [HisnSaying] {

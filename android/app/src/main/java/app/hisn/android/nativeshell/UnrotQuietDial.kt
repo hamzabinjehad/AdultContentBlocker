@@ -60,8 +60,10 @@ internal fun QuietDial(start: Int, end: Int, onChange: (Int, Int) -> Unit, size:
     fun clean(minute: Int) = ((minute % DAY + DAY) % DAY / STEP) * STEP
     fun move(which: Int, minute: Int) {
         val (s, e) = current
-        if (which == 0) { if (quietLength(minute, e) >= STEP) change(clean(minute), e) }
-        else { if (quietLength(s, minute) >= STEP) change(s, clean(minute)) }
+        // Clean first: the check must see the minute that is saved, or start can land on end.
+        val m = clean(minute)
+        if (which == 0) { if (quietLength(m, e) >= STEP) change(m, e) }
+        else { if (quietLength(s, m) >= STEP) change(s, m) }
     }
     val hours = quietLength(start, end) / 60f
     val label = stringResource(R.string.quiet_dial_description, time(start), time(end))
@@ -138,7 +140,8 @@ internal fun QuietDial(start: Int, end: Int, onChange: (Int, Int) -> Unit, size:
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${time(start)}–${time(end)}", style = MaterialTheme.typography.titleMedium)
             Text(
-                resources.getString(R.string.quiet_dial_hours, formatHours(hours)),
+                if (hours % 1f == 0f) resources.getQuantityString(R.plurals.fxs_quiet_dial_hours, hours.toInt(), formatHours(hours))
+                else resources.getString(R.string.quiet_dial_hours, formatHours(hours)),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant
             )

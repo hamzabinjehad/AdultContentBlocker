@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,7 +56,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.hisn.android.PauseEntry
 import app.hisn.core.PrayerPlaces
 import app.hisn.core.Sayings
 import java.time.LocalDate
@@ -65,9 +65,22 @@ import java.time.LocalDate
 internal fun IslamicDetail(detail: String, state: HisnState, onBack: () -> Unit, onNavigate: (String) -> Unit) {
     when (detail) {
         "hisn:help" -> HelpNow(state, onBack, onNavigate)
-        "hisn:slip" -> ComeBack(state, onBack)
+        "hisn:slip" -> ComeBack(state, onBack, onNavigate)
+        "hisn:support" -> SupportPage(onBack, onNavigate)
+        "hisn:notnow" -> NotNowPage(onBack = { onNavigate("hisn:support") }, onHome = onBack)
+        "hisn:milestone" -> {
+            val context = LocalContext.current
+            val station = remember { HisnMilestones.pending(context, nightsOf(state)) }
+            if (station == null) androidx.compose.runtime.LaunchedEffect(Unit) { onBack() }
+            else MilestonePage(station) { HisnMilestones.markShown(context, station); onBack() }
+        }
+        // "See how it looks": the calm page for the next prayer, as a preview that closes back to Home.
+        "hisn:praycalm" -> {
+            val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+            PrayerCalmPage(HisnPrayers.today(LocalContext.current).nextOfFive(now), app.hisn.android.PrayerCalm.MINUTES, onBack, onBack)
+        }
         "hisn:calendar" -> IslamicCalendar(state, onBack)
-        "hisn:adhkar" -> Adhkar(onBack)
+        "hisn:adhkar" -> { Adhkar(onBack); HisnSealWatch(onNavigate) }
         "hisn:read" -> TodaysReading(onBack)
         "hisn:reflect" -> Reflection(onBack, onNavigate)
         "hisn:city" -> CityPicker(onBack)
@@ -75,7 +88,8 @@ internal fun IslamicDetail(detail: String, state: HisnState, onBack: () -> Unit,
         "hisn:settings" -> HisnSettingsPage(state, onBack, onNavigate)
         "hisn:moresettings" -> HisnMoreSettings(state, onBack, onNavigate)
         "hisn:reminders" -> HisnRemindersPage(state, onBack, onNavigate)
-        else -> IslamicPage(ia("Not found", "غير موجود"), onBack) {}
+        // The daily loop's pages: intention, seal, gifts, harvest (HisnHabitPages).
+        else -> if (!HisnHabitRoute(detail, state, onBack, onNavigate)) IslamicPage(ia("Not found", "غير موجود"), onBack) {}
     }
 }
 
@@ -108,7 +122,7 @@ internal fun PrimaryButton(label: String, modifier: Modifier = Modifier, color: 
 }
 
 @Composable
-private fun QuranLine(text: String, ref: String, size: Int = 24) {
+internal fun QuranLine(text: String, ref: String, size: Int = 24) {
     val look = LocalLook.current
     // The verse in the Naskh hand between its marks, then where it is from.
     Text(
@@ -125,7 +139,7 @@ private fun QuranLine(text: String, ref: String, size: Int = 24) {
 
 /** One piece of advice on the help page: what to do, the verse it stands on, and the plain step. */
 @Composable
-private fun AdviceCard(icon: String?, title: String, verse: String?, ref: String?, body: String) {
+internal fun AdviceCard(icon: String?, title: String, verse: String?, ref: String?, body: String) {
     val look = LocalLook.current
     Column(
         Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = if (look.dark) 0.08f else 0.7f)).padding(14.dp),
@@ -184,16 +198,6 @@ private fun HelpNow(state: HisnState, onBack: () -> Unit, onNavigate: (String) -
             Text(ia("Another word", "كلمة أخرى"), color = look.t.helpInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.4f)).clickable { n++ }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
-        // Then what Islam advises for this minute.
-        AdviceCard("ibrik", ia("Make wuḍūʾ and pray two rakʿahs", "توضّأ وصلِّ ركعتين"),
-            "إِنَّ ٱلصَّلَوٰةَ تَنْهَىٰ عَنِ ٱلْفَحْشَآءِ وَٱلْمُنكَرِ", ia("“Lo! worship preserveth from lewdness and iniquity.” (Pickthall) · al-ʿAnkabūt 45", "سورة العنكبوت، الآية 45"),
-            ia("Get up from where you are now.", "قم من مكانك الآن."))
-        AdviceCard(null, ia("Seek refuge in Allah and change your place", "استعذ بالله وغيّر مكانك"),
-            "وَإِمَّا يَنزَغَنَّكَ مِنَ ٱلشَّيْطَٰنِ نَزْغٌ فَٱسْتَعِذْ بِٱللَّهِ", ia("“And if a slander from the devil wound thee, then seek refuge in Allah.” (Pickthall) · al-Aʿrāf 200", "سورة الأعراف، الآية 200"),
-            ia("Say: aʿūdhu billāhi mina sh-shayṭāni r-rajīm. Leave the room, and do not stay alone.", "قل: أعوذ بالله من الشيطان الرجيم، واخرج من الغرفة، ولا تبقَ وحدك."))
-        AdviceCard(null, ia("This is a test, and Allah sees your patience now", "هذا اختبار، والله يرى صبرك الآن"),
-            "أَحَسِبَ ٱلنَّاسُ أَن يُتْرَكُوٓا۟ أَن يَقُولُوٓا۟ ءَامَنَّا وَهُمْ لَا يُفْتَنُونَ", ia("“Do men imagine that they will be left (at ease) because they say, We believe, and will not be tested with affliction?” (Pickthall) · al-ʿAnkabūt 2", "سورة العنكبوت، الآية 2"),
-            ia("Be patient for this one minute, for Allah.", "اصبر هذه الدقيقة لله."))
         // What the person chose to do instead, during setup.
         val instead = remember {
             val keys = context.getSharedPreferences("hisn-native", android.content.Context.MODE_PRIVATE).getString("onboard.instead", "wudu,quran,rakah").orEmpty().split(',')
@@ -222,31 +226,52 @@ private fun HelpNow(state: HisnState, onBack: () -> Unit, onNavigate: (String) -
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(Color.White.copy(alpha = if (look.dark) 0.12f else 0.75f))
                     .clickable(role = Role.Button) { onNavigate("hisn:slip") }.padding(vertical = 15.dp))
             Box(Modifier.weight(1f)) {
-                PrimaryButton(ia("I'm about to give in", "أوشكتُ أن أضعف"), color = look.t.help) {
-                    context.startActivity(PauseEntry.intent(context))
-                }
+                // As in the prototype: the support page, with Islam's advice for this minute.
+                PrimaryButton(ia("I'm about to give in", "أوشكتُ أن أضعف"), color = look.t.help) { onNavigate("hisn:support") }
             }
         }
     }
 }
 
 @Composable
-private fun ComeBack(state: HisnState, onBack: () -> Unit) {
+private fun ComeBack(state: HisnState, onBack: () -> Unit, onNavigate: (String) -> Unit) {
     val look = LocalLook.current
+    val context = LocalContext.current
+    // A single slip keeps every night; falling back into the habit for days gets a fuller plan. Neither resets the count.
+    var habit by rememberSaveable { mutableStateOf(false) }
     val sayings by rememberSayings()
     val pick = remember(sayings) { sayings?.moment(Sayings.Moment.AFTER_SLIP)?.firstOrNull { it.text.length <= 260 } }
     IslamicPage(ia("Come back", "ارجع"), onBack, Brush.verticalGradient(listOf(look.t.helpTop, look.t.helpBottom)), close = true) {
         Text(ia("The door is still open", "الباب ما زال مفتوحًا"), color = look.t.helpInk, fontSize = 28.sp, fontFamily = HisnType.title(), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
         QuranLine("لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ ۚ إِنَّ ٱللَّهَ يَغْفِرُ ٱلذُّنُوبَ جَمِيعًا", ia("“Despair not of the mercy of Allah, Who forgiveth all sins.” (Pickthall) · az-Zumar 53", "سورة الزمر، الآية 53"))
+        Text(ia("What happened?", "ما الذي حدث؟"), color = look.t.helpInk, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(false to (ia("One slip", "زلّة واحدة") to ia("Once, then I stopped", "مرة، ثم توقفت")),
+                true to (ia("Back in the habit", "رجعتُ إلى العادة") to ia("Several days in a row", "أيامًا متتالية"))).forEach { (kind, labels) ->
+                val on = habit == kind
+                Column(Modifier.weight(1f).heightIn(min = 76.dp).clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = if (look.dark) (if (on) 0.16f else 0.06f) else (if (on) 0.92f else 0.55f)))
+                    .border(2.dp, if (on) look.t.help else Color.Transparent, RoundedCornerShape(16.dp))
+                    .clickable(role = Role.RadioButton) { habit = kind }.padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text(labels.first, color = look.t.helpInk, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(labels.second, color = look.t.helpInk.copy(alpha = 0.8f), fontSize = 12.5.sp, textAlign = TextAlign.Center)
+                }
+            }
+        }
         Spacer(Modifier.height(14.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = if (look.dark) 0.08f else 0.7f)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(ia("Nights of light, kept", "ليالٍ من النور، محفوظة"), color = look.t.helpInk.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(if (habit) ia("Nights of light, kept", "ليالٍ من النور، محفوظة") else ia("You are not back at zero", "لم ترجع إلى الصفر"),
+                color = look.t.helpInk.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             // A lone Arabic 0 reads as a dot, so a first night is said in words.
             val kept = nightsOf(state)
             if (kept > 0) Text(nums(kept), color = look.t.helpInk, fontSize = 48.sp, fontFamily = HisnType.number())
             else Text(ia("Your first night starts tonight", "أولى لياليك تبدأ الليلة"), color = look.t.helpInk, fontSize = 22.sp, fontFamily = HisnType.title(),
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp))
-            Text(ia("A slip does not erase them. Nothing resets to zero.", "الزلّة لا تمحوها، ولا شيء يعود إلى الصفر."), color = look.t.helpInk, fontSize = 13.sp, textAlign = TextAlign.Center)
+            Text(if (habit) ia("What passed of your nights stays yours. Don't ask for ninety days now; ask for today only.", "ما مضى من لياليك باقٍ لك. لا تطلب تسعين يومًا الآن، اطلب اليوم فقط.")
+                else ia("One slip does not wipe out the road. What passed of your nights stays yours; get up now.", "زلّة واحدة لا تمحو الطريق. ما مضى من لياليك باقٍ لك، فقُم الآن."),
+                color = look.t.helpInk, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(12.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = if (look.dark) 0.08f else 0.7f)).padding(16.dp)) {
@@ -256,13 +281,25 @@ private fun ComeBack(state: HisnState, onBack: () -> Unit) {
                 Text(nums("${i + 1}") + ia(". ", "- ") + t, color = look.t.helpInk, fontSize = 14.5.sp, modifier = Modifier.padding(vertical = 2.dp))
             }
             Text(ia("Then wuḍūʾ and two rakʿahs (Abū Dāwūd 1521).", "ثم وضوء وركعتان (رواه أبو داود 1521)."), color = look.t.helpInk.copy(alpha = 0.8f), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            if (habit) {
+                Text(ia("Before you sleep", "قبل أن تنام"), color = look.t.helpInk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                listOf(ia("Go back to your daily plan: what did you drop before you fell?", "ارجع إلى جدولك: ما الذي تركته قبل أن تقع؟"),
+                    ia("Tighten the protection for a week, and block what pulled you in.", "شدّد الحماية أسبوعًا، واحجب ما جرّك."),
+                    ia("Tell someone who knows your struggle. Being alone makes the road longer.", "أخبر من يعرف حالك. العزلة تُطيل الطريق.")).forEach {
+                    Text("· $it", color = look.t.helpInk, fontSize = 14.5.sp, modifier = Modifier.padding(vertical = 2.dp))
+                }
+            }
         }
         if (pick != null) {
             Spacer(Modifier.height(12.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(look.t.card).padding(14.dp)) { SayingBody(pick, flat = true) }
         }
         Spacer(Modifier.height(18.dp))
-        PrimaryButton(ia("I'm coming back", "أعود الآن"), onClick = onBack)
+        Text(ia("Block the page where I slipped", "احجب الصفحة التي زللت فيها"), color = look.t.helpInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).border(1.5.dp, look.t.helpInk, RoundedCornerShape(50))
+                .clickable(role = Role.Button) { HisnSlips.mark(context); onNavigate("lists") }.heightIn(min = 48.dp).padding(vertical = 13.dp))
+        Spacer(Modifier.height(10.dp))
+        PrimaryButton(ia("I'm coming back", "أعود الآن")) { HisnSlips.mark(context); onBack() }
     }
 }
 
@@ -363,7 +400,7 @@ internal fun todaysReadingRef(epochDay: Long = LocalDate.now().toEpochDay()): Pa
 private fun TodaysReading(onBack: () -> Unit) {
     val look = LocalLook.current
     val context = LocalContext.current
-    val r = READINGS[(LocalDate.now().toEpochDay() % READINGS.size).toInt()]
+    val r = READINGS[Math.floorMod(LocalDate.now().toEpochDay(), READINGS.size.toLong()).toInt()]
     IslamicPage(ia("Today's reading", "ورد اليوم"), onBack) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(look.t.deep).padding(20.dp)) {
             Text(r.ar, color = look.t.deepInk, fontSize = 26.sp, fontFamily = HisnType.quran(), lineHeight = 44.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -430,9 +467,10 @@ private fun Reflection(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         }
     }
 
-    IslamicPage(ia("A reckoning before sleep", "محاسبة قبل النوم"), onBack) {
+    IslamicPage(ia("Evening reckoning", "محاسبة المساء"), onBack) {
         Text(ia("One minute. What was for you today, and what was against you.", "دقيقة واحدة: ما لك اليوم وما عليك."), color = look.t.sub, fontSize = 13.5.sp,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+        EarlyWarningCard()
         Card(ia("Which prayers did you pray on time?", "أيّ الصلوات صلّيتها في وقتها؟")) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (k in 0 until 5) {
@@ -463,9 +501,7 @@ private fun Reflection(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                     .then(if (forgiven) Modifier.border(1.5.dp, look.t.kept, RoundedCornerShape(24.dp)) else Modifier.background(look.t.pri))
                     .clickable(role = Role.Button) { forgiven = true }.padding(vertical = 13.dp))
         }
-        Card(ia("One intention for tomorrow", "نيّة واحدة للغد"), ia("It is saved on tonight in your calendar.", "تُحفظ على هذه الليلة في تقويمك.")) {
-            Line(note, ia("For example: phone outside the room before I sleep", "مثلًا: أضع الهاتف خارج الغرفة قبل النوم")) { note = it.take(400) }
-        }
+        // Tomorrow's intention is the next step, "hisn:intent", which also writes the calendar note.
         Spacer(Modifier.height(14.dp))
         PrimaryButton(ia("Save my reckoning", "احفظ محاسبتي")) {
             // Bars on the calendar: prayers out of five, then the gaze and the wird; the old calm and energy rows stay empty.
@@ -473,8 +509,8 @@ private fun Reflection(onBack: () -> Unit, onNavigate: (String) -> Unit) {
             HisnNights.setThanks(context, day, thanks.trim())
             HisnNights.setNote(context, day, note.trim())
             HisnNights.markToday(context, "hisn:reflect")
-            onBack()
-            onNavigate("hisn:calendar")
+            // Then the intention for tomorrow, and the seal (or what is left of the day).
+            onNavigate("hisn:intent")
         }
     }
 }
@@ -487,8 +523,10 @@ private fun CityPicker(onBack: () -> Unit) {
     val context = LocalContext.current
     var current by remember { mutableStateOf(HisnPrayers.place(context).key) }
     IslamicPage(ia("City for prayer times", "مدينة مواقيت الصلاة"), onBack) {
-        Text(ia("Times are worked out on this phone. Nothing is sent anywhere, and no location permission is used.", "تُحسب المواقيت على هذا الهاتف، ولا يُرسل شيء، ولا يُطلب إذن الموقع."),
+        Text(ia("Times are worked out on this phone.", "تُحسب المواقيت على هذا الهاتف."),
             color = look.t.sub, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
+        LocateRow(current == "here") { current = HisnPrayers.place(context).key }
+        Spacer(Modifier.height(10.dp))
         // The chosen city comes first, so it is never lost far down the list.
         val ordered = remember(current) { PrayerPlaces.ALL.filter { it.key == current } + PrayerPlaces.ALL.filter { it.key != current } }
         ordered.forEach { p ->
@@ -508,6 +546,56 @@ private fun CityPicker(onBack: () -> Unit) {
     }
 }
 
+/** "Use my location": asks for approximate location once, then works the times out where the person is. */
+@Composable
+private fun LocateRow(chosen: Boolean, onChanged: () -> Unit) {
+    val look = LocalLook.current
+    val context = LocalContext.current
+    // 0 idle, 1 finding, 2 refused, 3 nothing found
+    var state by remember { mutableStateOf(0) }
+    val find = {
+        state = 1
+        app.hisn.android.PrayerHere.locate(context) { location ->
+            if (location == null) state = 3 else {
+                HisnPrayers.setHere(context, location.latitude, location.longitude)
+                state = 0
+                onChanged()
+            }
+        }
+    }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted -> if (granted) find() else state = 2 }
+    val sub = when (state) {
+        1 -> ia("Finding where you are…", "نحدّد موقعك…")
+        2 -> ia("Location is off for Hisn. Allow it in the phone's settings, or pick a city below.", "الموقع مغلق لحصن. اسمح به من إعدادات الهاتف، أو اختر مدينة من القائمة.")
+        3 -> ia("Could not find where you are. Turn on location and try again, or pick a city below.", "تعذّر تحديد موقعك. شغّل الموقع وحاول مرة أخرى، أو اختر مدينة من القائمة.")
+        else -> if (chosen) HisnPrayers.place(context).let { if (isArabicUi()) it.ar else it.en }
+            else ia("Approximate, used only to work out the times on this phone.", "موقع تقريبي، يُستخدم فقط لحساب المواقيت على هذا الهاتف.")
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(look.t.card)
+            .border(if (chosen) 1.5.dp else 1.dp, if (chosen) look.t.pri else look.t.line, RoundedCornerShape(14.dp))
+            .clickable(enabled = state != 1) {
+                if (app.hisn.android.PrayerHere.allowed(context)) find()
+                else ask.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+            }
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(look.t.soft), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.LocationOn, null, tint = look.t.pri)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(ia("Use my location", "استخدم موقعي"), color = look.t.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(sub, color = if (state >= 2) look.t.help else look.t.sub, fontSize = 12.5.sp)
+        }
+        if (state == 1) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = look.t.pri)
+        else if (chosen) Icon(Icons.Filled.Check, null, tint = look.t.pri)
+    }
+}
+
 /** The calculation method's name in the reader's language. */
 internal fun methodName(m: app.hisn.core.PrayerTimes.Method): String = if (!isArabicUi()) m.label else when (m) {
     app.hisn.core.PrayerTimes.Method.MWL -> "رابطة العالم الإسلامي"
@@ -519,6 +607,29 @@ internal fun methodName(m: app.hisn.core.PrayerTimes.Method): String = if (!isAr
 
 // ---------------- Settings: look, prayer, then everything else ----------------
 
+
+/** "Follows the day": the look that changes with the person's prayer times; the default. */
+@Composable
+internal fun FollowDayRow(on: Boolean, onClick: () -> Unit) {
+    val look = LocalLook.current
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(look.t.card).border(2.dp, if (on) look.t.acc else look.t.line, RoundedCornerShape(14.dp))
+            .clickable(role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // The three looks side by side: it wears each of them in turn.
+        Row(horizontalArrangement = Arrangement.spacedBy((-5).dp)) {
+            listOf(HisnLook.FAJR.t.sky, HisnLook.MADINAH.t.pri, Color(0xFFF2A45C), HisnLook.LAYL.t.sky).forEach {
+                Box(Modifier.size(18.dp).clip(CircleShape).background(it).border(1.dp, look.t.line, CircleShape))
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(ia("Follows the day", "يتبع يومك"), color = look.t.ink, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold)
+            Text(ia("The sky changes with your prayer times", "السماء تتغيّر مع مواقيت صلاتك"), color = look.t.sub, fontSize = 12.sp)
+        }
+    }
+}
 
 @Composable
 internal fun LookChip(l: HisnLook, on: Boolean, modifier: Modifier, onClick: () -> Unit) {

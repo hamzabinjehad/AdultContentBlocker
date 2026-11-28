@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>سجّل انتصارك</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2b1a5e}a:hover{color:#1b0f40}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; box-sizing: border-box; overflow-y: auto; background: #fbf1ec; color: #241640; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; padding: 56px 20px 28px; display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 8px">
+    <img src="/_blob/f3b75076063c4cffe2fbd54539a76ffe" alt="" style="width: 92px; height: 92px; object-fit: contain">
+    <h1 style="margin: 0; font-family: 'Noto Naskh Arabic', serif; font-size: 30px; font-weight: 700">مضت، الحمد لله</h1>
+    <p style="margin: 0; font-size: 14.5px; line-height: 1.7; text-align: center; color: #6d6280">ثبّتك الله. سجّل هذا الانتصار، فكل مرة تنجو فيها تزيد ثقتك بالله وبالطريق.</p>
+  </div>
+
+  <sc-if value="{{ notSaved }}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 14px; background: #ffffff; border: 1px solid #efe3ea; border-radius: 18px; padding: 16px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <span style="font-size: 16px; font-weight: 700">ما الذي حرّكها؟</span>
+        <span dir="ltr" style="font-size: 13px; color: #6d6280">23:40</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{ triggers }}" as="t" hint-placeholder-count="7">
+          <button onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" style="{{ t.chipStyle }}">{{ t.label }}</button>
+        </sc-for>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #6d6280">
+        كلمة لنفسك (اختياري)
+        <input type="text" placeholder="مثلًا: كنت وحدي بعد العشاء" style="font: inherit; font-size: 15px; color: #241640; padding: 12px 14px; border-radius: 12px; border: 1px solid #efe3ea; background: #fbf1ec">
+      </label>
+      <button onClick="{{ save }}" style="min-height: 52px; border: 0; border-radius: 99px; background: #2b1a5e; color: #ffffff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer">سجّل الانتصار</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 10px; background: #ffffff; border: 1.5px solid #2fb36b; border-radius: 18px; padding: 18px; align-items: center; text-align: center">
+      <span style="font-size: 13px; font-weight: 700; color: #1f7a45">سُجّل الانتصار</span>
+      <span style="font-family: 'Noto Naskh Arabic', serif; font-size: 44px; font-weight: 700; line-height: 1">12</span>
+      <span style="font-size: 14px; color: #6d6280">انتصارًا هذا الشهر · الأكثر تحريكًا لك: {{ topLabel }}</span>
+      <a href="Progress.dc.html" style="font-size: 14px; font-weight: 700">اعرض في التقدّم</a>
+    </div>
+  </sc-if>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; background: #f5ebf1; border-radius: 18px; padding: 14px 16px">
+    <span style="font-size: 14px; font-weight: 700">خطوة تجعلها تمضي حقًّا</span>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <img src="/_blob/214e8ef7808fd80743c08fef30078a1c" alt="" style="width: 40px; height: 40px; object-fit: contain">
+      <span style="font-size: 14px; line-height: 1.6">أخبر من يعرف حالك أنك كدت تقع ونجوت. العزلة تُضعف، والصحبة تُعين.</span>
+    </div>
+  </div>
+
+  <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 99px; background: transparent; border: 1.5px solid #2b1a5e; color: #2b1a5e; font-size: 15px; font-weight: 600; text-decoration: none; margin-top: auto">العودة إلى الرئيسية</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { picked: 'bored', saved: false };
+  }
+  renderVals() {
+    const labels = [['bored', 'ملل'], ['stress', 'توتر'], ['image', 'صورة رأيتها'], ['alone', 'وحدة'], ['angry', 'غضب'], ['tired', 'تعب'], ['hungry', 'جوع']];
+    const triggers = labels.map(([id, label]) => {
+      const on = this.state.picked === id;
+      return {
+        label,
+        pressed: on ? 'true' : 'false',
+        chipStyle: 'min-height: 44px; padding: 0 16px; border-radius: 99px; font: inherit; font-size: 14px; cursor: pointer; color: #241640; border: 1.5px solid ' + (on ? '#2b1a5e' : '#efe3ea') + '; background: ' + (on ? '#efe6f6' : '#ffffff') + '; font-weight: ' + (on ? '700' : '500'),
+        pick: () => this.setState({ picked: id })
+      };
+    });
+    const top = labels.find(([id]) => id === this.state.picked);
+    return {
+      triggers,
+      saved: this.state.saved,
+      notSaved: !this.state.saved,
+      topLabel: top ? top[1] : '',
+      save: () => this.setState({ saved: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

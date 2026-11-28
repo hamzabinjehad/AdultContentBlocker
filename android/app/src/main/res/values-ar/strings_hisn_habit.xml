@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- حلقة اليوم في حصن (design/hisn-premium-habits-2026-11-27). للنسخة الإسلامية فقط. -->
+<resources>
+    <string name="hh_legend_adhkar">الأذكار</string>
+    <string name="hh_legend_wird">الوِرد</string>
+    <string name="hh_legend_reckoning">المحاسبة</string>
+    <string name="hh_ring_desc">اليوم: %1$d من 3</string>
+
+    <string name="hh_intent_label">نيّتك البارحة</string>
+    <string name="hh_intent_from">كتبتها في محاسبة الأمس. هذا يومها.</string>
+    <string name="hh_open_day">بسم الله، أبدأ يومي</string>
+    <string name="hh_open_none">محاسبة الليلة تترك لك نيّة تجدها هنا غدًا.</string>
+    <string name="hh_today_intent">نيّة اليوم: %1$s</string>
+
+    <string name="hh_path_label">على الطريق</string>
+    <plurals name="hh_gift_in">
+        <item quantity="zero">هدية مغلقة بعد %1$d ليلة</item>
+        <item quantity="one">هدية مغلقة بعد ليلة واحدة</item>
+        <item quantity="two">هدية مغلقة بعد ليلتين</item>
+        <item quantity="few">هدية مغلقة بعد %1$d ليالٍ</item>
+        <item quantity="many">هدية مغلقة بعد %1$d ليلة</item>
+        <item quantity="other">هدية مغلقة بعد %1$d ليلة</item>
+    </plurals>
+    <string name="hh_gift_waiting">هدية تنتظرك</string>
+    <string name="hh_gift_waiting_sub">بلغتَ الليلة %1$d. افتحها.</string>
+    <string name="hh_gift_open">افتح الهدية</string>
+    <string name="hh_path_done">الهدايا الثمانية كلها في خزانتك</string>
+    <plurals name="hh_to_station">
+        <item quantity="zero">%1$d ليلة إلى %2$s</item>
+        <item quantity="one">ليلة واحدة إلى %2$s</item>
+        <item quantity="two">ليلتان إلى %2$s</item>
+        <item quantity="few">%1$d ليالٍ إلى %2$s</item>
+        <item quantity="many">%1$d ليلة إلى %2$s</item>
+        <item quantity="other">%1$d ليلة إلى %2$s</item>
+    </plurals>
+
+    <string name="hh_sealed_title">خُتم يومك</string>
+    <string name="hh_sealed_tasks">الأذكار · الوِرد · المحاسبة</string>
+    <string name="hh_key_sealed">مختوم</string>
+    <string name="hh_key_back">زلّة ثم عودة</string>
+    <string name="hh_key_open">مفتوح</string>
+    <string name="hh_hadith_src">صحيح البخاري 6464</string>
+    <string name="hh_tomorrow_label">نيّة الغد</string>
+    <string name="hh_tomorrow_sub">ستجدها أمامك عند الفجر.</string>
+    <string name="hh_good_night">تصبح على خير</string>
+    <string name="hh_alhamdulillah">الحمد لله</string>
+    <string name="hh_left_title">يومك ما زال مفتوحًا</string>
+    <string name="hh_left_sub">يُختم في اللحظة التي تُتمّ فيها الثالثة، أيًّا كانت.</string>
+    <string name="hh_left_later">لاحقًا</string>
+    <string name="hh_task_adhkar">أذكار الصباح</string>
+    <string name="hh_task_read">ورد اليوم</string>
+    <string name="hh_task_reflect">محاسبة المساء</string>
+
+    <string name="hh_intent_title">نيّة الغد</string>
+    <string name="hh_intent_ask">شيء صغير تنوي فعله غدًا، تجده أمامك عند الفجر.</string>
+    <string name="hh_intent_hint">مثلًا: الهاتف خارج الغرفة</string>
+    <string name="hh_intent_ideas">اقتراحات</string>
+    <string name="hh_intent_save">احفظ النيّة</string>
+    <string name="hh_intent_skip">تخطَّ</string>
+    <string name="hh_fix_phone">الهاتف خارج الغرفة</string>
+    <string name="hh_fix_adhkar">أذكار الصباح</string>
+    <string name="hh_fix_walk">مشي بعد العصر</string>
+    <string name="hh_fix_monday">صيام الاثنين</string>
+    <string name="hh_plan_masjid">العشاء في المسجد</string>
+    <string name="hh_plan_friend">أخبر من يعرف حالك</string>
+
+    <string name="hh_steady_label">المداومة</string>
+    <plurals name="hh_sealed_days">
+        <item quantity="zero">أيام مختومة</item>
+        <item quantity="one">يوم مختوم</item>
+        <item quantity="two">يومان مختومان</item>
+        <item quantity="few">أيام مختومة</item>
+        <item quantity="many">يومًا مختومًا</item>
+        <item quantity="other">يوم مختوم</item>
+    </plurals>
+    <string name="hh_stat_week">هذا الأسبوع</string>
+    <string name="hh_stat_nights">ليالٍ من النور</string>
+    <string name="hh_steady_line">اليوم الذي لم يُختم يبقى مفتوحًا، ولا يمحو ما قبله.</string>
+    <string name="hh_shelf_label">خزانتك</string>
+    <string name="hh_shelf_count">%1$d من 9</string>
+    <plurals name="hh_shelf_next">
+        <item quantity="zero">التالية بعد %1$d ليلة</item>
+        <item quantity="one">التالية بعد ليلة</item>
+        <item quantity="two">التالية بعد ليلتين</item>
+        <item quantity="few">التالية بعد %1$d ليالٍ</item>
+        <item quantity="many">التالية بعد %1$d ليلة</item>
+        <item quantity="other">التالية بعد %1$d ليلة</item>
+    </plurals>
+    <string name="hh_shelf_waiting">واحدة تنتظرك</string>
+    <string name="hh_shelf_full">اكتملت الخزانة</string>
+    <string name="hh_shelf_closed">مغلقة</string>
+    <string name="hh_night_n">ليلة %1$d</string>
+    <string name="hh_harvest_row">حصاد أسبوعك</string>
+    <string name="hh_harvest_row_sub">من %1$s إلى %2$s</string>
+
+    <string name="hh_gift_header">ليلة %1$d · هدية الطريق</string>
+    <string name="hh_gift_with">ومعه كلمة تبقى في مكتبتك</string>
+    <string name="hh_gift_source">%1$s · من مكتبة حصن</string>
+    <string name="hh_gift_keep">ضعها في خزانتي</string>
+    <string name="hh_gift_kept">في خزانتك</string>
+    <string name="hh_gift_share">شارك الكلمة</string>
+    <string name="hh_gift_candle">الشمعة</string>
+    <string name="hh_gift_hilal">الهلال</string>
+    <string name="hh_gift_medal">الوسام</string>
+    <string name="hh_gift_lamp">السراج</string>
+    <string name="hh_gift_lantern">الفانوس</string>
+    <string name="hh_gift_moon">البدر</string>
+    <string name="hh_gift_olive">غصن الزيتون</string>
+    <string name="hh_gift_dome">القبّة</string>
+    <string name="hh_gift_fortress">الحصن</string>
+
+    <string name="hh_friday_card">جمعة مباركة: حصاد أسبوعك جاهز</string>
+    <string name="hh_harvest_title">حصاد أسبوعك</string>
+    <string name="hh_harvest_range">%1$s · من %2$s إلى %3$s</string>
+    <string name="hh_h_nights">ليالٍ</string>
+    <string name="hh_h_prayers">صلاة</string>
+    <string name="hh_h_victories">انتصارات</string>
+    <string name="hh_seen_label">ما رأيناه</string>
+    <string name="hh_seen_title">أصعب ساعاتك بين %1$s و%2$s</string>
+    <string name="hh_seen_sub">كان %1$d من انتصاراتك هذا الأسبوع فيها، من أصل %2$d.</string>
+    <string name="hh_seen_button">تذكير قبل هذه الساعات</string>
+    <string name="hh_next_label">للأسبوع القادم</string>
+    <string name="hh_next_title">ما الذي تثبّته؟</string>
+    <string name="hh_share_label">شارك أسبوعك</string>
+    <string name="hh_share_name">حصن</string>
+    <plurals name="hh_share_nights">
+        <item quantity="zero">ليلة من النور</item>
+        <item quantity="one">ليلة من النور</item>
+        <item quantity="two">ليلتان من النور</item>
+        <item quantity="few">ليالٍ من النور</item>
+        <item quantity="many">ليلة من النور</item>
+        <item quantity="other">ليلة من النور</item>
+    </plurals>
+    <plurals name="hh_share_sealed">
+        <item quantity="zero">%1$d أيام مختومة هذا الأسبوع</item>
+        <item quantity="one">يوم واحد مختوم هذا الأسبوع</item>
+        <item quantity="two">يومان مختومان هذا الأسبوع</item>
+        <item quantity="few">%1$d أيام مختومة هذا الأسبوع</item>
+        <item quantity="many">%1$d يومًا مختومًا هذا الأسبوع</item>
+        <item quantity="other">%1$d يوم مختوم هذا الأسبوع</item>
+    </plurals>
+    <!-- The other home-screen widgets -->
+    <string name="hh_w_prayers">حصن · الصلوات</string>
+    <string name="hh_w_prayers_desc">الصلاة القادمة وصلوات اليوم الخمس</string>
+    <string name="hh_w_saying">حصن · قول اليوم</string>
+    <string name="hh_w_saying_desc">قول من المكتبة كل يوم</string>
+    <string name="hh_w_road">حصن · الطريق</string>
+    <string name="hh_w_road_desc">الليالي الباقية إلى هديتك القادمة</string>
+    <!-- Sample words for the pictures the widget picker shows (the *_preview layouts). -->
+    <string name="hh_w_day_desc">ليالٍ من النور، والصلاة القادمة، ومهام اليوم الثلاث</string>
+    <string name="hh_pv_nights_label">ليالٍ من النور</string>
+    <string name="hh_pv_asr">العصر</string>
+    <string name="hh_pv_left">بقيت المحاسبة</string>
+    <string name="hh_pv_help">ساعدني</string>
+    <string name="hh_pv_next_label">الصلاة القادمة</string>
+    <string name="hh_pv_next">العصر  15:41</string>
+    <string name="hh_pv_p0">الفجر</string>
+    <string name="hh_pv_p1">الظهر</string>
+    <string name="hh_pv_p2">العصر</string>
+    <string name="hh_pv_p3">المغرب</string>
+    <string name="hh_pv_p4">العشاء</string>
+    <string name="hh_pv_saying">لولا تقديرُ الذنب هلكَ ابنُ آدمَ من العُجْبِ</string>
+    <string name="hh_pv_saying_source">— ابن القيم · الفوائد لابن القيم، ص 94</string>
+    <string name="hh_pv_night">ليلة</string>
+    <string name="hh_pv_road_line">إلى هدية الليلة 12</string>
+</resources>

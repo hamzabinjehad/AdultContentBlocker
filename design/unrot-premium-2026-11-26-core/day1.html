@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot prototype: the first day</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="prototype.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="day1.css">
+</head>
+<body class="proto">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="sway" x="-10%" y="-10%" width="120%" height="120%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.011 0.019" numOctaves="1" seed="4" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G">
+    <animate attributeName="scale" values="-6;7;-6" dur="6.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .6 1;.4 0 .6 1"/>
+  </feDisplacementMap></filter></svg>
+<div class="stagewrap">
+  <div class="side">
+    <h1>The first day</h1>
+    <p class="lede">The app as a new person meets it, four minutes after planting. Move through all five tabs; the notes below change with the tab.</p>
+    <div class="modes" id="modes">
+      <button data-m="d1" class="on">First day</button><button data-m="d2">Day 2</button><button data-m="d12">Day 12</button><button data-m="night">Night</button><button data-m="cracked">Cracked</button>
+    </div>
+    <button class="nowbtn" id="now">Show the real app beside it</button>
+    <p class="mlabel">Moments</p>
+    <div class="modes" id="moments">
+      <button data-act="breathe">Breathe</button><button data-act="pause">Pause before an app</button><button data-act="blocked">A closed page</button><button data-act="stage">Stage reached</button><button data-act="focus">Focus</button>
+    </div>
+    <ul class="try" id="new"></ul>
+    <button class="reset" id="reset">Start again</button>
+  </div>
+  <div class="phone home" id="phone"></div>
+</div>
+<script src="core.js"></script>
+<script src="day1.js"></script>
+</body>
+</html>

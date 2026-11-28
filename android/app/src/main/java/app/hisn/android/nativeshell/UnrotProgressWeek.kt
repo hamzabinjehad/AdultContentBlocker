@@ -25,6 +25,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -84,8 +87,9 @@ internal fun UnrotWeekCard(trees: List<WoodTree>) {
     val total = week.sumOf { it?.gainMs ?: 0L }
     val shape = RoundedCornerShape(26.dp)
     val pulse = rememberInfiniteTransition(label = "week-now")
-    val shift by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart), label = "s")
-    val barArea = 118.dp
+    val shift by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Restart), label = "s")
+    // As tall as a tree can usefully stand in a seventh of the row: a taller area only left an empty band above the trees.
+    val barArea = 84.dp
 
     @Composable
     fun detail(t: WoodTree): String = when {
@@ -96,22 +100,21 @@ internal fun UnrotWeekCard(trees: List<WoodTree>) {
     }
 
     Column(
-        Modifier.fillMaxWidth().unrotFrame(shape).clip(shape).background(colors.surfaceContainer).padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp)
+        Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 10.dp, bottom = 6.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.pw_this_week).uppercase(locale),
-                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = gold,
+                stringResource(R.string.pw_this_week),
+                style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 21.sp, fontWeight = FontWeight.Normal),
                 modifier = Modifier.weight(1f).semantics { heading() }
             )
             if (total > 0) Text(
                 Wins.short(total),
-                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Color(0xFFB9DC98),
-                modifier = Modifier.background(Color(0x1F9FD070), CircleShape).padding(horizontal = 10.dp, vertical = 5.dp)
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = gold
             )
         }
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             week.forEachIndexed { index, t ->
                 val isPicked = index == picked && t != null
                 val label = today.minusDays((6 - index).toLong()).dayOfWeek.getDisplayName(TextStyle.NARROW, locale)
@@ -120,7 +123,6 @@ internal fun UnrotWeekCard(trees: List<WoodTree>) {
                     Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
-                        .then(if (isPicked) Modifier.background(Color.White.copy(alpha = .045f)).border(1.dp, Color.White.copy(alpha = .07f), RoundedCornerShape(16.dp)) else Modifier)
                         .then(if (t != null) Modifier.clickable(role = Role.Button) { if (picked != index) { picked = index; haptics.tick() } } else Modifier)
                         .semantics(mergeDescendants = true) { contentDescription = said; selected = isPicked }
                         .padding(top = 4.dp, bottom = 4.dp),
@@ -131,56 +133,43 @@ internal fun UnrotWeekCard(trees: List<WoodTree>) {
                         style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
                         color = if (isPicked) gold else colors.onSurfaceVariant
                     )
-                    Box(Modifier.fillMaxWidth().height(barArea + 30.dp), contentAlignment = Alignment.BottomCenter) {
+                    // The day's tree stands on one ground line; its height is the time that day gave back.
+                    Box(
+                        Modifier.fillMaxWidth().height(barArea + 12.dp).drawBehind {
+                            val h = 6.dp.toPx()
+                            drawRect(Brush.verticalGradient(listOf(Color(0xFF33402A), Color(0xFF1B2216), Color(0xFF10120E)), startY = size.height - h, endY = size.height),
+                                topLeft = Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h))
+                        },
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
                         if (t == null) {
-                            // a day before Unrot: an empty place
-                            Box(Modifier.width(26.dp).height(18.dp).border(1.5.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(10.dp)))
+                            // a day before Unrot: an empty plot
+                            Box(Modifier.padding(bottom = 9.dp).width(22.dp).height(7.dp).border(1.5.dp, Color.White.copy(alpha = .16f), CircleShape))
                         } else {
                             val share = if (t.today) .22f else (t.gainMs.toFloat() / top).coerceIn(.04f, 1f)
-                            val h = barArea * grow(share, delayMs = 120 + index * 70)
-                            val fill = when {
-                                isPicked || t.today -> Brush.verticalGradient(listOf(Color(0xFFF7E6BB), gold, Color(0xFFCFA558)))
-                                else -> Brush.verticalGradient(listOf(Color(0xFF4A4638), Color(0xFF2A2925)))
-                            }
-                            Box(
-                                Modifier.width(30.dp).height(h)
-                                    .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 5.dp, bottomEnd = 5.dp))
-                                    .background(fill)
-                                    .then(
-                                        // today's bar is still growing: light stripes run across it
-                                        if (t.today && !reduce) Modifier.drawWithContent {
-                                            drawContent()
-                                            val step = 14.dp.toPx(); var x = -size.height + shift * step
-                                            while (x < size.width) {
-                                                drawLine(Color.White.copy(alpha = .22f), Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = 5.dp.toPx())
-                                                x += step
-                                            }
-                                        } else Modifier
-                                    )
-                            )
+                            val side = 30.dp + (barArea - 30.dp) * grow(share, delayMs = 120 + index * 70)
+                            val breathe = if (t.today && !reduce) 1f + .05f * kotlin.math.sin(shift * 2f * Math.PI.toFloat()) else 1f
                             Image(
                                 bitmap = art.of(t), contentDescription = null,
-                                modifier = Modifier.align(Alignment.BottomCenter).offset(y = -(h - 5.dp)).size(if (isPicked) 38.dp else 32.dp)
+                                modifier = Modifier.offset(y = side * .085f).size(side)
+                                    .graphicsLayer { scaleX = breathe; scaleY = breathe; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f) }
+                                    .then(if (isPicked) Modifier.drawBehind {
+                                        drawCircle(Brush.radialGradient(listOf(gold.copy(alpha = .38f), Color.Transparent)), radius = size.minDimension * .62f)
+                                    } else Modifier)
                             )
                         }
                     }
                     Text(
-                        label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
-                        color = if (isPicked) colors.onSurface else colors.onSurfaceVariant.copy(alpha = .7f)
+                        label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                        color = if (t?.today == true) gold else if (isPicked) colors.onSurface else colors.onSurfaceVariant.copy(alpha = .7f),
+                        modifier = Modifier.padding(top = 6.dp)
                     )
                 }
             }
         }
         week.getOrNull(picked)?.let { t ->
-            Spacer(Modifier.height(10.dp))
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = .04f)).padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(bitmap = art.of(t), contentDescription = null, modifier = Modifier.size(40.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(detail(t), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
+            Text(detail(t), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp), color = colors.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
         }
     }
 }

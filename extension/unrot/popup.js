@@ -1,11 +1,15 @@
 /**
  * Unrot's toolbar popup.
  *
- * The Shield (adult content) is always first: the status line, then what was
- * checked on this page. Then this site: block it, its time and rule from the
- * Unrot app, the quick rules and calm switches. Two small views open inside
- * the popup: Hide people and Calm this page. Focus 25 m, Breathe and Open
- * Unrot ask the Mac app to act, through the worker and the bridge.
+ * The jar and one sentence about adult content lead. Then this site: its time
+ * and its rule, the calm chips, a rule to add. Then Focus and Breathe, and the
+ * way to Your day. The adult checks and Hide people open as views inside the
+ * popup.
+ *
+ * It works with the Mac app and without it. With the app, rules, time and
+ * Focus are the app's. Without it (another computer, an iPhone or iPad, the
+ * app closed) this browser keeps its own rule book and the popup offers the
+ * same things from there; the worker decides which (worker/own.js).
  *
  * What to show is decided in popup-state.js, where the tests can see it; this
  * file reads the browser and puts the answers on the page. Every action here
@@ -17,24 +21,34 @@ import { send } from "../lib/messages.js";
 import { quickBlockTarget, restrictionsActive } from "../lib/settings.js";
 import { visualPolicyWeakens } from "../lib/policy.js";
 import {
-  CALM_LABELS, PEOPLE_CHOICES, calmSummary, chooseView, clockTime, countdown, hiddenText, peopleSummary,
-  quickRuleError, ruleSummary, sitesText, statusLine, tabOverride,
+  CALM_CHIPS, FOCUS_CHOICES, LIMIT_CHOICES, PEOPLE_CHOICES, chooseView, clockTime, countdown, heroLine, hiddenText,
+  isOwnRule, jarFile, peopleSummary, plainSummary, quickRuleError, ruleKeeper, ruleSummary, ringText, sitesText, tabOverride,
 } from "./popup-state.js";
 
+import { alive, joy, mood, moodFor, show } from "./alive.js";
+
 const main = document.getElementById("main");
-const statusEl = document.getElementById("status");
+const Calm = globalThis.UnrotCalm;
+
+// Safari on iPhone and iPad shows the popup as a sheet of its own width.
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))) {
+  document.body.style.width = "auto";
+  document.body.style.minWidth = "320px";
+}
 
 let tab = null;            // { id, url }
 let state = null;          // getState
 let reply = null;          // unrotPopup
 let visual = null;         // getVisualStatus
 let hidden = null;         // pictures hidden on the page, counted here
-let view = "main";         // main | people | calm
+let view = "main";         // main | checks | people
 let blockNote = { text: "", tone: "" };
 let ruleNote = { text: "", tone: "" };
-let ruleAdded = null;      // the kind just added, shown in place of the rows
+let calmNote = { text: "", tone: "" };
+let ruleAdded = null;      // the kind the app was just asked for, shown in place of the rows
 let peopleNote = "";
 let appNote = { text: "", tone: "" };
+let focusMinutes = 25;
 let busy = false;
 
 // ── Building blocks ──────────────────────────────────────────────────────
@@ -55,7 +69,7 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
-const tile = (name) => h("span", { class: "u-tile", "aria-hidden": "true" }, h("img", { class: "u-obj", src: `icons/${name}.webp`, alt: "" }));
+const obj = (name) => h("img", { class: "u-ic", src: `icons/${name}.webp`, alt: "", "aria-hidden": "true" });
 const chev = () => h("span", { class: "u-chev", "aria-hidden": "true" }, "›");
 const txt = (title, sub) => h("div", { class: "u-txt" }, h("b", {}, title), sub ? h("small", {}, sub) : null);
 
@@ -66,15 +80,16 @@ function row({ id, lead, title, sub, trail, onclick, disabled, label }) {
     lead, txt(title, sub), trail ? h("span", { class: "trail" }, trail) : null);
 }
 
-function group(name, scope, back) {
+function group(name, scope, back, scopeOn) {
   return h("div", { class: "u-eb" },
     back ? h("button", { type: "button", id: "back", class: "back", onclick: back, "aria-label": `Back from ${name}` },
       h("span", { "aria-hidden": "true" }, "‹"), name) : h("span", {}, name),
-    scope ? h("em", {}, scope) : null);
+    scope ? h("em", { class: scopeOn ? "on" : null }, scope) : null);
 }
 
-const card = (...rows) => h("div", { class: "u-card" }, ...rows);
+const card = (...rows) => h("div", { class: "u-lit" }, ...rows);
 const note = (n) => h("p", { class: `note ${n.tone || ""}`, role: "status" }, n.text || "");
+const chip = (attrs, ...children) => h("button", { type: "button", class: "u-chip", ...attrs }, ...children);
 
 function ring(fraction, text) {
   const ns = "http://www.w3.org/2000/svg";
@@ -83,32 +98,35 @@ function ring(fraction, text) {
   for (const [cls, offset] of [["tr", null], ["fi", 326.7 * (1 - Math.max(0, Math.min(1, fraction)))]]) {
     const c = document.createElementNS(ns, "circle");
     c.setAttribute("class", cls);
-    for (const [k, v] of [["cx", 60], ["cy", 60], ["r", 50]]) c.setAttribute(k, v);
+    for (const [k, v] of [["cx", 60], ["cy", 60], ["r", 52]]) c.setAttribute(k, v);
     if (offset != null) c.style.strokeDashoffset = offset;
     svg.append(c);
   }
   return h("div", { class: "u-ring", "aria-hidden": "true" }, svg, h("span", {}, text));
 }
 
+const alone = () => reply?.app?.alone === true;
+const connected = () => reply?.app?.connected === true;
+
 // ── Sections ─────────────────────────────────────────────────────────────
 
 function needsSection() {
   const needs = reply?.needs ?? [];
-  if (!needs.length) return [];
   const rows = [];
   if (needs.some((n) => n.kind === "app")) {
-    rows.push(row({ lead: tile("bolt"), title: "Unrot is not answering", sub: "Rules, limits and Focus are paused",
-      trail: h("button", { type: "button", id: "need-app", class: "u-btn gold small", onclick: () => load(true) }, "Retry") }));
+    rows.push(h("div", { class: "u-lit warn" }, row({ lead: obj("laptop"), title: "The Mac app is not answering",
+      sub: alone() ? "Its rules are paused. This browser carries on alone." : "Rules, limits and Focus are paused",
+      trail: h("button", { type: "button", id: "need-app", class: "u-btn stone small", onclick: () => load(true) }, "Retry") })));
   }
   if (needs.some((n) => n.kind === "private")) {
-    rows.push(row({ lead: tile("moon"), title: "Private windows are not covered",
+    rows.push(h("div", { class: "u-lit warn" }, row({ lead: obj("incognito"), title: "Private windows are not covered",
       sub: "Unrot can’t see inside them",
-      trail: h("button", { type: "button", id: "need-private", class: "u-btn small", onclick: openExtensionPage }, "Allow") }));
+      trail: h("button", { type: "button", id: "need-private", class: "u-btn stone small", onclick: openExtensionPage }, "Allow") })));
   }
-  return [group("Needs you", rows.length === 1 ? "1 thing" : `${rows.length} things`), card(...rows)];
+  return rows;
 }
 
-function checksSection(web) {
+function checksView(web) {
   const shield = reply?.shield;
   const on = shield?.on === true;
   const layer = (enabled) => enabled
@@ -121,85 +139,140 @@ function checksSection(web) {
     : shown.kind === "off" ? h("span", { class: "off" }, shown.text)
     : h("span", { class: on ? "u-ok" : "off" }, on ? shown.text : "Checking");
   const people = state ?? reply?.people ?? {};
+  if (shield?.scope === "safari") {
+    // In Safari on iPhone and iPad the site list is the app's content blockers, not this extension.
+    return [
+      group("Adult checks", web ? "This page" : "Safari", () => go("main")),
+      card(
+        row({ lead: obj("shield"), title: "Adult sites", sub: "Closed by the Unrot app’s Safari blockers. Check them in the app." }),
+        row({ lead: obj("book"), title: "Words on the page", sub: "Unrot’s list, checked on this device", trail: layer(true) }),
+        row({ lead: obj("eye"), title: "Pictures and video", sub: "Checked on this device, nothing uploaded", trail: layer(pics) }),
+      ),
+      note({ text: "Picture checks and hiding people are set in the extension’s settings." }),
+    ];
+  }
   return [
-    group("Adult checks", web ? "This page" : "This browser"),
+    group("Adult checks", web ? "This page" : "This browser", () => go("main")),
     card(
-      row({ lead: tile("shield"), title: "Site list", sub: sitesText(shield?.sites), trail: layer(true) }),
-      row({ lead: tile("book"), title: "Words on the page", sub: "Unrot’s list and your own words",
+      row({ lead: obj("shield"), title: "Site list", sub: sitesText(shield?.sites), trail: layer(true) }),
+      row({ lead: obj("book"), title: "Words on the page", sub: "Unrot’s list and your own words",
             trail: layer(shield?.words ?? state?.inspectText !== false) }),
-      row({ lead: tile("eye"), title: "Pictures and video", sub: "On this Mac, nothing uploaded", trail: picturesTrail }),
-      row({ id: "go-people", lead: tile("people"), title: "Hide people", sub: peopleSummary(people), trail: chev(),
+      row({ lead: obj("eye"), title: "Pictures and video", sub: "Checked on this device, nothing uploaded", trail: picturesTrail }),
+      row({ id: "go-people", lead: obj("people"), title: "Hide people", sub: peopleSummary(people), trail: chev(),
             onclick: () => go("people") }),
     ),
+    note({ text: "These run on every page. They are changed in the settings, never switched off from here." }),
   ];
 }
 
-function siteRow(kind) {
-  const target = quickBlockTarget(tab?.url, state);
-  let trail = null;
-  if (target.ok) {
-    trail = h("button", { type: "button", id: "block", class: "u-btn small", disabled: busy, onclick: blockSite,
-                          "aria-label": `Block ${target.host}` }, "Block");
-  } else if (target.reason === "blocked") {
-    trail = h("span", { class: "off" }, "Blocked");
-  }
-  const sub = kind === "plain" && reply?.app?.connected ? "Not counted · nothing to do here"
-    : target.reason === "app-managed" ? "Blocked sites are added in the Unrot app" : "This site";
-  return row({ lead: tile("globe"), title: reply.tab.host, sub, trail });
-}
-
-function calmRow() {
-  const sum = calmSummary(reply.calm);
-  return row({ id: "go-calm", lead: tile("eye"), title: "Calm this page", sub: sum.text,
-               trail: [h("span", { class: sum.count.startsWith("0 ") ? "off" : "u-count" }, sum.count), chev()], onclick: () => go("calm") });
-}
-
-function siteSection(kind) {
+/** This site: the ring or an object, the host, one sentence, and what can be done about it. */
+function siteCard(kind) {
   const site = reply.site;
-  const out = [];
-  if (kind === "focus") {
-    const f = reply.focus;
-    out.push(group("Focus", `Until ${clockTime(f.until)}`),
-      card(row({ lead: tile("target"), title: f.title || "Focus is on", sub: "Ending early follows what you chose",
-                 trail: h("span", { class: "u-num", id: "focusLeft" }, countdown(f.until, Date.now())) })));
+  // A rule shows its own numbers whatever else is going on (a Focus, say).
+  const sum = site.rule ? ruleSummary(site) : null;
+  const plain = sum ? null : plainSummary(reply);
+  const today = site.todaySeconds;
+  const lead = sum ? ring(sum.fraction, sum.ring)
+    : site.distracting ? ring(0, today == null ? "–" : ringText(today)) : obj("globe");
+  const lines = [];
+  if (site.walkedAway > 0) {
+    lines.push(h("div", { class: "site-line" }, obj("medal"),
+      h("span", {}, "Walked away ", h("b", {}, `${site.walkedAway} ${site.walkedAway === 1 ? "time" : "times"}`), " today")));
   }
-  const rows = [siteRow(kind)];
-  if (kind === "limited") {
-    const sum = ruleSummary(site);
-    rows.push(row({ lead: ring(sum.fraction, sum.ring), title: sum.title, sub: sum.detail }));
-    if (site.walkedAway > 0) {
-      rows.push(row({ lead: tile("medal"), title: `Walked away ${site.walkedAway} ${site.walkedAway === 1 ? "time" : "times"} today`,
-                      sub: "Each one is counted as a win" }));
-    }
+  if (isOwnRule(site.rule)) {
+    lines.push(h("div", { class: "site-line" }, h("span", {}, "This rule is kept in this browser"),
+      h("button", { type: "button", id: "rule-remove", class: "u-btn quiet small", disabled: busy, onclick: () => removeRule(site.rule.id) }, "Remove")));
   }
-  if (kind === "suggest") {
-    const today = site.todaySeconds;
-    rows.push(row({ lead: ring(0, today == null ? "–" : `${Math.floor(today / 60)} m`),
-                    title: today == null ? "Time not known" : `${Math.floor(today / 60)} m today`, sub: "No rule yet" }));
+  // Safari on iPhone and iPad keeps no block list in this extension; the app has it.
+  const target = state?.platform === "safari" ? { ok: false } : quickBlockTarget(tab?.url, state);
+  if (target.ok) {
+    lines.push(h("div", { class: "site-line" }, h("span", {}, "Never want it again?"),
+      h("button", { type: "button", id: "block", class: "u-btn stone small", disabled: busy, onclick: blockSite,
+                    "aria-label": `Block ${target.host} for good` }, "Block for good")));
+  } else if (target.reason === "blocked") {
+    lines.push(h("div", { class: "site-line" }, h("span", {}, "On your block list")));
   }
-  if (["limited", "suggest"].includes(kind) || (kind === "focus" && site.distracting)) rows.push(calmRow());
-  out.push(group("This site"), card(...rows), note(blockNote));
-  if (kind === "suggest") out.push(...quickRules());
-  return out;
+  return h("div", { class: "u-lit site" },
+    h("div", { class: "site-top" }, lead,
+      h("div", { class: "txt" },
+        h("div", { class: "host" }, reply.tab.host),
+        h("div", { class: "say" }, sum ? sum.title : plain.title ?? "No rule here yet"),
+        h("div", { class: "det" }, sum ? sum.detail : plain.detail))),
+    ...lines);
 }
 
-const QUICK = [
+const APP_RULES = [
   { kind: "limit", icon: "hourglass", title: "Limit to 30 m a day", done: "Limit of 30 m a day" },
   { kind: "wait", icon: "pause", title: "Pause before it opens", done: "A pause before it opens" },
   { kind: "feeds", icon: "eye", title: "Hide its feed", done: "Its feed hidden" },
 ];
 
-function quickRules() {
-  const connected = reply.app?.connected === true;
-  if (ruleAdded) {
-    const q = QUICK.find((x) => x.kind === ruleAdded);
+function rulesSection() {
+  const keeper = ruleKeeper(reply);
+  if (keeper === "app") {
+    if (ruleAdded) {
+      const q = APP_RULES.find((x) => x.kind === ruleAdded);
+      return [group("Add a rule", "Stricter only"),
+        card(h("div", { class: "u-row done" }, obj("medal"), txt(`${q.done}: added`, "Unrot puts it in place in a moment. Change it in the app.")))];
+    }
     return [group("Add a rule", "Stricter only"),
-      card(h("div", { class: "u-row done" }, tile("medal"), txt(`${q.done}: added`, "Unrot puts it in place in a moment. Change it in the app.")))];
+      card(...APP_RULES.map((q) => row({ id: `q-${q.kind}`, lead: obj(q.icon), title: q.title, trail: chev(), disabled: busy,
+                                         onclick: () => addRule(q.kind) }))),
+      note(ruleNote)];
   }
-  const rows = QUICK.map((q) => row({ id: `q-${q.kind}`, lead: tile(q.icon), title: q.title, trail: chev(), disabled: !connected || busy,
-                                       onclick: () => addRule(q.kind) }));
-  const why = connected ? ruleNote : { text: "Rules are added by the Unrot app, which is not answering.", tone: "warn" };
-  return [group("Add a rule", "Stricter only"), card(...rows), note(why)];
+  return [group("Add a rule", "Kept in this browser"),
+    card(
+      row({ lead: obj("hourglass"), title: "Limit for a day",
+            trail: LIMIT_CHOICES.map((m) => chip({ id: `q-limit-${m}`, class: "u-chip small", disabled: busy,
+                                                   "aria-label": `Limit to ${m} minutes a day`, onclick: () => addRule("limit", m) },
+                                                 m < 60 ? `${m} m` : `${m / 60} h`)) }),
+      row({ id: "q-wait", lead: obj("pause"), title: "Pause before it opens", sub: "Ten seconds and one question", trail: chev(),
+            disabled: busy, onclick: () => addRule("wait") }),
+      row({ id: "q-closed", lead: obj("moon"), title: "Close it until tomorrow", trail: chev(), disabled: busy,
+            onclick: () => addRule("closed") }),
+    ),
+    note(ruleNote)];
+}
+
+/** Calm chips: one tap hides a part on every page of this site. */
+function calmSection() {
+  const host = reply?.tab?.host;
+  if (!host || !reply.calm || !Calm) return [];
+  const parts = Calm.partsFor(host);
+  const on = parts.filter((part) => reply.calm[part] === true).length;
+  return [
+    group("Calm this site", `${on} of ${parts.length} hidden`, null, on > 0),
+    h("div", { class: "chips", role: "group", "aria-label": "Hide on this site" }, parts.map((part) =>
+      chip({ id: `calm-${part}`, "aria-pressed": String(reply.calm[part] === true), title: Calm.labelFor(host, part),
+             onclick: () => setCalm(part, reply.calm[part] !== true) }, CALM_CHIPS[part] ?? part))),
+    note(calmNote),
+  ];
+}
+
+/** Focus and Breathe work from any page, with the app or alone. */
+function focusSection() {
+  if (!connected() && !alone()) return [];
+  const breathe = h("button", { type: "button", id: "act-breathe", class: "u-btn stone tall", disabled: busy, onclick: breatheNow }, "Breathe");
+  if (reply.focus) {
+    const f = reply.focus;
+    return [h("div", { class: "u-lit gold focus-on" },
+      h("div", { class: "top" }, obj("target"),
+        h("div", {}, h("b", {}, f.title || "Focus is on"), h("small", {}, `The sites that pull you are closed until ${clockTime(f.until)}`)),
+        h("span", { class: "u-num", id: "focusLeft" }, countdown(f.until, Date.now()))),
+      h("div", { class: f.own ? "btns" : "btns one" }, breathe,
+        f.own ? h("button", { type: "button", id: "focus-end", class: "u-btn quiet", disabled: busy, onclick: endFocus }, "End early") : null)),
+      note(appNote)];
+  }
+  return [
+    h("div", { class: "minutes", role: "group", "aria-label": "Focus length" }, h("span", { class: "u-eb" }, "Focus"),
+      FOCUS_CHOICES.map((m) => chip({ id: `focus-${m}`, class: "u-chip small", "aria-pressed": String(focusMinutes === m),
+                                      onclick: () => { focusMinutes = m; render(); } }, `${m} m`))),
+    h("div", { class: "btns" },
+      h("button", { type: "button", id: "act-focus", class: "u-btn gold shine tall", disabled: busy,
+                    onclick: () => startFocus() }, obj("target"), `Start Focus · ${focusMinutes} m`),
+      breathe),
+    note(appNote),
+  ];
 }
 
 function peopleView() {
@@ -222,63 +295,60 @@ function peopleView() {
   });
   const why = unavailable ? "Pictures can’t be checked in this browser, so people can’t be hidden here."
     : restrictionsActive(current) ? "During a lock, people can be hidden more, not less." : peopleNote;
-  return [group("Hide people", "A viewing choice", () => go("main")), card(...segs),
+  return [group("Hide people", "A viewing choice", () => go("checks")), card(...segs),
           note({ text: why, tone: unavailable ? "warn" : "" })];
 }
 
-function calmView() {
-  const calm = reply?.calm ?? {};
-  const host = reply?.tab?.host ?? "";
-  const rows = Object.entries(CALM_LABELS).map(([part, label]) => {
-    const id = `calm-${part}`;
-    return h("label", { class: "u-row", for: id }, h("div", { class: "u-txt" }, h("b", {}, label)),
-      h("input", { type: "checkbox", role: "switch", class: "u-switch", id, checked: calm[part] === true,
-                   onchange: (e) => setCalm(part, e.currentTarget.checked) }));
-  });
-  return [group("Hide on this site", `Every ${host} page`, () => go("main")), card(...rows), note(ruleNote)];
-}
-
-/** Focus 25 m and Breathe, which work from any page; during Focus only Breathe. */
-function actions(kind) {
-  if (reply?.app?.connected !== true) return [];
-  const breathe = h("button", { type: "button", id: "act-breathe", class: "u-btn", disabled: busy,
-                                onclick: () => openApp("breathe") }, "Breathe");
-  const row = kind === "focus"
-    ? h("div", { class: "btns one" }, breathe)
-    : h("div", { class: "btns" }, h("button", { type: "button", id: "act-focus", class: "u-btn gold", disabled: busy,
-                                               onclick: () => openApp("focus", { minutes: 25 }) }, "Focus 25 m"), breathe);
-  return [row, note(appNote)];
-}
-
-/** The way into the app itself, at the foot of every view. */
+/** Your day, and the app when it is there or the settings when it is not. */
 function foot() {
-  if (reply?.app?.connected !== true) return [];
-  return [h("div", { class: "pin" }, row({ id: "open-app", lead: null, title: "Open Unrot", sub: "Rules, limits and the Shield",
-                                         trail: chev(), disabled: busy, onclick: () => openApp("app") }))];
+  return [h("div", { class: "foot" },
+    h("button", { type: "button", id: "open-day", class: "u-btn stone", onclick: () => openPage("unrot/day.html") }, obj("chart"), "Your day"),
+    connected()
+      ? h("button", { type: "button", id: "open-app", class: "u-btn stone", disabled: busy, onclick: () => openApp("app") }, "Open Unrot", chev())
+      : h("button", { type: "button", id: "open-settings", class: "u-btn stone", onclick: openSettings }, "Settings", chev()))];
 }
 
 // ── Render ───────────────────────────────────────────────────────────────
 
-function render() {
-  const line = !settled && !reply && !state ? { tone: "wait", text: "Checking protection" } : statusLine(reply, state);
-  statusEl.className = `u-status ${line.tone}`;
-  statusEl.textContent = line.text;
-  if (!reply && !state) { main.replaceChildren(); return; }
+function renderHero(web) {
+  const line = !settled && !reply && !state ? { tone: "wait", title: "Checking protection…", sub: "One moment" } : heroLine(reply, state, web);
+  document.getElementById("heroTitle").textContent = line.title;
+  document.getElementById("status").textContent = line.sub;
+  document.getElementById("heroDot").className = `u-dot ${line.tone === "ok" ? "" : line.tone}`;
+  document.querySelector(".hero-sub").className = `hero-sub ${line.tone === "ok" ? "" : line.tone}`;
+  // The plant follows what is true: its age in this browser, a cracked glass when an adult layer
+  // needs repair, a steadier gold while a Focus runs, rest at night.
+  if (reply) {
+    const broken = ["failed", "limited"].includes(reply.shield?.status);
+    show(jarFile(reply));
+    mood(moodFor({ hurt: broken, focus: !!reply.focus }));
+  }
+  const more = document.getElementById("go-checks");
+  more.hidden = !reply && !state;
+  more.textContent = view !== "main" ? "‹ Back to this site"
+    : reply?.shield?.scope === "safari" ? "What is checked ›" : "Sites, words and pictures checked ›";
+}
 
+function render() {
   const kind = chooseView(reply);
-  if (view === "calm" && kind === "nonweb") view = "main";
+  const web = kind !== "nonweb";
+  renderHero(web);
+  if (!reply && !state) { main.replaceChildren(); return; }
   const focusId = document.activeElement?.id;
   let parts;
   if (view === "people") parts = peopleView();
-  else if (view === "calm") parts = calmView();
+  else if (view === "checks") parts = checksView(web);
   else {
-    parts = [...needsSection(), ...checksSection(kind !== "nonweb")];
-    if (reply && kind !== "nonweb") parts.push(...siteSection(kind));
-    // After a block the tab moves to the block page; say what happened anyway.
-    else if (blockNote.text) parts.push(note(blockNote));
-    if (kind !== "suggest") parts.push(...actions(kind));
+    parts = [...needsSection()];
+    if (reply && web) {
+      parts.push(siteCard(kind));
+      parts.push(note(blockNote));
+      if (!reply.site.rule && kind !== "focus") parts.push(...rulesSection());
+      parts.push(...calmSection());
+    } else if (blockNote.text) parts.push(note(blockNote));   // after a block the tab is the block page
+    if (reply) parts.push(...focusSection());
+    parts.push(...foot());
   }
-  parts.push(...foot());
   main.replaceChildren(...parts);
   if (focusId) document.getElementById(focusId)?.focus();
 }
@@ -287,13 +357,18 @@ function go(next) {
   const from = view;
   view = next;
   peopleNote = "";
-  ruleNote = { text: "", tone: "" };
   render();
-  const first = next === "main" ? document.getElementById(`go-${from}`) : document.getElementById("back");
+  const first = next === "main" ? document.getElementById("go-checks")
+    : document.getElementById(from === "people" ? "go-people" : "back");
   first?.focus();
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────
+
+async function refresh() {
+  const next = await send({ type: "unrotPopup", tabId: tab?.id ?? null }, 8000);
+  if (next?.ok) reply = next;
+}
 
 async function blockSite() {
   const target = quickBlockTarget(tab?.url, state);
@@ -322,18 +397,34 @@ async function blockSite() {
   render();
 }
 
-async function addRule(kind) {
+async function addRule(kind, minutes) {
   if (busy || !reply?.tab?.host) return;
+  const own = ruleKeeper(reply) === "own";
   busy = true;
-  ruleNote = { text: "Asking Unrot…", tone: "" };
+  ruleNote = { text: own ? "Adding…" : "Asking Unrot…", tone: "" };
   render();
-  const result = await send({ type: "unrotQuickRule", host: reply.tab.host, kind });
+  const result = await send({ type: "unrotQuickRule", host: reply.tab.host, kind, ...(minutes ? { minutes } : {}), ...(own ? { own: true } : {}) });
+  if (result?.ok) {
+    ruleNote = { text: "", tone: "" };
+    // A rule kept here holds at once, so show it; the app adds its own on its next turn.
+    if (own) await refresh(); else ruleAdded = kind;
+    joy();
+  } else ruleNote = { text: quickRuleError(result?.reason), tone: "warn" };
   busy = false;
-  if (result?.ok) { ruleAdded = kind; ruleNote = { text: "", tone: "" }; }
-  else ruleNote = { text: quickRuleError(result?.reason), tone: "warn" };
   render();
   main.querySelector(".done")?.setAttribute("tabindex", "-1");
   main.querySelector(".done")?.focus();
+}
+
+async function removeRule(id) {
+  if (busy) return;
+  busy = true;
+  render();
+  const result = await send({ type: "unrotOwnRuleRemove", rule: id });
+  if (result?.ok) { await refresh(); blockNote = { text: "", tone: "" }; }
+  else blockNote = { text: result?.reason === "locked" ? "Rules can’t be removed during a lock." : "Could not remove the rule. Try again.", tone: "warn" };
+  busy = false;
+  render();
 }
 
 /** Shown at once, saved in order; a refusal puts the old choice back. */
@@ -355,39 +446,82 @@ function setPeople(field, value) {
 
 async function setCalm(part, on) {
   if (!reply?.tab?.host) return;
+  // Shown at once; a refusal puts it back.
+  const before = reply.calm;
+  reply = { ...reply, calm: { ...reply.calm, [part]: on } };
+  calmNote = { text: "", tone: "" };
+  render();
   const result = await send({ type: "unrotCalmSet", host: reply.tab.host, part, on });
-  if (result?.ok) { reply = { ...reply, calm: result.calm }; ruleNote = { text: "", tone: "" }; }
-  else ruleNote = { text: "Could not save. Try again.", tone: "warn" };
+  if (result?.ok) { reply = { ...reply, calm: result.calm }; if (on) joy(); }
+  else { reply = { ...reply, calm: before }; calmNote = { text: "Could not save. Try again.", tone: "warn" }; }
   render();
 }
 
-/**
- * Ask the Unrot app to do something in front of the person: start Focus,
- * breathe, or open. The app does it the way its own buttons do; the popup
- * only says whether it was asked. A started Focus shows here once the app
- * has it; the rest happen in the app, so the popup steps aside.
- */
-async function openApp(what, extra = {}) {
+function openPage(path) {
+  try { chrome.tabs.create({ url: chrome.runtime.getURL(path) }, () => { void chrome.runtime.lastError; window.close(); }); }
+  catch { /* the page is also in the settings */ }
+}
+
+function openSettings() {
+  try { chrome.runtime.openOptionsPage(); } catch { openPage("unrot/settings.html"); }
+}
+
+/** Breathe: the app's own breath when it is there, this extension's page when it is not. */
+async function breatheNow() {
+  if (busy) return;
+  if (!connected()) { openPage("unrot/breathe.html"); return; }
+  busy = true;
+  appNote = { text: "Opening Unrot…", tone: "" };
+  render();
+  const result = await send({ type: "unrotOpenApp", what: "breathe" });
+  busy = false;
+  if (result?.ok) { window.close(); return; }
+  openPage("unrot/breathe.html");
+}
+
+async function startFocus() {
   if (busy) return;
   busy = true;
-  appNote = { text: what === "focus" ? "Starting Focus…" : "Opening Unrot…", tone: "" };
+  appNote = { text: "Starting Focus…", tone: "" };
   render();
-  const result = await send({ type: "unrotOpenApp", what, ...extra });
-  busy = false;
+  const result = await send({ type: "unrotOpenApp", what: "focus", minutes: focusMinutes });
   if (!result?.ok) {
-    appNote = { text: result?.reason === "no-app" ? "Unrot did not answer. Nothing was started."
-      : "Unrot could not be opened from here.", tone: "warn" };
+    busy = false;
+    appNote = { text: result?.reason === "no-app" ? "Unrot did not answer. Nothing was started." : "Focus could not be started from here.", tone: "warn" };
     render();
     return;
   }
-  if (what !== "focus") { window.close(); return; }
-  // The app starts Focus as soon as it has the request; look again until it shows.
-  for (let i = 0; i < 10; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    const next = await send({ type: "unrotPopup", tabId: tab?.id ?? null }, 8000);
-    if (next?.ok) { reply = next; if (next.focus) break; }
+  // This browser's own Focus is on at once; the app starts its own as soon as it has the request.
+  for (let i = 0; i < (result.local ? 1 : 10); i++) {
+    if (!result.local) await new Promise((resolve) => setTimeout(resolve, 400));
+    await refresh();
+    if (reply?.focus) break;
   }
+  busy = false;
   appNote = reply?.focus ? { text: "", tone: "" } : { text: "Unrot has the request. Focus shows here once it starts.", tone: "" };
+  if (reply?.focus) joy();
+  render();
+}
+
+async function endFocus() {
+  if (busy) return;
+  busy = true;
+  render();
+  await send({ type: "unrotFocusEnd" });
+  await refresh();
+  busy = false;
+  render();
+}
+
+async function openApp(what) {
+  if (busy) return;
+  busy = true;
+  appNote = { text: "Opening Unrot…", tone: "" };
+  render();
+  const result = await send({ type: "unrotOpenApp", what });
+  busy = false;
+  if (result?.ok) { window.close(); return; }
+  appNote = { text: result?.reason === "no-app" ? "Unrot did not answer." : "Unrot could not be opened from here.", tone: "warn" };
   render();
 }
 
@@ -396,11 +530,10 @@ function openExtensionPage() {
   catch { /* The browser's own menu still has it. */ }
 }
 
-document.getElementById("gear").addEventListener("click", () => {
-  try { chrome.runtime.openOptionsPage(); } catch { /* no options page in this browser */ }
-});
+document.getElementById("gear").addEventListener("click", openSettings);
+document.getElementById("go-checks").addEventListener("click", () => go(view === "main" ? "checks" : "main"));
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && view !== "main") { event.preventDefault(); go("main"); }
+  if (event.key === "Escape" && view !== "main") { event.preventDefault(); go(view === "people" ? "checks" : "main"); }
 });
 
 // ── Reading the browser ──────────────────────────────────────────────────
@@ -453,6 +586,7 @@ async function load(force = false) {
   document.body.dataset.settled = "true";
 }
 
+alive();
 tab = await activeTab();
 if (tab?.id != null && /^https?:/i.test(tab.url || "")) countHidden(tab.id).then((n) => { hidden = n; render(); });
 await load();
@@ -466,9 +600,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   state = changes.state.newValue;
   render();
   clearTimeout(settle);
-  settle = setTimeout(() => {
-    send({ type: "unrotPopup", tabId: tab?.id ?? null }, 8000).then((r) => { if (r?.ok) { reply = r; render(); } });
-  }, 700);
+  settle = setTimeout(() => { refresh().then(render); }, 700);
 });
 setInterval(() => {
   const left = document.getElementById("focusLeft");

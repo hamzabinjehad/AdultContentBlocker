@@ -1,297 +1,324 @@
 import SwiftUI
 
-/// Your wood: every day with Unrot is a tree on the hill, the day the glass
-/// broke stays a dry tree, and today is the sapling still growing. The hill is
-/// drawn (not a generated picture) and the trees are the painted family shared
-/// with Android. It opens Progress, as in the prototype.
+/// Your wood: every day with Unrot is a tree on the hill, the day the glass broke
+/// stays a dry tree, and today is the sapling still growing. The hill is the same
+/// painting Android uses (`wood_hill`, from design/unrot-premium-2026-11-25/trees),
+/// the trees are the painted family shared with Android, and they stand where
+/// Android's `placeTrees` puts them. It opens Progress, edge to edge.
+
+/// One day of the wood, from the store's own records. Nothing is stored twice.
+struct WoodDay: Equatable {
+    let date: Date
+    let key: String
+    /// Day 1 is the day Unrot began.
+    let number: Int
+    /// Time given back that day; nil while it was not measured (and always for today).
+    let gain: Int?
+    let kind: String
+    let today: Bool
+    let dry: Bool
+
+    /// The painting for this day, as Android's `TreeArt.of`.
+    var art: String {
+        if today { return "tree_sapling" }
+        if dry { return "tree_dry" }
+        if let gain, gain < 5 { return "tree_sapling" }
+        let month = Calendar.current.component(.month, from: date)
+        return kind == "pine" && (month == 12 || month <= 2) ? "tree_winter" : "tree_" + kind
+    }
+
+    /// Every day with Unrot, oldest first, today last.
+    @MainActor static func all(store: UnrotStore, now: Date) -> [WoodDay] {
+        let day = max(1, store.day(now)), calendar = Calendar.current
+        let brokenDays = store.allBrokenDays
+        let gains = store.gains, todayKey = store.today(now)
+        return (1...day).compactMap { number in
+            guard let date = calendar.date(byAdding: .day, value: number - day, to: calendar.startOfDay(for: now)) else { return nil }
+            let key = UnrotFormat.dayKey(date), today = key == todayKey
+            return WoodDay(date: date, key: key, number: number, gain: today ? nil : gains[key],
+                           kind: WoodLayout.kind(dayNumber: number), today: today, dry: brokenDays.contains(key))
+        }
+    }
+
+    /// The line under the wood and the week for the day that is picked.
+    var detail: Text {
+        if today { return Text("u.wood.today") }
+        let when = date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        let name = Text(uKey("u.wood.kind.", kind))
+        if dry { return Text("u.wood.dry \(when)") }
+        guard let gain else { return Text("u.wood.plain \(when) \(name)") }
+        if gain < 5 { return Text("u.wood.small \(when)") }
+        let back = UnrotFormat.short(minutes: gain)
+        return Text("u.wood.tree \(when) \(back) \(name)")
+    }
+}
+
+/// Where trees stand on the painted hill, as Android's `placeTrees` (UnrotWood.kt):
+/// oldest days at the back, newest at the front, one to four rows, both grass banks,
+/// the painted path down the middle kept clear. Fractions of the picture.
+enum PaintedHill {
+    struct Spot { let x: Double; let y: Double; let row: Int; let scale: Double }
+
+    /// The crest of the painted hill, in the picture's own 360 × 300 units.
+    static func crest(_ x: Double) -> Double { 104 + 34 * pow((x - 180) / 180, 2) }
+
+    static func spots(_ n: Int) -> [Spot] {
+        guard n > 0 else { return [] }
+        let rows = n <= 5 ? 1 : n <= 10 ? 2 : n <= 18 ? 3 : 4
+        let per = max(1, Int((Double(n) / Double(rows)).rounded(.up)))
+        return (0..<n).map { i in
+            let r = i / per, c = i % per
+            let inRow = min(per, n - r * per)
+            let u = (Double(c) + 0.5 + (r % 2 == 1 ? 0.22 : -0.08)) / Double(inRow)
+            let x = u < 0.5 ? 38 + u * 2 * 114 : 232 + (u - 0.5) * 2 * 92
+            let y = crest(x) + (rows == 1 ? 44 : 16) + Double(r) * (rows >= 4 ? 30 : 36)
+            return Spot(x: x / 360, y: y / 300, row: r, scale: (0.78 + Double(r) * 0.17) * (n <= 8 ? 1.6 : 1))
+        }
+    }
+
+    static func easeBack(_ t: Double) -> Double {
+        let c = 1.9, x = t - 1
+        return 1 + (c + 1) * x * x * x + c * x * x
+    }
+}
+
+/// The ground the wood sinks into: the onyx page, a shade lifted.
+private let woodGround = Color(red: 0.043, green: 0.043, blue: 0.047)
+
 struct UnrotWoodCard: View {
     @ObservedObject var store: UnrotStore
     let now: Date
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var picked: Int?
+    @State private var shownAt = Date()
 
     private static let maxTrees = 24
 
-    private struct Tree { let art: String; let size: Double }
-
-    private var trees: [Tree] {
+    var body: some View {
+        let all = WoodDay.all(store: store, now: now)
+        let trees = Array(all.suffix(Self.maxTrees))
         let day = max(1, store.day(now))
-        let calendar = Calendar.current
-        let brokenDay = store.brokenAt > 0 ? UnrotFormat.dayKey(Date(timeIntervalSince1970: store.brokenAt)) : nil
-        var list: [Tree] = []
-        for number in stride(from: 1, to: day, by: 1) {
-            guard let date = calendar.date(byAdding: .day, value: number - day, to: now) else { continue }
-            let key = UnrotFormat.dayKey(date)
-            if key == brokenDay { list.append(Tree(art: "tree_dry", size: 0.9)); continue }
-            let kind = WoodLayout.kind(dayNumber: number)
-            let month = calendar.component(.month, from: date)
-            let winter = month == 12 || month <= 2
-            list.append(Tree(art: kind == "pine" && winter ? "tree_winter" : "tree_" + kind, size: 0.82 + Double((number * 37) % 19) / 100))
+        let before = max(1, store.answers.beforeMinutes)
+        let given = store.givenBackMinutes
+        // In the first week the hill shows a plot for each day still to come.
+        let slots = PaintedHill.spots(max(trees.count, day <= 7 ? 7 : 0))
+        let pickedIndex = min(picked ?? trees.count - 1, trees.count - 1)
+        VStack(alignment: .leading, spacing: 6) {
+            ZStack(alignment: .bottom) {
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
+                    let t = timeline.date.timeIntervalSinceReferenceDate
+                    let phase = reduceMotion ? 0 : t.truncatingRemainder(dividingBy: 7) / 7 * 2 * Double.pi
+                    let appear = reduceMotion ? 1 : min(1, max(0, timeline.date.timeIntervalSince(shownAt) / 1.8))
+                    Canvas { context, size in
+                        draw(&context, size: size, trees: trees, slots: slots, before: before,
+                             picked: pickedIndex, phase: phase, appear: appear)
+                    }
+                }
+                .aspectRatio(1080.0 / 864.0, contentMode: .fit)
+                .clipped()
+                .overlay {
+                    GeometryReader { geo in
+                        Color.clear.contentShape(Rectangle())
+                            .gesture(SpatialTapGesture().onEnded { tap in
+                                let best = trees.indices.min { a, b in
+                                    distance(slots[a], tap.location, geo.size) < distance(slots[b], tap.location, geo.size)
+                                }
+                                if let best, best != pickedIndex {
+                                    picked = best
+                                    UISelectionFeedbackGenerator().selectionChanged()
+                                }
+                            })
+                    }
+                }
+                .accessibilityElement()
+                .accessibilityLabel(Text("u.wood.sub \(trees.count)"))
+                // The one number of the page lies over the lower edge of the wood.
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .clear, location: 0.42),
+                                       .init(color: woodGround.opacity(0.9), location: 0.86), .init(color: woodGround, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .allowsHitTesting(false)
+                numberRow(day: day, given: given, trees: trees.count)
+                    .padding(.leading, 18).padding(.trailing, 14).padding(.bottom, 12)
+            }
+            if trees.indices.contains(pickedIndex) {
+                trees[pickedIndex].detail
+                    .font(.subheadline.weight(.medium)).foregroundStyle(UPalette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 18)
+                    .animation(nil, value: pickedIndex)
+            }
         }
-        list = Array(list.suffix(Self.maxTrees - 1))
-        list.append(Tree(art: "tree_sapling", size: 0.8))
-        return list
+        .padding(.bottom, 10)
+        .background(woodGround)
+        .onAppear { shownAt = Date() }
     }
 
-    var body: some View {
-        let trees = self.trees
-        VStack(alignment: .leading, spacing: 4) {
+    private func distance(_ spot: PaintedHill.Spot, _ p: CGPoint, _ size: CGSize) -> Double {
+        abs(spot.x * size.width - p.x) + abs(spot.y * size.height - size.height * 0.05 - p.y) * 0.6
+    }
+
+    @ViewBuilder
+    private func numberRow(day: Int, given: Int, trees: Int) -> some View {
+        HStack(alignment: .bottom, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("u.wood.title").font(.uDisplay(22)).foregroundStyle(UPalette.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Text("u.wood.sub \(trees.count)").font(.caption).foregroundStyle(UPalette.dim)
-            }
-            .padding(.horizontal, 18).padding(.top, 16)
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
-            let phase = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 7) / 7 * 2 * Double.pi
-            Canvas { context, size in
-                Self.drawHill(&context, size, phase)
-                let spots = WoodLayout.spots(count: trees.count)
-                for index in spots.indices.sorted(by: { spots[$0].y < spots[$1].y }) {
-                    let spot = spots[index], tree = trees[index]
-                    let side = size.width * 0.105 * spot.scale * tree.size * 1.3
-                    let root = CGPoint(x: spot.x * size.width, y: spot.y * size.height)
-                    // each tree stands in a small pool of lamp light, with its own shadow
-                    context.fill(Path(ellipseIn: CGRect(x: root.x - side * 0.48, y: root.y - side * 0.15, width: side * 0.96, height: side * 0.3)), with: .color(Self.rgb(0xFFE2A0, 0.10)))
-                    context.fill(Path(ellipseIn: CGRect(x: root.x - side * 0.32, y: root.y - side * 0.06, width: side * 0.7, height: side * 0.18)), with: .color(.black.opacity(0.42)))
-                    if index == trees.count - 1 {
-                        let r = side * 0.8, c = CGPoint(x: root.x, y: root.y - side * 0.4)
-                        context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
-                                     with: .radialGradient(Gradient(colors: [Self.rgb(0xFFDF96, 0.30 + 0.25 * (0.5 + 0.5 * sin(phase * 2))), .clear]), center: c, startRadius: 0, endRadius: r))
+                if given > 0 {
+                    Text(verbatim: UnrotFormat.short(minutes: given))
+                        .font(.uDisplay(54, weight: .light))
+                        .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.965, blue: 0.863),
+                                                                 Color(red: 0.973, green: 0.910, blue: 0.753), UPalette.gold],
+                                                        startPoint: .top, endPoint: .bottom))
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .contentTransition(.numericText())
+                        .accessibilityAddTraits(.isHeader)
+                    if let start = store.startedAt {
+                        let since = start.formatted(.dateTime.day().month(.abbreviated))
+                        Text("u.wood.since \(since)")
+                            .font(.system(size: 15)).foregroundStyle(.white).lineLimit(1)
                     }
-                    var layer = context
-                    if !reduceMotion {
-                        layer.translateBy(x: root.x, y: root.y)
-                        layer.rotate(by: .degrees(sin(phase + Double(index) * 0.8) * 1.3))
-                        layer.translateBy(x: -root.x, y: -root.y)
-                    }
-                    layer.draw(context.resolve(Image(tree.art)),
-                               in: CGRect(x: root.x - side / 2, y: root.y - side * 0.9, width: side, height: side))
+                } else if day <= 1 {
+                    // Day one: no total yet, so the page says what tonight brings.
+                    Text("u.day \(1)").font(.uDisplay(44, weight: .light)).foregroundStyle(.white)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("u.wood.day1").font(.system(size: 14.5)).foregroundStyle(.white.opacity(0.86))
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("u.wood.title").font(.uDisplay(26, weight: .regular)).foregroundStyle(.white)
+                        .accessibilityAddTraits(.isHeader)
                 }
             }
-            }
-            .aspectRatio(360.0 / 300.0, contentMode: .fit)
-            .clipped()
-            .accessibilityLabel(Text("u.wood.sub \(trees.count)"))
-            Text("u.wood.today").font(.subheadline.weight(.medium)).foregroundStyle(UPalette.ink)
-                .padding(.horizontal, 18).padding(.bottom, 14)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(red: 0.043, green: 0.043, blue: 0.047), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-    }
-
-    private static func rgb(_ hex: UInt32, _ alpha: Double = 1) -> Color {
-        Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255).opacity(alpha)
-    }
-
-    /// A steady pseudo-random 0..1 for `i`, so the field is the same field every time it is drawn.
-    private static func rnd(_ i: Int) -> Double { let v = sin(Double(i) * 127.1 + 311.7) * 43758.5453; return v - v.rounded(.down) }
-    private static func crest(_ x: Double) -> Double { 124 + 15 * pow((x - 180) / 150, 2) }
-
-    /// The wood's fields, in the picture's own 360 × 300 units, as the premium prototype draws
-    /// them (design/unrot-premium-2026-11-25): a night sky with a moon and clouds, a far ridge
-    /// with pines, a lit glasshouse and an owl, mown rows that follow the hill, a stone path with
-    /// a gate and three lanterns, a pond, a fence, wildflowers, a rabbit. Same shapes as Android.
-    private static func drawHill(_ context: inout GraphicsContext, _ size: CGSize, _ phase: Double) {
-        let k = size.width / 360
-        func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * k, y: y * k) }
-        func wave(_ speed: Double, _ shift: Double = 0) -> Double { 0.5 + 0.5 * sin(phase * speed + shift) }
-        func oval(_ c: Color, _ cx: Double, _ cy: Double, _ rx: Double, _ ry: Double) {
-            context.fill(Path(ellipseIn: CGRect(x: (cx - rx) * k, y: (cy - ry) * k, width: rx * 2 * k, height: ry * 2 * k)), with: .color(c))
-        }
-        func glow(_ hex: UInt32, _ cx: Double, _ cy: Double, _ r: Double, _ alpha: Double) {
-            context.fill(Path(ellipseIn: CGRect(x: (cx - r) * k, y: (cy - r) * k, width: r * 2 * k, height: r * 2 * k)),
-                         with: .radialGradient(Gradient(colors: [rgb(hex, alpha), .clear]), center: p(cx, cy), startRadius: 0, endRadius: r * k))
-        }
-        func line(_ c: Color, _ a: CGPoint, _ b: CGPoint, _ w: Double) {
-            var l = Path(); l.move(to: a); l.addLine(to: b)
-            context.stroke(l, with: .color(c), style: StrokeStyle(lineWidth: w * k, lineCap: .round))
-        }
-        let turn = phase / (2 * Double.pi)
-
-        // the night sky, warm at the horizon
-        context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: 200 * k)),
-                     with: .linearGradient(Gradient(colors: [rgb(0x05070D), rgb(0x0B1220), rgb(0x1A1710)]), startPoint: p(0, 0), endPoint: p(0, 200)))
-        context.fill(Path(ellipseIn: CGRect(x: 30 * k, y: -26 * k, width: 300 * k, height: 300 * k)),
-                     with: .radialGradient(Gradient(colors: [rgb(0xFFE2A0, 0.55), rgb(0xE7C684, 0.16), .clear]), center: p(180, 124), startRadius: 0, endRadius: 150 * k))
-        for i in 0..<26 {
-            let r = (i % 4 == 0 ? 1.4 : 0.8), x = rnd(i) * 360, y = 4 + rnd(i + 40) * 100
-            oval(rgb(0xFFE9B0, 0.25 + 0.7 * wave(2, Double(i) * 1.7)), x, y, r, r)
-        }
-        // the moon
-        oval(rgb(0xF6E6B8, 0.07), 300, 46, 30, 30); oval(rgb(0xF6E6B8, 0.09), 300, 46, 21, 21); oval(rgb(0xF7ECC9), 300, 46, 13, 13)
-        oval(rgb(0xE3D4A6, 0.7), 295, 42, 3, 3); oval(rgb(0xE3D4A6, 0.6), 304, 51, 2, 2)
-        // two clouds, drifting
-        let drift = (wave(1) - 0.5) * 46
-        for (cx, cy, hex) in [(258 + drift, 56.0, UInt32(0x141C2C)), (58 - drift * 0.6, 40.0, UInt32(0x111827))] {
-            oval(rgb(hex, 0.9), cx, cy + 3, 22, 5); oval(rgb(hex, 0.9), cx - 8, cy, 9, 6); oval(rgb(hex, 0.9), cx + 5, cy - 2, 11, 7)
-        }
-        // the far ridge, its pines, a lit glasshouse and an owl
-        var ridge = Path()
-        ridge.move(to: p(-20, 138)); ridge.addQuadCurve(to: p(92, 134), control: p(26, 92)); ridge.addLine(to: p(262, 136))
-        ridge.addQuadCurve(to: p(380, 120), control: p(326, 90)); ridge.addLine(to: p(380, 300)); ridge.addLine(to: p(-20, 300)); ridge.closeSubpath()
-        context.fill(ridge, with: .color(rgb(0x0B1811)))
-        for (x, y) in [(18.0, 112.0), (34, 104), (52, 112), (300, 104), (318, 98), (336, 106), (354, 114)] {
-            for d in [0.0, 6.0] {
-                var pine = Path(); pine.move(to: p(x, y + d)); pine.addLine(to: p(x - 5 - d * 0.16, y + d + 13)); pine.addLine(to: p(x + 5 + d * 0.16, y + d + 13)); pine.closeSubpath()
-                context.fill(pine, with: .color(rgb(0x08130D)))
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 6) {
+                chip {
+                    Image("tree_oak").resizable().scaledToFit().frame(width: 18, height: 18).accessibilityHidden(true)
+                    Text(verbatim: "\(trees)").font(.caption.weight(.bold)).foregroundStyle(.white)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("u.wood.sub \(trees)"))
+                let perDay = day > 1 ? given / (day - 1) : 0
+                if perDay >= 1 {
+                    chip {
+                        Text("u.pr.aboutDay \(UnrotFormat.short(minutes: perDay))")
+                            .font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                    }
+                }
             }
         }
-        glow(0xFFDF96, 64, 102, 16, 0.35 + 0.2 * wave(3))
-        var house = Path()
-        house.move(to: p(56, 110)); house.addLine(to: p(56, 102)); house.addLine(to: p(64, 96)); house.addLine(to: p(72, 102)); house.addLine(to: p(72, 110)); house.closeSubpath()
-        context.fill(house, with: .color(rgb(0x0B1811)))
-        context.fill(Path(CGRect(x: 59 * k, y: 103 * k, width: 10 * k, height: 6 * k)), with: .color(rgb(0xFFDF96, 0.85)))
-        house.move(to: p(64, 103)); house.addLine(to: p(64, 109)); house.move(to: p(59, 106)); house.addLine(to: p(69, 106))
-        context.stroke(house, with: .color(rgb(0xB98F45)), lineWidth: 0.8 * k)
-        oval(rgb(0x1C2A22), 318, 93, 3.2, 4.2)
-        if wave(1, 2) < 0.97 { oval(rgb(0xFFDF96), 316.8, 92, 0.9, 0.9); oval(rgb(0xFFDF96), 319.2, 92, 0.9, 0.9) }
-        // mist over the valley
-        oval(rgb(0xCFE3C4, 0.08), 120 + (wave(1) - 0.5) * 60, 150, 150, 13)
-        oval(rgb(0xCFE3C4, 0.06), 260 - (wave(1, 1) - 0.5) * 50, 170, 130, 10)
-        // the back hill and the slope
-        var back = Path()
-        back.move(to: p(-20, 178)); back.addQuadCurve(to: p(150, 150), control: p(70, 128)); back.addQuadCurve(to: p(380, 160), control: p(230, 172))
-        back.addLine(to: p(380, 300)); back.addLine(to: p(-20, 300)); back.closeSubpath()
-        context.fill(back, with: .color(rgb(0x10241A, 0.85)))
-        var slope = Path()
-        slope.move(to: p(-10, 150)); slope.addQuadCurve(to: p(370, 150), control: p(180, 98))
-        slope.addLine(to: p(370, 300)); slope.addLine(to: p(-10, 300)); slope.closeSubpath()
-        context.fill(slope, with: .linearGradient(Gradient(stops: [.init(color: rgb(0x6B9650), location: 0), .init(color: rgb(0x3A6B3A), location: 0.22), .init(color: rgb(0x1B4027), location: 0.6), .init(color: rgb(0x081710), location: 1)]),
-                                                  startPoint: p(180, 120), endPoint: p(180, 300)))
-        // the fields: mown rows that follow the hill, and a little grain so the grass is not flat
-        var field = context
-        field.clip(to: slope)
-        for r in 0..<7 {
-            var row = Path(); let d = Double(r)
-            row.move(to: p(-10, 166 + d * 21)); row.addQuadCurve(to: p(370, 166 + d * 21), control: p(180, 112 + d * 25))
-            field.stroke(row, with: .color(r % 2 == 1 ? rgb(0x0A1A10, 0.35) : rgb(0x9FC77C, 0.10)), lineWidth: (7 + d * 1.5) * k)
+    }
+
+    /// A small glass chip that sits on the wood.
+    private func chip<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        HStack(spacing: 6) { content() }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(Color(red: 0.078, green: 0.078, blue: 0.086).opacity(0.62), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.24), .white.opacity(0.08)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            }
+    }
+
+    private func draw(_ context: inout GraphicsContext, size: CGSize, trees: [WoodDay], slots: [PaintedHill.Spot],
+                      before: Int, picked: Int, phase: Double, appear: Double) {
+        context.draw(context.resolve(Image("wood_hill")), in: CGRect(origin: .zero, size: size))
+        // Plots for the days still to come this first week.
+        for spot in slots.dropFirst(trees.count) {
+            let w = size.width * 0.062 * spot.scale * appear
+            guard w > 1 else { continue }
+            context.stroke(Path(ellipseIn: CGRect(x: spot.x * size.width - w / 2, y: spot.y * size.height - w * 0.17, width: w, height: w * 0.34)),
+                           with: .color(Color(red: 0.973, green: 0.91, blue: 0.753).opacity(0.30)),
+                           style: StrokeStyle(lineWidth: 1.4, dash: [3.5, 3]))
         }
-        for i in 0..<180 {
-            let x = rnd(i + 900) * 360, y = 108 + rnd(i + 1300) * 192
-            field.fill(Path(ellipseIn: CGRect(x: (x - 0.8) * k, y: (y - 0.8) * k, width: 1.6 * k, height: 1.6 * k)), with: .color(i % 2 == 0 ? .white.opacity(0.04) : .black.opacity(0.08)))
+        var art: [String: GraphicsContext.ResolvedImage] = [:]
+        let n = trees.count
+        // Back rows first, so the front trees stand over them.
+        for i in trees.indices.sorted(by: { slots[$0].y < slots[$1].y }) {
+            let spot = slots[i], tree = trees[i]
+            let root = CGPoint(x: spot.x * size.width, y: spot.y * size.height)
+            let grow = PaintedHill.easeBack(min(1, max(0, (appear - Double(i) * (0.7 / Double(n))) / 0.3)))
+            guard grow > 0 else { continue }
+            let full = size.width * 0.105 * spot.scale
+            let factor: Double = tree.today ? 0.8
+                : tree.gain.map { min(1, max(0.62, 0.62 + 0.38 * Double($0) / (Double(before) * 0.5))) } ?? 0.85
+            let h = full * factor * grow
+            if i == picked {
+                let c = CGPoint(x: root.x, y: root.y - h * 0.5), r = h * 0.9
+                context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                             with: .radialGradient(Gradient(colors: [UPalette.gold.opacity(0.35), .clear]), center: c, startRadius: 0, endRadius: r))
+            }
+            context.fill(Path(ellipseIn: CGRect(x: root.x - h * 0.42, y: root.y - h * 0.08, width: h * 0.9, height: h * 0.24)),
+                         with: .color(.black.opacity(0.42)))
+            if tree.today {
+                let c = CGPoint(x: root.x, y: root.y - h * 0.5), r = h
+                let glow = 0.30 + 0.25 * (0.5 + 0.5 * sin(phase * 2))
+                context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                             with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.875, blue: 0.588).opacity(glow), .clear]),
+                                                   center: c, startRadius: 0, endRadius: r))
+            }
+            let image = art[tree.art] ?? context.resolve(Image(tree.art))
+            art[tree.art] = image
+            let side = h * 1.3
+            var layer = context
+            layer.translateBy(x: root.x, y: root.y)
+            layer.rotate(by: .degrees(sin(phase + Double(i) * 0.8) * 2.2 * 0.6))
+            layer.translateBy(x: -root.x, y: -root.y)
+            layer.draw(image, in: CGRect(x: root.x - side / 2, y: root.y - side * 0.9, width: side, height: side))
         }
-        var light = Path()
-        light.move(to: p(30, 140)); light.addQuadCurve(to: p(330, 140), control: p(180, 104)); light.addQuadCurve(to: p(30, 140), control: p(180, 118)); light.closeSubpath()
-        context.fill(light, with: .color(rgb(0xFFF0B0, 0.34)))
-        // the path and its stepping stones
-        var path = Path()
-        path.move(to: p(184, 126))
-        path.addCurve(to: p(186, 204), control1: p(172, 152), control2: p(206, 172))
-        path.addCurve(to: p(140, 300), control1: p(170, 230), control2: p(136, 250))
-        path.addLine(to: p(190, 300))
-        path.addCurve(to: p(224, 208), control1: p(186, 258), control2: p(212, 238))
-        path.addCurve(to: p(190, 126), control1: p(238, 172), control2: p(198, 152))
-        path.closeSubpath()
-        context.fill(path, with: .linearGradient(Gradient(colors: [rgb(0xBFA56F, 0.55), rgb(0x3C301F, 0.55)]), startPoint: p(180, 126), endPoint: p(180, 300)))
-        for (x, y, r) in [(183.0, 148.0, 5.0), (192, 166, 6), (198, 186, 7), (190, 208, 8), (176, 228, 9), (164, 250, 10), (158, 274, 11)] {
-            oval(rgb(0xD9C08A, 0.5), x, y, r, r * 0.42); oval(rgb(0xF3E2B4, 0.35), x, y - 0.8, r - 1.2, r * 0.3)
+        // A few fireflies over the wood; still with Reduce Motion.
+        guard !reduceMotion else { return }
+        for k in 0..<7 {
+            let kd = Double(k)
+            let fx = ((kd * 0.173 + phase / 12).truncatingRemainder(dividingBy: 1)) * size.width
+            let fy = size.height * (0.25 + 0.3 * (kd * 0.41).truncatingRemainder(dividingBy: 1)) + sin(phase * 2 + kd) * 8
+            let tw = 0.5 + 0.5 * sin(phase * 3 + kd * 2), r = 3 + 3 * tw
+            context.fill(Path(ellipseIn: CGRect(x: fx - r * 2, y: fy - r * 2, width: r * 4, height: r * 4)),
+                         with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.89, blue: 0.604).opacity(0.3 + 0.5 * tw), .clear]),
+                                               center: CGPoint(x: fx, y: fy), startRadius: 0, endRadius: r * 2))
+            context.fill(Path(ellipseIn: CGRect(x: fx - 1.2, y: fy - 1.2, width: 2.4, height: 2.4)),
+                         with: .color(Color(red: 1, green: 0.95, blue: 0.8).opacity(0.5 + 0.5 * tw)))
         }
-        // the gate at the top of the path
-        glow(0xFFDF96, 187, 116, 9, 0.4 + 0.15 * wave(3, 1))
-        var gate = Path()
-        gate.move(to: p(178, 133)); gate.addLine(to: p(178, 122))
-        gate.addArc(center: p(187, 122), radius: 9 * k, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
-        gate.addLine(to: p(196, 133))
-        context.stroke(gate, with: .color(rgb(0xB98F45)), style: StrokeStyle(lineWidth: 1.7 * k, lineCap: .round))
-        oval(rgb(0xFFE7A6), 187, 115.5, 1.5, 1.5)
-        // the fence along the back of the hill
-        for i in 0..<8 { let x = 26 + Double(i) * 13, y = crest(x) + 24; line(rgb(0x5B4A2E), p(x, y), p(x, y - 9), 1.7) }
-        for d in [18.0, 21.5] {
-            var rail = Path(); rail.move(to: p(26, crest(26) + d)); rail.addQuadCurve(to: p(117, crest(117) + d), control: p(72, crest(72) + d - 3))
-            context.stroke(rail, with: .color(rgb(0x6B5836)), lineWidth: 1.1 * k)
-        }
-        // the pond: the moon on the water, lily pads, a ripple, reeds and a bench
-        oval(rgb(0x06100C), 310, 222, 34, 9.5)
-        context.fill(Path(ellipseIn: CGRect(x: 278 * k, y: 212.5 * k, width: 64 * k, height: 17 * k)),
-                     with: .linearGradient(Gradient(colors: [rgb(0x2B4A63), rgb(0x0B1A26)]), startPoint: p(310, 212.5), endPoint: p(310, 229.5)))
-        oval(rgb(0xF7ECC9, 0.35 + 0.45 * wave(1.7)), 318, 220, 7 * (0.55 + 0.45 * wave(1.7)), 1.4)
-        oval(rgb(0xF7ECC9, 0.35), 304, 223, 11 * (0.6 + 0.4 * wave(1.7, 2)), 1)
-        oval(rgb(0x2F5A38), 296, 219, 4, 1.5); oval(rgb(0x2F5A38), 325, 224, 3.4, 1.3); oval(rgb(0xF7D7DC), 297, 218.4, 1, 1)
-        let grow = 0.3 + 2.3 * turn
-        context.stroke(Path(ellipseIn: CGRect(x: (312 - 6 * grow) * k, y: (222 - 1.8 * grow) * k, width: 12 * grow * k, height: 3.6 * grow * k)),
-                       with: .color(rgb(0xCFE3FF, (1 - turn) * 0.6)), lineWidth: 0.6 * k)
-        for (x, h) in [(280.0, 12.0), (283, 9), (340, 11), (337, 7)] { line(rgb(0x86B565, 0.8), p(x, 222), p(x, 222 - h), 1.1) }
-        for (a, b) in [(p(260, 210), p(276, 210)), (p(260, 206), p(276, 206)), (p(262, 210), p(262, 214)), (p(274, 210), p(274, 214)), (p(261, 210), p(261, 204)), (p(275, 210), p(275, 204))] {
-            line(rgb(0x6B5836), a, b, 1.4)
-        }
-        // grass that sways, wildflowers, mushrooms and dew
-        for i in 0..<34 {
-            let x = 8 + rnd(i + 3) * 344; if x > 150 && x < 226 { continue }
-            let y = crest(x) + 34 + rnd(i + 70) * 150, h = 6 + rnd(i + 9) * 5, lean = sin(phase + Double(i) * 0.7) * 1.6
-            for dx in [-3.5, 0.0, 3.5] { line(rgb(0x8FBD6C, 0.7), p(x, y), p(x + dx + lean, y - h - (dx == 0 ? 2 : 0)), 1.2) }
-        }
-        let petals: [UInt32] = [0xFFF6D8, 0xF7E6BB, 0xE7C684, 0xCFE3FF]
-        for i in 0..<30 {
-            let x = 6 + rnd(i + 200) * 348; if x > 150 && x < 226 { continue }
-            let y = crest(x) + 40 + rnd(i + 260) * 150, lean = sin(phase + Double(i) * 1.1) * 1.2, r = i % 3 == 0 ? 2.1 : 1.5
-            line(rgb(0x86B565, 0.7), p(x, y), p(x + lean, y - 5), 0.9)
-            oval(rgb(petals[i % 4]), x + lean, y - 6, r, r)
-        }
-        for (x, y, hex) in [(84.0, 268.0, UInt32(0xD9805C)), (90, 271, 0xE7C684), (262, 276, 0xD9805C)] {
-            line(rgb(0xE9DFC8), p(x, y), p(x, y - 4), 1.3)
-            var cap = Path(); cap.move(to: p(x - 3.2, y - 4)); cap.addArc(center: p(x, y - 4), radius: 3.2 * k, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false); cap.closeSubpath()
-            context.fill(cap, with: .color(rgb(hex)))
-        }
-        for i in 0..<16 {
-            let x = 10 + rnd(i + 700) * 340; if x > 150 && x < 226 { continue }
-            let tw = wave(1.5, Double(i) * 0.9), r = 1 + 0.8 * tw
-            oval(rgb(0xFFF6D8, 0.2 + 0.7 * tw), x, crest(x) + 46 + rnd(i + 740) * 130, r, r)
-        }
-        // three lanterns on the path, with moths
-        for (i, lamp) in [(170.0, 156.0), (214, 200), (146, 250)].enumerated() {
-            let (x, y) = lamp
-            glow(0xFFDF96, x, y - 15, 20, 0.34 + 0.2 * wave(3, Double(i) * 1.1))
-            line(rgb(0x3A2F1C), p(x, y), p(x, y - 13), 1.6)
-            context.fill(Path(roundedRect: CGRect(x: (x - 3.2) * k, y: (y - 21) * k, width: 6.4 * k, height: 8 * k), cornerRadius: 1.6 * k), with: .color(rgb(0xFFE7A6)))
-            var top = Path(); top.move(to: p(x - 4.2, y - 21)); top.addLine(to: p(x + 4.2, y - 21)); top.addLine(to: p(x + 2, y - 24.4)); top.addLine(to: p(x - 2, y - 24.4)); top.closeSubpath()
-            context.fill(top, with: .color(rgb(0xB98F45)))
-            context.fill(Path(CGRect(x: (x - 4) * k, y: (y - 13.5) * k, width: 8 * k, height: 1.6 * k)), with: .color(rgb(0xB98F45)))
-            for j in 0..<2 { let a = phase * Double(2 + j) + Double(i) * 2 + Double(j) * 3; oval(rgb(0xFFF3CF), x + cos(a) * 6, y - 17 + sin(a) * 4.5, 0.9, 0.9) }
-        }
-        // a rabbit in the grass: two small hops at the start of each loop
-        let hop = turn < 0.16 ? -abs(sin(turn / 0.16 * 2 * Double.pi)) * 5 : 0
-        let ear = turn > 0.5 && turn < 0.58 ? -2.0 : 0
-        let rx = 112.0, ry = 236 + hop
-        oval(.black.opacity(0.4), rx, 238.5, 8, 2)
-        oval(rgb(0xCFC6B4), rx, ry - 3, 6.5, 4.8); oval(rgb(0xF1EBDC), rx - 6.5, ry - 1.5, 2, 2); oval(rgb(0xD9D0BE), rx + 5.5, ry - 7, 3.4, 3.4)
-        oval(rgb(0xD9D0BE), rx + 4.2 + ear, ry - 12.5, 1.2, 3.8); oval(rgb(0xC3B9A6), rx + 6.8 + ear, ry - 12.2, 1.2, 3.6); oval(rgb(0x1A1612), rx + 6.8, ry - 7.4, 0.7, 0.7)
-        // rocks, and the dark grass at the front edge
-        oval(rgb(0x1C2A20), 72, 282, 7, 3.5); oval(rgb(0x3A4C3E), 68, 280.5, 4, 1.6); oval(rgb(0x1C2A20), 250, 286, 9, 4)
-        var fore = Path(); var fx = -10.0
-        fore.move(to: CGPoint(x: fx * k, y: size.height + 4 * k))
-        for i in 0..<48 { let h = 7 + rnd(i + 500) * 13; fore.addLine(to: CGPoint(x: (fx + 4) * k, y: size.height + (4 - h) * k)); fore.addLine(to: CGPoint(x: (fx + 7.9) * k, y: size.height + 4 * k)); fx += 7.9 }
-        fore.addLine(to: CGPoint(x: fx * k, y: size.height + 10 * k)); fore.addLine(to: CGPoint(x: -10 * k, y: size.height + 10 * k)); fore.closeSubpath()
-        context.fill(fore, with: .color(rgb(0x040A07)))
-        // the slope sinks into the card
-        context.fill(Path(CGRect(x: 0, y: size.height * 0.84, width: size.width, height: size.height * 0.16)),
-                     with: .linearGradient(Gradient(colors: [.clear, rgb(0x0B0B0C)]), startPoint: CGPoint(x: 0, y: size.height * 0.84), endPoint: CGPoint(x: 0, y: size.height)))
     }
 }
 
-// MARK: - Progress pieces from the premium prototype (design/unrot-premium-2026-11-25)
+// MARK: - Week, month, all
 
-/// The one number of the page: all the time given back, large, under the wood.
-struct UnrotTotalLine: View {
-    @ObservedObject var store: UnrotStore
+/// Week, month or all time. The chosen one is gold.
+struct ProgressRangeSwitch: View {
+    @Binding var range: Int
 
     var body: some View {
-        VStack(spacing: 2) {
-            Text("u.tile.givenBack").font(.caption2.weight(.semibold)).tracking(1.6).textCase(.uppercase)
-                .foregroundStyle(UPalette.gold)
-            Text(verbatim: UnrotFormat.short(minutes: store.givenBackMinutes))
-                .font(.uDisplay(48, weight: .medium)).foregroundStyle(UPalette.ink)
-                .contentTransition(.numericText())
+        HStack(spacing: 0) {
+            ForEach(0..<3, id: \.self) { index in
+                let on = index == range
+                Button {
+                    guard !on else { return }
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    range = index
+                } label: {
+                    Text(LocalizedStringKey(["u.pr.week", "u.pr.month", "u.pr.all"][index]))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(on ? UPalette.onGold : UPalette.dim)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .background {
+                            if on {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(LinearGradient(colors: [Color(red: 0.961, green: 0.882, blue: 0.69), UPalette.goldDeep],
+                                                         startPoint: .top, endPoint: .bottom))
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+            }
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .padding(3)
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 }
 
-/// This week as one card: a bar per day for the time given back, that day's own
-/// tree standing on it, today still growing, and a line of detail for the day
-/// you tap. The numbers are the wood's own, so the two always agree.
+/// This week as trees standing on one ground line: a taller tree is more time
+/// given back that day, today is the sapling still growing, and a line of detail
+/// for the day you tap. The numbers are the wood's own, so the two always agree.
 struct UnrotWeekCard: View {
     @ObservedObject var store: UnrotStore
     let now: Date
@@ -299,32 +326,117 @@ struct UnrotWeekCard: View {
     @State private var grown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private struct Day { let date: Date; let gain: Int?; let art: String; let today: Bool; let dry: Bool }
-
-    /// The last seven days, today at the end; a day before Unrot was set up is nil.
-    private var days: [Day?] {
-        let total = max(1, store.day(now)), before = store.answers.beforeMinutes, calendar = Calendar.current
-        let brokenDay = store.brokenAt > 0 ? UnrotFormat.dayKey(Date(timeIntervalSince1970: store.brokenAt)) : nil
-        return UnrotFormat.lastDays(7, now: now).enumerated().map { index, date in
-            let number = total - (6 - index)
-            guard number >= 1 else { return nil }
-            let key = UnrotFormat.dayKey(date), today = index == 6
-            let gain = store.feed[key].map { max(0, before - $0) }
-            if key == brokenDay { return Day(date: date, gain: gain, art: "tree_dry", today: today, dry: true) }
-            if today { return Day(date: date, gain: nil, art: "tree_sapling", today: true, dry: false) }
-            let kind = WoodLayout.kind(dayNumber: number), month = calendar.component(.month, from: date)
-            return Day(date: date, gain: gain, art: kind == "pine" && (month == 12 || month <= 2) ? "tree_winter" : "tree_" + kind, today: false, dry: false)
+    var body: some View {
+        let all = WoodDay.all(store: store, now: now)
+        let dates = UnrotFormat.lastDays(7, now: now)
+        // The last seven days, today at the end; a day before Unrot began has no tree.
+        let week: [WoodDay?] = dates.map { d in all.first { Calendar.current.isDate($0.date, inSameDayAs: d) } }
+        let top = max(20, week.compactMap { $0?.gain }.max() ?? 0)
+        let total = week.compactMap { $0?.gain }.reduce(0, +)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("u.week.title").font(.uDisplay(21, weight: .regular)).foregroundStyle(UPalette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if total > 0 {
+                    Text(verbatim: UnrotFormat.short(minutes: total)).font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.gold)
+                }
+            }
+            .padding(.horizontal, 4)
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(0..<7, id: \.self) { index in
+                    column(index: index, date: dates[index], day: week[index], top: top)
+                }
+            }
+            if let day = week[picked] {
+                day.detail.font(.subheadline).foregroundStyle(UPalette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4).padding(.top, 4)
+            }
+        }
+        .padding(.horizontal, 2).padding(.top, 10).padding(.bottom, 6)
+        .onAppear {
+            if reduceMotion { grown = true } else { withAnimation(.spring(response: 0.8, dampingFraction: 0.75).delay(0.12)) { grown = true } }
         }
     }
 
+    @ViewBuilder
+    private func column(index: Int, date: Date, day: WoodDay?, top: Int) -> some View {
+        let isPicked = index == picked && day != nil
+        let barArea: CGFloat = 118
+        VStack(spacing: 0) {
+            Text(verbatim: day.flatMap { $0.today ? nil : $0.gain }.map { $0 > 0 ? UnrotFormat.short(minutes: $0) : " " } ?? " ")
+                .font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                .foregroundStyle(isPicked ? UPalette.gold : UPalette.dim)
+            ZStack(alignment: .bottom) {
+                // the ground line every tree stands on
+                LinearGradient(colors: [Color(red: 0.2, green: 0.251, blue: 0.165), Color(red: 0.106, green: 0.133, blue: 0.086),
+                                        Color(red: 0.063, green: 0.071, blue: 0.055)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 6)
+                Color.clear.frame(height: min(barArea, 68) + 14)   // as tall as the tallest tree, no empty band above
+                if let day {
+                    let share = day.today ? 0.22 : min(1, max(0.04, Double(day.gain ?? top / 2) / Double(top)))
+                    // A tree is square, and seven of them share the row: its drawn size is capped so a strong
+                    // week never makes the card wider than the screen (it did: the whole page ran off both edges).
+                    let side = 30 + (min(barArea, 68) - 30) * (grown ? share : 0)
+                    // One tree now grows across the whole clean run (TreeRuns), so a day here is a
+                    // plain bar of the time given back, not a tree of its own.
+                    Capsule()
+                        .fill(day.dry ? AnyShapeStyle(Color.white.opacity(0.18))
+                              : AnyShapeStyle(LinearGradient(colors: [UPalette.goldLight, UPalette.goldDeep], startPoint: .top, endPoint: .bottom)))
+                        .frame(width: 14, height: max(8, side - 12))
+                        .opacity(day.today ? 0.55 : 1)
+                        .overlay {
+                            if isPicked { Capsule().strokeBorder(Color.white.opacity(0.7), lineWidth: 1.5).padding(-3) }
+                        }
+                        .padding(.bottom, 6)
+                } else {
+                    // a day before Unrot: an empty plot
+                    Ellipse().strokeBorder(Color.white.opacity(0.16), lineWidth: 1.5)
+                        .frame(width: 22, height: 7).padding(.bottom, 9)
+                }
+            }
+            Text(date.formatted(.dateTime.weekday(.narrow)))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(day?.today == true ? UPalette.gold : isPicked ? UPalette.ink : UPalette.dim.opacity(0.7))
+                .padding(.top, 6)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard day != nil, picked != index else { return }
+            picked = index
+            UISelectionFeedbackGenerator().selectionChanged()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(date.formatted(.dateTime.weekday(.wide))))
+        .accessibilityValue(day?.detail ?? Text(verbatim: ""))
+        .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// A month, or every day so far, as slim bars of time given back, with the total
+/// and a dashed line for the average. Only measured days have a bar.
+struct UnrotRangeCard: View {
+    @ObservedObject var store: UnrotStore
+    let now: Date
+    /// 30 for the month, 0 for all time.
+    let days: Int
+    let feedWatched: Bool
+
     var body: some View {
-        let days = self.days
-        let top = max(20, days.compactMap { $0?.gain }.max() ?? 0)
-        let total = days.compactMap { $0?.gain }.reduce(0, +)
-        VStack(alignment: .leading, spacing: 8) {
+        let finished = WoodDay.all(store: store, now: now).filter { !$0.today }
+        let shown = Array(days > 0 ? finished.suffix(days) : finished.suffix(120))
+        let gains = shown.map { $0.gain }
+        let measured = gains.compactMap { $0 }
+        let total = measured.reduce(0, +)
+        let top = max(20, measured.max() ?? 0)
+        let average = measured.isEmpty ? 0 : total / measured.count
+        ProgressCardBox {
             HStack {
-                Text("u.week.title").font(.caption.weight(.semibold)).tracking(1.6).textCase(.uppercase).foregroundStyle(UPalette.gold)
-                    .accessibilityAddTraits(.isHeader)
+                Text(LocalizedStringKey(days > 0 ? "u.pr.month" : "u.pr.all")).font(.subheadline.weight(.semibold))
+                    .foregroundStyle(UPalette.gold).accessibilityAddTraits(.isHeader)
                 Spacer()
                 if total > 0 {
                     Text(verbatim: UnrotFormat.short(minutes: total)).font(.caption.weight(.semibold))
@@ -333,79 +445,90 @@ struct UnrotWeekCard: View {
                         .background(Color(red: 0.624, green: 0.816, blue: 0.439).opacity(0.12), in: Capsule())
                 }
             }
-            .padding(.horizontal, 4)
-            HStack(alignment: .bottom, spacing: 6) {
-                ForEach(Array(days.enumerated()), id: \.offset) { index, day in
-                    column(index: index, day: day, top: top)
+            if measured.isEmpty {
+                Text(LocalizedStringKey(shown.isEmpty ? "u.pr.rangeEmpty" : feedWatched ? "u.chart.empty" : "u.feed.notWatched"))
+                    .font(.subheadline).foregroundStyle(UPalette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 12)
+            } else {
+                Canvas { context, size in
+                    let n = gains.count
+                    let gap: CGFloat = n > 45 ? 1 : 3
+                    let bw = max(1, (size.width - gap * CGFloat(n - 1)) / CGFloat(n))
+                    for (i, gain) in gains.enumerated() {
+                        guard let gain else { continue }
+                        let h = size.height * min(1, max(0.03, Double(gain) / Double(top)))
+                        let rect = CGRect(x: CGFloat(i) * (bw + gap), y: size.height - h, width: bw, height: h)
+                        let last = i == n - 1
+                        context.fill(Path(roundedRect: rect, cornerRadius: min(bw / 2, 4)),
+                                     with: .linearGradient(Gradient(colors: last ? [UPalette.goldLight, UPalette.gold, UPalette.goldDeep]
+                                                                    : [Color(red: 0.353, green: 0.329, blue: 0.247), Color(red: 0.18, green: 0.173, blue: 0.149)]),
+                                                           startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: 0, y: size.height)))
+                    }
+                    let y = size.height * (1 - min(1, Double(average) / Double(top)))
+                    var line = Path(); line.move(to: CGPoint(x: 0, y: y)); line.addLine(to: CGPoint(x: size.width, y: y))
+                    context.stroke(line, with: .color(.white.opacity(0.28)), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                }
+                .frame(height: 120)
+                .padding(.top, 4)
+                .accessibilityElement()
+                .accessibilityLabel(Text(verbatim: UnrotFormat.short(minutes: total)))
+                if average >= 1 {
+                    Text("u.pr.aboutDay \(UnrotFormat.short(minutes: average))").font(.footnote).foregroundStyle(UPalette.dim)
                 }
             }
-            if let day = days.indices.contains(picked) ? days[picked] : nil {
-                HStack(spacing: 12) {
-                    Image(day.art).resizable().scaledToFit().frame(width: 40, height: 40)
-                    detail(day).font(.subheadline).foregroundStyle(UPalette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .padding(.top, 2)
-            }
-        }
-        .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 12)
-        .background(UTones.of(.rest).card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
-        .onAppear {
-            if reduceMotion { grown = true } else { withAnimation(.spring(response: 0.7, dampingFraction: 0.8).delay(0.15)) { grown = true } }
         }
     }
+}
 
-    private func detail(_ day: Day) -> Text {
-        if day.today { return Text("u.wood.today") }
-        let date = Text(day.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
-        guard let gain = day.gain else { return date }
-        return date + Text(verbatim: " · " + UnrotFormat.short(minutes: gain))
-    }
+/// The next kind of tree as one row with its ring; a tap opens the whole seed box.
+struct UnrotNextKindRow: View {
+    let day: Int
+    let onOpen: () -> Void
 
-    @ViewBuilder
-    private func column(index: Int, day: Day?, top: Int) -> some View {
-        let isPicked = index == picked && day != nil
-        let barArea: CGFloat = 118
-        VStack(spacing: 4) {
-            Text(verbatim: day.flatMap { $0.today ? nil : $0.gain }.map { $0 > 0 ? UnrotFormat.short(minutes: $0) : " " } ?? " ")
-                .font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                .foregroundStyle(isPicked ? UPalette.gold : UPalette.dim)
-            ZStack(alignment: .bottom) {
-                Color.clear.frame(height: barArea + 30)
-                if let day {
-                    let share = day.today ? 0.22 : min(1, max(0.04, Double(day.gain ?? 0) / Double(top)))
-                    let height = barArea * (grown ? share : 0.02)
-                    UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 5, bottomTrailingRadius: 5, topTrailingRadius: 10, style: .continuous)
-                        .fill(isPicked || day.today
-                              ? LinearGradient(colors: [UPalette.goldLight, UPalette.gold, UPalette.goldDeep], startPoint: .top, endPoint: .bottom)
-                              : LinearGradient(colors: [Color(red: 0.29, green: 0.275, blue: 0.22), Color(red: 0.165, green: 0.16, blue: 0.145)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: 30, height: height)
-                    Image(day.art).resizable().scaledToFit()
-                        .frame(width: isPicked ? 38 : 32, height: isPicked ? 38 : 32)
-                        .offset(y: -(height - 5))
+    var body: some View {
+        let kinds = WoodLayout.kinds
+        let next = kinds.first { $0.day > day }
+        Button(action: onOpen) {
+            HStack(spacing: 12) {
+                if let next {
+                    let before = kinds.last { $0.day <= max(1, day) }?.day ?? 1
+                    let part = min(1, max(0, Double(day - before) / Double(max(1, next.day - before))))
+                    ZStack {
+                        Circle().stroke(Color.white.opacity(0.10), lineWidth: 4)
+                        Circle().trim(from: 0, to: part).stroke(UPalette.gold, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        Image("tree_" + next.name).resizable().scaledToFit().saturation(0).opacity(0.7)
+                            .frame(width: 34, height: 34)
+                    }
+                    .frame(width: 52, height: 52)
+                    .accessibilityHidden(true)
+                    let name = Text(uKey("u.wood.kind.", next.name))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("u.wood.next \(name) \(next.day)")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.ink).lineLimit(1)
+                        let left = next.day - day
+                        (left == 1 ? Text("u.pr.oneDay") : Text("u.pr.days \(left)")).font(.footnote).foregroundStyle(UPalette.dim)
+                    }
                 } else {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1.5)
-                        .frame(width: 26, height: 18)
+                    Image("tree_willow").resizable().scaledToFit().frame(width: 44, height: 44).frame(width: 52, height: 52)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("u.pr.seedBox").font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.ink)
+                        Text("u.pr.allKinds").font(.footnote).foregroundStyle(UPalette.dim)
+                    }
                 }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.dim)
+                    .accessibilityHidden(true)
             }
-            Text(UnrotFormat.lastDays(7, now: now)[index], format: .dateTime.weekday(.narrow))
-                .font(.caption2.weight(.semibold)).foregroundStyle(isPicked ? UPalette.ink : UPalette.dim.opacity(0.7))
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .progressLit(corner: 22)
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 4)
-        .background(isPicked ? Color.white.opacity(0.045) : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .contentShape(Rectangle())
-        .onTapGesture {
-            guard day != nil, picked != index else { return }
-            picked = index
-            UISelectionFeedbackGenerator().selectionChanged()
-        }
+        .buttonStyle(UPressStyle())
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -455,6 +578,8 @@ struct UnrotSeedBoxCard: View {
                             Image("tree_" + kind.name).resizable().scaledToFit().frame(width: 34, height: 34)
                                 .saturation(won ? 1 : 0).opacity(won ? 1 : isNext ? 0.7 : 0.4)
                         }
+                        Text(uKey("u.wood.kind.", kind.name)).font(.caption2.weight(.semibold))
+                            .foregroundStyle(won ? UPalette.ink : UPalette.dim).lineLimit(1).minimumScaleFactor(0.7)
                         Text(verbatim: "\(kind.day)").font(.uDisplay(15, weight: .medium))
                             .foregroundStyle(won ? UPalette.gold : isNext ? UPalette.ink : UPalette.dim)
                     }
@@ -463,8 +588,7 @@ struct UnrotSeedBoxCard: View {
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 14)
-        .background(UTones.of(.rest).card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+        .progressLit(corner: 24)
         .accessibilityElement(children: .combine)
         .onAppear {
             guard !reduceMotion else { return }
@@ -473,3 +597,36 @@ struct UnrotSeedBoxCard: View {
     }
 }
 
+// MARK: - The card Progress uses
+
+extension View {
+    /// A card lit from above, as Android's `unrotFrame`: the onyx card, an edge that
+    /// is brighter at the top and fades down, and a faint sheen over its upper part.
+    func progressLit(corner: CGFloat = 22) -> some View {
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        return background(UTones.of(.rest).card, in: shape)
+            .overlay {
+                shape.fill(LinearGradient(stops: [.init(color: .white.opacity(0.035), location: 0), .init(color: .clear, location: 0.55)],
+                                          startPoint: .top, endPoint: .bottom))
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.13), .white.opacity(0.03)], startPoint: .top, endPoint: .bottom),
+                                   lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
+/// A Progress card: padded content on the lit card.
+struct ProgressCardBox<Content: View>: View {
+    var padding: CGFloat = 16
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) { content }
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .progressLit(corner: 24)
+    }
+}

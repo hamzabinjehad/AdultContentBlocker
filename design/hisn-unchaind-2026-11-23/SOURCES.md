@@ -107,3 +107,24 @@ the card shows the printed page.
 
 For the reviewer: Ibn Qudāma's chapter on the gaze (p.275) is quoted without its following words
 «فإن النظر سهم مسموم», which echo the weak ḥadīth already excluded above.
+
+## Turath readers, second pass (2026-11-25)
+
+78 more sayings from Turath's public quotes feed, tag `tazkiyah` (1,116 quotes fetched from
+`app.turath.io/api/social/quotes?scope=latest&tag=tazkiyah&before=<id>`). Each quote of 20–420
+characters was compared, letters only, with its page from `api.turath.io/page?book_id=&pg=`: 790 of
+919 matched the book exactly, and only those were considered. Kept authors: Ibn al-Qayyim,
+Ibn al-Jawzi, Ibn Rajab, Ibn Taymiyya, al-Saʿdī, Ibn ʿUthaymīn, Ibn ʿAbd al-Barr, Ibn Kathīr,
+Ibn Qudāma. Left out: anything tagged fiqh, creed, history, poetry, sīra or ḥadīth, any passage that
+quotes the Prophet ﷺ (the grading was not checked), dreams, and al-Ghazālī and al-Muḥāsibī (owner
+to decide). 214 candidates were read; 78 chosen by hand. List with Turath ids:
+`tools/turath_reader_picks_2.json`.
+
+Changes to the text, all of them marks and not words: footnote numbers, folio marks such as
+«[١٧٩ ب]», printed-page marks «⦗٦١⦘», the editor's paragraph numbers and a leading «فصل •» were
+removed. Two repairs: Turath id 2649 was cut by its reader at «ما أن تصلي»; the book reads «إما أن
+تصلي» and that is shown. Turath id 2407 (تلبيس إبليس، ص 50) has the digitisation slip «في هـ الهوى»,
+shown as «فيه الهوى».
+
+The reminders (`HisnReminders`) take the morning saying from `Sayings.notePool()`: whole sayings of
+150 characters or fewer, 94 at this date.

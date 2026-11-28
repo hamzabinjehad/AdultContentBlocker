@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot Rules, proposed</title>
+<style>
+  :root { --ground:#09090a; --card:#141415; --raised:#1f1f21; --track:#2b2b2e; --ink:#f6f3ed; --muted:#a29e96; --gold:#e7c684; --gold2:#f7e6bb; --goldBot:#cfa558; --goldInk:#1c1404; --ok:#9fd07a; --warn:#f1a67c; --night:#7c80d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#050506; color:var(--ink); font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Helvetica Neue", sans-serif; }
+  .wrap { display:flex; gap:36px; justify-content:center; align-items:flex-start; padding:34px 20px 40px; flex-wrap:wrap; }
+  .col { width:340px; }
+  .cap { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:700; margin:0 0 4px; }
+  .sub { font-size:13px; color:var(--muted); margin:0 0 14px; line-height:1.35; min-height:52px; }
+  .ph { width:340px; height:737px; border-radius:36px; overflow:hidden; position:relative; background:var(--ground); box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 30px 80px rgba(0,0,0,.6); }
+  .ph img.shot { width:100%; display:block; }
+  .serif { font-family: "Fraunces", ui-serif, "New York", Georgia, serif; }
+  .glow { position:absolute; inset:0 0 auto 0; height:300px; background:radial-gradient(240px 200px at 50% 0, rgba(231,198,132,.16), transparent 75%); pointer-events:none; }
+  .in { position:absolute; inset:0 0 68px 0; padding:22px 16px 0; overflow:hidden; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:2px; }
+  .top h1 { margin:0; font-size:27px; font-weight:600; }
+  .plus { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-size:24px; font-weight:500; color:var(--goldInk); background:linear-gradient(180deg, #f5e1b0, var(--goldBot)); }
+  .meta { font-size:12.5px; color:var(--muted); margin-bottom:12px; }
+
+  /* the day */
+  .day { background:var(--card); border-radius:22px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); padding:13px 14px 11px; margin-bottom:12px; }
+  .day .h { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .day .h b { font-size:14.5px; font-weight:650; } .day .h span { font-size:12px; color:var(--muted); }
+  .track { position:relative; height:26px; border-radius:9px; background:var(--track); overflow:hidden; }
+  .track.empty { background:repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px); }
+  .band { position:absolute; top:0; bottom:0; border-radius:6px; }
+  .band.night { background:linear-gradient(180deg, #8f93e6, #5c60b8); }
+  .band.work { background:linear-gradient(180deg, #f5e1b0, var(--goldBot)); }
+  .band.ghost { background:none; box-shadow:inset 0 0 0 1.5px rgba(231,198,132,.5); border-radius:6px; opacity:.8; }
+  .nowline { position:absolute; top:-3px; bottom:-3px; width:2px; background:#fff; border-radius:1px; box-shadow:0 0 8px rgba(255,255,255,.7); }
+  .hours { display:flex; justify-content:space-between; font-size:10px; color:rgba(246,243,237,.45); margin-top:6px; }
+  .day p { margin:9px 0 0; font-size:12px; color:var(--muted); line-height:1.35; }
+
+  .need { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:18px; background:rgba(241,166,124,.08); box-shadow:inset 0 0 0 1px rgba(241,166,124,.45); margin-bottom:12px; }
+  .need img { width:30px; height:30px; } .need div { flex:1; min-width:0; }
+  .need b { display:block; font-size:13.5px; font-weight:650; } .need span { display:block; font-size:11.5px; color:var(--muted); }
+  .need i { font-style:normal; font-size:12.5px; font-weight:700; color:var(--warn); }
+
+  h2 { font-size:19px; font-weight:600; margin:4px 2px 9px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:10px; }
+  .idea { border-radius:20px; padding:12px 12px 11px; background:rgba(255,255,255,.025); border:1.5px dashed rgba(231,198,132,.32); }
+  .idea img { width:44px; height:44px; display:block; margin-bottom:6px; }
+  .idea b { display:block; font-size:14px; font-weight:650; }
+  .idea span { display:block; font-size:11.5px; color:var(--muted); line-height:1.3; min-height:30px; margin:2px 0 9px; }
+  .idea a { display:inline-block; font-size:12px; font-weight:700; color:var(--goldInk); background:linear-gradient(180deg, #f5e1b0, var(--goldBot)); padding:5px 13px; border-radius:13px; }
+  .acts { display:flex; gap:9px; }
+  .acts a { flex:1; height:46px; border-radius:23px; display:flex; align-items:center; justify-content:center; gap:7px; font-size:14px; font-weight:700; }
+  .acts .p { color:var(--goldInk); background:linear-gradient(180deg, #f5e1b0, var(--goldBot)); box-shadow:0 4px 0 rgba(0,0,0,.3); }
+  .acts .s { background:var(--card); box-shadow:inset 0 0 0 1px rgba(255,255,255,.1); }
+  .acts img { width:22px; height:22px; }
+
+  /* rule cards */
+  .rule { background:var(--card); border-radius:20px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); padding:11px 13px 0; margin-bottom:9px; overflow:hidden; }
+  .rule .r { display:flex; align-items:center; gap:11px; padding-bottom:10px; }
+  .rule img.o { width:38px; height:38px; flex:none; }
+  .rule .t { flex:1; min-width:0; } .rule .t b { display:block; font-size:14.5px; font-weight:650; } .rule .t span { display:block; font-size:12px; color:var(--muted); }
+  .apps { display:flex; } .apps i { width:20px; height:20px; border-radius:50%; margin-left:-5px; display:grid; place-items:center; font-style:normal; font-size:9.5px; font-weight:700; color:#fff; box-shadow:0 0 0 2px var(--card); }
+  .state { font-size:11px; font-weight:700; padding:3px 8px; border-radius:9px; margin-right:8px; }
+  .state.live { color:var(--ok); background:rgba(159,208,122,.14); } .state.later { color:var(--muted); background:rgba(255,255,255,.06); }
+  .prog { height:4px; margin:0 -13px; background:var(--track); } .prog b { display:block; height:100%; background:linear-gradient(90deg, var(--goldBot), var(--gold2)); }
+
+  .bar { position:absolute; left:0; right:0; bottom:0; height:68px; background:#0f0f10; box-shadow:0 -1px 0 rgba(255,255,255,.07); display:flex; padding:7px 6px 0; }
+  .tab { flex:1; text-align:center; font-size:10.5px; font-weight:600; color:rgba(246,243,237,.52); }
+  .tab i { display:grid; place-items:center; width:52px; height:28px; margin:0 auto 4px; border-radius:14px; }
+  .tab svg { width:22px; height:22px; fill:currentColor; }
+  .tab.on { color:var(--gold); } .tab.on i { background:rgba(231,198,132,.15); }
+  .notes { max-width:900px; margin:0 auto 46px; padding:0 24px; font-size:14px; line-height:1.5; color:#cfcbc2; }
+  .notes h3 { font-size:15px; color:var(--ink); margin:0 0 8px; } .notes li { margin-bottom:5px; } .notes b { color:var(--gold2); font-weight:600; }
+</style></head>
+<body>
+<template id="bar">
+  <div class="bar">
+    <div class="tab"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg></i>Today</div>
+    <div class="tab"><i><svg viewBox="0 0 24 24"><path d="M12 2.2 4 5.2v6.1c0 5 3.3 8.7 8 10.5 4.7-1.8 8-5.500 8-10.5V5.200z"/></svg></i>Shield</div>
+    <div class="tab on"><i><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></g><circle cx="9" cy="7" r="2.900"/><circle cx="15.5" cy="12" r="2.900"/><circle cx="8" cy="17" r="2.900"/></svg></i>Rules</div>
+    <div class="tab"><i><svg viewBox="0 0 24 24"><rect x="3.500" y="12" width="4.600" height="8.500" rx="1.500"/><rect x="9.700" y="4" width="4.600" height="16.500" rx="1.500"/><rect x="15.900" y="8.500" width="4.600" height="12" rx="1.500"/></svg></i>Progress</div>
+    <div class="tab"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.300"/><path d="M3.800 20.500c.7-4 4.100-6 8.200-6s7.500 2 8.200 6z"/></svg></i>You</div>
+  </div>
+</template>
+<div class="wrap">
+  <div class="col">
+    <p class="cap">Now</p>
+    <p class="sub">“Nothing is closing apps right now”, then a long list of dashed rows that all look alike.</p>
+    <div class="ph" style="height:auto"><img class="shot" src="now.png" alt="Rules as it is now"></div>
+  </div>
+
+  <div class="col">
+    <p class="cap">Proposed · no rules yet</p>
+    <p class="sub">Your day as one bar, with the two rules most people start with drawn in outline. Four ideas as tiles.</p>
+    <div class="ph"><div class="glow"></div><div class="in">
+      <div class="top"><h1 class="serif">Rules</h1><div class="plus">+</div></div>
+      <div class="meta">0 m in feeds today · 0 pauses</div>
+      <div class="need"><img src="../ic2/eye.png" alt=""><div><b>Rules can’t close apps yet</b><span>Android needs your OK first</span></div><i>Fix</i></div>
+      <div class="day">
+        <div class="h"><b>Your day</b><span>no rules yet</span></div>
+        <div class="track empty">
+          <div class="band ghost" style="left:0; width:29.200%"></div>
+          <div class="band ghost" style="left:37.500%; width:33.300%"></div>
+          <div class="band ghost" style="left:91.700%; width:8.300%"></div>
+          <div class="nowline" style="left:51%"></div>
+        </div>
+        <div class="hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+        <p>The outlines are quiet hours and work hours. Add one and it fills in.</p>
+      </div>
+      <h2 class="serif">Start with one</h2>
+      <div class="grid">
+        <div class="idea"><img src="../ic2/news.png" alt=""><b>Feeds only</b><span>Hide feeds and Shorts. Search still works.</span><a>Add</a></div>
+        <div class="idea"><img src="../ic2/pause.png" alt=""><b>Wait first</b><span>A short breath before the apps that pull.</span><a>Add</a></div>
+        <div class="idea"><img src="../ic2/hourglass.png" alt=""><b>Daily limit</b><span>Time for an app, then closed till tomorrow.</span><a>Add</a></div>
+        <div class="idea"><img src="../ic2/moon.png" alt=""><b>Quiet hours</b><span>The phone winds down at night.</span><a>Add</a></div>
+      </div>
+      <div class="acts"><a class="p"><img src="../ic2/target.png" alt="">Focus now</a><a class="s">＋ New rule</a></div>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <p class="cap">Proposed · with rules</p>
+    <p class="sub">The same bar filled in, a line for now, and each rule as a card with what it is doing this minute.</p>
+    <div class="ph"><div class="glow"></div><div class="in">
+      <div class="top"><h1 class="serif">Rules</h1><div class="plus">+</div></div>
+      <div class="meta">24 m in feeds today · 2 pauses</div>
+      <div class="day">
+        <div class="h"><b>Your day</b><span>work hours until 17:00</span></div>
+        <div class="track">
+          <div class="band night" style="left:0; width:29.200%"></div>
+          <div class="band work" style="left:37.500%; width:33.300%"></div>
+          <div class="band night" style="left:91.700%; width:8.300%"></div>
+          <div class="nowline" style="left:51%"></div>
+        </div>
+        <div class="hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+      </div>
+      <h2 class="serif">Now</h2>
+      <div class="rule"><div class="r"><img class="o" src="../ic2/laptop.png" alt=""><div class="t"><b>Work hours</b><span>Closed until 17:00 · 4 h 48 m left</span></div><span class="state live">Closed</span><div class="apps"><i style="background:#3b82f6">F</i><i style="background:#ef4444">I</i><i style="background:#f59e0b">R</i></div></div><div class="prog"><b style="width:40%"></b></div></div>
+      <div class="rule"><div class="r"><img class="o" src="../ic2/hourglass.png" alt=""><div class="t"><b>Feeds</b><span>36 m left of 1 h</span></div><span class="state live">Limiting</span><div class="apps"><i style="background:#ef4444">Y</i><i style="background:#111">T</i></div></div><div class="prog"><b style="width:40%"></b></div></div>
+      <div class="rule"><div class="r"><img class="o" src="../ic2/pause.png" alt=""><div class="t"><b>Games and chat</b><span>10 s pause · 5 of 5 opens left</span></div><span class="state live">Pausing</span><div class="apps"><i style="background:#8b5cf6">D</i></div></div><div class="prog"><b style="width:0"></b></div></div>
+      <h2 class="serif">Later today</h2>
+      <div class="rule"><div class="r"><img class="o" src="../ic2/moon.png" alt=""><div class="t"><b>Quiet hours</b><span>Every day, 22:00 to 07:00</span></div><span class="state later">in 9 h 46 m</span></div><div class="prog"><b style="width:0"></b></div></div>
+      <div class="acts" style="margin-top:12px"><a class="p"><img src="../ic2/target.png" alt="">Focus now</a><a class="s">＋ New rule</a></div>
+    </div></div>
+  </div>
+</div>
+<div class="notes">
+  <h3>What changes</h3>
+  <ul>
+    <li><b>Your day as one bar.</b> New: you see when rules run across the 24 hours and where “now” is. With no rules it shows the two most common ones in outline, so the empty page teaches what a rule does.</li>
+    <li><b>Four idea tiles</b> in place of five dashed rows: bigger brass objects, one gold “Add” each. They stay dashed, because an idea is not a rule yet.</li>
+    <li><b>Focus now and New rule</b> become the two buttons at the bottom of the list; they are actions, not ideas.</li>
+    <li><b>Rule cards say what they are doing now</b>: Closed, Limiting, Pausing, with time left as a line along the bottom of the card.</li>
+    <li><b>The warning is one short line</b> with a “Fix” that opens the same guide as on Shield.</li>
+    <li><b>Moved down, not removed:</b> “Move an app to the web” and “What can get past Unrot” stay under the buttons.</li>
+  </ul>
+</div>
+<script>document.querySelectorAll('.ph .in').forEach(function (el) { el.parentNode.appendChild(document.getElementById('bar').content.cloneNode(true)); });</script>
+</body></html>

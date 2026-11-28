@@ -69,7 +69,7 @@ import app.hisn.android.R
  * there is more to set. "+ Add" opens one sheet for every kind of rule.
  */
 
-internal val TileButter = Color(0xFFF4C34E)
+internal val TileButter = Color(0xFFE7C684)
 internal val TileSky = Color(0xFF9CC8E0)
 internal val TileSage = Color(0xFF9EC39A)
 internal val TileBlush = Color(0xFFF2A08F)
@@ -169,7 +169,7 @@ internal fun UnrotShieldStatus(
         Text(
             title,
             style = MaterialTheme.typography.headlineSmall,
-            color = if (healthy) Color(0xFFF2C94F) else Color.White,
+            color = if (healthy) Color(0xFFE7C684) else Color.White,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.semantics {
                 heading()
@@ -185,7 +185,7 @@ internal fun UnrotShieldStatus(
         if (!healthy) UnrotPartsList(parts, Color.White)
         if (action != null) {
             if (healthy) {
-                androidx.compose.material3.TextButton(onClick = onAction) { Text(action, color = Color(0xFFF2C94F)) }
+                androidx.compose.material3.TextButton(onClick = onAction) { Text(action, color = Color(0xFFE7C684)) }
             } else {
                 Button(
                     onClick = onAction,
@@ -503,7 +503,10 @@ internal fun UnrotPartsList(parts: List<Pair<String, Boolean>>, color: Color) {
 @Composable
 internal fun otherVpnActive(): Boolean {
     val context = LocalContext.current
-    return remember {
+    // Read again on every return to the app: the person may have turned the other VPN off meanwhile.
+    var resumes by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
+    return remember(resumes) {
         runCatching {
             val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
             val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
