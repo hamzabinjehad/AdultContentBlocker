@@ -1,0 +1,136 @@
+<meta charset="utf-8">
+<title>Unlure Logo Directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<style>
+:root{
+  --bg:#f4efe6; --fg:#1b1710; --muted:#6f6656; --line:#e2d8c6; --card:#fbf8f2; --chip:#ece4d5;
+  --onyx:#0b0a08; --gold:#e7c684; --cream:#f3ece0; --ink:#1d170c; --gold-deep:#a97f35; --green:#8fbf4a;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d0c0a; --fg:#efe7d8; --muted:#9d927f; --line:#2a251d; --card:#15130f; --chip:#221e17; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d0c0a; --fg:#efe7d8; --muted:#9d927f; --line:#2a251d; --card:#15130f; --chip:#221e17; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 "DM Sans",system-ui,sans-serif;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 clamp(30px,5vw,46px)/1.1 Fraunces,Georgia,serif;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+.lede{color:var(--muted);max-width:62ch;margin:0 0 22px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:26px}
+.bar span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.bar button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--fg);padding:7px 14px;border-radius:999px;cursor:pointer}
+.bar button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card.wide{grid-column:1/-1}
+.tile{border-radius:14px;aspect-ratio:1;display:grid;place-items:center;max-width:100%}
+.wide .tile{aspect-ratio:auto;height:220px}
+.dark{background:radial-gradient(120% 90% at 50% 30%,#1b160d,var(--onyx));color:var(--gold);--cut:var(--onyx);--lf:var(--gold);--seam:var(--gold)}
+.light{background:var(--cream);color:var(--ink);--cut:var(--cream);--lf:var(--ink);--seam:var(--gold-deep)}
+body.green .dark,body.green .light{--lf:var(--green)}
+.tile svg{width:62%;height:62%}
+.wide .tile svg{width:min(560px,90%);height:80%}
+.sizes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.av{border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:none}
+.av svg{width:80%;height:80%}
+.a96{width:72px;height:72px}.a48{width:44px;height:44px}.a20{width:22px;height:22px;border-radius:5px}
+.sizes small{color:var(--muted);font-size:12px;margin-left:auto}
+.meta{display:flex;gap:10px;align-items:baseline}
+.num{font:600 13px "DM Sans";color:var(--muted);min-width:22px}
+.meta b{font:600 18px Fraunces,Georgia,serif}
+.card p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.picks{margin-top:34px;border-top:1px solid var(--line);padding-top:22px;max-width:70ch}
+.picks h2{font:600 24px Fraunces,Georgia,serif;margin:0 0 8px}
+.picks ol{margin:0;padding-left:20px;color:var(--muted)} .picks li b{color:var(--fg)}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <radialGradient id="glow" cx="50%" cy="62%" r="55%"><stop offset="0" stop-color="currentColor" stop-opacity=".42"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+
+  <symbol id="m1" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M30 76V50a20 20 0 0 1 40 0v26"/><path d="M22 78h56"/></g><circle cx="50" cy="24.5" r="3.5" fill="currentColor"/><path d="M50 76V58" stroke="var(--lf)" stroke-width="3" stroke-linecap="round"/><g fill="var(--lf)"><path d="M50 62c0-8 6-12 12-12 0 7-5 12-12 12z"/><path d="M50 67c0-6-5-9-10-9 0 5 4 9 10 9z"/></g></symbol>
+
+  <symbol id="m2" viewBox="0 0 100 100"><path d="M28 80V48a22 22 0 0 1 44 0v32" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/><ellipse cx="50" cy="70" rx="6" ry="8" fill="var(--lf)"/></symbol>
+
+  <symbol id="m3" viewBox="0 0 100 100"><path d="M28 78V50a22 22 0 0 1 44 0v28z" fill="currentColor"/><rect x="22" y="81" width="56" height="5" rx="2.5" fill="currentColor"/><circle cx="50" cy="22.5" r="3.5" fill="currentColor"/><path d="M50 76V56" stroke="var(--cut)" stroke-width="3.5" stroke-linecap="round"/><g fill="var(--cut)"><path d="M50 60c0-8 6-12 12-12 0 7-5 12-12 12z"/><path d="M50 66c0-6-5-9-10-9 0 5 4 9 10 9z"/></g></symbol>
+
+  <symbol id="m4" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M30 78V50a20 20 0 0 1 40 0v28" stroke-width="3"/><path d="M24 80h52" stroke-width="3"/><path d="M37 66V51a13 13 0 0 1 7-11.5" stroke-width="4" opacity=".55"/></g><path d="M54 78V64" stroke="var(--lf)" stroke-width="3" stroke-linecap="round"/><path d="M54 67c0-6 5-9 9-9 0 5-4 9-9 9z" fill="var(--lf)"/></symbol>
+
+  <symbol id="m5" viewBox="0 0 100 100"><g transform="translate(9 6)"><circle cx="56" cy="18" r="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M56 23v39a14 14 0 0 1-28 0v-4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M28 58C17 52 16 38 24 28c10 8 11 22 4 30z" fill="var(--lf)"/></g></symbol>
+
+  <symbol id="m16" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M30 78V50a20 20 0 0 1 40 0v10"/><path d="M22 80h56"/></g><circle cx="50" cy="24.5" r="3.5" fill="currentColor"/><path d="M48 78V64" stroke="var(--lf)" stroke-width="3" stroke-linecap="round"/><path d="M48 66c2-7 10-10 17-8-2 6-9 10-17 8z" fill="var(--lf)"/></symbol>
+
+  <symbol id="m6" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M30 76V50a20 20 0 0 1 40 0v26"/><path d="M22 78h56"/></g><circle cx="50" cy="68" r="5" fill="var(--lf)"/></symbol>
+
+  <symbol id="m7" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M50 16C34 28 28 52 32 80"/><path d="M50 16c16 12 22 36 18 64"/><path d="M24 82h52"/></g><path d="M50 82V56" stroke="var(--lf)" stroke-width="3.5" stroke-linecap="round"/><path d="M50 64c0-7 5-11 10-11 0 6-4 11-10 11z" fill="var(--lf)"/></symbol>
+
+  <symbol id="m8" viewBox="0 0 100 100"><path d="M28 54V44a22 22 0 0 1 44 0v10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M26 60h48a24 24 0 0 1-48 0z" fill="currentColor"/><path d="M50 60V40" stroke="var(--lf)" stroke-width="3.5" stroke-linecap="round"/><g fill="var(--lf)"><path d="M50 46c0-7 5-10 10-10 0 6-4 10-10 10z"/><path d="M50 51c0-5-4-8-8-8 0 4 3 8 8 8z"/></g></symbol>
+
+  <symbol id="m9" viewBox="0 0 100 100"><path d="M50 16c18 0 26 14 26 30v12c0 14-12 24-26 30-14-6-26-16-26-30V46c0-16 8-30 26-30z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M50 74V52" stroke="var(--lf)" stroke-width="3" stroke-linecap="round"/><g fill="var(--lf)"><path d="M50 58c0-8 6-12 12-12 0 7-5 12-12 12z"/><path d="M50 64c0-6-5-9-10-9 0 5 4 9 10 9z"/></g></symbol>
+
+  <symbol id="m10" viewBox="0 0 100 100"><path d="M30 78V50a20 20 0 0 1 40 0v28z" fill="url(#glow)"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M30 78V50a20 20 0 0 1 40 0v28"/><path d="M24 80h52"/></g><path d="M50 78V60" stroke="var(--lf)" stroke-width="3" stroke-linecap="round"/><g fill="var(--lf)"><path d="M50 64c0-8 6-12 12-12 0 7-5 12-12 12z"/><path d="M50 69c0-6-5-9-10-9 0 5 4 9 10 9z"/></g><g fill="currentColor"><path d="M17 40l1.5 3.5L22 45l-3.5 1.5L17 50l-1.5-3.5L12 45l3.5-1.5z"/><path d="M83 28l1.2 2.8L87 32l-2.8 1.2L83 36l-1.2-2.8L79 32l2.8-1.2z"/><path d="M82 58l.8 2.2L85 61l-2.2.8L82 64l-.8-2.2L79 61l2.2-.8z"/></g></symbol>
+
+  <symbol id="m11" viewBox="0 0 100 100"><path d="M28 76V50a22 22 0 0 1 44 0v26z" fill="currentColor"/><circle cx="50" cy="22" r="4" fill="currentColor"/><rect x="20" y="80" width="60" height="6" rx="3" fill="currentColor"/><path d="M36 64V52a14 14 0 0 1 7-12" fill="none" stroke="var(--cut)" stroke-width="3.5" stroke-linecap="round"/></symbol>
+
+  <symbol id="m13" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M31.2 66A26 26 0 1 1 68.8 66"/><path d="M24 70h52"/><path d="M33 77h34"/></g><path d="M50 66V48" stroke="var(--lf)" stroke-width="3" stroke-linecap="round"/><g fill="var(--lf)"><path d="M50 52c0-8 6-12 12-12 0 7-5 12-12 12z"/><path d="M50 58c0-6-5-9-10-9 0 5 4 9 10 9z"/></g></symbol>
+
+  <symbol id="m14" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".42"><path d="M30 78V50a20 20 0 0 1 40 0v28"/><path d="M22 80h56"/></g><path d="M41 31.5l5 9-4 7 6 8-3 8 4 6" fill="none" stroke="var(--seam)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="25" r="3.5" fill="var(--seam)"/></symbol>
+
+  <symbol id="m15" viewBox="0 0 100 100"><path d="M28 28v28a22 22 0 0 0 44 0V28" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M50 68V46" stroke="var(--lf)" stroke-width="3.5" stroke-linecap="round"/><g fill="var(--lf)"><path d="M50 52c0-8 6-12 12-12 0 7-5 12-12 12z"/><path d="M50 58c0-6-5-9-10-9 0 5 4 9 10 9z"/></g></symbol>
+
+  <symbol id="m12" viewBox="0 0 300 100"><use href="#m11" x="0" y="4" width="92" height="92"/><text x="96" y="68" font-family="Fraunces, Georgia, serif" font-weight="600" font-size="54" letter-spacing="-1" fill="currentColor">unlure</text></symbol>
+</defs>
+</svg>
+
+<main class="wrap">
+  <h1>Unlure logo, 16 directions</h1>
+  <p class="lede">Every mark is built from the glass dome. Each card shows it big, as a round profile picture on dark and on light, and as a tiny browser tab icon, where a logo usually fails first. Tell me the numbers you like and I'll refine them.</p>
+  <div class="bar" role="group" aria-label="Leaf colour"><span>Leaf</span><button type="button" data-leaf="gold" aria-pressed="true">Same colour</button><button type="button" data-leaf="green" aria-pressed="false">Green</button></div>
+  <section class="grid" id="grid"></section>
+  <section class="picks">
+    <h2>My picks</h2>
+    <ol>
+      <li><b>3 · Cut-out sprout</b>: one solid shape, still clear at tab size, and it tells the whole idea: something growing, safe under glass.</li>
+      <li><b>11 · Pure dome</b>: the most minimal one, works as an app icon and as a stamp, and pairs well with the word (see 12).</li>
+      <li><b>5 · Unhooked</b>: the cleverest. The lure's hook turns into a leaf, so the name is in the picture. It's harder to read at tiny sizes.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+const marks=[
+ [1,"Bell jar","The classic dome, base and knob, with a two-leaf sprout inside. Calm and clear."],
+ [2,"Turned-over U","The U of Unlure turned upside down is the glass. A seed rests under it."],
+ [3,"Cut-out sprout","A solid gold dome with the sprout cut out of it. One shape, strong at any size."],
+ [4,"Glass shine","A thin dome with a single shine stroke so it reads as glass. One small leaf."],
+ [5,"Unhooked","The hook of a lure whose barb has turned into a leaf. The name, drawn."],
+ [6,"The seed","Just the dome, the base and one seed. The first morning of a clean day."],
+ [7,"Two leaves","Two curves meet at the top like leaf edges, making a pointed glass over a sprout."],
+ [8,"Bowl and lid","Soil below, glass above, the sprout between them. Reads like a closed u."],
+ [9,"Glass shield","A dome that ends in a shield point: protection without a hard, cold shield."],
+ [10,"Warm glow","Light pooled inside the glass with three small sparkles, like the painted jar."],
+ [11,"Pure dome","A solid dome with one shine cut out. The most minimal, works as an app icon."],
+ [13,"Terrarium","A round glass globe on a two-step stand. Softer and more friendly."],
+ [14,"Sealed crack","A faint dome with a gold seam where it cracked and was sealed, as in the app."],
+ [15,"Lowercase u","The u standing upright as a vessel, holding a sprout inside it."],
+ [16,"Open side","The glass stays open on one side and the leaf grows toward it: protection, never a cage."],
+ [12,"Wordmark","The pure dome beside 'unlure' set in Fraunces, the site's headline font.","wide"]
+];
+const svg=(id)=>`<svg viewBox="0 0 ${id===12?300:100} 100" role="img" aria-label="Mark ${id}"><use href="#m${id}"/></svg>`;
+document.getElementById('grid').innerHTML=marks.map(([n,name,idea,wide])=>`
+<article class="card ${wide||''}">
+  <div class="tile dark">${svg(n)}</div>
+  ${wide?`<div class="tile light">${svg(n)}</div>`:`<div class="sizes">
+    <div class="av a96 dark">${svg(n)}</div>
+    <div class="av a48 dark">${svg(n)}</div>
+    <div class="av a48 light">${svg(n)}</div>
+    <div class="av a20 light">${svg(n)}</div>
+    <small>72 · 44 · 22 px</small></div>`}
+  <div><div class="meta"><span class="num">${String(n).padStart(2,'0')}</span><b>${name}</b></div><p>${idea}</p></div>
+</article>`).join('');
+document.querySelectorAll('[data-leaf]').forEach(b=>b.addEventListener('click',()=>{
+  document.body.classList.toggle('green',b.dataset.leaf==='green');
+  document.querySelectorAll('[data-leaf]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+}));
+</script>

@@ -1,0 +1,200 @@
+<meta charset="utf-8">
+<title>Unlure Premium Pass</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: five premium ideas, each a short explanation beside live phone screens that play their motion on a loop. */
+:root{color-scheme:dark;--ground:#0b0a09;--card:#15130f;--card2:#1c1a16;--line:#2b2720;--ink:#f3eee4;--mut:#a59f93;--gold:#e7c684;--gold-hi:#f8e8c0;--on-gold:#1c1404;--amber:#e7a95a;
+--display:"Fraunces",Georgia,serif;--body:"Inter",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:34px}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600}
+h1{font:300 clamp(34px,5vw,54px)/1.05 var(--display);margin:6px 0 10px;text-wrap:balance}
+.lead{color:var(--mut);max-width:68ch;margin:0}
+section{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:28px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+@media (max-width:1000px){section{grid-template-columns:1fr}}
+.txt{display:grid;gap:8px;min-width:0;align-content:start}
+.txt .num{color:var(--gold);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+.txt h2{margin:0;font:400 26px/1.15 var(--display)}
+.txt p{margin:0;color:var(--mut);max-width:56ch}
+.txt ul{margin:4px 0 0;padding-left:18px;color:var(--mut);font-size:14px;display:grid;gap:4px}
+.txt li b{color:var(--ink);font-weight:500}
+.replay{justify-self:start;margin-top:6px;font:600 12px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.replay:hover,.replay:focus-visible{border-color:var(--gold);color:var(--gold);outline:none}
+.cbtn{justify-self:start;font:600 12px var(--body);color:var(--mut);background:transparent;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.phones{display:flex;gap:16px;flex-wrap:wrap}
+.ph{width:270px;height:585px;border-radius:40px;background:#09090a;border:1px solid #26231f;position:relative;overflow:hidden;box-shadow:inset 0 0 0 5px #000,0 24px 50px -28px #000;
+ background-image:radial-gradient(80% 36% at 50% 26%,rgba(231,198,132,.13),transparent 70%)}
+.ph .isl{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:80px;height:23px;border-radius:20px;background:#000;z-index:9}
+.ph .cap{position:absolute;left:0;right:0;bottom:-26px;text-align:center;font-size:12px;color:var(--mut)}
+.phw{display:grid;gap:8px;justify-items:center}
+.phw figcaption{font-size:12px;color:var(--mut)}
+.title{position:absolute;top:52px;left:0;right:0;text-align:center}
+.title b{display:block;font:400 26px/1.1 var(--display)}
+.title span{font-size:11px;color:var(--mut)}
+.jar{position:absolute;left:50%;top:118px;width:220px;height:220px;transform:translateX(-50%)}
+.jar img{position:absolute;inset:0;width:100%;height:100%}
+.jar .base{-webkit-mask-image:radial-gradient(circle at 50% 56%,#000 52%,transparent 71%);mask-image:radial-gradient(circle at 50% 56%,#000 52%,transparent 71%)}
+.jar .t{inset:auto;left:50%;bottom:26%;height:auto;transform:translateX(-50%);width:70%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.jar .dome{opacity:.5;mix-blend-mode:screen}
+.jar svg{position:absolute;inset:0;width:100%;height:100%}
+.plaque{position:absolute;top:346px;left:50%;transform:translateX(-50%);padding:2px 12px;border-radius:6px;background:linear-gradient(180deg,#f5e1b0,#cfa558);color:var(--on-gold);font:600 11px var(--display);white-space:nowrap}
+.plaque.dim{background:linear-gradient(180deg,#d6d0c4,#9b958a)}
+.line{position:absolute;top:378px;left:22px;right:22px;font-size:11px;color:var(--mut);text-align:center}
+.goldbtn{position:absolute;left:18px;right:18px;bottom:26px;text-align:center;padding:11px;border-radius:999px;background:linear-gradient(180deg,#f5e1b0,#e7c684 55%,#cfa558);color:var(--on-gold);font-weight:700;font-size:13px}
+.card{position:absolute;left:16px;right:16px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:11.5px;color:var(--mut)}
+.card b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:2px}
+.card.warn{border-color:rgba(231,169,90,.5)}
+.card.goldc{border-color:rgba(231,198,132,.55)}
+/* 1. true glass */
+.night{filter:saturate(.7) brightness(.78) hue-rotate(-14deg)}
+.ph.nightph{background-image:radial-gradient(80% 36% at 50% 26%,rgba(140,160,220,.12),transparent 70%)}
+.moon{position:absolute;top:40px;right:28px;width:22px;height:22px;border-radius:50%;box-shadow:-6px 2px 0 0 #e9e3d3;transform:rotate(-20deg);opacity:.85}
+.glint{animation:glint 4.5s ease-in-out infinite}
+@keyframes glint{0%,70%{opacity:.0}80%{opacity:1}100%{opacity:0}}
+/* 2. morning ceremony */
+.cer .tree{position:absolute;left:50%;bottom:26%;width:70%;transform:translateX(-50%);animation:rise 9s ease-in-out infinite}
+.cer .seed{position:absolute;left:50%;bottom:26%;width:40%;transform:translateX(-50%);opacity:0;animation:seed 9s ease-in-out infinite}
+.cer .domeL{animation:lid 9s ease-in-out infinite}
+.cer .hillmini{position:absolute;left:14px;right:14px;top:40px;height:120px;border-radius:16px;overflow:hidden;opacity:0;animation:hill 9s ease-in-out infinite}
+.cer .hillmini img.h{width:100%;height:100%;object-fit:cover}
+.cer .hillmini .nt{position:absolute;width:34px;left:58%;top:30px;opacity:0;animation:land 9s ease-in-out infinite}
+.cer .msg1{opacity:0;animation:m1 9s ease-in-out infinite}
+.cer .msg2{opacity:0;animation:m2 9s ease-in-out infinite}
+@keyframes lid{0%,8%{transform:translateY(0)}18%,62%{transform:translateY(-70px);opacity:.25}72%,100%{transform:translateY(0);opacity:.5}}
+@keyframes rise{0%,10%{transform:translate(-50%,0) scale(1);opacity:1}30%{transform:translate(-50%,-150px) scale(.55);opacity:1}40%,100%{transform:translate(-50%,-260px) scale(.18);opacity:0}}
+@keyframes hill{0%,22%{opacity:0;transform:translateY(-10px)}30%,55%{opacity:1;transform:none}63%,100%{opacity:0}}
+@keyframes land{0%,34%{opacity:0;transform:translateY(-30px) scale(.6)}42%,55%{opacity:1;transform:none}63%,100%{opacity:0}}
+@keyframes seed{0%,58%{opacity:0;transform:translate(-50%,-160px)}68%{opacity:1;transform:translate(-50%,0)}100%{opacity:1;transform:translate(-50%,0)}}
+@keyframes m1{0%,28%{opacity:0}34%,56%{opacity:1}62%,100%{opacity:0}}
+@keyframes m2{0%,68%{opacity:0}76%,100%{opacity:1}}
+/* 3. stage reached */
+.stg .a{animation:fadeA 7s ease-in-out infinite}
+.stg .b{opacity:0;animation:fadeB 7s ease-in-out infinite}
+.stg .burst{position:absolute;inset:-10%;border-radius:50%;background:radial-gradient(circle,rgba(248,232,192,.55),transparent 60%);opacity:0;animation:burst 7s ease-out infinite}
+.stg .pl1{animation:fadeA 7s ease-in-out infinite}
+.stg .pl2{opacity:0;animation:fadeB 7s ease-in-out infinite}
+.stg .leaf{position:absolute;width:10px;height:6px;border-radius:50% 50% 50% 0;background:var(--gold);opacity:0;animation:leaf 7s ease-out infinite}
+@keyframes fadeA{0%,38%{opacity:1}48%,100%{opacity:0}}
+@keyframes fadeB{0%,38%{opacity:0}48%,100%{opacity:1}}
+@keyframes burst{0%,38%{opacity:0;transform:scale(.6)}44%{opacity:1}62%,100%{opacity:0;transform:scale(1.25)}}
+@keyframes leaf{0%,40%{opacity:0;transform:translate(0,0) rotate(0)}48%{opacity:1}80%,100%{opacity:0;transform:translate(var(--dx),110px) rotate(200deg)}}
+/* 4. forest */
+.hillbig{position:absolute;left:0;right:0;top:86px;height:270px;overflow:hidden}
+.hillbig>img:first-child{width:100%;height:100%;object-fit:cover}
+.hillbig .tr{height:auto}
+.hillbig .tr{position:absolute;transform:translateX(-50%);filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));animation:pop .7s cubic-bezier(.3,1.5,.5,1) both}
+.hillbig .great{filter:drop-shadow(0 0 14px rgba(248,232,192,.55)) drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.hillbig .ring{position:absolute;width:26px;height:9px;border-radius:50%;border:2px solid var(--gold);transform:translateX(-50%);box-shadow:0 0 8px rgba(231,198,132,.7)}
+.hillbig .today{animation:pop .7s both,pulse 2.4s ease-in-out infinite}
+@keyframes pop{from{opacity:0;transform:translateX(-50%) translateY(14px) scale(.6)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 0 rgba(231,198,132,0))}50%{filter:drop-shadow(0 0 12px rgba(231,198,132,.8))}}
+.ftitle{position:absolute;top:40px;left:18px}
+.ftitle b{display:block;font:400 22px var(--display)}
+.ftitle span{font-size:10.5px;color:var(--mut)}
+.counts{position:absolute;top:366px;left:16px;right:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.counts div{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.counts b{display:block;font:500 19px var(--display)}
+.counts span{font-size:9.5px;color:var(--mut)}
+.ghost{position:absolute;left:50%;top:186px;transform:translateX(-50%);width:56px;height:70px;border:1.5px dashed rgba(231,198,132,.6);border-radius:30px 30px 8px 8px;display:grid;place-items:center;font-size:10px;color:var(--gold);animation:pulse 2.4s ease-in-out infinite}
+/* 5. fully protected */
+.prot .ringwrap{position:absolute;left:50%;top:110px;transform:translateX(-50%);width:170px;height:170px}
+.prot .ringwrap svg{width:170px;height:170px}
+.prot .arc{stroke-dasharray:400;stroke-dashoffset:400;animation:arc 7s ease-in-out infinite}
+.prot .arc2{animation-delay:.25s}.prot .arc3{animation-delay:.5s}
+.prot .shield{position:absolute;left:50%;top:50%;width:86px;transform:translate(-50%,-50%)}
+.prot .glow{position:absolute;left:50%;top:190px;width:340px;height:340px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(231,198,132,.35),transparent 62%);opacity:0;animation:glow 7s ease-in-out infinite}
+.prot .h{position:absolute;top:300px;left:0;right:0;text-align:center;font:400 22px/1.15 var(--display)}
+.prot .h .a{animation:fadeA 7s ease-in-out infinite}
+.prot .h .b{position:absolute;left:0;right:0;opacity:0;color:var(--gold-hi);animation:fadeB 7s ease-in-out infinite}
+.prot .rows{position:absolute;top:360px;left:16px;right:16px;display:grid;gap:6px}
+.prot .rows div{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:11.5px}
+.prot .rows em{font-style:normal;font-size:10.5px;color:#9cc79a;opacity:0;animation:on 7s ease-in-out infinite}
+.prot .rows div:nth-child(2) em{animation-delay:.25s}.prot .rows div:nth-child(3) em{animation-delay:.5s}
+@keyframes arc{0%,15%{stroke-dashoffset:400}40%,100%{stroke-dashoffset:0}}
+@keyframes glow{0%,42%{opacity:0}55%,85%{opacity:1}100%{opacity:.6}}
+@keyframes on{0%,20%{opacity:0}35%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:0s!important;animation-iteration-count:1!important}}
+.rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.rule div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.rule b{display:block;color:var(--gold);font-weight:600;margin-bottom:3px}.rule span{color:var(--mut);font-size:14px}
+</style>
+<div class="wrap">
+<header><div class="kicker">Mockup · 29 November 2026 · premium pass</div><h1>Unlure, premium pass</h1>
+<p class="lead">Five things that still feel unfinished in the built app, each shown moving. Every screen uses the app's own paintings; only motion, light and honesty are added. Each loops; Replay restarts it. Reduced motion shows the end state.</p></header>
+<div class="rule">
+<div><b>The glass always shows your tree</b><span>A crack, a gold seal or the night are drawn over today's real tree, never a fixed sprout painting.</span></div>
+<div><b>One daily reward that moves</b><span>Each morning last night's tree rises into the forest and today's seed drops in. Ten seconds, skippable, once a day.</span></div>
+<div><b>The day feels alive</b><span>At 9, 11, 1 and 6 the tree grows in front of you: light, a few falling leaves, the plaque turns.</span></div>
+<div><b>Moments, not pop-ups</b><span>Fully protected and the great tree get their own calm moment once. Haptics on each.</span></div>
+</div>
+
+<section data-comment-target><div class="txt"><span class="num">01</span><h2>The glass always shows your tree</h2>
+<p>Today the cracked, gold and night jars are single paintings with a sprout inside, so a full lemon tree suddenly becomes a sprout when a page is closed. Now the real tree stays and the glass state is drawn over it.</p>
+<ul><li><b>Cracked:</b> thin white cracks on the dome with a glint, and "9 min to seal it".</li><li><b>Sealed with gold:</b> the same lines, now gold and glowing.</li><li><b>Night:</b> moonlight on today's tree, a crescent in the sky.</li></ul>
+<button class="cbtn" type="button">Comment</button></div>
+<div class="phones">
+<figure class="phw"><div class="ph"><div class="isl"></div><div class="title"><b>Full tree</b><span>Lemon · planted at midnight</span></div>
+<div class="jar"><img class="base" src="art/glass_empty.webp"><img class="t" src="art/tree_lemon.webp"><img class="dome" src="art/glass_dome.webp">
+<svg viewBox="0 0 100 100"><path class="glint" d="M70 20 L66 30 L71 38 L65 48 L69 56 L66 64 M66 30 L61 27 M65 48 L60 50" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><path d="M70 20 L66 30 L71 38 L65 48 L69 56 L66 64 M66 30 L61 27 M65 48 L60 50" fill="none" stroke="rgba(240,240,240,.55)" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<span class="plaque dim">Cracked at 11:42</span><div class="card warn" style="top:384px"><b>The glass cracked, and held</b>Breathe within 10 minutes to seal it with gold. 9 min left.</div><div class="goldbtn">Breathe and seal it</div></div><figcaption>Cracked, the tree stays</figcaption></figure>
+<figure class="phw"><div class="ph"><div class="isl"></div><div class="title"><b>Full tree</b><span>Lemon · sealed with gold</span></div>
+<div class="jar"><img class="base" src="art/glass_empty.webp"><img class="t" src="art/tree_lemon.webp"><img class="dome" src="art/glass_dome.webp">
+<svg viewBox="0 0 100 100" style="filter:drop-shadow(0 0 3px rgba(241,207,134,.9))"><path d="M70 20 L66 30 L71 38 L65 48 L69 56 L66 64 M66 30 L61 27 M65 48 L60 50" fill="none" stroke="#f1cf86" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<span class="plaque">Sealed with gold</span><div class="line">Tonight it goes to the forest with a gold band.</div><div class="goldbtn">Help now</div></div><figcaption>Sealed with gold</figcaption></figure>
+<figure class="phw"><div class="ph nightph"><div class="isl"></div><div class="moon"></div><div class="title"><b>Night watch</b><span>Lemon · planted at 3 am</span></div>
+<div class="jar night"><img class="base" src="art/glass_empty.webp"><img class="t" src="art/tree_lemon.webp"><img class="dome" src="art/glass_dome.webp"></div>
+<span class="plaque dim">Lemon tree</span><div class="card" style="top:384px"><b>Your hardest hour is now</b>4 of your last 5 hard moments came between 11 pm and 1 am.</div><div class="goldbtn">Help now</div></div><figcaption>Night, the same tree</figcaption></figure>
+</div></section>
+
+<section data-comment-target><div class="txt"><span class="num">02</span><h2>The morning planting</h2>
+<p>The first open of a new day plays one short ceremony instead of a still screen: the glass lifts, last night's lemon rises and lands on your hill, "Tree 21 planted", then today's seed drops in and the glass closes. Tap anywhere to skip. After a dry day the same ceremony brings the willow seed.</p>
+<ul><li><b>Once a day,</b> about ten seconds, never during a hard moment.</li><li><b>Haptic</b> on the landing and on the seed.</li><li><b>Reduced motion:</b> a simple crossfade with the same words.</li></ul>
+<button class="replay" type="button" data-r="cer">Replay</button><button class="cbtn" type="button">Comment</button></div>
+<div class="phones"><figure class="phw"><div class="ph cer" id="cer"><div class="isl"></div>
+<div class="hillmini"><img class="h" src="art/wood_hill.webp"><img class="nt" src="art/tree_lemon.webp"></div>
+<div class="title" style="top:178px"><b class="msg1" style="position:absolute;left:0;right:0">Tree 21 is planted</b><b class="msg2">Today's seed</b></div>
+<div class="jar" style="top:220px"><img class="base" src="art/glass_empty.webp"><img class="tree" src="art/tree_lemon.webp"><img class="seed" src="art/tree_soil.webp"><img class="dome domeL" src="art/glass_dome.webp"></div>
+<div class="line" style="top:452px"><span class="msg2">Oak · sprouts at 9 am</span></div>
+<div class="goldbtn">Start today</div></div><figcaption>Lemon to the forest, oak into the glass</figcaption></figure></div></section>
+
+<section data-comment-target><div class="txt"><span class="num">03</span><h2>The tree grows in front of you</h2>
+<p>When the clock passes a stage while the app is open (or on the next open that day), the tree changes with a soft burst of light, a few gold leaves fall, the plaque turns and the phone gives one light tap. Only once per stage, never a sound.</p>
+<button class="replay" type="button" data-r="stg">Replay</button><button class="cbtn" type="button">Comment</button></div>
+<div class="phones"><figure class="phw"><div class="ph stg" id="stg"><div class="isl"></div><div class="title"><b>Growing</b><span>Lemon · full tree at 6 pm</span></div>
+<div class="jar"><div class="burst"></div><img class="base" src="art/glass_empty.webp"><img class="t a" src="art/tree_sapling.webp" style="width:56%"><img class="t b" src="art/tree_lemon.webp"><img class="dome" src="art/glass_dome.webp">
+<i class="leaf" style="left:40%;top:30%;--dx:-30px"></i><i class="leaf" style="left:55%;top:28%;--dx:20px;animation-delay:.15s"></i><i class="leaf" style="left:48%;top:35%;--dx:-8px;animation-delay:.3s"></i></div>
+<span class="plaque pl1">Young lemon tree</span><span class="plaque pl2">Lemon tree</span><div class="line">6 pm · full tree reached</div><div class="goldbtn">Help now</div></div><figcaption>6 pm: young tree to full tree</figcaption></figure></div></section>
+
+<section data-comment-target><div class="txt"><span class="num">04</span><h2>A forest with depth</h2>
+<p>The hill shows your newest trees in two rows with perspective (front row bigger). A great tree stands taller with a soft halo; a sealed day wears a thin gold ring at its foot; today's tree breathes with light. Trees grow in one by one when Forest opens. On day one the hill shows a dashed spot: "Your first tree, tonight".</p>
+<button class="replay" type="button" data-r="fst">Replay</button><button class="cbtn" type="button">Comment</button></div>
+<div class="phones">
+<figure class="phw"><div class="ph" id="fst"><div class="isl"></div><div class="ftitle"><b>A grove</b><span>20 trees · a wood at 30</span></div>
+<div class="hillbig"><img src="art/wood_hill.webp">
+<img class="tr" src="art/tree_pine.webp" style="left:18%;top:88px;width:34px;animation-delay:.05s"><img class="tr" src="art/tree_olive.webp" style="left:34%;top:80px;width:34px;animation-delay:.1s"><img class="tr" src="art/tree_cherry.webp" style="left:50%;top:78px;width:34px;animation-delay:.15s"><img class="tr" src="art/tree_dry.webp" style="left:66%;top:82px;width:30px;animation-delay:.2s"><img class="tr" src="art/tree_willow.webp" style="left:82%;top:90px;width:34px;animation-delay:.25s">
+<img class="tr great" src="art/tree_oak.webp" style="left:22%;top:120px;width:66px;animation-delay:.3s"><i class="ring" style="left:44%;top:186px"></i><img class="tr" src="art/tree_lemon.webp" style="left:44%;top:132px;width:50px;animation-delay:.35s"><img class="tr" src="art/tree_maple.webp" style="left:64%;top:136px;width:50px;animation-delay:.4s"><img class="tr today" src="art/tree_sapling.webp" style="left:82%;top:146px;width:40px;animation-delay:.45s"></div>
+<div class="counts"><div><b>20</b><span>trees</span></div><div><b>8</b><span>in a row</span></div><div><b>2</b><span>sealed with gold</span></div></div>
+<div class="card" style="top:430px"><b>Great tree</b>The oak on the left stood on your 30th clean day in a row.</div></div><figcaption>Rows, a great tree, a gold ring, today</figcaption></figure>
+<figure class="phw"><div class="ph"><div class="isl"></div><div class="ftitle"><b>Your forest</b><span>The first tree is planted tonight</span></div>
+<div class="hillbig"><img src="art/wood_hill.webp"><div class="ghost">tonight</div></div>
+<div class="card goldc" style="top:376px"><b>Stay clean today</b>When your day ends, your oak is planted here, for good.</div></div><figcaption>Day one</figcaption></figure>
+</div></section>
+
+<section data-comment-target><div class="txt"><span class="num">05</span><h2>Fully protected, once</h2>
+<p>When the third switch turns on, Protect plays one calm moment: the three arcs close one after another, warm gold light rises behind the shield and the sentence turns gold, "Adult content is closed". A light haptic. After that the page simply stays gold; Today's status word reads "Protected".</p>
+<button class="replay" type="button" data-r="prt">Replay</button><button class="cbtn" type="button">Comment</button></div>
+<div class="phones"><figure class="phw"><div class="ph prot" id="prt"><div class="isl"></div><div class="glow"></div>
+<div class="ringwrap"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="70" fill="none" stroke="#2a2722" stroke-width="9"/>
+<circle class="arc" cx="85" cy="85" r="70" fill="none" stroke="#e7c684" stroke-width="9" stroke-linecap="round" pathLength="1200" style="stroke-dasharray:380 1200;transform:rotate(-90deg);transform-origin:85px 85px"/>
+<circle class="arc arc2" cx="85" cy="85" r="70" fill="none" stroke="#e7c684" stroke-width="9" stroke-linecap="round" pathLength="1200" style="stroke-dasharray:380 1200;transform:rotate(30deg);transform-origin:85px 85px"/>
+<circle class="arc arc3" cx="85" cy="85" r="70" fill="none" stroke="#e7c684" stroke-width="9" stroke-linecap="round" pathLength="1200" style="stroke-dasharray:380 1200;transform:rotate(150deg);transform-origin:85px 85px"/></svg>
+<img class="shield" src="art/obj_shield.webp"></div>
+<div class="h"><span class="a">One switch left</span><span class="b">Adult content is closed</span></div>
+<div class="rows"><div>Adult sites in every browser<em>On</em></div><div>Adult sites in every app<em>On</em></div><div>Adult words in apps<em>On</em></div></div></div><figcaption>The third switch turns on</figcaption></figure></div></section>
+</div>
+<script>
+document.querySelectorAll('.replay').forEach(b=>b.addEventListener('click',()=>{const el=document.getElementById(b.dataset.r);const c=el.cloneNode(true);el.replaceWith(c);}));
+(async()=>{const c=window.claude?await window.claude.use("comments"):null;document.querySelectorAll('.cbtn').forEach(b=>{if(!c){b.hidden=true;return}b.addEventListener('click',async()=>{try{await c.openComposer({element:b.closest('section')})}catch(e){}})})})();
+</script>

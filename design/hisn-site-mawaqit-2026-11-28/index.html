@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-look="layl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hisn site, Mawaqit ideas mockup</title>
+<link rel="stylesheet" href="../../website/assets/home.css">
+<style>
+  /* Mockup of what hisn.me takes from mawaqit.net. Every name starts with mk- so the site's own
+     styles cannot reach it. Night look (layl) only; the other looks follow the same tokens. */
+  body { background: var(--sky); }
+  .mk-note { direction: ltr; text-align: left; font: 600 12px var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); margin: 0 0 14px; }
+  .mk-note i { font-style: normal; color: var(--sub); text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 8px; }
+  .mk-wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+  .mk-sec { padding: 72px 0; border-top: 1px solid var(--line); }
+  .mk-sec h2 { font-size: clamp(30px, 4.2vw, 46px); }
+  .mk-lede { color: var(--sub); font-size: 18px; max-width: 34em; margin: 10px 0 0; }
+  .mk-gold { color: var(--acc); }
+
+  /* 1. The news bar at the very top, like Mawaqit's story strip */
+  .mk-news { background: linear-gradient(90deg, #2a1f63, #1b1745); color: #efebfa; }
+  .mk-news .mk-wrap { display: flex; align-items: center; gap: 18px; padding-top: 14px; padding-bottom: 12px; }
+  .mk-news .mk-txt { flex: 1; min-width: 0; }
+  .mk-news small { color: var(--acc); font-weight: 700; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .mk-news small::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); }
+  .mk-news small span { color: #a9a5c6; font-weight: 400; }
+  .mk-news b { display: block; font-size: 19px; font-family: var(--arDisplay); }
+  .mk-follow { background: #efebfa; color: #1b1530; border-radius: 999px; padding: 10px 18px; font-weight: 700; font-size: 14.5px; text-decoration: none; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center; }
+  .mk-follow svg { width: 15px; height: 15px; }
+  .mk-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-bottom: 10px; }
+  .mk-bars i { height: 3px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; display: block; }
+  .mk-bars i.on::before { content: ""; display: block; height: 100%; width: 0; background: var(--acc); animation: mk-fill 6s linear forwards; }
+  .mk-bars i.done { background: rgba(233,196,106,.55); }
+  @keyframes mk-fill { to { width: 100%; } }
+
+  /* 2. Three ways in, under the waitlist card */
+  .mk-paths { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .mk-path { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+  .mk-path small { color: var(--sub); font-size: 13.5px; }
+  .mk-path b { font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  .mk-path b::after { content: "‹"; color: var(--acc); font-size: 22px; line-height: 1; }
+  .mk-heroish { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+  .mk-heroish h1 { font-size: clamp(38px, 5vw, 60px); }
+  .mk-card { padding: 22px; border-radius: 24px; background: var(--card); border: 1px solid rgba(233,196,106,.28); display: grid; gap: 12px; }
+  .mk-card .mk-in { border-radius: 14px; padding: 14px 16px; border: 1.5px solid var(--line); color: var(--sub); direction: ltr; text-align: right; }
+  .mk-btn { border: 0; border-radius: 14px; padding: 14px 20px; background: linear-gradient(180deg, #f1d27f, #e0b552); color: #1b1530; font: 700 16px var(--ar); }
+
+  /* 3. Four promises in a row, like "Free / No ads / Non-profit / A waqf" */
+  .mk-vals { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 36px; border-top: 1px solid var(--line); }
+  .mk-val { padding: 26px 22px 26px 0; border-left: 1px solid var(--line); display: grid; gap: 8px; align-content: start; }
+  .mk-val:last-child { border-left: 0; }
+  .mk-val .mk-ic { width: 44px; height: 44px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; }
+  .mk-val .mk-ic svg { width: 22px; height: 22px; stroke: var(--acc); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mk-val b { font-size: 19px; }
+  .mk-val span { color: var(--sub); font-size: 15px; line-height: 1.6; }
+
+  /* 4. A day with Hisn: each prayer time carries one feature; the phone stays put and changes */
+  .mk-day { display: grid; grid-template-columns: 1fr 380px; gap: 56px; margin-top: 40px; }
+  .mk-times { position: relative; padding-right: 30px; }
+  .mk-times::before { content: ""; position: absolute; right: 7px; top: 14px; bottom: 14px; width: 2px; background: var(--line); }
+  .mk-t { position: relative; padding: 0 0 70px; cursor: pointer; opacity: .55; transition: opacity .3s; }
+  .mk-t:last-child { padding-bottom: 0; }
+  .mk-t.on { opacity: 1; }
+  .mk-t::before { content: ""; position: absolute; right: -30px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: var(--sky); border: 2px solid var(--line); }
+  .mk-t.on::before { background: var(--acc); border-color: var(--acc); box-shadow: 0 0 0 6px rgba(233,196,106,.16); }
+  .mk-t .mk-clock { font: 700 44px var(--body); letter-spacing: -.02em; direction: ltr; display: inline-block; }
+  .mk-t .mk-clock + small { color: var(--sub); font-size: 15px; margin-right: 8px; }
+  .mk-t h3 { font-size: 26px; margin-top: 6px; }
+  .mk-t p { color: var(--sub); margin: 6px 0 0; max-width: 28em; }
+  .mk-phonebox { position: sticky; top: 90px; align-self: start; border-radius: 30px; padding: 34px 0 0; background: linear-gradient(180deg, #2a2468, #6d4aa0 70%, #b77c9b); display: grid; place-items: center; overflow: hidden; height: 600px; }
+  .mk-phone { width: 270px; border-radius: 40px; border: 9px solid #0d0c1f; background: #0d0c1f; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,.45); }
+  .mk-phone img { display: block; width: 100%; aspect-ratio: 9 / 19.5; object-fit: cover; object-position: top; transition: opacity .35s; }
+  .mk-tshot { display: none; }
+  .mk-city { color: var(--sub); font-size: 13px; margin-top: 18px; }
+
+  /* 5. Try it: pick something that might appear on a phone, see what Hisn does */
+  .mk-try { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; margin-top: 36px; }
+  .mk-trycard { border-radius: 24px; background: var(--card); padding: 24px; display: grid; gap: 14px; }
+  .mk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mk-chip { border: 1.5px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 9px 15px; font: 600 14.5px var(--ar); cursor: pointer; }
+  .mk-chip[aria-pressed="true"] { background: var(--acc); color: #1b1530; border-color: var(--acc); }
+  .mk-res { border-radius: 18px; background: var(--soft); padding: 18px; display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; min-height: 92px; }
+  .mk-res img { width: 56px; height: 56px; }
+  .mk-res b { display: block; font-size: 17px; }
+  .mk-res span { color: var(--sub); font-size: 14.5px; }
+  .mk-mini { justify-self: center; }
+
+  /* 6. Help us, like "Behind every screen, volunteers" */
+  .mk-help { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 34px; }
+  .mk-hc { border-radius: 22px; background: var(--card); padding: 22px; display: grid; gap: 8px; align-content: start; }
+  .mk-hc img { width: 52px; height: 52px; }
+  .mk-hc b { font-size: 18px; }
+  .mk-hc span { color: var(--sub); font-size: 14.5px; }
+  .mk-hc a { color: var(--acc); font-weight: 700; font-size: 14.5px; text-decoration: none; margin-top: 4px; }
+
+  /* 7. Where Hisn works, like "Beyond your phone, an ecosystem" */
+  .mk-devs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 34px; }
+  .mk-dev { border-radius: 22px; background: var(--card); padding: 24px; display: grid; gap: 6px; }
+  .mk-dev .mk-tag { justify-self: start; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(233,196,106,.15); color: var(--acc); }
+  .mk-dev .mk-tag.later { background: var(--soft); color: var(--sub); }
+  .mk-dev b { font-size: 20px; margin-top: 8px; }
+  .mk-dev span { color: var(--sub); font-size: 15px; }
+
+  /* 8. Footer with the accounts */
+  .mk-foot { padding: 40px 0 60px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; }
+  .mk-soc { display: flex; gap: 10px; }
+  .mk-soc a { width: 42px; height: 42px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--ink); }
+  .mk-soc svg { width: 18px; height: 18px; fill: currentColor; }
+
+  @media (max-width: 860px) {
+    .mk-heroish, .mk-day, .mk-try { grid-template-columns: 1fr; }
+    .mk-vals { grid-template-columns: 1fr 1fr; }
+    .mk-val:nth-child(2) { border-left: 0; }
+    .mk-val { border-bottom: 1px solid var(--line); }
+    .mk-help { grid-template-columns: 1fr 1fr; }
+    .mk-devs { grid-template-columns: 1fr; }
+    .mk-phonebox { display: none; }
+    .mk-t { padding-bottom: 40px; opacity: 1; }
+    .mk-t::before { background: var(--acc); border-color: var(--acc); }
+    .mk-tshot { display: block; width: 210px; margin-top: 16px; border-radius: 28px; border: 7px solid #0d0c1f; aspect-ratio: 9 / 19.5; object-fit: cover; object-position: top; }
+    .mk-news b { font-size: 16px; }
+    .mk-news small span { display: none; }
+    .mk-follow { padding: 8px 12px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<div class="mk-news">
+  <div class="mk-wrap">
+    <div class="mk-txt">
+      <small>جديد <span>· على X و يوتيوب: ‎@AppHisn</span></small>
+      <b>مقطع جديد لأحد المشايخ كل أسبوع، تابعنا</b>
+    </div>
+    <a class="mk-follow" href="https://x.com/AppHisn"><svg viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>تابع ‎@AppHisn</a>
+  </div>
+  <div class="mk-wrap mk-bars"><i class="done"></i><i class="on"></i><i></i></div>
+</div>
+
+<div class="mk-wrap" style="padding-top:28px">
+  <p class="mk-note">1 · News bar <i>Mawaqit's story strip at the very top. Rotates through: our X, our YouTube clip of the week, days left to launch.</i></p>
+</div>
+
+<!-- 2 -->
+<section class="mk-sec" style="border-top:0;padding-top:20px">
+  <div class="mk-wrap">
+    <p class="mk-note">2 · Three ways in <i>Mawaqit: "I pray at a mosque / I run a mosque / I want to help". Sits right under the waitlist card in the hero.</i></p>
+    <div class="mk-heroish">
+      <div>
+        <h1>احفظ بصرك،<br><span class="mk-gold">واحفظ قلبك.</span></h1>
+        <p class="mk-lede">يغلق حصن محتوى الزنا على هاتفك، ويقف معك في اللحظة الصعبة، ويقرّبك من الله كل يوم. بلا إعلانات ولا اشتراك.</p>
+      </div>
+      <div style="display:grid;gap:18px">
+        <div class="mk-card">
+          <b style="font-size:19px">كن من أوائل من يجرّب حصن</b>
+          <div class="mk-in">name@gmail.com</div>
+          <button class="mk-btn">انضم لقائمة الانتظار</button>
+        </div>
+        <nav class="mk-paths">
+          <a class="mk-path" href="#"><small>أريد أن أحمي نفسي</small><b>انضم لقائمة الانتظار</b></a>
+          <a class="mk-path" href="#"><small>عندي أولاد في البيت</small><b>كيف يحمي حصن أهل بيتك</b></a>
+          <a class="mk-path" href="#"><small>أريد أن أساعد</small><b>انشر حصن، أو كن سهمًا في الأجر</b></a>
+        </nav>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <p class="mk-note" style="margin-top:64px">3 · Four promises <i>Mawaqit: Free for everyone / No advertising / Non-profit / A waqf.</i></p>
+    <h2>من المسلمين، للمسلمين</h2>
+    <div class="mk-vals">
+      <div class="mk-val"><span class="mk-ic"><svg viewBox="0 0 24 24"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg></span><b>مجاني بالكامل</b><span>كل ما في حصن، لكل أحد. لا اشتراك ولا نسخة مدفوعة.</span></div>
+      <div class="mk-val"><span class="mk-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><b>بلا إعلانات</b><span>لا شيء يشتت قلبك وأنت تحاول أن تحفظه.</span></div>
+      <div class="mk-val"><span class="mk-ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><b>سرّك عندك</b><span>لا نتتبّعك، ولا نرى ما تتصفحه.</span></div>
+      <div class="mk-val"><span class="mk-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg></span><b>صدقة جارية</b><span>يقوم على الصدقات، لوجه الله.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="mk-sec">
+  <div class="mk-wrap">
+    <p class="mk-note">4 · A day with Hisn <i>Mawaqit's timeline where each prayer time introduces one feature, with the phone held in place. Tap a time to try.</i></p>
+    <h2>يومك مع حصن</h2>
+    <p class="mk-lede">من الفجر إلى العشاء، حصن معك في كل وقت.</p>
+    <div class="mk-day">
+      <div class="mk-times" id="mk-times">
+        <div class="mk-t on" data-shot="ar-home"><span class="mk-clock">05:22</span><small>الفجر</small><h3>ابدأ يومك وحصنك قائم</h3><p>عدد لياليك، وصلواتك، وورد اليوم في صفحة واحدة.</p><img class="mk-tshot" loading="lazy" src="../../website/assets/hisn/shots/ar-home.webp" alt=""></div>
+        <div class="mk-t" data-shot="ar-blocked"><span class="mk-clock">12:19</span><small>الظهر</small><h3>إن ظهرت صفحة، تُغلق</h3><p>في كل تطبيق ومتصفح، يغلقها حصن ويريك آية بدلها.</p><img class="mk-tshot" loading="lazy" src="../../website/assets/hisn/shots/ar-blocked.webp" alt=""></div>
+        <div class="mk-t" data-shot="ar-wait"><span class="mk-clock">15:20</span><small>العصر</small><h3>انتظار قصير قبل التطبيقات التي تختارها</h3><p>قبل إنستغرام أو تيك توك، لحظات مع ذكر تقوله.</p><img class="mk-tshot" loading="lazy" src="../../website/assets/hisn/shots/ar-wait.webp" alt=""></div>
+        <div class="mk-t" data-shot="ar-help"><span class="mk-clock">17:39</span><small>المغرب</small><h3>في ساعة الضعف، اضغط «أعنّي الآن»</h3><p>وعودك بكلماتك أولًا، ثم تنفّس مع الذكر.</p><img class="mk-tshot" loading="lazy" src="../../website/assets/hisn/shots/ar-help.webp" alt=""></div>
+        <div class="mk-t" data-shot="ar-progress"><span class="mk-clock">19:09</span><small>العشاء</small><h3>ليلة بعد ليلة</h3><p>كل ليلة سلمت فيها تُحفظ، وتراها تكبر.</p><img class="mk-tshot" loading="lazy" src="../../website/assets/hisn/shots/ar-progress.webp" alt=""></div>
+      </div>
+      <div class="mk-phonebox">
+        <div class="mk-phone"><img id="mk-shot" src="../../website/assets/hisn/shots/ar-home.webp" alt=""></div>
+        <p class="mk-city">المواقيت مثال بتوقيت مكة</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="mk-sec">
+  <div class="mk-wrap">
+    <p class="mk-note">5 · Try it <i>Mawaqit's "Try it: change a time". Here you pick what shows up on a phone and see what Hisn does.</i></p>
+    <h2>جرّبه بنفسك</h2>
+    <p class="mk-lede">اختر ما قد يظهر لك على الجوال، وانظر ماذا يفعل حصن.</p>
+    <div class="mk-try">
+      <div class="mk-trycard">
+        <div class="mk-chips" id="mk-chips">
+          <button class="mk-chip" aria-pressed="true" data-k="site">رابط موقع مشبوه</button>
+          <button class="mk-chip" aria-pressed="false" data-k="word">كلمة في البحث</button>
+          <button class="mk-chip" aria-pressed="false" data-k="reel">مقاطع ريلز في الليل</button>
+          <button class="mk-chip" aria-pressed="false" data-k="weak">لحظة ضعف</button>
+        </div>
+        <div class="mk-res" id="mk-res"></div>
+      </div>
+      <div class="mk-phone mk-mini"><img id="mk-tryshot" src="../../website/assets/hisn/shots/ar-blocked.webp" alt=""></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="mk-sec">
+  <div class="mk-wrap">
+    <p class="mk-note">6 · Help us <i>Mawaqit: "Behind every screen, volunteers" + Join the team.</i></p>
+    <h2>كن سهمًا في الأجر</h2>
+    <p class="mk-lede">حصن يقوم على الناس. كل مشاركة قد تكون سببًا في توبة أحد.</p>
+    <div class="mk-help">
+      <div class="mk-hc"><img src="../../website/assets/hisn/ic-olive.webp" alt=""><b>انشره</b><span>أرسل رابطك لصديق، وكل من ينضم عن طريقك يقدّمك في القائمة.</span><a href="#">انسخ رابطك ‹</a></div>
+      <div class="mk-hc"><img src="../../website/assets/hisn/ic-quran.webp" alt=""><b>اقترح مقطعًا</b><span>مقطع لشيخ نفعك في هذا الباب؟ أرسله لننشره.</span><a href="#">أرسل المقطع ‹</a></div>
+      <div class="mk-hc"><img src="../../website/assets/hisn/ic-hands.webp" alt=""><b>تطوّع</b><span>ترجمة، تصميم، برمجة، أو تجربة التطبيق قبل الناس.</span><a href="#">تواصل معنا ‹</a></div>
+      <div class="mk-hc"><img src="../../website/assets/hisn/gift-oil-lamp.webp" alt=""><b>تصدّق</b><span>يبقى حصن مجانيًا بصدقاتكم. نفتح باب الصدقة مع الإطلاق.</span><a href="#">ذكّرني ‹</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="mk-sec">
+  <div class="mk-wrap">
+    <p class="mk-note">7 · Where Hisn works <i>Mawaqit's device grid, honest about what comes later.</i></p>
+    <h2>معك على أجهزتك</h2>
+    <div class="mk-devs">
+      <div class="mk-dev"><span class="mk-tag">قريبًا</span><b>أندرويد</b><span>الحماية في كل تطبيق ومتصفح، والصور تُفحص على الجوال نفسه.</span></div>
+      <div class="mk-dev"><span class="mk-tag">قريبًا</span><b>آيفون</b><span>في اليوم نفسه، بالحماية نفسها التي يسمح بها آيفون.</span></div>
+      <div class="mk-dev"><span class="mk-tag later">لاحقًا إن شاء الله</span><b>الحاسوب</b><span>الخزنة على الماك، وحماية المتصفح بعدها.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<div class="mk-wrap">
+  <p class="mk-note" style="margin-top:20px">8 · Footer accounts</p>
+  <footer class="mk-foot">
+    <span>info@hisn.me</span>
+    <div class="mk-soc">
+      <a href="https://x.com/AppHisn" aria-label="X"><svg viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></a>
+      <a href="https://www.youtube.com/@AppHisn" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15V9l5.8 3z"/></svg></a>
+    </div>
+  </footer>
+</div>
+
+<script>
+  // 4: tap a time (or scroll to it) and the phone shows that screen
+  const shot = document.getElementById('mk-shot');
+  const times = [...document.querySelectorAll('.mk-t')];
+  let current = times[0];
+  function pick(t) {
+    times.forEach(x => x.classList.toggle('on', x === t));
+    current = t;
+    shot.src = '../../website/assets/hisn/shots/' + t.dataset.shot + '.webp';
+  }
+  times.forEach(t => t.addEventListener('click', () => pick(t)));
+  // on wide screens the time nearest the middle of the window is the one shown
+  const dist = t => Math.abs(t.getBoundingClientRect().top + 40 - innerHeight / 2);
+  addEventListener('scroll', () => {
+    if (!matchMedia('(min-width: 861px)').matches) return;
+    const near = times.reduce((a, b) => dist(b) < dist(a) ? b : a);
+    if (near !== current) pick(near);
+  }, { passive: true });
+
+  // 5: pick a case, see the answer
+  const cases = {
+    site: ['ic-shield', 'تُغلق الصفحة فورًا', 'في أي متصفح أو تطبيق، وتظهر آية بدلها. لا يُحفظ شيء.', 'ar-blocked'],
+    word: ['ic-padlock', 'يُغلق البحث', 'كلمات الزنا بالعربية والإنجليزية تُغلق قبل أن تظهر النتائج.', 'ar-shield'],
+    reel: ['ic-hourglass', 'انتظار قصير مع ذكر', 'قبل أن يُفتح التطبيق، وبعد العشاء تُغلق الريلز والشورتس.', 'ar-wait'],
+    weak: ['ic-phonedown', 'زر «أعنّي الآن»', 'وعودك بكلماتك، ثم تنفّس مع الذكر، ثم وضوء وركعتان.', 'ar-help'],
+  };
+  const res = document.getElementById('mk-res'), tryShot = document.getElementById('mk-tryshot');
+  function show(k) {
+    const [ic, t, s, sh] = cases[k];
+    res.innerHTML = `<img src="../../website/assets/hisn/${ic}.webp" alt=""><div><b>${t}</b><span>${s}</span></div>`;
+    tryShot.src = '../../website/assets/hisn/shots/' + sh + '.webp';
+    document.querySelectorAll('.mk-chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.k === k));
+  }
+  document.getElementById('mk-chips').addEventListener('click', e => e.target.dataset.k && show(e.target.dataset.k));
+  show('site');
+</script>
+</body>
+</html>

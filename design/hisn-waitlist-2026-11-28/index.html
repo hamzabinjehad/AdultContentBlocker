@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-look="layl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hisn waitlist mockup v2</title>
+<link rel="stylesheet" href="../../website/assets/home.css">
+<style>
+  /* Everything in this mockup uses mk- names so the site's own styles cannot reach it. */
+  body { background: #0b0a1d; }
+  .mk-board { max-width: 1320px; margin: 0 auto; padding: 32px 20px 90px; display: grid; gap: 56px; }
+  .mk-kicker { font: 600 12.5px var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); direction: ltr; text-align: left; margin: 0 0 10px; }
+  .mk-intro h1 { font-size: 36px; }
+  .mk-intro p { color: var(--sub); font-size: 14.5px; max-width: 78ch; direction: ltr; text-align: left; margin-top: 8px; }
+
+  /* ---------- shared pieces ---------- */
+  .mk-gold { color: var(--acc); }
+  .mk-btn { font: 700 16px var(--ar); border: 0; border-radius: 16px; padding: 15px 22px; background: linear-gradient(180deg, #f1d27f, #e0b552); color: #1b1530; display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 8px 24px rgba(233,196,106,.25), inset 0 1px 0 rgba(255,255,255,.5); white-space: nowrap; }
+  .mk-btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); box-shadow: none; }
+  .mk-btn.wa { background: linear-gradient(180deg, #34e07a, #1fb85d); color: #04240f; box-shadow: 0 8px 24px rgba(37,211,102,.22); }
+  .mk-btn .mk-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(27,21,48,.25); border-top-color: #1b1530; }
+  .mk-input { display: flex; align-items: center; gap: 10px; border-radius: 16px; padding: 14px 16px; background: rgba(255,255,255,.04); border: 1.5px solid rgba(255,255,255,.12); color: var(--sub); font-size: 16px; direction: ltr; justify-content: flex-end; }
+  .mk-input.focus { border-color: var(--acc); box-shadow: 0 0 0 4px rgba(233,196,106,.15); color: var(--ink); }
+  .mk-input.error { border-color: #ef7b6c; box-shadow: 0 0 0 4px rgba(239,123,108,.14); color: var(--ink); }
+  .mk-err { color: #ff9a8b; font-size: 13.5px; display: flex; gap: 6px; align-items: center; }
+  .mk-glass { position: relative; display: grid; gap: 14px; padding: 22px; border-radius: 26px; background: linear-gradient(160deg, rgba(36,34,78,.86), rgba(20,19,46,.9)); border: 1px solid rgba(233,196,106,.28); box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); backdrop-filter: blur(14px); }
+  .mk-head { display: flex; align-items: center; gap: 14px; }
+  .mk-head img { width: 54px; height: 54px; filter: drop-shadow(0 6px 14px rgba(233,196,106,.3)); }
+  .mk-head b { font-size: 21px; display: block; }
+  .mk-head small { color: var(--sub); font-size: 14px; line-height: 1.5; display: block; }
+  .mk-trust { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--sub); font-size: 13px; }
+  .mk-trust span { display: inline-flex; gap: 6px; align-items: center; }
+  .mk-trust span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); }
+  .mk-count { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--sub); padding-top: 12px; border-top: 1px solid rgba(255,255,255,.07); }
+  .mk-faces { display: flex; direction: ltr; }
+  .mk-faces i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #1d1c44; margin-left: -9px; display: grid; place-items: center; font: 700 11px var(--body); font-style: normal; color: #1b1530; background: #e9c46a; }
+  .mk-faces i:nth-child(2) { background: #a89ff0; } .mk-faces i:nth-child(3) { background: #86d1b1; }
+  .mk-count b { color: var(--ink); }
+  .mk-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); }
+  .mk-seg span { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 9px; border-radius: 11px; font-size: 14px; font-weight: 600; color: var(--sub); }
+  .mk-seg span.on { background: rgba(233,196,106,.16); color: #f6dfa0; box-shadow: inset 0 0 0 1px rgba(233,196,106,.45); }
+  .mk-seg img { display: none; }
+  .mk-hint { color: var(--sub); font-size: 12.5px; margin-top: -6px; }
+  .mk-light .mk-seg { background: #f6eee9; border-color: #eadfe6; } .mk-light .mk-seg span.on { background: #fff; color: #2b1a5e; box-shadow: inset 0 0 0 1px #d9c8ef; }
+  .mk-note { color: var(--sub); font-size: 12.5px; direction: ltr; text-align: left; border-inline-start: 2px solid var(--acc); padding-inline-start: 10px; margin: 0; }
+
+  /* ---------- desktop hero ---------- */
+  .mk-desk { border-radius: 26px; overflow: hidden; border: 1px solid #2a2950; }
+  .mk-bar { height: 34px; background: #17163a; display: flex; gap: 7px; align-items: center; padding-inline: 14px; direction: ltr; }
+  .mk-bar i { width: 11px; height: 11px; border-radius: 50%; background: #34325f; }
+  .mk-bar span { margin-left: 12px; color: var(--sub); font-size: 12.5px; }
+  .mk-scene { position: relative; background: linear-gradient(180deg, rgba(14,13,34,.05), rgba(14,13,34,.35) 45%, rgba(14,13,34,.9) 92%), url(../../website/assets/hisn/bg-layl.jpg) center 35%/cover; padding: 26px 56px 0; }
+  .mk-nav { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--sub); }
+  .mk-nav .brand { font-family: var(--display); font-size: 20px; color: var(--ink); display: flex; gap: 8px; align-items: center; }
+  .mk-nav .links { display: flex; gap: 22px; align-items: center; }
+  .mk-nav .links b { color: #1b1530; background: #e9c46a; border-radius: 99px; padding: 7px 14px; font-size: 13px; }
+  .mk-hero { display: grid; grid-template-columns: 1fr .9fr; gap: 48px; align-items: end; padding-top: 54px; }
+  .mk-hero h2 { font-family: var(--arDisplay); font-weight: 700; font-size: 62px; line-height: 1.28; }
+  .mk-hero .lede { color: #cfcae8; font-size: 19px; margin: 14px 0 26px; max-width: 30em; }
+  .mk-hero .mk-glass { margin-bottom: 30px; }
+  .mk-pill { display: flex; gap: 8px; padding: 7px; border-radius: 20px; background: rgba(0,0,0,.25); border: 1.5px solid rgba(255,255,255,.12); }
+  .mk-pill .mk-input { flex: 1; border: 0; background: transparent; padding: 10px 12px; }
+  .mk-phone-art { align-self: end; display: grid; justify-items: center; max-height: 540px; overflow: hidden; }
+  .mk-phone-art img { width: 300px; border-radius: 36px 36px 0 0; box-shadow: 0 -20px 80px rgba(0,0,0,.6), 0 0 0 10px #0a0918; display: block; }
+  .mk-soon { display: flex; flex-wrap: wrap; gap: 8px; padding: 20px 0 34px; color: var(--sub); font-size: 13px; align-items: center; }
+  .mk-soon span { border: 1px solid rgba(255,255,255,.12); border-radius: 99px; padding: 4px 11px; }
+
+  /* ---------- phones ---------- */
+  .mk-phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }
+  .mk-phone { border-radius: 44px; padding: 11px; background: #04040d; border: 1px solid #2a2950; box-shadow: 0 30px 70px rgba(0,0,0,.4); }
+  .mk-screen { border-radius: 34px; overflow: hidden; min-height: 800px; background: linear-gradient(180deg, rgba(14,13,34,.1), rgba(20,19,44,.6) 30%, #14132c 52%), url(../../website/assets/hisn/bg-layl.jpg) center top/cover; display: grid; align-content: start; }
+  .mk-status { display: flex; justify-content: space-between; padding: 12px 22px 0; font: 600 12px var(--body); direction: ltr; color: #fff; }
+  .mk-mnav { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-size: 13px; }
+  .mk-mnav b { font-family: var(--display); font-weight: 400; font-size: 17px; }
+  .mk-mnav span { border: 1px solid rgba(255,255,255,.2); border-radius: 99px; padding: 3px 10px; font-size: 11.5px; }
+  .mk-mbody { padding: 10px 16px 22px; display: grid; gap: 14px; }
+  .mk-mbody h3 { font-size: 34px; line-height: 1.35; }
+  .mk-mbody .lede { color: #cfcae8; font-size: 15px; }
+  .mk-phone .mk-glass { padding: 18px; }
+  .mk-progress { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--sub); }
+  .mk-progress div { flex: 1; display: flex; gap: 5px; }
+  .mk-progress i { height: 5px; flex: 1; border-radius: 5px; background: rgba(255,255,255,.1); }
+  .mk-progress i.on { background: linear-gradient(90deg, #e9c46a, #f3d98f); }
+  .mk-ok { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(134,209,177,.12); border: 1px solid rgba(134,209,177,.35); font-size: 14px; }
+  .mk-ok i { width: 26px; height: 26px; border-radius: 50%; background: #86d1b1; color: #0c2a20; display: grid; place-items: center; font-style: normal; font-weight: 800; flex: none; }
+  .mk-field { display: grid; gap: 7px; font-size: 13.5px; font-weight: 600; }
+  .mk-field small { font-weight: 400; color: var(--sub); }
+  .mk-tel { display: grid; grid-template-columns: 128px 1fr; gap: 8px; direction: ltr; }
+  .mk-tel .mk-input { white-space: nowrap; padding-inline: 12px; }
+  .mk-tel .mk-input:first-child { justify-content: space-between; color: var(--ink); }
+  .mk-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .mk-chips span { border: 1.5px solid rgba(255,255,255,.12); border-radius: 12px; padding: 8px 12px; font-size: 13px; background: rgba(255,255,255,.03); }
+  .mk-chips span.on { border-color: var(--acc); background: rgba(233,196,106,.14); color: #f6dfa0; }
+  .mk-chips span.on::before { content: "✓ "; }
+  .mk-row { display: flex; gap: 12px; align-items: center; }
+  .mk-row .mk-btn { flex: 1; }
+  .mk-skip { color: var(--sub); font-size: 14px; padding: 0 6px; }
+  .mk-done { text-align: center; justify-items: center; }
+  .mk-seal { position: relative; width: 150px; height: 150px; display: grid; place-items: center; }
+  .mk-seal::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(233,196,106,.35), rgba(233,196,106,0) 68%); }
+  .mk-seal::after { content: ""; position: absolute; inset: 14px; border-radius: 50%; border: 1px dashed rgba(233,196,106,.45); }
+  .mk-seal img { width: 96px; position: relative; filter: drop-shadow(0 10px 20px rgba(0,0,0,.45)); }
+  .mk-place { font-size: 13px; color: var(--sub); letter-spacing: .02em; }
+  .mk-rank { font: 700 64px/1 var(--display); color: #f1d27f; direction: ltr; text-shadow: 0 6px 30px rgba(233,196,106,.35); }
+  .mk-up { width: 100%; display: grid; gap: 10px; text-align: start; padding: 16px; border-radius: 20px; background: linear-gradient(160deg, rgba(233,196,106,.16), rgba(233,196,106,.04)); border: 1px solid rgba(233,196,106,.35); }
+  .mk-up b { font-size: 16px; }
+  .mk-up p { margin: 0; color: #d9d3f0; font-size: 13.5px; }
+  .mk-link { display: flex; justify-content: space-between; align-items: center; gap: 8px; direction: ltr; border-radius: 12px; padding: 9px 12px; background: rgba(0,0,0,.25); font: 600 13.5px var(--body); color: #f6dfa0; }
+  .mk-link span { color: var(--sub); font-weight: 400; font-family: var(--ar); }
+  .mk-next { width: 100%; display: grid; gap: 0; text-align: start; border-radius: 20px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); }
+  .mk-next div { display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 11px 14px; font-size: 13.5px; align-items: center; }
+  .mk-next div + div { border-top: 1px solid rgba(255,255,255,.06); }
+  .mk-next i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 13px; color: #1b1530; background: #e9c46a; }
+  .mk-next div.wait i { background: rgba(255,255,255,.08); color: var(--sub); }
+  .mk-mini { color: var(--sub); font-size: 12.5px; }
+  .mk-mini a { color: var(--acc); }
+
+  /* ---------- states ---------- */
+  .mk-states { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .mk-state { display: grid; gap: 10px; align-content: start; }
+  .mk-state .mk-glass { padding: 16px; gap: 12px; }
+  .mk-check { display: flex; align-items: center; gap: 12px; direction: ltr; justify-content: space-between; border: 1px solid #3a3a3a; background: #232323; border-radius: 6px; padding: 12px 14px; color: #ddd; font: 13px var(--body); }
+  .mk-check span:first-child { display: flex; gap: 10px; align-items: center; }
+  .mk-check i { width: 22px; height: 22px; border: 2px solid #8a8a8a; border-radius: 4px; display: inline-block; }
+  .mk-check b { font: 800 9px var(--body); letter-spacing: .08em; color: #f6821f; }
+  .mk-light { --sky: #fbf1ec; --ink: #241640; --sub: #6d6280; --line: #efe3ea; color: #241640; }
+  .mk-light .mk-glass { background: #fff; border-color: #ecd9b2; box-shadow: 0 20px 50px rgba(64,40,90,.12); }
+  .mk-light .mk-input { background: #fbf6f2; border-color: #eadfe6; color: #8c8098; }
+  .mk-light .mk-count { border-top-color: #f0e6ea; }
+  .mk-light .mk-faces i { border-color: #fff; }
+  .mk-light-wrap { border-radius: 22px; padding: 14px; background: linear-gradient(180deg, #fbf1ec, #f6e6dc); }
+
+  /* ---------- decisions ---------- */
+  .mk-ux { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; direction: ltr; text-align: left; }
+  .mk-ux div { background: #15143a; border: 1px solid #2a2950; border-radius: 18px; padding: 16px; font-size: 13.5px; color: var(--sub); font-family: var(--body); }
+  .mk-ux b { display: block; color: var(--ink); margin-bottom: 4px; font-size: 15px; }
+  @media (max-width: 1000px) { .mk-phones, .mk-ux, .mk-hero, .mk-states { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="mk-board">
+  <div class="mk-intro">
+    <p class="mk-kicker">Mockup v2 · hisn.me waitlist · for approval</p>
+    <h1>قائمة الانتظار في قلب الصفحة، فوق لوحة الليل</h1>
+    <p>v2 puts the waitlist on the painted night sky the app itself uses, as one glass card with one field. It adds every state a visitor can meet (typing, error, waiting, robot check, already joined, light theme) and turns the last screen into "move up the line": each friend who joins through your link moves you closer to the invite.</p>
+  </div>
+
+  <!-- 1. Desktop -->
+  <section>
+    <p class="mk-kicker">1 · Desktop, the first thing a visitor sees</p>
+    <div class="mk-desk">
+      <div class="mk-bar"><i></i><i></i><i></i><span>hisn.me</span></div>
+      <div class="mk-scene">
+        <div class="mk-nav">
+          <div class="brand"><img src="../../website/assets/hisn/favicon.svg" width="26" alt="">Hisn <span class="mk-gold">حصن</span></div>
+          <div class="links"><span>المزايا</span><span>الخزنة</span><span>أسئلة</span><span>English</span><b>انضم لقائمة الانتظار</b></div>
+        </div>
+        <div class="mk-hero">
+          <div>
+            <h2>احفظ بصرك،<br><span class="mk-gold">واحفظ قلبك.</span></h2>
+            <p class="lede">يغلق حصن محتوى الزنا على هاتفك، ويقف معك في اللحظة الصعبة، ويقرّبك من الله كل يوم.</p>
+            <div class="mk-glass">
+              <div class="mk-head"><img src="../../website/assets/hisn/gift-fortress.webp" alt=""><div><b>كن من أوائل من يجرّب حصن</b><small>يصدر على أندرويد وآيفون في اليوم نفسه. اترك بريدك ونرسل لك دعوة التجربة.</small></div></div>
+              <div class="mk-seg"><span class="on"><img src="../../website/assets/hisn/ic-shield.webp" alt="">أندرويد</span><span>آيفون</span></div><div class="mk-pill"><div class="mk-input">بريد حساب جوجل على هاتفك</div><span class="mk-btn">انضم لقائمة الانتظار</span></div>
+              <div class="mk-trust"><span>مجاني بالكامل</span><span>بلا إعلانات ولا تتبّع</span><span>لا نشارك بريدك أبدًا</span></div>
+              <div class="mk-count"><span class="mk-faces"><i>ع</i><i>م</i><i>س</i></span><span>سبقك <b>128</b> شخصًا هذا الأسبوع</span></div>
+            </div>
+          </div>
+          <div class="mk-phone-art"><img src="../../website/assets/hisn/shots/ar-home.webp" alt=""></div>
+        </div>
+        <div class="mk-soon">قريبًا أيضًا: <span>ماك</span><span>ويندوز</span><span>إضافة المتصفح</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Phones -->
+  <section>
+    <p class="mk-kicker">2 · Phone, the three steps</p>
+    <div class="mk-phones">
+      <div class="mk-phone"><div class="mk-screen">
+        <div class="mk-status"><span>9:41</span><span>●●● 82</span></div>
+        <div class="mk-mnav"><span>English</span><b>Hisn <span class="mk-gold" style="border:0;padding:0;font-size:inherit">حصن</span></b></div>
+        <div class="mk-mbody">
+          <h3>احفظ بصرك،<br><span class="mk-gold">واحفظ قلبك.</span></h3>
+          <p class="lede">يغلق حصن محتوى الزنا على هاتفك، ويقف معك في اللحظة الصعبة.</p>
+          <div class="mk-glass">
+            <div class="mk-head"><img src="../../website/assets/hisn/gift-fortress.webp" alt=""><div><b>كن من أوائل من يجرّبه</b><small>أندرويد وآيفون، في اليوم نفسه.</small></div></div>
+            <div class="mk-seg"><span>أندرويد</span><span class="on">آيفون</span></div><div class="mk-input focus">ahmad@icloud.com</div><div class="mk-hint">بريد Apple ID على آيفونك، لنرسل لك دعوة TestFlight</div>
+            <span class="mk-btn">انضم لقائمة الانتظار</span>
+            <div class="mk-trust"><span>مجاني</span><span>بلا إعلانات</span><span>خاص</span></div>
+            <div class="mk-count"><span class="mk-faces"><i>ع</i><i>م</i><i>س</i></span><span>سبقك <b>128</b> شخصًا</span></div>
+          </div>
+          <p class="mk-note">Step 1 · pick Android or iPhone (guessed from the visitor's device), then one field. The hint names the right account: Google for Android, Apple ID for iPhone.</p>
+        </div>
+      </div></div>
+
+      <div class="mk-phone"><div class="mk-screen">
+        <div class="mk-status"><span>9:41</span><span>●●● 82</span></div>
+        <div class="mk-mnav"><span>English</span><b>Hisn</b></div>
+        <div class="mk-mbody">
+          <div class="mk-ok"><i>✓</i><span>أنت في القائمة. مكانك <b class="mk-gold">#129</b></span></div>
+          <div class="mk-progress"><span>خطوة أخيرة</span><div><i class="on"></i><i class="on"></i></div></div>
+          <h3 style="font-size:24px">ساعدنا نجهّز دعوتك</h3>
+          <label class="mk-field">ما اسمك؟ <small>لنحيّيك باسمك</small><div class="mk-input" style="justify-content:flex-start;direction:rtl;color:var(--ink)">أحمد</div></label>
+          <label class="mk-field">رقم واتساب <small>نرسل لك رابط التثبيت عليه</small><div class="mk-tel"><div class="mk-input">🇯🇴 +962 <span>▾</span></div><div class="mk-input focus">7 9123 4567</div></div></label>
+          <div class="mk-field">نوع هاتفك <small>لنختبر حصن على أجهزة مثل جهازك</small><div class="mk-chips"><span class="on">Samsung</span><span>Xiaomi</span><span>Huawei</span><span>Oppo</span><span>Pixel</span><span>غير ذلك</span></div></div>
+          <div class="mk-field">كيف عرفت حصن؟<div class="mk-chips"><span>إنستغرام</span><span>تيك توك</span><span>يوتيوب</span><span class="on">صديق</span><span>مسجد</span><span>غير ذلك</span></div></div>
+          <div class="mk-row"><span class="mk-btn">احفظ</span><span class="mk-skip">لاحقًا</span></div>
+          <p class="mk-note">Step 2 · all optional, saved to the same row. Each field says why we ask. Country code is guessed from the browser; the number box takes digits only and groups them as you type.</p>
+        </div>
+      </div></div>
+
+      <div class="mk-phone"><div class="mk-screen">
+        <div class="mk-status"><span>9:41</span><span>●●● 82</span></div>
+        <div class="mk-mnav"><span>English</span><b>Hisn</b></div>
+        <div class="mk-mbody mk-done">
+          <div class="mk-seal"><img src="../../website/assets/hisn/gift-oil-lamp.webp" alt=""></div>
+          <div class="mk-place">مكانك في القائمة، يا أحمد</div>
+          <div class="mk-rank">#129</div>
+          <div class="mk-up">
+            <b>اصعد في القائمة، والأجر لك</b>
+            <p>كل شخص ينضم من رابطك يقدّمك 10 أماكن. «الدال على الخير كفاعله».</p>
+            <div class="mk-link">hisn.me/r/ahmad7<span>نسخ</span></div>
+            <span class="mk-btn wa">شاركه على واتساب</span>
+            <p style="font-size:12.5px;color:var(--sub)">انضم من رابطك: <b class="mk-gold">2</b> · رسالة المشاركة لا تذكر شيئًا عنك</p>
+          </div>
+          <div class="mk-next">
+            <div><i>✓</i><span>انضممت لقائمة الانتظار</span></div>
+            <div class="wait"><i>2</i><span>نضيف بريدك في اختبار جوجل بلاي أو TestFlight</span></div>
+            <div class="wait"><i>3</i><span>يصلك الرابط على واتساب، فتثبّت حصن</span></div>
+          </div>
+          <p class="mk-mini">أسئلة؟ <a>info@hisn.me</a></p>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- 3. States -->
+  <section>
+    <p class="mk-kicker">3 · Every state the visitor can meet</p>
+    <div class="mk-states">
+      <div class="mk-state">
+        <div class="mk-glass">
+          <div class="mk-input error">ahmad@gmial</div>
+          <div class="mk-err">⚠ يبدو أن البريد ناقص. هل تقصد <b class="mk-gold">ahmad@gmail.com</b>؟</div>
+          <span class="mk-btn">انضم لقائمة الانتظار</span>
+        </div>
+        <p class="mk-note">Error · said next to the field, with a fix for common typos (gmial, hotmial).</p>
+      </div>
+      <div class="mk-state">
+        <div class="mk-glass">
+          <div class="mk-input">ahmad@gmail.com</div>
+          <span class="mk-btn"><i class="mk-spin"></i>لحظة…</span>
+        </div>
+        <p class="mk-note">Sending · the button holds its place and cannot be pressed twice.</p>
+      </div>
+      <div class="mk-state">
+        <div class="mk-glass">
+          <div class="mk-check"><span><i></i>Verify you are human</span><b>CLOUDFLARE</b></div>
+          <p class="mk-mini" style="margin:0">تحقّق سريع من Cloudflare، لمرة واحدة.</p>
+          <span class="mk-btn">انضم لقائمة الانتظار</span>
+        </div>
+        <p class="mk-note">Robot check · appears only when Cloudflare doubts the visitor; for most people it never shows.</p>
+      </div>
+      <div class="mk-state">
+        <div class="mk-glass">
+          <div class="mk-ok"><i>✓</i><span>أنت في القائمة من قبل. مكانك <b class="mk-gold">#57</b></span></div>
+          <span class="mk-btn wa">شارك رابطك لتصعد</span>
+        </div>
+        <p class="mk-note">Already joined · no error, just their place and the share. Their details are not shown to whoever typed the email.</p>
+      </div>
+    </div>
+    <div class="mk-states" style="margin-top:18px">
+      <div class="mk-state mk-light" style="grid-column: span 2">
+        <div class="mk-light-wrap">
+          <div class="mk-glass">
+            <div class="mk-head"><img src="../../website/assets/hisn/gift-fortress.webp" alt=""><div><b>كن من أوائل من يجرّب حصن</b><small>يصدر على أندرويد وآيفون في اليوم نفسه. اترك بريدك ونرسل لك دعوة التجربة.</small></div></div>
+            <div class="mk-seg"><span class="on"><img src="../../website/assets/hisn/ic-shield.webp" alt="">أندرويد</span><span>آيفون</span></div><div class="mk-pill" style="background:#fbf6f2;border-color:#eadfe6"><div class="mk-input" style="background:transparent">بريد حساب جوجل على هاتفك</div><span class="mk-btn" style="background:#2b1a5e;color:#fff;box-shadow:none">انضم لقائمة الانتظار</span></div>
+            <div class="mk-trust"><span>مجاني بالكامل</span><span>بلا إعلانات ولا تتبّع</span><span>لا نشارك بريدك أبدًا</span></div>
+          </div>
+        </div>
+        <p class="mk-note" style="color:#a9a5c6">Light look (Fajr) · same card, the site's purple button instead of gold.</p>
+      </div>
+      <div class="mk-state" style="grid-column: span 2">
+        <div class="mk-glass" style="direction:ltr;text-align:left">
+          <div class="mk-head"><img src="../../website/assets/hisn/gift-fortress.webp" alt=""><div><b>Be among the first to try Hisn</b><small>Coming to Android and iPhone on the same day. Leave your email and we will send you a test invite.</small></div></div>
+          <div class="mk-seg"><span class="on">Android</span><span>iPhone</span></div><div class="mk-pill"><div class="mk-input" style="justify-content:flex-start">Your phone's Google account email</div><span class="mk-btn" style="font-family:var(--body)">Join the waitlist</span></div>
+          <div class="mk-trust"><span>Completely free</span><span>No ads, no tracking</span><span>We never share your email</span></div>
+        </div>
+        <p class="mk-note">English · the same card, left to right.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Decisions -->
+  <section>
+    <p class="mk-kicker">4 · UX decisions</p>
+    <div class="mk-ux">
+      <div><b>One field, on the night sky</b>The card sits on the app's own painted Layl scene, so the page and the app feel like one product. Only the email is asked first.</div>
+      <div><b>A promise, not a form</b>"Be among the first to try Hisn" sells early access; the trust line answers the three fears (cost, ads, data) before they are asked.</div>
+      <div><b>Why we ask, on every field</b>Step 2 explains each question (greet you, send the link, test on your phone), and "later" is always there.</div>
+      <div><b>Move up the line</b>Each friend who joins through your link moves you 10 places. It drives sharing, and it fits "whoever guides to good". Testers are invited in line order.</div>
+      <div><b>Android and iPhone, one day</b>Both apps open on the same day, so the card asks which phone first (pre-selected from the device). Android testers go to Google Play closed testing, iPhone testers to TestFlight.</div>
+      <div><b>Real numbers only</b>The place in line and "joined before you" come from the database; the counter shows only past 50 people.</div>
+      <div><b>No dead ends</b>Typos get a suggestion, a repeat email shows the existing place, and info@hisn.me is on every screen.</div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

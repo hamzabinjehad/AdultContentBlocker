@@ -1,0 +1,33 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.48627,0.77647,0.32549,1.00000",
+      "extended-srgb:0.17255,0.47843,0.16863,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "leaves.svg",
+          "name": "leaves"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

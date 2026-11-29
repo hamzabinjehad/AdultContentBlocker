@@ -1,0 +1,33 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.16863,0.14902,0.10980,1.00000",
+      "extended-srgb:0.01961,0.01961,0.01569,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "sprout.svg",
+          "name": "sprout"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.25
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

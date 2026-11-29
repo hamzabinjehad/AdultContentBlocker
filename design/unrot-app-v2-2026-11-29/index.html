@@ -1,0 +1,206 @@
+<meta charset="utf-8">
+<title>Unlure App v2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one row per setup step, today's iPhone and Android screens on the left, the new design on the right. */
+:root{color-scheme:dark;--ground:#0b0a09;--card:#15130f;--card2:#1c1a16;--line:#2b2720;--ink:#f3eee4;--mut:#a59f93;--gold:#e7c684;--on-gold:#1c1404;--keep:#8a8478;--change:#e7a95a;--new:#e7c684;--cut:#c9786a;
+--display:"Fraunces",Georgia,serif;--body:"Inter",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:28px}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600}
+h1{font:400 clamp(32px,5vw,50px)/1.05 var(--display);margin:6px 0 10px;text-wrap:balance}
+.lead{color:var(--mut);max-width:68ch;margin:0}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.why div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.why b{display:block;color:var(--gold);font-weight:600;margin-bottom:3px}.why span{color:var(--mut);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;color:var(--mut);font-size:13px;align-items:center}
+.chapter{font:400 26px var(--display);color:var(--gold);margin-top:14px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.step{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:20px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.step.v-keep{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:transparent}
+.meta{display:grid;gap:6px;align-content:start;min-width:0}
+.meta h3{margin:0;font:400 21px/1.2 var(--display)}
+.meta p{margin:0;color:var(--mut);font-size:14px;max-width:52ch}
+.num{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums;font-size:13px}
+.pill{justify-self:start;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid}
+.pill.keep{color:var(--keep);border-color:#3a362e}.pill.change{color:var(--change);border-color:rgba(231,169,90,.45)}.pill.new{color:var(--on-gold);background:var(--gold);border-color:var(--gold)}.pill.cut{color:var(--cut);border-color:rgba(201,120,106,.5)}
+.cbtn{justify-self:start;margin-top:4px;font:600 12px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.cbtn:hover,.cbtn:focus-visible{border-color:var(--gold);color:var(--gold);outline:none}
+.nowpair{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.nowpair figure{margin:0;display:grid;gap:4px}
+.nowpair figcaption{font-size:11.5px;color:var(--mut);text-align:center}
+.th{width:100%;aspect-ratio:440/956;object-fit:cover;object-position:top;border-radius:14px;border:1px solid var(--line);display:block;background:#000}
+.th.none{display:grid;place-items:center;color:#4a463e;font-size:20px;background:transparent;border-style:dashed}
+.v-keep .th{opacity:.85}
+.newcol{display:grid;gap:6px;justify-items:center}
+.newlab{font-size:11.5px;font-weight:600;color:var(--gold);letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:980px){.step,.step.v-keep{grid-template-columns:1fr}.nowpair{max-width:360px}}
+/* phone mockups */
+.phone{width:300px;height:650px;border-radius:42px;background:#09090a;border:1px solid #26231f;position:relative;overflow:hidden;box-shadow:inset 0 0 0 5px #000,0 24px 50px -28px #000;
+ background-image:radial-gradient(80% 36% at 50% 22%,rgba(231,198,132,.13),transparent 70%);font-size:13px}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:88px;height:25px;border-radius:20px;background:#000}
+.status{display:flex;justify-content:space-between;padding:14px 26px 0;font-size:12px;font-weight:600}
+.pbar{display:flex;align-items:center;gap:8px;padding:12px 16px 0}.pbar .back,.pbar .help{color:var(--mut);font-size:18px;width:18px}
+.segs{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.segs i{height:3px;border-radius:2px;background:#2d2922}.segs i.on{background:var(--gold)}
+.chap{padding:4px 16px 0 42px;font-size:10px;letter-spacing:.12em;color:var(--mut)}
+.scr{padding:10px 18px 0;display:grid;gap:8px}
+.center{text-align:center}.top40{margin-top:30px}
+.big{font:400 26px/1.12 var(--display);margin:0;text-align:center;text-wrap:balance}.big.l,.l{text-align:left}
+.g{color:var(--gold)}
+.sub{color:var(--mut);margin:0;text-align:center;font-size:12.5px}
+.kick{font-size:10px;letter-spacing:.12em;color:var(--mut);font-weight:600}
+.fine{color:var(--mut);font-size:11px;text-align:center;margin:0}.fine.link{color:var(--gold)}
+.foot{position:absolute;left:16px;right:16px;bottom:22px;display:grid;gap:8px}
+.gold{text-align:center;padding:12px;border-radius:999px;background:linear-gradient(180deg,#f5e1b0,#e7c684 55%,#cfa558);color:var(--on-gold);font-weight:700;font-size:14px}
+.jar{position:relative;width:200px;height:200px;margin:4px auto 0}.jar.jbig{width:230px;height:230px}
+.jar img{position:absolute;inset:0;width:100%;height:100%}
+.jar img:first-child{-webkit-mask-image:radial-gradient(circle at 50% 56%,#000 52%,transparent 71%);mask-image:radial-gradient(circle at 50% 56%,#000 52%,transparent 71%)}
+.jar .t{inset:auto;left:50%;bottom:26%;height:auto;transform:translateX(-50%)}
+.jar .dome{opacity:.5;mix-blend-mode:screen}
+.dayline{position:relative;height:34px;margin:0 8px}
+.dayline .track{position:absolute;left:0;right:0;top:10px;height:3px;border-radius:2px;background:#2a2722}
+.dayline .fill{position:absolute;left:0;top:10px;height:3px;background:var(--gold);border-radius:2px}
+.dayline .now{position:absolute;top:2px;width:3px;height:19px;background:#f5e1b0;transform:translateX(-50%);box-shadow:0 0 8px var(--gold);border-radius:2px}
+.dayline .lab{position:absolute;top:20px;font-size:9.5px;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
+.row2,.rule3,.card2,.sw{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:9px 11px}
+.row2 img,.rule3 img,.card2 img,.sw img{width:36px;height:36px;object-fit:contain;flex:none}
+.rule3 img.sq{border-radius:8px;object-fit:cover}
+.row2 b,.rule3 b,.card2 b,.sw b{display:block;font-size:12.5px;font-weight:600}
+.row2 span,.rule3 span,.card2 span,.sw span{display:block;color:var(--mut);font-size:11px;line-height:1.35}
+.row2 div,.rule3 div,.card2 div,.sw div{flex:1;min-width:0}
+.opt{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:8px 11px}
+.opt img{width:32px;height:32px;object-fit:contain}.opt div{flex:1}.opt b{display:block;font-size:12.5px;font-weight:600}.opt span{color:var(--mut);font-size:11px}
+.opt i{width:20px;height:20px;border-radius:6px;border:1px solid #4a453b;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--on-gold)}
+.opt.sel{border-color:rgba(231,198,132,.6)}.opt.sel i{background:var(--gold);border-color:var(--gold)}
+.mini{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#0d0c0b}
+.minibar{font-size:10px;color:var(--mut);padding:6px 10px;border-bottom:1px solid var(--line);background:#141310}
+.closedpg{display:grid;justify-items:center;gap:4px;padding:16px 10px 14px;text-align:center;background:radial-gradient(60% 50% at 50% 20%,rgba(231,198,132,.16),transparent)}
+.closedpg .ring{width:70px;height:70px;border:3px solid var(--gold);border-radius:50%;display:grid;place-items:center}.closedpg .ring img{width:42px}
+.closedpg b{font:400 17px var(--display)}.closedpg span{color:var(--mut);font-size:11px}
+.closedpg i{font-style:normal;font-weight:700;font-size:11px;color:var(--on-gold);background:var(--gold);border-radius:999px;padding:5px 12px;margin-top:4px}
+.steps3{margin:0;padding-left:18px;color:var(--mut);font-size:12px;display:grid;gap:3px}.steps3 li.on{color:var(--ink);font-weight:600}
+.trow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}
+.trow div{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.trow img{width:46px;height:46px;object-fit:contain}.trow span{font-size:9.5px;color:var(--mut);line-height:1.25}
+.trow .pl{border-color:rgba(231,198,132,.55)}
+.sw em{font-style:normal;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--gold);color:var(--on-gold);flex:none}
+.sw em.on{background:transparent;color:var(--gold);border:1px solid rgba(231,198,132,.5)}.sw em.soft{background:transparent;color:var(--mut);border:1px solid var(--line)}
+.seeds3{display:flex;justify-content:center;gap:10px;margin-top:6px}
+.sd{width:76px;text-align:center;font-size:11.5px;color:var(--mut);padding:6px 0 7px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.sd img{width:56px;height:56px;display:block;margin:0 auto}.sd.pick{border-color:var(--gold);color:var(--ink);box-shadow:0 0 0 1px var(--gold) inset}
+.pill2,.card2 em.pill{font-style:normal;flex:none;padding:3px 9px;border-radius:999px;background:#24211b;border:1px solid var(--line);color:var(--gold);font-size:11px;font-weight:600}
+
+.tline{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}
+.tline .dot{color:#9cc79a}.tline .dot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#9cc79a;margin-right:5px}
+.tline .dot.amber{color:var(--change)}.tline .dot.amber::before{background:var(--change)}
+.gb{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}.gb img{width:20px;height:20px}
+.seedpill{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;font-size:12px;justify-self:center}
+.seedpill img{width:26px;height:26px}.seedpill em{font-style:normal;color:var(--gold);font-weight:600;margin-left:6px}
+.first{background:var(--card2);border:1px solid rgba(231,198,132,.35);border-radius:14px;padding:9px 12px;display:grid;gap:4px;font-size:12px}
+.first b{font:400 15px var(--display)}.ck{display:flex;gap:8px;align-items:center;color:var(--mut)}.ck i{width:16px;height:16px;border-radius:50%;border:1px solid #4a453b;display:grid;place-items:center;font-style:normal;font-size:10px}
+.ck.done{color:var(--ink)}.ck.done i{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.warnbar{display:flex;gap:9px;align-items:center;border:1px solid rgba(231,169,90,.45);border-radius:12px;padding:7px 10px;background:linear-gradient(180deg,#201810,#16130f)}
+.warnbar img{width:26px}.warnbar div{flex:1}.warnbar b{display:block;font-size:12px}.warnbar span{font-size:10.5px;color:var(--mut)}.warnbar em{font-style:normal;font-weight:700;color:var(--change);font-size:12px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:11px;color:var(--mut)}
+.quick img{width:40px;height:40px;display:block;margin:0 auto 2px}
+.strip{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:11.5px;color:var(--mut)}
+.strip b{color:var(--ink)}.strip em{margin-left:auto;font-style:normal;color:var(--gold)}
+.ask{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:4px}.ask b{font:400 16px var(--display)}.ask span{font-size:11px;color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.two i{font-style:normal;text-align:center;padding:8px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:600;background:#1f1d19}
+.tabs{position:absolute;left:10px;right:10px;bottom:12px;display:flex;gap:7px}
+.tabs .bar{flex:1;display:flex;justify-content:space-around;align-items:center;height:52px;border-radius:26px;background:#1b1a17;border:1px solid var(--line);font-size:9.5px;color:var(--mut)}
+.tabs .bar i{font-style:normal;display:grid;justify-items:center;gap:1px}.tabs .bar i img{width:20px;height:20px;opacity:.6}.tabs .bar i.on{color:var(--gold)}.tabs .bar i.on img{opacity:1}
+.tabs .sos{width:52px;height:52px;border-radius:50%;background:#1b1a17;border:1px solid var(--line);display:grid;place-items:center}.tabs .sos img{width:30px}
+.ringrow{display:flex;gap:12px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.ring3{position:relative;width:64px;height:64px;flex:none}.ring3 svg{width:64px;height:64px}.ring3 b{position:absolute;inset:0;display:grid;place-items:center;font:500 16px var(--display)}
+.ringrow div b{display:block;font-size:13px}.ringrow div span{font-size:11px;color:var(--mut)}
+.grp{font-size:9.5px;letter-spacing:.12em;color:var(--mut);margin-top:4px;font-weight:600}
+.li{display:flex;gap:10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line)}
+.li img{width:30px;height:30px;object-fit:contain}.li div{flex:1;min-width:0}.li b{display:block;font-size:12.5px;font-weight:600}.li span{font-size:10.5px;color:var(--mut)}
+.li em{font-style:normal;font-size:11px;color:var(--mut)}.li em.g{color:var(--on-gold);background:var(--gold);padding:3px 10px;border-radius:999px;font-weight:700}.li em.ok{color:#9cc79a}
+.ftitle span{font-size:11px;color:var(--mut)}
+.hill{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line)}.hill>img{width:100%;display:block}
+.ht img{position:absolute;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.levelbar{height:5px;border-radius:3px;background:#2a2722;overflow:hidden}.levelbar i{display:block;height:100%;background:linear-gradient(90deg,#cfa558,#f5e1b0)}
+.stats3,.wk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stats3 div,.wk div{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.stats3 b,.wk b{display:block;font:500 18px var(--display)}.stats3 span,.wk span{font-size:10px;color:var(--mut)}
+.mcal{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:8px}.mh{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}.mh b{color:var(--ink);font:400 14px var(--display)}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:6px}.cg i{aspect-ratio:1;border-radius:6px;background:#141210;display:grid;place-items:center}.cg i img{width:86%}.cg i.today{outline:1px solid var(--gold)}
+.prof{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-top:6px}
+.prof img{width:48px}.prof b{display:block;font:400 18px var(--display)}.prof span{font-size:11.5px;color:var(--mut);font-family:var(--display)}
+.sheet2{position:absolute;left:0;right:0;bottom:0;background:#141311;border-top:1px solid var(--line);border-radius:26px 26px 0 0;padding:12px 16px 22px;display:grid;gap:8px}
+.handle{width:36px;height:4px;border-radius:2px;background:#3a362f;margin:0 auto}.sh{font:400 19px var(--display)}.shs{font-size:11px;color:var(--mut)}
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sg .sd{width:auto}
+.phone{height:720px}
+.scr{gap:7px}
+.nl{margin:0;padding-left:18px;color:var(--mut);font-size:14px;display:grid;gap:4px;max-width:56ch}
+</style>
+<div class="wrap">
+<header><div class="kicker">Mockup · 29 November 2026</div><h1>Unlure app, version 2</h1>
+<p class="lead">Premium and easier: one clear state and one main action per screen, plain words instead of app words, and fewer places to look. Left: the app today on iPhone and Android. Right: the new design. Press Comment on any row.</p></header>
+<div class="why">
+<div><b>One thing per screen</b><span>Opal's home shows one state and one action. Today now shows the tree, the day line and Help now; everything else is one tap away.</span></div>
+<div><b>Plain words</b><span>"Panes", "rings" and "the glass" become words people use: Protected, adult sites can open, one switch left.</span></div>
+<div><b>Two jobs, one tab</b><span>Shield and Rules merge into Protect: adult content first, then your feeds. Four tabs instead of five.</span></div>
+<div><b>Easy first days</b><span>A tiny "Your first day" checklist on Today, gone once done. No long tours, one hint at most per place.</span></div>
+</div>
+<article class="step" data-comment-target><div class="meta"><span class="num">01</span><h3>Today, morning</h3><ul class="nl"><li>The jar is big again: it is the centre of the app.</li><li>The row of six seeds becomes one line, &quot;Today&#x27;s seed: Lemon · Change&quot;, which opens a sheet.</li><li>A &quot;Your first day&quot; card with three small steps shows only in the first days, then disappears (Opal-style quick win, kept tiny).</li><li>The shield icon at the top becomes a plain word: &quot;Protected&quot;.</li></ul><button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-app-today-morning.webp"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-app-01-today-morning-seed.webp"><figcaption>Android now</figcaption></figure></div><div class="newcol"><div class="newlab">New</div><div class="phone "><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="scr"><div class="tline"><span>Sunday 29 November</span><span class="dot ">Protected</span></div><h3 class="big">Today's seed</h3><p class="sub">Sprouts at 9 am · planted at midnight</p>
+<div class="jar " style="width:196px;height:196px"><img src="art/glass_empty.webp"><img class="t" src="art/tree_soil.webp" style="width:42%"><img class="dome" src="art/glass_dome.webp"></div>
+<div class="dayline"><div class="track"></div><div class="fill" style="width:8%"></div><div class="now" style="left:8%"></div>
+<div class="lab" style="left:30%">9 am</div><div class="lab" style="left:52%">1 pm</div><div class="lab" style="left:78%">6 pm</div><div class="lab" style="left:95%">midnight</div></div>
+<div class="seedpill"><img src="art/tree_lemon.webp"><span>Today's seed: <b>Lemon</b></span><em>Change</em></div>
+<div class="first"><b>Your first day</b>
+<div class="ck done"><i>✓</i>Turn on protection</div><div class="ck"><i></i>Take one breath with Unlure</div><div class="ck"><i></i>Write one line about why</div></div>
+<div class="gold gb"><img src="art/obj_lifebuoy.webp">Help now</div><p class="fine">Had a hard moment</p></div><div class="tabs"><div class="bar"><i class="on"><img src="art/obj_sun.webp">Today</i><i class=""><img src="art/tree_oak.webp">Forest</i><i class=""><img src="art/obj_shield.webp">Protect</i><i class=""><img src="art/obj_heart.webp">You</i></div><div class="sos"><img src="art/obj_lifebuoy.webp"></div></div></div></div></article><article class="step" data-comment-target><div class="meta"><span class="num">02</span><h3>Choose today&#x27;s seed</h3><ul class="nl"><li>A short sheet instead of a row on Today: six seeds, closed ones show the hours left.</li><li>One gold button: &quot;Plant lemon&quot;.</li></ul><button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-app-today-morning.webp"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-app-07-seed-box.webp"><figcaption>Android now</figcaption></figure></div><div class="newcol"><div class="newlab">New</div><div class="phone "><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="scr"><div class="tline"><span>Sunday 29 November</span><span class="dot ">Protected</span></div><h3 class="big">Today's seed</h3>
+<div class="jar " style="width:170px;height:170px"><img src="art/glass_empty.webp"><img class="t" src="art/tree_soil.webp" style="width:42%"><img class="dome" src="art/glass_dome.webp"></div>
+<div class="sheet2"><div class="handle"></div><b class="sh">Choose today's seed</b><span class="shs">You can change it until it sprouts at 9 am.</span>
+<div class="sg"><div class="sd"><img src="art/tree_oak.webp">Oak</div><div class="sd"><img src="art/tree_pine.webp">Pine</div><div class="sd"><img src="art/tree_olive.webp">Olive</div><div class="sd"><img src="art/tree_cherry.webp">Cherry</div><div class="sd"><img src="art/tree_maple.webp">Maple</div><div class="sd pick"><img src="art/tree_lemon.webp">Lemon</div></div>
+<div class="gold">Plant lemon</div></div></div><div class="tabs"><div class="bar"><i class="on"><img src="art/obj_sun.webp">Today</i><i class=""><img src="art/tree_oak.webp">Forest</i><i class=""><img src="art/obj_shield.webp">Protect</i><i class=""><img src="art/obj_heart.webp">You</i></div><div class="sos"><img src="art/obj_lifebuoy.webp"></div></div></div></div></article><article class="step" data-comment-target><div class="meta"><span class="num">03</span><h3>Today, during the day</h3><ul class="nl"><li>One sentence under the title: what it is now and when it is full.</li><li>If protection has a gap, a single slim warning with &quot;Fix&quot;, never a large card.</li><li>Breathe, Focus and Note as three painted buttons; &quot;More&quot; moves into You.</li><li>The duplicate Help now in the tab bar stays as the one way to Help now from the other tabs; on Today the gold button is enough.</li></ul><button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-app-today-afternoon.webp"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-app-02a-today-afternoon-young.webp"><figcaption>Android now</figcaption></figure></div><div class="newcol"><div class="newlab">New</div><div class="phone "><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="scr"><div class="tline"><span>Sunday 29 November</span><span class="dot amber">Adult sites can open</span></div><h3 class="big">Growing</h3><p class="sub">Young lemon tree · full at 6 pm</p>
+<div class="jar " style="width:196px;height:196px"><img src="art/glass_empty.webp"><img class="t" src="art/tree_sapling.webp" style="width:56%"><img class="dome" src="art/glass_dome.webp"></div>
+<div class="dayline"><div class="track"></div><div class="fill" style="width:55%"></div><div class="now" style="left:55%"></div>
+<div class="lab" style="left:30%">9 am</div><div class="lab" style="left:52%">1 pm</div><div class="lab" style="left:78%">6 pm</div><div class="lab" style="left:95%">midnight</div></div>
+<div class="warnbar"><img src="art/obj_shield.webp"><div><b>Safari's blockers are off</b><span>Adult sites can open. One minute to fix.</span></div><em>Fix</em></div>
+<div class="quick"><div><img src="art/obj_pause.webp">Breathe</div><div><img src="art/obj_target.webp">Focus</div><div><img src="art/obj_pencil.webp">Note</div></div>
+<div class="gold gb"><img src="art/obj_lifebuoy.webp">Help now</div><p class="fine">Had a hard moment</p></div><div class="tabs"><div class="bar"><i class="on"><img src="art/obj_sun.webp">Today</i><i class=""><img src="art/tree_oak.webp">Forest</i><i class=""><img src="art/obj_shield.webp">Protect</i><i class=""><img src="art/obj_heart.webp">You</i></div><div class="sos"><img src="art/obj_lifebuoy.webp"></div></div></div></div></article><article class="step" data-comment-target><div class="meta"><span class="num">04</span><h3>Today, evening</h3><ul class="nl"><li>The forest line becomes one tappable strip: 19 trees · 7 in a row · great tree in 23.</li><li>The evening question is one card with two equal answers.</li></ul><button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-app-today-evening.webp"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-app-02c-today-evening-question.webp"><figcaption>Android now</figcaption></figure></div><div class="newcol"><div class="newlab">New</div><div class="phone "><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="scr"><div class="tline"><span>Sunday 29 November</span><span class="dot ">Protected</span></div><h3 class="big">Full tree</h3><p class="sub">Lemon tree · planted in 3 h 30</p>
+<div class="jar " style="width:196px;height:196px"><img src="art/glass_empty.webp"><img class="t" src="art/tree_lemon.webp" style="width:72%"><img class="dome" src="art/glass_dome.webp"></div>
+<div class="dayline"><div class="track"></div><div class="fill" style="width:88%"></div><div class="now" style="left:88%"></div>
+<div class="lab" style="left:30%">9 am</div><div class="lab" style="left:52%">1 pm</div><div class="lab" style="left:78%">6 pm</div><div class="lab" style="left:95%">midnight</div></div>
+<div class="strip"><b>19 trees</b><span>7 days in a row</span><span>Great tree in 23</span><em>›</em></div>
+<div class="ask"><b>How was today?</b><span>Your lemon goes to the forest at midnight.</span><div class="two"><i>Clean today</i><i>Not today</i></div></div>
+<div class="gold gb"><img src="art/obj_lifebuoy.webp">Help now</div></div><div class="tabs"><div class="bar"><i class="on"><img src="art/obj_sun.webp">Today</i><i class=""><img src="art/tree_oak.webp">Forest</i><i class=""><img src="art/obj_shield.webp">Protect</i><i class=""><img src="art/obj_heart.webp">You</i></div><div class="sos"><img src="art/obj_lifebuoy.webp"></div></div></div></div></article><article class="step" data-comment-target><div class="meta"><span class="num">05</span><h3>Protect (Shield and Rules together)</h3><ul class="nl"><li>Shield and Rules become one tab, &quot;Protect&quot;, in the order of the two jobs: adult content first, then your feeds.</li><li>&quot;0 of 3 panes closed&quot; becomes plain words: &quot;Adult content: almost closed · one switch left&quot;.</li><li>Each line says On or Off in words, with one Fix where something is off.</li><li>Four tabs instead of five: Today, Forest, Protect, You.</li></ul><button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-app-tab-shield.webp"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/ios-app-tab-rules.webp"><figcaption>iPhone now</figcaption></figure></div><div class="newcol"><div class="newlab">New</div><div class="phone "><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="scr"><h3 class="big l" style="margin-top:6px">Protect</h3>
+<div class="ringrow"><div class="ring3"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="#2a2722" stroke-width="7"/><circle cx="40" cy="40" r="34" fill="none" stroke="#e7c684" stroke-width="7" stroke-linecap="round" stroke-dasharray="214" stroke-dashoffset="71" transform="rotate(-90 40 40)"/></svg><b>2/3</b></div><div><b>Adult content: almost closed</b><span>One switch left. It takes a minute.</span></div></div>
+<div class="grp">ADULT CONTENT</div>
+<div class="li"><img src="art/obj_globe.webp"><div><b>Adult sites in Safari</b><span>Off · Safari's blockers</span></div><em class="g">Fix</em></div>
+<div class="li"><img src="art/obj_mobile.webp"><div><b>Adult sites in every app</b><span>On · the filter on this iPhone</span></div><em class="ok">On</em></div>
+<div class="li"><img src="art/obj_eye.webp"><div><b>Apple's adult filter</b><span>On · Screen Time</span></div><em class="ok">On</em></div>
+<div class="grp">YOUR FEEDS</div>
+<div class="li"><img src="art/obj_hourglass.webp"><div><b>TikTok, Instagram</b><span>30 min a day · a breath first</span></div><em>›</em></div>
+<div class="li"><img src="art/obj_moon.webp"><div><b>Quiet hours</b><span>11 pm – 7 am</span></div><em>›</em></div>
+<div class="li"><img src="art/obj_lock.webp"><div><b>The lock</b><span>Off · for weak nights</span></div><em>›</em></div></div><div class="tabs"><div class="bar"><i class=""><img src="art/obj_sun.webp">Today</i><i class=""><img src="art/tree_oak.webp">Forest</i><i class="on"><img src="art/obj_shield.webp">Protect</i><i class=""><img src="art/obj_heart.webp">You</i></div><div class="sos"><img src="art/obj_lifebuoy.webp"></div></div></div></div></article><article class="step" data-comment-target><div class="meta"><span class="num">06</span><h3>Forest</h3><ul class="nl"><li>The title is your level: &quot;A grove · 19 trees · a wood at 30&quot;, with a thin progress bar.</li><li>The hill shows your newest trees; the calendar sits under three simple counts.</li></ul><button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-app-forest.webp"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-app-09-forest-calendar.webp"><figcaption>Android now</figcaption></figure></div><div class="newcol"><div class="newlab">New</div><div class="phone "><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="scr"><div class="ftitle"><h3 class="big l">A grove</h3><span>19 trees · a wood at 30</span></div>
+<div class="hill"><img src="art/wood_hill.webp"><div class="ht">
+<img src="art/tree_pine.webp" style="left:6%;top:42%;width:15%"><img src="art/tree_oak.webp" style="left:20%;top:30%;width:16%"><img src="art/tree_gold.webp" style="left:35%;top:24%;width:16%"><img src="art/tree_lemon.webp" style="left:51%;top:27%;width:15%"><img src="art/tree_cherry.webp" style="left:65%;top:31%;width:14%"><img src="art/tree_willow.webp" style="left:78%;top:38%;width:14%"><img src="art/tree_dry.webp" style="left:44%;top:46%;width:12%"></div></div>
+<div class="levelbar"><i style="width:63%"></i></div>
+<div class="stats3"><div><b>19</b><span>trees</span></div><div><b>7</b><span>in a row</span></div><div><b>2</b><span>sealed with gold</span></div></div>
+<div class="mcal"><div class="mh"><b>November</b><span>19 of 21 days clean</span></div><div class="cg" id="cal"></div></div></div><div class="tabs"><div class="bar"><i class=""><img src="art/obj_sun.webp">Today</i><i class="on"><img src="art/tree_oak.webp">Forest</i><i class=""><img src="art/obj_shield.webp">Protect</i><i class=""><img src="art/obj_heart.webp">You</i></div><div class="sos"><img src="art/obj_lifebuoy.webp"></div></div></div></div></article><article class="step" data-comment-target><div class="meta"><span class="num">07</span><h3>You</h3><ul class="nl"><li>Three short groups: This week, Your day, More. Long lists move one level down.</li><li>Your reason sits at the top in your own words.</li><li>Settings that matter daily (day end, evening question, notes) are one tap away.</li></ul><button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-app-tab-you.webp"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-app-12-you-day-end-setting.webp"><figcaption>Android now</figcaption></figure></div><div class="newcol"><div class="newlab">New</div><div class="phone "><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="scr"><div class="prof"><img src="art/tree_lemon.webp"><div><b>Sam</b><span>"I want my evenings back for reading and sleep."</span></div></div>
+<div class="grp">THIS WEEK</div>
+<div class="wk"><div><b>6</b><span>trees</span></div><div><b>9 h 40</b><span>given back</span></div><div><b>5</b><span>notes</span></div></div>
+<div class="grp">YOUR DAY</div>
+<div class="li"><img src="art/obj_moon.webp"><div><b>My day ends at</b><span>Midnight</span></div><em>›</em></div>
+<div class="li"><img src="art/obj_bell.webp"><div><b>Evening question</b><span>Every day, 9:30 pm</span></div><em>›</em></div>
+<div class="li"><img src="art/obj_notebook.webp"><div><b>My notes</b><span>9 notes, by day</span></div><em>›</em></div>
+<div class="grp">MORE</div>
+<div class="li"><img src="art/tree_cherry.webp"><div><b>Unlure Plus</b><span>Every rule, more trees soon</span></div><em>›</em></div>
+<div class="li"><img src="art/obj_key.webp"><div><b>Privacy and help</b><span>Nothing leaves this phone</span></div><em>›</em></div></div><div class="tabs"><div class="bar"><i class=""><img src="art/obj_sun.webp">Today</i><i class=""><img src="art/tree_oak.webp">Forest</i><i class=""><img src="art/obj_shield.webp">Protect</i><i class="on"><img src="art/obj_heart.webp">You</i></div><div class="sos"><img src="art/obj_lifebuoy.webp"></div></div></div></div></article>
+</div>
+<script>
+const g=document.getElementById('cal');if(g){const k=['tree_oak','tree_pine','tree_olive','tree_cherry','tree_lemon','tree_maple'];for(let i=0;i<6;i++)g.appendChild(document.createElement('i')).style.background='transparent';for(let d=1;d<=30;d++){const c=document.createElement('i');let a=null;if(d>=8&&d<29)a=d==9||d==25?'tree_dry':(d==10||d==26)?'tree_willow':(d==13||d==20)?'tree_gold':k[d%6];if(d==29){c.className='today';a='tree_sapling'}if(a)c.innerHTML='<img src="art/'+a+'.webp">';g.appendChild(c)}}
+(async()=>{const c=window.claude?await window.claude.use("comments"):null;if(!c)return;document.querySelectorAll(".cbtn").forEach(b=>{b.hidden=false;b.addEventListener("click",async()=>{try{await c.openComposer({element:b.closest("article")})}catch(e){}})})})();
+</script>

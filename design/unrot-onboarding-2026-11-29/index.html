@@ -1,0 +1,316 @@
+<meta charset="utf-8">
+<title>Unlure Setup v2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one row per setup step, today's iPhone and Android screens on the left, the new design on the right. */
+:root{color-scheme:dark;--ground:#0b0a09;--card:#15130f;--card2:#1c1a16;--line:#2b2720;--ink:#f3eee4;--mut:#a59f93;--gold:#e7c684;--on-gold:#1c1404;--keep:#8a8478;--change:#e7a95a;--new:#e7c684;--cut:#c9786a;
+--display:"Fraunces",Georgia,serif;--body:"Inter",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:28px}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600}
+h1{font:400 clamp(32px,5vw,50px)/1.05 var(--display);margin:6px 0 10px;text-wrap:balance}
+.lead{color:var(--mut);max-width:68ch;margin:0}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.why div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.why b{display:block;color:var(--gold);font-weight:600;margin-bottom:3px}.why span{color:var(--mut);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;color:var(--mut);font-size:13px;align-items:center}
+.chapter{font:400 26px var(--display);color:var(--gold);margin-top:14px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.step{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:20px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.step.v-keep{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:transparent}
+.meta{display:grid;gap:6px;align-content:start;min-width:0}
+.meta h3{margin:0;font:400 21px/1.2 var(--display)}
+.meta p{margin:0;color:var(--mut);font-size:14px;max-width:52ch}
+.num{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums;font-size:13px}
+.pill{justify-self:start;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid}
+.pill.keep{color:var(--keep);border-color:#3a362e}.pill.change{color:var(--change);border-color:rgba(231,169,90,.45)}.pill.new{color:var(--on-gold);background:var(--gold);border-color:var(--gold)}.pill.cut{color:var(--cut);border-color:rgba(201,120,106,.5)}
+.cbtn{justify-self:start;margin-top:4px;font:600 12px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.cbtn:hover,.cbtn:focus-visible{border-color:var(--gold);color:var(--gold);outline:none}
+.nowpair{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.nowpair figure{margin:0;display:grid;gap:4px}
+.nowpair figcaption{font-size:11.5px;color:var(--mut);text-align:center}
+.th{width:100%;aspect-ratio:440/956;object-fit:cover;object-position:top;border-radius:14px;border:1px solid var(--line);display:block;background:#000}
+.th.none{display:grid;place-items:center;color:#4a463e;font-size:20px;background:transparent;border-style:dashed}
+.v-keep .th{opacity:.85}
+.newcol{display:grid;gap:6px;justify-items:center}
+.newlab{font-size:11.5px;font-weight:600;color:var(--gold);letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:980px){.step,.step.v-keep{grid-template-columns:1fr}.nowpair{max-width:360px}}
+/* phone mockups */
+.phone{width:300px;height:650px;border-radius:42px;background:#09090a;border:1px solid #26231f;position:relative;overflow:hidden;box-shadow:inset 0 0 0 5px #000,0 24px 50px -28px #000;
+ background-image:radial-gradient(80% 36% at 50% 22%,rgba(231,198,132,.13),transparent 70%);font-size:13px}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:88px;height:25px;border-radius:20px;background:#000}
+.status{display:flex;justify-content:space-between;padding:14px 26px 0;font-size:12px;font-weight:600}
+.pbar{display:flex;align-items:center;gap:8px;padding:12px 16px 0}.pbar .back,.pbar .help{color:var(--mut);font-size:18px;width:18px}
+.segs{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.segs i{height:3px;border-radius:2px;background:#2d2922}.segs i.on{background:var(--gold)}
+.chap{padding:4px 16px 0 42px;font-size:10px;letter-spacing:.12em;color:var(--mut)}
+.scr{padding:10px 18px 0;display:grid;gap:8px}
+.center{text-align:center}.top40{margin-top:30px}
+.big{font:400 26px/1.12 var(--display);margin:0;text-align:center;text-wrap:balance}.big.l,.l{text-align:left}
+.g{color:var(--gold)}
+.sub{color:var(--mut);margin:0;text-align:center;font-size:12.5px}
+.kick{font-size:10px;letter-spacing:.12em;color:var(--mut);font-weight:600}
+.fine{color:var(--mut);font-size:11px;text-align:center;margin:0}.fine.link{color:var(--gold)}
+.foot{position:absolute;left:16px;right:16px;bottom:22px;display:grid;gap:8px}
+.gold{text-align:center;padding:12px;border-radius:999px;background:linear-gradient(180deg,#f5e1b0,#e7c684 55%,#cfa558);color:var(--on-gold);font-weight:700;font-size:14px}
+.jar{position:relative;width:200px;height:200px;margin:4px auto 0}.jar.jbig{width:230px;height:230px}
+.jar img{position:absolute;inset:0;width:100%;height:100%}
+.jar img:first-child{-webkit-mask-image:radial-gradient(circle at 50% 56%,#000 52%,transparent 71%);mask-image:radial-gradient(circle at 50% 56%,#000 52%,transparent 71%)}
+.jar .t{inset:auto;left:50%;bottom:26%;height:auto;transform:translateX(-50%)}
+.jar .dome{opacity:.5;mix-blend-mode:screen}
+.dayline{position:relative;height:34px;margin:0 8px}
+.dayline .track{position:absolute;left:0;right:0;top:10px;height:3px;border-radius:2px;background:#2a2722}
+.dayline .fill{position:absolute;left:0;top:10px;height:3px;background:var(--gold);border-radius:2px}
+.dayline .now{position:absolute;top:2px;width:3px;height:19px;background:#f5e1b0;transform:translateX(-50%);box-shadow:0 0 8px var(--gold);border-radius:2px}
+.dayline .lab{position:absolute;top:20px;font-size:9.5px;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
+.row2,.rule3,.card2,.sw{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:9px 11px}
+.row2 img,.rule3 img,.card2 img,.sw img{width:36px;height:36px;object-fit:contain;flex:none}
+.rule3 img.sq{border-radius:8px;object-fit:cover}
+.row2 b,.rule3 b,.card2 b,.sw b{display:block;font-size:12.5px;font-weight:600}
+.row2 span,.rule3 span,.card2 span,.sw span{display:block;color:var(--mut);font-size:11px;line-height:1.35}
+.row2 div,.rule3 div,.card2 div,.sw div{flex:1;min-width:0}
+.opt{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:8px 11px}
+.opt img{width:32px;height:32px;object-fit:contain}.opt div{flex:1}.opt b{display:block;font-size:12.5px;font-weight:600}.opt span{color:var(--mut);font-size:11px}
+.opt i{width:20px;height:20px;border-radius:6px;border:1px solid #4a453b;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--on-gold)}
+.opt.sel{border-color:rgba(231,198,132,.6)}.opt.sel i{background:var(--gold);border-color:var(--gold)}
+.mini{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#0d0c0b}
+.minibar{font-size:10px;color:var(--mut);padding:6px 10px;border-bottom:1px solid var(--line);background:#141310}
+.closedpg{display:grid;justify-items:center;gap:4px;padding:16px 10px 14px;text-align:center;background:radial-gradient(60% 50% at 50% 20%,rgba(231,198,132,.16),transparent)}
+.closedpg .ring{width:70px;height:70px;border:3px solid var(--gold);border-radius:50%;display:grid;place-items:center}.closedpg .ring img{width:42px}
+.closedpg b{font:400 17px var(--display)}.closedpg span{color:var(--mut);font-size:11px}
+.closedpg i{font-style:normal;font-weight:700;font-size:11px;color:var(--on-gold);background:var(--gold);border-radius:999px;padding:5px 12px;margin-top:4px}
+.steps3{margin:0;padding-left:18px;color:var(--mut);font-size:12px;display:grid;gap:3px}.steps3 li.on{color:var(--ink);font-weight:600}
+.trow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}
+.trow div{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.trow img{width:46px;height:46px;object-fit:contain}.trow span{font-size:9.5px;color:var(--mut);line-height:1.25}
+.trow .pl{border-color:rgba(231,198,132,.55)}
+.sw em{font-style:normal;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--gold);color:var(--on-gold);flex:none}
+.sw em.on{background:transparent;color:var(--gold);border:1px solid rgba(231,198,132,.5)}.sw em.soft{background:transparent;color:var(--mut);border:1px solid var(--line)}
+.seeds3{display:flex;justify-content:center;gap:10px;margin-top:6px}
+.sd{width:76px;text-align:center;font-size:11.5px;color:var(--mut);padding:6px 0 7px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.sd img{width:56px;height:56px;display:block;margin:0 auto}.sd.pick{border-color:var(--gold);color:var(--ink);box-shadow:0 0 0 1px var(--gold) inset}
+.pill2,.card2 em.pill{font-style:normal;flex:none;padding:3px 9px;border-radius:999px;background:#24211b;border:1px solid var(--line);color:var(--gold);font-size:11px;font-weight:600}
+</style>
+<div class="wrap">
+<header>
+ <div class="kicker">Mockup for approval · 29 November 2026</div>
+ <h1>Unlure setup, version 2</h1>
+ <p class="lead">One setup for both phones, in the same order. Each row shows the step as it is today on iPhone and Android, and on the right the new design where it changes. Rows marked Keep stay as they are. Press Comment on any row to leave a note.</p>
+</header>
+<div class="why">
+ <div><b>Adult content first</b><span>Today the setup opens with TikTok and feeds. Version 2 opens with "Block porn. Win back your time.", the same promise as the website.</span></div>
+ <div><b>The tree a day, explained</b><span>Three screens still describe the old tree (grows, cracks, breaks; a first milestone after 7 days). They now explain a tree every clean day.</span></div>
+ <div><b>One order on both phones</b><span>The chapters, the demos, the Shield step and the ending are the same on iPhone and Android. Only system steps differ.</span></div>
+ <div><b>Still the long setup</b><span>You chose the long setup, so it stays about as long as now. One screen is cut, eight change, three are new.</span></div>
+</div>
+<div class="legend"><span class="pill keep">Keep</span> as it is <span class="pill change">Change</span> new words or order <span class="pill new">New</span> new screen <span class="pill cut">Cut</span> removed</div>
+<div class="chapter">Opening</div><article class="step v-change" id="s1" data-comment-target>
+<div class="meta"><span class="num">01</span><h3>Plant your seed</h3><span class="pill change">Change</span><p>After the swipe, the seed becomes today&#x27;s seed with the day line. Android&#x27;s next page &quot;It grows when you stay away&quot; is cut: it explains the old tree.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-00.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-01.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+<div class="newcol"><div class="newlab">New</div><div class="mockwrap"><div class="phone"><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="scr"><div class="center top40"><h3 class="big">Today's seed</h3><p class="sub">Stay clean today, and tonight it becomes a tree.</p></div>
+<div class="jar jbig"><img src="art/glass_empty.webp"><img class="t" src="art/tree_soil.webp" style="width:44%"><img class="dome" src="art/glass_dome.webp"></div>
+<div class="dayline"><div class="track"></div><div class="fill" style="width:6%"></div><div class="now" style="left:6%"></div>
+<div class="lab" style="left:30%">9 am</div><div class="lab" style="left:52%">1 pm</div><div class="lab" style="left:78%">6 pm</div><div class="lab" style="left:96%">tonight</div></div>
+<div class="foot"><div class="gold">Show me how</div><p class="fine">About 4 minutes. Everything stays on this phone.</p></div></div></div></div></div>
+</article><article class="step v-new" id="s2" data-comment-target>
+<div class="meta"><span class="num">02</span><h3>Block porn. Win back your time.</h3><span class="pill new">New</span><p>Replaces &quot;Make your phone boring again&quot;. Adult content comes first, the same words as the website. Both phones get it; Quick start stays as a link.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><div class="th none">—</div><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-03.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+<div class="newcol"><div class="newlab">New</div><div class="mockwrap"><div class="phone"><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="pbar"><span class="back">‹</span><div class="segs"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><span class="help">?</span></div><div class="chap"></div><div class="scr"><div class="kick">UNLURE</div><h3 class="big l">Block porn.<br><span class="g">Win back your time.</span></h3>
+<p class="sub l">Two jobs, in this order. Your answers stay on this phone.</p>
+<div class="row2"><img src="art/obj_shield.webp"><div><b>First, adult content</b><span>Sites closed in every browser, adult searches stopped inside apps, a calm page if something slips through.</span></div></div>
+<div class="row2"><img src="art/obj_hourglass.webp"><div><b>Then, your time</b><span>A breath before the feeds you pick, limits you set, quiet nights.</span></div></div>
+<div class="row2"><img src="art/tree_oak.webp"><div><b>A tree for every clean day</b><span>Your forest only grows. A bad day costs one tree, never the forest.</span></div></div>
+<div class="foot"><div class="gold">Set it up · 4 min</div><p class="fine link">Quick start: just turn on the Shield</p></div></div></div></div></div>
+</article><article class="step v-change" id="s3" data-comment-target>
+<div class="meta"><span class="num">03</span><h3>See it work</h3><span class="pill change">Change</span><p>Android&#x27;s 3 demos stay, with a new first one: an adult page closing. The iPhone gets the same 4 demos.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><div class="th none">—</div><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-04.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+<div class="newcol"><div class="newlab">New</div><div class="mockwrap"><div class="phone"><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="pbar"><span class="back">‹</span><div class="segs"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><span class="help">?</span></div><div class="chap">SEE IT WORK</div><div class="scr"><div class="kick">SEE IT WORK · 1 OF 4</div><h3 class="big l">An adult page opens.<br><span class="g">It closes</span> before it loads.</h3>
+<div class="mini"><div class="minibar">a page in any browser</div><div class="closedpg"><div class="ring"><img src="art/obj_shield.webp"></div><b>This page is closed</b><span>The urge is real, and it is a wave.</span><i>Breathe in Unlure</i></div></div>
+<ol class="steps3"><li class="on">The page never shows</li><li>Your reason and a breath come up</li><li>Nothing is saved about what it was</li></ol>
+<div class="foot"><div class="gold">That is what I need</div></div></div></div></div></div>
+</article><div class="chapter">You</div><article class="step v-keep" id="s4" data-comment-target>
+<div class="meta"><span class="num">04</span><h3>Your name</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-01.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-07.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s5" data-comment-target>
+<div class="meta"><span class="num">05</span><h3>Your age</h3><span class="pill keep">Keep</span><p>Android only, as now.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><div class="th none">—</div><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-08.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-change" id="s6" data-comment-target>
+<div class="meta"><span class="num">06</span><h3>What brings you here?</h3><span class="pill change">Change</span><p>Replaces &quot;What do you want less of&quot; and &quot;What do you want back&quot;. Porn and adult content is the first answer, with a clear privacy line.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-02.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-09.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+<div class="newcol"><div class="newlab">New</div><div class="mockwrap"><div class="phone"><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="pbar"><span class="back">‹</span><div class="segs"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><span class="help">?</span></div><div class="chap">YOU</div><div class="scr"><h3 class="big l">What brings you here?</h3><p class="sub l">Pick all that fit. Only this phone knows.</p>
+<div class="opt sel"><img src="art/obj_eye.webp"><div><b>Porn and adult content</b><span>I want it out of my life</span></div><i>✓</i></div>
+<div class="opt sel"><img src="art/obj_mobile.webp"><div><b>Endless feeds</b><span>TikTok, Reels, Shorts</span></div><i>✓</i></div>
+<div class="opt"><img src="art/obj_hourglass.webp"><div><b>Too much phone time</b><span>Hours I don't get back</span></div><i></i></div>
+<div class="opt"><img src="art/obj_moon.webp"><div><b>Late nights in bed</b><span>Sleep and mornings</span></div><i></i></div>
+<p class="fine l" style="margin-top:10px">This shapes your setup. It is never shown on a share card, a widget or a notification.</p>
+<div class="foot"><div class="gold">Continue</div></div></div></div></div></div>
+</article><article class="step v-keep" id="s7" data-comment-target>
+<div class="meta"><span class="num">07</span><h3>When it gets you</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-04.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-10.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s8" data-comment-target>
+<div class="meta"><span class="num">08</span><h3>How it leaves you</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-05.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-11.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s9" data-comment-target>
+<div class="meta"><span class="num">09</span><h3>Here is where to start</h3><span class="pill keep">Keep</span><p>Android only.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><div class="th none">—</div><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-12.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s10" data-comment-target>
+<div class="meta"><span class="num">10</span><h3>Time in feeds</h3><span class="pill keep">Keep</span><p>Android reads it from usage access; iPhone asks.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-03.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-13.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><div class="chapter">Why it's hard</div><article class="step v-keep" id="s11" data-comment-target>
+<div class="meta"><span class="num">11</span><h3>Your picture</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-06.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-14.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-change" id="s12" data-comment-target>
+<div class="meta"><span class="num">12</span><h3>It takes from you</h3><span class="pill change">Change</span><p>Adult content moves to the first card.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-07.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-15.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s13" data-comment-target>
+<div class="meta"><span class="num">13</span><h3>The tricks</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-08.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-16.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s14" data-comment-target>
+<div class="meta"><span class="num">14</span><h3>Not willpower</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-09.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-17.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><div class="chapter">What helps</div><article class="step v-keep" id="s15" data-comment-target>
+<div class="meta"><span class="num">15</span><h3>Put the glass over it</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-10.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-18.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-change" id="s16" data-comment-target>
+<div class="meta"><span class="num">16</span><h3>How Unlure helps</h3><span class="pill change">Change</span><p>Adult blocking moves to the top of the list.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-11.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-19.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s17" data-comment-target>
+<div class="meta"><span class="num">17</span><h3>An urge is a wave</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-12.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-20.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-new" id="s18" data-comment-target>
+<div class="meta"><span class="num">18</span><h3>A tree for every clean day</h3><span class="pill new">New</span><p>Replaces &quot;Your sprout lives on what you do&quot; (grows, cracks, breaks). Explains the tree a day, the willow, the gold seal and the great tree.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-13.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-21.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+<div class="newcol"><div class="newlab">New</div><div class="mockwrap"><div class="phone"><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="pbar"><span class="back">‹</span><div class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></div><span class="help">?</span></div><div class="chap">WHAT HELPS</div><div class="scr"><div class="kick">WHAT HELPS</div><h3 class="big l">A tree for every<br><span class="g">clean day.</span></h3>
+<div class="trow">
+ <div><img src="art/tree_soil.webp"><span>Morning<br>seed</span></div>
+ <div><img src="art/tree_sapling.webp"><span>1 pm<br>young tree</span></div>
+ <div><img src="art/tree_lemon.webp"><span>6 pm<br>full tree</span></div>
+ <div class="pl"><img src="art/tree_lemon.webp"><span>Tonight<br>planted</span></div></div>
+<div class="rule3"><img src="art/tree_dry.webp"><div><b>A slip dries that day's tree</b><span>Only that one. Tomorrow's seed is a willow, the tree of coming back.</span></div></div>
+<div class="rule3"><img src="art/glass_gold.webp" class="sq"><div><b>A closed page cracks the glass</b><span>The tree is fine. Breathe within 10 minutes and the crack is sealed with gold.</span></div></div>
+<div class="rule3"><img src="art/tree_pine.webp"><div><b>Your forest only grows</b><span>30 clean days in a row grow a great tree.</span></div></div>
+<div class="foot"><div class="gold">I want that</div></div></div></div></div></div>
+</article><article class="step v-change" id="s19" data-comment-target>
+<div class="meta"><span class="num">19</span><h3>The first weeks, honestly</h3><span class="pill change">Change</span><p>Same honesty, counted in trees: &quot;Week 1: your first trees, often a dry one&quot;.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-14.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-22.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s20" data-comment-target>
+<div class="meta"><span class="num">20</span><h3>Every part gets an answer</h3><span class="pill keep">Keep</span><p>Android only.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><div class="th none">—</div><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-23.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-change" id="s21" data-comment-target>
+<div class="meta"><span class="num">21</span><h3>Your day with Unlure</h3><span class="pill change">Change</span><p>&quot;Water the plant&quot; becomes &quot;Today&#x27;s seed&quot;.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-15.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-24.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s22" data-comment-target>
+<div class="meta"><span class="num">22</span><h3>What you would do instead</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-16.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-25.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><div class="chapter">Your plan</div><article class="step v-change" id="s23" data-comment-target>
+<div class="meta"><span class="num">23</span><h3>Close the door to adult content</h3><span class="pill change">Change</span><p>Moved to the start of the plan on both phones. Adult switches first, then the feed rules.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-18.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-32.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+<div class="newcol"><div class="newlab">New</div><div class="mockwrap"><div class="phone"><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="pbar"><span class="back">‹</span><div class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div><span class="help">?</span></div><div class="chap">YOUR PLAN</div><div class="scr"><h3 class="big l">First, close the door<br>to <span class="g">adult content</span>.</h3>
+<p class="sub l">Three switches, about a minute. This is what keeps your trees alive.</p>
+<div class="sw"><img src="art/obj_globe.webp"><div><b>Adult sites in every browser</b><span>The signed list, checked on this phone</span></div><em class="on">On</em></div>
+<div class="sw"><img src="art/obj_eye.webp"><div><b>Adult words in apps</b><span>Searches in Telegram, X, Reddit and more</span></div><em>Turn on</em></div>
+<div class="sw"><img src="art/obj_lock.webp"><div><b>A lock for weak nights</b><span>Gentle, firm or locked. Optional</span></div><em class="soft">Later</em></div>
+<p class="fine l" style="margin-top:8px">Then your feeds: which apps, how firm, quiet hours.</p>
+<div class="foot"><div class="gold">Turn on the next one</div></div></div></div></div></div>
+</article><article class="step v-keep" id="s24" data-comment-target>
+<div class="meta"><span class="num">24</span><h3>Which apps, how firm, try once, quiet hours</h3><span class="pill keep">Keep</span><p>Android: 4 screens as now. iPhone keeps its Screen Time steps.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><div class="th none">—</div><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-26.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s25" data-comment-target>
+<div class="meta"><span class="num">25</span><h3>Your reason, in your words</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-17.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-30.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s26" data-comment-target>
+<div class="meta"><span class="num">26</span><h3>Here is how we get your evenings back</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><div class="th none">—</div><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-31.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s27" data-comment-target>
+<div class="meta"><span class="num">27</span><h3>Three notifications</h3><span class="pill keep">Keep</span><p>Android now; iPhone gets the same ask later.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><div class="th none">—</div><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-33.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s28" data-comment-target>
+<div class="meta"><span class="num">28</span><h3>Try it: open YouTube</h3><span class="pill keep">Keep</span><p></p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><div class="th none">—</div><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-34.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-keep" id="s29" data-comment-target>
+<div class="meta"><span class="num">29</span><h3>Your pledge</h3><span class="pill keep">Keep</span><p>Hold to commit, as now.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-19.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-35.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article><article class="step v-new" id="s30" data-comment-target>
+<div class="meta"><span class="num">30</span><h3>Plant your first tree</h3><span class="pill new">New</span><p>Replaces &quot;Your seed is ready&quot; and Android&#x27;s &quot;First milestone: Friday&quot;. Pick the kind, when your day ends and the evening question.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-20.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-36.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+<div class="newcol"><div class="newlab">New</div><div class="mockwrap"><div class="phone"><div class="island"></div><div class="status"><span>9:41</span><span>●●● ⌁</span></div><div class="scr"><h3 class="big">Plant your first tree</h3><p class="sub">It grows today. Tonight it is planted for good.</p>
+<div class="seeds3"><div class="sd pick"><img src="art/tree_oak.webp">Oak</div><div class="sd"><img src="art/tree_pine.webp">Pine</div><div class="sd"><img src="art/tree_olive.webp">Olive</div></div>
+<p class="fine">Cherry, maple and lemon open with time you take back.</p>
+<div class="card2"><img src="art/obj_moon.webp"><div><b>My day ends at</b><span>Up late? Your tree is planted when your day ends.</span></div><em class="pill">midnight</em></div>
+<div class="card2"><img src="art/obj_bell.webp"><div><b>Evening question</b><span>"How was today?" One honest tap.</span></div><em class="pill">9:30 pm</em></div>
+<div class="foot"><div class="gold">Plant it</div><p class="fine">First tree tonight. First great tree after 30 clean days in a row.</p></div></div></div></div></div>
+</article><article class="step v-keep" id="s31" data-comment-target>
+<div class="meta"><span class="num">31</span><h3>Free and Plus</h3><span class="pill keep">Keep</span><p>Same offer as the website: €29.99 a year, 7 days free.</p>
+<button type="button" class="cbtn" hidden>Comment</button></div>
+<div class="nowpair"><figure><img class="th" src="img/ios-ob-21.webp" alt="iPhone now"><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-37.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div>
+
+</article>
+<div class="chapter">Removed</div>
+<article class="step v-cut" data-comment-target><div class="meta"><span class="num">×</span><h3>Cut: "It grows when you stay away"</h3><span class="pill cut">Cut</span><p>Android only. It explains the old tree; the new opening and "A tree for every clean day" replace it.</p><button type="button" class="cbtn" hidden>Comment</button></div><div class="nowpair"><figure><div class="th none">—</div><figcaption>iPhone now</figcaption></figure><figure><img class="th" src="img/and-ob-02.webp" alt="Android now"><figcaption>Android now</figcaption></figure></div></article>
+</div>
+<script>
+(async () => {
+  const c = window.claude ? await window.claude.use("comments") : null;
+  if (!c) return;
+  document.querySelectorAll(".cbtn").forEach(btn => {
+    btn.hidden = false;
+    btn.addEventListener("click", async () => {
+      try { await c.openComposer({ element: btn.closest("article") }); }
+      catch (e) { if (e && e.code === "unavailable") document.querySelectorAll(".cbtn").forEach(b => { b.hidden = true; }); }
+    });
+  });
+})();
+</script>
