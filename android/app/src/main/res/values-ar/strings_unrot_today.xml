@@ -1,79 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Unrot's Today, in Arabic. Unrot only. -->
 <resources>
-    <string name="ut_eyebrow">%1$s · اليوم %2$d</string>
-    <string name="ut_chip_closed">كلها مغلقة</string>
-    <string name="ut_chip_open">%1$d مفتوحة</string>
     <string name="ut_chip_cracked">تشقّق</string>
-    <string name="ut_chip_desc">الدرع: %1$s. افتح الدرع</string>
 
-    <string name="ut_stage_day">%1$s · اليوم %2$d</string>
-    <string name="ut_stage_cracked">تشقّق عند %1$s</string>
-    <string name="ut_stage_gold">مختوم بالذهب · اليوم %1$d</string>
     <string name="ut_stage_broken">زجاج جديد</string>
     <string name="ut_stage_resting">راحة · ساعات الهدوء</string>
-    <string name="ut_clean_since">نظيف، منذ %1$s</string>
-    <string name="ut_clean_today">نظيف، منذ اليوم</string>
     <string name="ut_seal_left">باقٍ لختم الشقّ بالذهب</string>
-    <string name="ut_clock_desc">%1$d أيام و%2$d ساعات و%3$d دقائق نظيفة</string>
-    <string name="ut_seal_desc">باقٍ %1$d دقائق و%2$d ثوانٍ لختم الشقّ بالذهب</string>
 
-    <string name="ut_next_in">بعد %1$s</string>
-    <string name="ut_next_of">%1$s من %2$s وقت مستعاد</string>
-    <string name="ut_next_top">اكتمل نموّ النبتة</string>
-    <string name="ut_next_top_body">%1$s وقت مستعاد في المجموع</string>
     <string name="ut_nothing_lost">لم يضِع شيء</string>
-    <plurals name="ut_seal_body">
-        <item quantity="zero">ثلاثة أنفاس بطيئة تختمه. أيامك النظيفة باقية.</item>
-        <item quantity="one">ثلاثة أنفاس بطيئة تختمه. يومك النظيف باقٍ.</item>
-        <item quantity="two">ثلاثة أنفاس بطيئة تختمه. يوماك النظيفان باقيان.</item>
-        <item quantity="few">ثلاثة أنفاس بطيئة تختمه. أيامك النظيفة الـ%1$d باقية.</item>
-        <item quantity="many">ثلاثة أنفاس بطيئة تختمه. أيامك النظيفة الـ%1$d باقية.</item>
-        <item quantity="other">ثلاثة أنفاس بطيئة تختمه. أيامك النظيفة الـ%1$d باقية.</item>
-    </plurals>
-    <string name="ut_seal_body_new">ثلاثة أنفاس بطيئة تختمه. لا يُؤخذ شيء مما استعدته.</string>
 
-    <string name="ut_tile_panes">%1$d / %2$d</string>
-    <string name="ut_tile_panes_label">ألواح مغلقة</string>
-    <string name="ut_tile_page_label">صفحة أُوقفت</string>
-    <string name="ut_tile_trees_label">أشجار في غابتك</string>
-    <string name="ut_tile_back_label">مستعاد اليوم</string>
 
-    <string name="ut_tool_notes">ملاحظات</string>
 
-    <string name="ut_adult_closed">المحتوى الإباحي مغلق</string>
-    <string name="ut_adult_closed_body">كل تطبيق ومتصفح · %1$d من %2$d ألواح</string>
-    <plurals name="ut_adult_open">
-        <item quantity="zero">لا ألواح مفتوحة</item>
-        <item quantity="one">لوح واحد مفتوح</item>
-        <item quantity="two">لوحان مفتوحان</item>
-        <item quantity="few">%1$d ألواح مفتوحة</item>
-        <item quantity="many">%1$d لوحًا مفتوحًا</item>
-        <item quantity="other">%1$d لوح مفتوح</item>
-    </plurals>
-    <string name="ut_adult_open_body">انظر ما المفتوح وأصلحه من الدرع</string>
-    <string name="ut_adult_cracked">أُوقفت صفحة عند %1$s</string>
-    <string name="ut_adult_cracked_body">لم يضِع شيء. تنفّس لتختم الزجاج</string>
 
-    <string name="ut_three_count">%1$d من 3</string>
-    <string name="ut_three_checked">سجّلت حالك</string>
-    <string name="ut_three_checkin">سجّل حالك</string>
-    <string name="ut_three_checkin_body">كيف اليوم؟ لمسة واحدة</string>
-    <string name="ut_three_pause">وقفة واحدة قبل أي موجز</string>
-    <string name="ut_three_not_yet">ليس بعد اليوم</string>
-    <string name="ut_three_done">تمّ اليوم</string>
-    <string name="ut_three_under">أقل من معدّلك السابق</string>
-    <string name="ut_three_under_body">%1$s من %2$s حتى الآن</string>
-    <string name="ut_three_under_unknown">بضعة أيام من الاستخدام تُعرّف أنروت بمعدّلك السابق</string>
 
     <string name="ut_help_now">ساعدني الآن</string>
     <string name="ut_help_seal">تنفّس لتختمه</string>
 
     <string name="ut_hard_title">مررتُ بلحظة صعبة</string>
-    <string name="ut_hard_body">لا يرى هذا أحد. إنه يغيّر الزجاج فقط.</string>
     <string name="ut_hard_stopped">بحثتُ عنه، وأُوقف</string>
-    <string name="ut_hard_through">وصلني</string>
-    <string name="ut_hard_pull">مجرد رغبة قوية</string>
 
     <string name="ut_more_title">المزيد</string>
     <string name="ut_more_help_body">تنفّس حتى تمرّ</string>
@@ -97,7 +41,6 @@
 
     <string name="ut_breathe">تنفّس</string>
     <string name="ut_new_rule">قاعدة جديدة</string>
-    <string name="ut_setup_next">التالي: %1$s</string>
     <string name="ut_return_back">أمس استرجعت %1$s.</string>
     <plurals name="ut_return_walked">
         <item quantity="zero">أمس ابتعدت عن تطبيق %d مرة.</item>
@@ -109,40 +52,5 @@
     </plurals>
     <string name="ut_grew">بلغت مرحلة %1$s</string>
     <string name="ut_first_rule">قاعدتك الأولى عملت للتو.</string>
-    <string name="ut_grow_next">%1$s أخرى حتى %2$s</string>
-    <string name="ut_clean_planted">منذ زرعت بذرتك</string>
-    <string name="ut_stage_of">%1$s · %2$d من %3$d</string>
-    <string name="ut_grow_next_planted">زُرعت. بقي %1$s حتى %2$s</string>
-    <string name="ut_grow_plant">بقي %1$s ثم تُزرع في غابتك</string>
-    <string name="ut_stage_jar">%1$s · الجرّة %2$d</string>
-    <string name="ut_sources_title">ما الذي يسقي نبتتك</string>
-    <string name="ut_water_time">وقت استعدته من الخلاصات</string>
-    <string name="ut_water_time_sub">يُقاس بيومك المعتاد أنت</string>
-    <string name="ut_water_clean">الأيام النظيفة</string>
-    <string name="ut_water_clean_sub">%1$s من الماء لكل يوم</string>
-    <string name="ut_water_acts">الابتعاد أو نَفَس</string>
-    <string name="ut_water_acts_sub">%1$s من الماء لكل مرة، %2$d في اليوم</string>
-    <string name="ut_water_acts_today">%1$d من %2$d اليوم</string>
-    <string name="ut_water_act_moment">+%1$s من الماء. هكذا تنمو.</string>
-    <string name="ut_planted_moment">زُرعت شجرتك في الغابة. بذرة جديدة تحت الزجاج.</string>
-    <string name="ut_setup_risk">المواقع الإباحية ما زالت تُفتح</string>
-    <string name="ut_setup_risk_body">أغلقها. نحو دقيقة</string>
-    <string name="ut_setup_risk_go">أغلق</string>
-    <string name="ut_tonight_title">بعد 30 يومًا نظيفًا تصبح هذه شجرتك الأولى</string>
-    <string name="ut_tonight_body">كل يوم نظيف يزيدها يومًا</string>
-    <string name="ut_three_lead">ابدأ بالأولى</string>
-    <string name="ut_water_title">استعدت %1$s أمس</string>
-    <string name="ut_water_body">اضغط لتسقي نبتتك</string>
-    <string name="ut_watered">سُقيت بـ %1$s من أمس</string>
-    <string name="ut_watered_body">عُد غداً صباحاً</string>
-    <string name="ut_water_moment">+%1$s من أمس</string>
-    <string name="ut_stages_open">شاهد المراحل السبع</string>
-    <string name="ut_stages_title">سبع مراحل، ثم بذرة أخرى</string>
-    <string name="ut_stages_body">تنمو النبتة بالماء: وقت تستعيده من الخلاصات، وأيام نظيفة، وكل مرة تبتعد فيها. اليوم الصعب يبطئها. لا تصغر أبدًا، والشجرة المكتملة تُزرع في غابتك.</string>
     <string name="ut_stages_here">أنت هنا</string>
-    <string name="ut_stages_reached">تمّت</string>
-    <string name="ut_stages_at">%1$s من الماء</string>
-    <string name="um_new_stage">مرحلة جديدة</string>
-    <string name="um_stage_body">%1$s من الماء حتى الآن. لا تصغر أبدًا.</string>
-    <string name="um_see_plant">شاهد نبتتي</string>
 </resources>

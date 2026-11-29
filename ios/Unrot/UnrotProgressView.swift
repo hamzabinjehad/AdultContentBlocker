@@ -1,12 +1,11 @@
 import Charts
 import SwiftUI
 
-/// Progress, laid out as on Android (UnrotProgress.kt): the wood edge to edge with
-/// the one gold number, Week / Month / All, the next kind of tree, the gauge
-/// (feed time against the person's before), four habits and what was earned.
-/// Below them, what the iPhone keeps on top: the path, the feed chart, the hard
-/// hours, how the week felt and the private "kept out" card. A heavy day is a
-/// small plant, never a dead one; nothing here is ever wiped.
+/// Forest (design/unrot-app-v2-2026-11-29, screen 06, with BEST-OF-BOTH): the level as the title
+/// with "?" and share beside it, the hill, three counts, what was earned and the month calendar;
+/// then the week (or month, or all) and the gauge, unfolded, and the seed box. One folded "Your
+/// time" keeps the deeper charts: the feed chart, when the pull comes, how the week felt, what was
+/// kept out and four habits. A heavy day is a small plant, never a dead one; nothing is ever wiped.
 struct UnrotProgressView: View {
     @AppStorage(ReminderScheduler.enabledKey) private var remindersOn = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -20,19 +19,22 @@ struct UnrotProgressView: View {
     let now: Date
     @State private var explain = false
     @State private var range: ChartRange = .week
-    /// The wood's own switch: 0 week, 1 month, 2 all.
+    /// The range switch in Your time: 0 week, 1 month, 2 all.
     @State private var woodRange = 0
     @State private var seedBox = false
     @State private var quietNights = 0
-    @State private var pathOpen = false
+    /// Your time is folded until opened.
+    @State private var timeOpen = false
     private static let trendIcons = ["arrow.down.right", "arrow.up.right"]
     @State private var scrubDay: Date?
     @State private var openDay: DayRef?
-    /// The habit rings fill once, when Progress first appears.
+    /// The habit rings fill once, when they first appear.
     @State private var grown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onOpenNotes: (Date) -> Void = { _ in }
     var onCheckIn: () -> Void = {}
+    /// Opens a tool from a habit tile (quiet hours, Focus, Breathe).
+    var onTool: (UnrotTool) -> Void = { _ in }
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var week: [Date] { UnrotFormat.lastDays(7, now: now) }
@@ -43,57 +45,13 @@ struct UnrotProgressView: View {
         measuredWeek.isEmpty ? nil : measuredWeek.reduce(0, +) / measuredWeek.count
     }
 
-    /// Growth only: stage, time given back and the day. Never adult numbers.
-    @MainActor private var shareImage: Image? {
-        let renderer = ImageRenderer(content: ShareCard(stage: store.forest().stage,
-                                                        givenBack: store.givenBackMinutes, day: store.day(now)))
-        renderer.scale = 3
-        return renderer.uiImage.map { Image(uiImage: $0) }
-    }
-
     var body: some View {
+        ScrollViewReader { scroller in
         ScrollView {
             VStack(spacing: 16) {
-                UTitleBar(title: "u.tab.progress") {
-                    ShareLink(item: shareImage ?? Image(systemName: "leaf"),
-                              preview: SharePreview(Text("u.share.title"), image: shareImage ?? Image(systemName: "leaf"))) {
-                        Image(systemName: "square.and.arrow.up").font(.title3).foregroundStyle(UPalette.ink)
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(Text("u.share.button"))
-                    Button { explain = true } label: {
-                        Image(systemName: "questionmark.circle").font(.title3).foregroundStyle(UPalette.ink)
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(Text("u.progress.explain"))
-                }
-                // The wood opens the page, edge to edge, and carries the one gold number (UnrotWood.swift).
-                // The forest opens the page: clean days in all, and every tree that left the glass.
-                UnrotForestCard(store: store, now: now)
-                // The seed box: kinds open with the time given back.
-                Button { seedBox = true } label: {
-                    HStack(spacing: 12) {
-                        Image("obj_sprout").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("u.seed.title").font(.uDisplay(17, weight: .regular)).foregroundStyle(UPalette.ink)
-                            Group {
-                                if let next = TreeRuns.nextSeed(givenBack: store.givenBackMinutes), let need = TreeRuns.seedMinutes(next) {
-                                    Text("u.seed.progress \(UnrotFormat.short(minutes: store.givenBackMinutes)) \(UnrotFormat.short(minutes: need))")
-                                } else {
-                                    Text("u.seed.allOpen")
-                                }
-                            }
-                            .font(.footnote).foregroundStyle(UPalette.dim)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(UPalette.dim)
-                    }
-                    .padding(.horizontal, 14).padding(.vertical, 12)
-                    .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(UPressStyle())
-                // Week, month or all time; then the next kind of tree as one row.
+                UnrotForestCard(store: store, now: now, onOpenDay: { day in openDay = DayRef(date: day) },
+                                titleTrailing: AnyView(titleButtons), belowCounts: AnyView(earned))
+                // The week and the gauge, unfolded: only the deeper charts stay in Your time.
                 ProgressRangeSwitch(range: $woodRange)
                 switch woodRange {
                 case 0: UnrotWeekCard(store: store, now: now)
@@ -101,13 +59,8 @@ struct UnrotProgressView: View {
                 default: UnrotRangeCard(store: store, now: now, days: 0, feedWatched: facts.feedWatched)
                 }
                 gauge
-                habits
-                earned
-                // What the iPhone keeps on top of Android's page, all real records, further down.
-                bars
-                pullHours
-                moodWeek
-                keptOut
+                seedBoxRow
+                yourTime
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 120)
@@ -120,13 +73,120 @@ struct UnrotProgressView: View {
             UnrotSeedBoxSheet(store: store, now: now)
         }
         .sheet(item: $openDay) { ref in
-            UnrotDayView(store: store, date: ref.date) {
-                let day = ref.date
+            UnrotDayView(store: store, date: ref.date) { day in
                 openDay = nil
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onOpenNotes(day) }
             }
         }
-        .onAppear { quietNights = Self.readQuietNights() }
+        .onAppear {
+            quietNights = Self.readQuietNights()
+            #if DEBUG
+            // Screenshots: `-unrot-forest-day 11` opens the page of the day eleven days ago;
+            // `-unrot-time-open` opens Your time.
+            let args = ProcessInfo.processInfo.arguments
+            if openDay == nil, let i = args.firstIndex(of: "-unrot-forest-day"), args.indices.contains(i + 1), let back = Int(args[i + 1]) {
+                openDay = DayRef(date: TreeRuns.date(ofDay: store.forest(now: now).today - back))
+            }
+            if args.contains("-unrot-time-open") {
+                timeOpen = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { scroller.scrollTo("your-time", anchor: .top) }
+            }
+            #endif
+        }
+        }
+    }
+
+    // MARK: - Title bar and seed box
+
+    /// "?" (how this works) and share, beside the level title. The share card shows the forest and
+    /// today's tree, never anything else.
+    private var titleButtons: some View {
+        let share = ShareCard.image(store: store, now: now)
+        return HStack(spacing: 2) {
+            ShareLink(item: share, preview: SharePreview(Text("u.share.title"), image: share)) {
+                Image(systemName: "square.and.arrow.up").font(.title3).foregroundStyle(UPalette.ink)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(Text("u.share.button"))
+            Button { explain = true } label: {
+                Image(systemName: "questionmark.circle").font(.title3).foregroundStyle(UPalette.ink)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(Text("u.progress.explain"))
+        }
+    }
+
+    /// The seed box: kinds open with the time given back.
+    private var seedBoxRow: some View {
+        Button { seedBox = true } label: {
+            HStack(spacing: 12) {
+                Image("obj_sprout").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("u.seed.title").font(.uDisplay(17, weight: .regular)).foregroundStyle(UPalette.ink)
+                    Group {
+                        if let next = TreeRuns.nextSeed(givenBack: store.givenBackMinutes), let need = TreeRuns.seedMinutes(next) {
+                            let have = UnrotFormat.short(minutes: store.givenBackMinutes), needText = UnrotFormat.short(minutes: need)
+                            Text("u.seed.progress \(have) \(needText)")
+                        } else {
+                            Text("u.seed.allOpen")
+                        }
+                    }
+                    .font(.footnote).foregroundStyle(UPalette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(UPalette.dim)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(UPressStyle())
+    }
+
+    // MARK: - Your time, folded
+
+    @ViewBuilder private var yourTime: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.25)) { timeOpen.toggle() }
+        } label: {
+            HStack(spacing: 12) {
+                Image("obj_hourglass").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("u.time.title").font(.uDisplay(19, weight: .regular)).foregroundStyle(UPalette.ink)
+                    let given = UnrotFormat.short(minutes: store.givenBackMinutes)
+                    Text("u.time.sub \(given)").font(.footnote).foregroundStyle(UPalette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(UPalette.dim)
+                    .rotationEffect(.degrees(timeOpen ? 180 : 0))
+            }
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(UPressStyle())
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityValue(timeOpen ? Text("u.time.open") : Text("u.time.closed"))
+        .id("your-time")
+        if timeOpen {
+            VStack(spacing: 16) {
+                bars
+                pullHours
+                moodWeek
+                keptOut
+                habits
+                Button { explain = true } label: {
+                    Text("u.progress.explain").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+            }
+            .transition(.opacity)
+        }
     }
 
     // MARK: - Gauge
@@ -288,7 +348,17 @@ struct UnrotProgressView: View {
         }
     }
 
-    private func habitTile(_ h: Habit) -> some View {
+    /// "Add quiet hours", "Start a session" and "Try one breath" are invitations: a tap does them.
+    @ViewBuilder private func habitTile(_ h: Habit) -> some View {
+        let tool: UnrotTool? = ["sleep": .rules, "focus": .focus, "calm": .breathe][h.id]
+        if let tool {
+            Button { onTool(tool) } label: { habitFace(h) }.buttonStyle(UPressStyle())
+        } else {
+            habitFace(h)
+        }
+    }
+
+    private func habitFace(_ h: Habit) -> some View {
         HStack(spacing: 11) {
             ZStack {
                 Circle().stroke(Color.white.opacity(0.10), lineWidth: 4.5)
@@ -317,147 +387,62 @@ struct UnrotProgressView: View {
 
     // MARK: - Earned
 
-    /// What the days so far have earned: reached in colour, the next ones waiting. Nothing here can be lost.
+    /// Tree milestones, under the forest's counts: the first tree, 7, 14 and 30 clean days in a
+    /// row, the first gold seal and the first great tree. Only what really happened lights up;
+    /// nothing is projected, and nothing here can be lost.
     private var earned: some View {
-        let day = max(1, store.day(now))
-        let medals: [(at: Int, art: String, label: Text)] = [
-            (2, "obj_leaf", Text("u.pr.firstTree")), (7, "obj_medal", Text("u.pr.days \(7)")),
-            (14, "obj_trophy", Text("u.pr.days \(14)")), (30, "obj_star", Text("u.pr.days \(30)"))
+        let forest = store.forest(now: now)
+        var best = 0, run = 0
+        for tree in forest.trees {
+            run = tree.dry ? 0 : run + 1
+            best = max(best, run)
+        }
+        let medals: [(won: Bool, art: String, label: Text)] = [
+            (forest.planted >= 1, "obj_leaf", Text("u.pr.firstTree")),
+            (best >= 7, "obj_medal", Text("u.pr.row \(7)")),
+            (best >= 14, "obj_trophy", Text("u.pr.row \(14)")),
+            (best >= 30, "obj_star", Text("u.pr.row \(30)")),
+            (forest.sealedTrees >= 1, "glass_gold", Text("u.pr.firstSeal")),
+            (forest.greatTrees >= 1, "tree_gold", Text("u.pr.firstGreat"))
         ]
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 9), count: typeSize.isAccessibilitySize ? 2 : 3)
         return VStack(alignment: .leading, spacing: 9) {
-            Text("u.pr.earned").font(.uDisplay(22, weight: .regular)).foregroundStyle(UPalette.ink)
-                .padding(.leading, 2).padding(.top, 6)
+            Text("u.pr.earned").font(.uDisplay(20, weight: .regular)).foregroundStyle(UPalette.ink)
+                .padding(.leading, 2)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 9) {
+            LazyVGrid(columns: columns, spacing: 9) {
                 ForEach(0..<medals.count, id: \.self) { index in
                     let medal = medals[index]
-                    let won = day >= medal.at
                     VStack(spacing: 5) {
-                        Image(medal.art).resizable().scaledToFit().frame(width: 40, height: 40)
-                            .saturation(won ? 1 : 0).opacity(won ? 1 : 0.4)
-                        medal.label.font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                            .foregroundStyle(won ? UPalette.ink : UPalette.dim.opacity(0.6))
+                        Image(medal.art).resizable().scaledToFit().frame(width: 38, height: 38)
+                            // The sealed jar is a painting, not a cut-out: it fades into the tile.
+                            .mask(RadialGradient(colors: medal.art.hasPrefix("glass_") ? [.black, .black, .clear] : [.black, .black],
+                                                 center: .center, startRadius: 0, endRadius: 21))
+                            .saturation(medal.won ? 1 : 0).opacity(medal.won ? 1 : 0.4)
+                            .accessibilityHidden(true)
+                        medal.label.font(.caption2.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.75)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(medal.won ? UPalette.ink : UPalette.dim.opacity(0.6))
                     }
-                    .padding(.horizontal, 4).padding(.vertical, 11)
-                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 4).padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, minHeight: 84)
                     .background {
-                        if won {
+                        if medal.won {
                             RadialGradient(colors: [UPalette.gold.opacity(0.20), .clear], center: .center, startRadius: 0, endRadius: 50)
                         }
                     }
                     .progressLit(corner: 20)
                     .overlay {
-                        if won {
+                        if medal.won {
                             RoundedRectangle(cornerRadius: 20, style: .continuous)
                                 .strokeBorder(LinearGradient(colors: [UPalette.gold.opacity(0.55), UPalette.gold.opacity(0.2)],
                                                              startPoint: .top, endPoint: .bottom), lineWidth: 1)
                         }
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(won ? .isSelected : [])
+                    .accessibilityAddTraits(medal.won ? .isSelected : [])
                 }
             }
-        }
-    }
-
-    // MARK: - Your path
-
-    /// The seven stages, the day each was reached (tap opens it) and how far the next is.
-    private var path: some View {
-        let steps = StagePath.steps(dailyWater: store.dailyWater(now: now), startDay: store.startedAt.map { UnrotFormat.dayKey($0) },
-                                    jarTrees: store.water.jarTrees)
-        let current = store.water.stage
-        return ProgressCardBox {
-            HStack {
-                ULabel("u.path.title")
-                Spacer()
-                Button {
-                    withAnimation(.easeInOut(duration: 0.25)) { pathOpen.toggle() }
-                } label: {
-                    Text(pathOpen ? "u.path.less" : "u.path.all").font(.caption.weight(.bold)).foregroundStyle(UPalette.goldLight)
-                }
-            }
-            if !pathOpen { compactPath(steps: steps, current: current) }
-            if pathOpen {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(steps, id: \.stage) { step in
-                    let reachedDate = step.reached.flatMap { UnrotFormat.date(fromKey: $0) }
-                    Button { if let reachedDate { openDay = DayRef(date: reachedDate) } } label: {
-                        HStack(alignment: .center, spacing: 12) {
-                            ZStack {
-                                Circle().fill(step.stage <= current ? AnyShapeStyle(UPalette.goldFill) : AnyShapeStyle(Color.white.opacity(0.08)))
-                                Image(systemName: step.stage <= current ? "checkmark" : step.stage == current + 1 ? "leaf" : "lock.fill")
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(step.stage <= current ? UPalette.onGold : UPalette.dim)
-                            }
-                            .frame(width: 30, height: 30)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(LocalizedStringKey(GlassStage.nameKeys[step.stage])).font(.subheadline.weight(.bold))
-                                    .foregroundStyle(step.stage <= current + 1 ? UPalette.ink : UPalette.dim)
-                                if let reachedDate {
-                                    Text(reachedDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
-                                        .font(.caption).foregroundStyle(UPalette.dim)
-                                } else if step.stage == current + 1, let left = store.water.toNextStage {
-                                    Text("u.glass.next \(UnrotFormat.short(minutes: left))").font(.caption).foregroundStyle(UPalette.goldLight)
-                                } else {
-                                    Text(verbatim: UnrotFormat.short(minutes: GlassStage.thresholds[step.stage]))
-                                        .font(.caption).foregroundStyle(UPalette.dim.opacity(0.7))
-                                }
-                            }
-                            Spacer()
-                            if reachedDate != nil {
-                                Image(systemName: "chevron.forward").font(.caption2.weight(.bold)).foregroundStyle(UPalette.dim)
-                            }
-                        }
-                        .padding(.vertical, 6)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(reachedDate == nil)
-                    .accessibilityElement(children: .combine)
-                    if step.stage < GlassStage.last {
-                        Rectangle().fill(step.stage < current ? UPalette.gold : Color.white.opacity(0.1))
-                            .frame(width: 2, height: 10).padding(.leading, 14)
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
-            }
-        }
-    }
-
-    /// Seven dots on one line, the current stage named, and the next one's distance.
-    private func compactPath(steps: [StagePath.Step], current: Int) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 0) {
-                ForEach(steps, id: \.stage) { step in
-                    Circle()
-                        .fill(step.stage <= current ? AnyShapeStyle(UPalette.goldFill) : AnyShapeStyle(Color.white.opacity(0.12)))
-                        .frame(width: step.stage == current ? 18 : 10, height: step.stage == current ? 18 : 10)
-                        .overlay { if step.stage == current { Circle().stroke(UPalette.gold.opacity(0.35), lineWidth: 5) } }
-                    if step.stage < GlassStage.last {
-                        Rectangle().fill(step.stage < current ? UPalette.gold : Color.white.opacity(0.12)).frame(height: 2)
-                    }
-                }
-            }
-            .padding(.horizontal, 4)
-            .accessibilityHidden(true)
-            rowLayout {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(LocalizedStringKey(GlassStage.nameKeys[current])).font(.headline).foregroundStyle(UPalette.ink)
-                        .fixedSize()
-                    if let key = steps[current].reached, let date = UnrotFormat.date(fromKey: key) {
-                        Text(date.formatted(.dateTime.day().month(.abbreviated))).font(.caption).foregroundStyle(UPalette.dim)
-                    }
-                }
-                if !typeSize.isAccessibilitySize { Spacer() }
-                if current < GlassStage.last, let left = store.water.toNextStage {
-                    let nextName = Text(LocalizedStringKey(GlassStage.nameKeys[current + 1]))
-                    let leftText = UnrotFormat.short(minutes: left)
-                    Text("u.stageUp.next \(nextName) \(leftText)").font(.caption.weight(.semibold)).foregroundStyle(UPalette.goldLight)
-                }
-            }
-            .accessibilityElement(children: .combine)
         }
     }
 
@@ -494,7 +479,7 @@ struct UnrotProgressView: View {
                 .background(Color.white.opacity(0.08), in: Capsule())
             }
             if let trend = WeekTrend.make(days14: UnrotFormat.lastDays(14, now: now).map { UnrotFormat.dayKey($0) },
-                                          today: store.today(now), feed: store.feed) {
+                                          today: store.feedDay(now), feed: store.feed) {
                 // Only the change: the card's own "a day" figure is in the numbers below.
                 let change = "\(abs(trend.percent))%"
                 HStack(spacing: 6) {
@@ -566,7 +551,7 @@ struct UnrotProgressView: View {
             .overlay {
                 if points.allSatisfy({ $0.minutes == nil }) {
                     VStack(spacing: 6) {
-                        Image(systemName: "chart.bar").font(.title2).foregroundStyle(UPalette.dim)
+                        Image("obj_chart").resizable().scaledToFit().frame(width: 40, height: 40).opacity(0.8)
                         Text("u.chart.empty").font(.footnote).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
                     }
                     .padding(.horizontal, 24)
@@ -583,7 +568,7 @@ struct UnrotProgressView: View {
 
     /// Average, days under before, the lightest day (tap opens it) and time given back in the range.
     private func rangeNumbers(_ days: [Date]) -> some View {
-        let stats = RangeStats.make(days: days.map { UnrotFormat.dayKey($0) }, today: store.today(now),
+        let stats = RangeStats.make(days: days.map { UnrotFormat.dayKey($0) }, today: store.feedDay(now),
                                     feed: store.feed, gains: store.gains, before: store.answers.beforeMinutes)
         let lightestDate = stats.lightest.flatMap { l in days.first { UnrotFormat.dayKey($0) == l.key } }
         return HStack(spacing: 0) {
@@ -628,11 +613,15 @@ struct UnrotProgressView: View {
                 ForEach(Array(zip(week, entries)), id: \.0) { date, entry in
                     Button { openDay = DayRef(date: date) } label: {
                     VStack(spacing: 6) {
-                        Image(systemName: entry.map { UnrotCheckInSheet.moods[max(0, min(4, $0.mood))].0 } ?? "circle.dotted")
-                            .font(.body)
-                            .foregroundStyle(entry == nil ? UPalette.dim.opacity(0.5) : UPalette.goldLight)
-                            .frame(width: 36, height: 36)
-                            .background(entry == nil ? Color.clear : UPalette.gold.opacity(0.12), in: Circle())
+                        Group {
+                            if let entry {
+                                Image(UnrotCheckInSheet.moods[max(0, min(4, entry.mood))].0).resizable().scaledToFit().padding(5)
+                            } else {
+                                Circle().strokeBorder(UPalette.dim.opacity(0.4), style: StrokeStyle(lineWidth: 1.2, dash: [2, 3])).padding(6)
+                            }
+                        }
+                        .frame(width: 36, height: 36)
+                        .background(entry == nil ? Color.clear : UPalette.gold.opacity(0.12), in: Circle())
                         Text(date.formatted(.dateTime.weekday(.narrow))).font(.caption2).foregroundStyle(UPalette.dim)
                     }
                     .frame(maxWidth: .infinity)
@@ -702,10 +691,10 @@ struct UnrotProgressView: View {
                 if let slot = ReminderPlan.slots[slotKey] {
                     let at = slotTime(slot)
                     if covered {
-                        Label { Text("u.pullHours.covered \(at)") } icon: { Image(systemName: "bell.badge") }
+                        Label { Text("u.pullHours.covered \(at)") } icon: { Image("obj_bell").resizable().scaledToFit().frame(width: 20, height: 20) }
                             .font(.footnote).foregroundStyle(UPalette.leaf)
                     } else {
-                        UPillButton(title: "u.pullHours.remind \(at)", systemImage: "bell") { remind(before: slotKey) }
+                        UPillButton(title: "u.pullHours.remind \(at)") { remind(before: slotKey) }
                     }
                 }
             }
@@ -738,7 +727,7 @@ struct UnrotProgressView: View {
     private var keptOut: some View {
         ProgressCardBox {
             HStack(spacing: 8) {
-                Image(systemName: "shield.lefthalf.filled").foregroundStyle(UPalette.leaf)
+                Image("obj_shield").resizable().scaledToFit().frame(width: 24, height: 24).accessibilityHidden(true)
                 ULabel("u.kept.title")
             }
             HStack(spacing: 10) {
@@ -747,7 +736,8 @@ struct UnrotProgressView: View {
                 keptTile("\(store.triesThisWeek(now))", "u.kept.tries")
                 keptTile("\(store.seams)", "u.kept.seams")
             }
-            Label("u.kept.private", systemImage: "lock.fill").font(.caption).foregroundStyle(UPalette.dim)
+            Label { Text("u.kept.private") } icon: { Image("obj_lock").resizable().scaledToFit().frame(width: 16, height: 16) }
+                .font(.caption).foregroundStyle(UPalette.dim)
         }
     }
 
@@ -768,46 +758,6 @@ struct UnrotProgressView: View {
             ULabel("u.explain.slipTitle")
             Text("u.explain.slip").foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
             Text("u.info.iphone").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// A pot with a plant whose size is the day's gain. Never dead.
-struct Pot: View, Animatable {
-    var size: Double
-    /// Lets a plant grow smoothly when its size changes.
-    var animatableData: Double {
-        get { size }
-        set { size = newValue }
-    }
-
-    var body: some View {
-        Canvas { context, canvas in
-            let w = canvas.width, h = canvas.height
-            let potTop = h * 0.68
-            var pot = Path()
-            pot.move(to: CGPoint(x: w * 0.22, y: potTop))
-            pot.addLine(to: CGPoint(x: w * 0.78, y: potTop))
-            pot.addLine(to: CGPoint(x: w * 0.68, y: h))
-            pot.addLine(to: CGPoint(x: w * 0.32, y: h))
-            pot.closeSubpath()
-            context.fill(pot, with: .color(Color(red: 0.70, green: 0.42, blue: 0.24)))
-            guard size > 0 else { return }
-            let stem = potTop * size * 0.9
-            var line = Path()
-            line.move(to: CGPoint(x: w / 2, y: potTop))
-            line.addLine(to: CGPoint(x: w / 2, y: potTop - stem))
-            context.stroke(line, with: .color(Color(red: 0.36, green: 0.62, blue: 0.33)), lineWidth: 2.5)
-            let leaf = max(5, 16 * size)
-            for (dx, dy) in [(-1.0, 0.55), (1.0, 0.8)] {
-                let y = potTop - stem * dy
-                let rect = CGRect(x: w / 2 + (dx < 0 ? -leaf : 0), y: y - leaf * 0.35, width: leaf, height: leaf * 0.7)
-                context.fill(Path(ellipseIn: rect), with: .color(UPalette.leaf))
-            }
-            if size >= 0.85 {
-                context.fill(Path(ellipseIn: CGRect(x: w / 2 - 5, y: potTop - stem - 5, width: 10, height: 10)),
-                             with: .color(UPalette.gold))
-            }
         }
     }
 }

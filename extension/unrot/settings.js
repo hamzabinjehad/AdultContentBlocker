@@ -46,12 +46,12 @@ function problem(reply) {
   if (reply?.field === "customTerms") return "Some words could not be used. Each needs 4 to 100 characters.";
   switch (reply?.reason) {
     case "locked": return "A commitment is running, so this can’t be loosened until it ends.";
-    case "app-managed": return "The Unrot app manages this now. Change it there.";
-    case "app-required": return "This needs the Unrot app on your Mac.";
-    case "unavailable": return "Unrot didn’t answer. Try again in a moment.";
+    case "app-managed": return "The Unlure app manages this now. Change it there.";
+    case "app-required": return "This needs the Unlure app on your Mac.";
+    case "unavailable": return "Unlure didn’t answer. Try again in a moment.";
     case "bad-places": return "One of the places can’t be used. Check its name and address.";
     case "bad-host": return "That isn’t a site name. Try something like youtube.com.";
-    case "enforcement-failed": return "Saved, but the browser hasn’t applied it yet. Unrot will keep trying.";
+    case "enforcement-failed": return "Saved, but the browser hasn’t applied it yet. Unlure will keep trying.";
     default: return "Couldn’t save. Try again.";
   }
 }
@@ -100,10 +100,10 @@ function renderBrowser() {
   const managed = state?.appPresent === true;
   if (!s) {
     status($("adultState"), "warn", "");
-    $("adultDetail").textContent = state ? "Unrot didn’t answer. Reopen this page." : "Checking…";
+    $("adultDetail").textContent = state ? "Unlure didn’t answer. Reopen this page." : "Checking…";
   } else {
     const what = [sitesText(s.sites), s.words ? "your words" : null, s.pictures ? "images" : null].filter(Boolean).join(", ");
-    $("adultDetail").textContent = `${what}. ${managed ? "Edited in Unrot › Block lists." : "Edited below, on this browser."}`;
+    $("adultDetail").textContent = `${what}. ${managed ? "Edited in Unlure › Block lists." : "Edited below, on this browser."}`;
     const [kind, word] = s.on ? ["ok", "On"]
       : s.status === "limited" ? ["warn", "Not on every site"]
       : s.status === "failed" ? ["warn", "Needs a look"] : ["warn", "Starting"];
@@ -114,20 +114,20 @@ function renderBrowser() {
   const app = popup?.ok ? popup.app : null;
   if (!app) {
     status($("appState"), "warn", "");
-    $("appDetail").textContent = popup ? "Unrot didn’t answer. Reopen this page." : "Checking…";
+    $("appDetail").textContent = popup ? "Unlure didn’t answer. Reopen this page." : "Checking…";
   } else if (app.connected) {
     status($("appState"), "ok", "Connected");
     $("appDetail").textContent = checkedAgo(app.checkedAt);
   } else {
     status($("appState"), "warn", "Not connected");
     $("appDetail").textContent = managed
-      ? "The Unrot app hasn’t answered. Open it on your Mac."
-      : "This browser is on its own and keeps its own limits, pauses and Focus. The Unrot app adds them across your whole Mac.";
+      ? "The Unlure app hasn’t answered. Open it on your Mac."
+      : "This browser is on its own and keeps its own limits, pauses and Focus. The Unlure app adds them across your whole Mac.";
   }
 
   $("browserLead").textContent = state && state.ok !== false && !managed
-    ? "What Unrot does here. Until the Mac app is connected, this browser keeps its own lists, below."
-    : "What Unrot does here. Rules, lists and checks are edited in the Mac app.";
+    ? "What Unlure does here. Until the Mac app is connected, this browser keeps its own lists, below."
+    : "What Unlure does here. Rules, lists and checks are edited in the Mac app.";
   $("placesSummary").textContent = placesSummary(places);
   $("timePill").checked = prefs.timePill !== false;
   $("timePill").disabled = busy;
@@ -418,7 +418,7 @@ function renderCalm() {
   list.textContent = "";
   const hosts = [...new Set([...Object.keys(calmAll), ...addedHosts])].sort();
   if (!hosts.length) {
-    list.append(el("p", { class: "empty", text: "No calm pages yet. On a site, open the Unrot button and choose Calm this page, or add a site below." }));
+    list.append(el("p", { class: "empty", text: "No calm pages yet. On a site, open the Unlure button and choose Calm this page, or add a site below." }));
     return;
   }
   for (const host of hosts) {
@@ -481,14 +481,14 @@ function renderLanguage() {
   }
   const ar = document.documentElement.lang === "ar";
   $("languageDetail").textContent = languagePreference === "auto"
-    ? `Follows the browser and the Unrot app: ${ar ? "العربية" : "English"} now`
+    ? `Follows the browser and the Unlure app: ${ar ? "العربية" : "English"} now`
     : ar ? "العربية, right to left" : "English";
 }
 async function applyLanguage(preference) {
   const ui = globalThis.chrome?.i18n?.getUILanguage?.() ?? navigator.language ?? "en";
   setLanguage(resolveLanguage(preference, ui, await appLanguage()));
   translatePage(document);
-  document.title = "Unrot settings";
+  document.title = "Unlure settings";
   renderLanguage();
 }
 for (const button of document.querySelectorAll(".seg-lang button")) {
@@ -535,7 +535,7 @@ try {
 } catch { /* not an extension page */ }
 
 ({ preference: languagePreference } = await initLanguage(document).catch(() => ({ preference: "auto" })));
-document.title = "Unrot settings";
+document.title = "Unlure settings";
 renderLanguage();
 $("version").textContent = chrome.runtime.getManifest?.().version ?? "—";
 showView();

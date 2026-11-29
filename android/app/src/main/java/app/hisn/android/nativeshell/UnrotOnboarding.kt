@@ -60,6 +60,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -140,8 +141,9 @@ interface UnrotSetupActions : OnboardingActions {
 }
 
 private enum class Step {
-    Hello, Demo1, Demo2, Demo3, Name, Age, Goals, When, Feel, Answers, Start, Year, Cost, Tricks, Hard, Glass, Helps, Wave, Lives, Expect, Solve, Day, Instead,
-    Apps, Firm, Try, Quiet, Note, Plan, Switches, Notify, Test, Hold, Done
+    Hello, Demo0, Demo1, Demo2, Demo3, Name, Age, Goals, When, Feel, Answers, Start, Year, Cost, Tricks, Hard, Glass, Helps, Wave, Lives, Expect, Solve, Day, Instead,
+    // Setup v2: the plan opens with the adult switches, then the feed rules.
+    Switches, Apps, Firm, Try, Quiet, Note, Plan, Notify, Test, Hold, Done
 }
 
 /**
@@ -151,7 +153,7 @@ private enum class Step {
 private val Chapters = listOf(R.string.obg_chapter_you, R.string.obg_chapter_why, R.string.obg_chapter_helps, R.string.obg_chapter_plan)
 
 private fun chapterOf(step: Step): Int = when (step) {
-    Step.Hello, Step.Demo1, Step.Demo2, Step.Demo3, Step.Name, Step.Age, Step.Goals, Step.When, Step.Feel, Step.Answers, Step.Start -> 0
+    Step.Hello, Step.Demo0, Step.Demo1, Step.Demo2, Step.Demo3, Step.Name, Step.Age, Step.Goals, Step.When, Step.Feel, Step.Answers, Step.Start -> 0
     Step.Year, Step.Cost, Step.Tricks, Step.Hard -> 1
     Step.Glass, Step.Helps, Step.Wave, Step.Lives, Step.Expect, Step.Solve, Step.Day, Step.Instead -> 2
     else -> 3
@@ -216,6 +218,17 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     var testStarted by rememberSaveable { mutableStateOf(0L) }
     // The pledge: the seed is planted once the person has held the button all the way.
     var planted by rememberSaveable { mutableStateOf(false) }
+    // The first tree (setup v2): its kind, when the person's day ends, and the evening question.
+    val treeContext = LocalContext.current
+    var seedKind by rememberSaveable {
+        mutableStateOf(UnrotSeeds.mine(treeContext)?.takeIf { app.hisn.core.TreeRuns.seedMinutes(it) == 0L } ?: "oak")
+    }
+    var dayEnd by rememberSaveable { mutableStateOf(UnrotTrees.dayEndHour(treeContext)) }
+    var eveningMode by rememberSaveable {
+        mutableStateOf(UnrotEvening.mode(treeContext).takeIf { it != UnrotEvening.OFF } ?: UnrotEvening.DAILY)
+    }
+    // The plan is written once the plan step is passed; until then "not saved" means nothing.
+    var planTried by rememberSaveable { mutableStateOf(false) }
     fun split(text: String) = text.split(',').filter { it.isNotEmpty() }.toSet()
     val goals = split(goalsText)
     val feel = split(feelText)
@@ -312,21 +325,39 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         step = target
     }
     fun saveAnswers() = UnrotAnswers.save(context, goals, whenKey, feel, instead)
+    /** Saves the first tree with the tree rule's own stores: the kind, the day end, the evening question. */
+    fun plantFirstTree() {
+        runCatching {
+            UnrotTrees.setDayEndHour(context, dayEnd)
+            UnrotEvening.setMode(context, eveningMode)
+            val forest = UnrotTrees.read(context)
+            // A willow after a dry day is the rule's own seed: it stays, and the choice starts tomorrow.
+            if (forest.todayDry || forest.todayKind == app.hisn.core.TreeRuns.WILLOW) UnrotSeeds.setMine(context, seedKind)
+            else UnrotSeeds.setToday(context, forest.today, seedKind)
+        }
+    }
     fun next() {
         if (quick) when (step) {
             // Sleep is the one goal that is itself a timed rule, so choosing it brings quiet hours along.
-            Step.Goals -> { saveAnswers(); quiet = if ("sleep" in goals) "${23 * 60},${7 * 60}" else "none"; go(Step.Apps); return }
+            Step.Goals -> { saveAnswers(); quiet = if ("sleep" in goals) "${23 * 60},${7 * 60}" else "none"; go(Step.Switches); return }
+            Step.Switches -> { go(Step.Apps); return }
             Step.Apps -> { go(if (chosen.isEmpty()) Step.Plan else Step.Try); return }
             Step.Try -> { go(Step.Plan); return }
-            Step.Switches -> { go(if (canTest) Step.Test else Step.Done); return }
+            Step.Plan -> {
+                saveAnswers()
+                actions.savePersonal(name.trim(), "", "")
+                saved = actions.applyPlan(plan(), note.trim()); planTried = true
+                go(if (canTest) Step.Test else Step.Done); return
+            }
             Step.Test -> { go(Step.Done); return }
             // No Plus offer here: its numbers come from the usage and answers the short way never asked for.
             // Plus is offered later at a real limit, the fourth timed rule.
-            Step.Done -> { actions.completeSetup(); return }
+            Step.Done -> { plantFirstTree(); actions.completeSetup(); return }
             else -> {}
         }
         when (step) {
-            Step.Hello -> go(Step.Demo1)
+            Step.Hello -> go(Step.Demo0)
+            Step.Demo0 -> go(Step.Demo1)
             Step.Demo1 -> go(Step.Demo2)
             Step.Demo2 -> go(Step.Demo3)
             Step.Demo3 -> go(Step.Name)
@@ -348,46 +379,49 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             Step.Expect -> go(Step.Solve)
             Step.Solve -> go(Step.Day)
             Step.Day -> go(Step.Instead)
-            Step.Instead -> { saveAnswers(); go(Step.Apps) }
+            Step.Instead -> { saveAnswers(); go(Step.Switches) }
+            Step.Switches -> go(Step.Apps)
             Step.Apps -> go(if (chosen.isEmpty()) Step.Note else Step.Firm)
             Step.Firm -> go(Step.Try)
             Step.Try -> { suggestQuiet(); go(Step.Quiet) }
             Step.Quiet -> go(Step.Note)
             Step.Note -> go(Step.Plan)
             Step.Plan -> {
-                // Save before the Android switches: settings screens can take a while, and the
-                // plan must not depend on the person coming back to this page.
+                // The adult switches came first; the feed rules are written here, before the last asks.
                 saveAnswers()
                 actions.savePersonal(name.trim(), "", "")
-                saved = actions.applyPlan(plan(), note.trim())
-                go(Step.Switches)
+                saved = actions.applyPlan(plan(), note.trim()); planTried = true
+                go(if (notificationsOn) (if (canTest) Step.Test else Step.Hold) else Step.Notify)
             }
-            Step.Switches -> go(if (notificationsOn) (if (canTest) Step.Test else Step.Hold) else Step.Notify)
             Step.Notify -> {
                 if (!notificationsOn) actions.request("notifications")
                 go(if (canTest) Step.Test else Step.Hold)
             }
             Step.Test -> go(Step.Hold)
             Step.Hold -> go(Step.Done)
-            Step.Done -> if (PlusStores.create() != null || app.hisn.android.BuildConfig.DEBUG) plusOffer = true else actions.completeSetup()
+            Step.Done -> {
+                plantFirstTree()
+                if (PlusStores.create() != null || app.hisn.android.BuildConfig.DEBUG) plusOffer = true else actions.completeSetup()
+            }
         }
     }
     fun back() {
         val order = Step.entries
         if (quick) when (step) {
             Step.Goals -> { quick = false; quiet = "${22 * 60},${7 * 60}"; go(Step.Hello, false); return }
-            Step.Apps -> { go(Step.Goals, false); return }
+            Step.Switches -> { go(Step.Goals, false); return }
+            Step.Apps -> { go(Step.Switches, false); return }
             Step.Try -> { go(Step.Apps, false); return }
             Step.Plan -> { go(if (chosen.isEmpty()) Step.Apps else Step.Try, false); return }
-            Step.Test -> { go(Step.Switches, false); return }
-            Step.Done -> { go(if (canTest) Step.Test else Step.Switches, false); return }
+            Step.Test -> { go(Step.Plan, false); return }
+            Step.Done -> { go(if (canTest) Step.Test else Step.Plan, false); return }
             else -> {}
         }
         when (step) {
             Step.Hello -> actions.completeSetup()
             Step.Note -> go(if (chosen.isEmpty()) Step.Apps else Step.Quiet, false)
-            Step.Hold -> go(if (canTest) Step.Test else if (notificationsOn) Step.Switches else Step.Notify, false)
-            Step.Test -> go(if (notificationsOn) Step.Switches else Step.Notify, false)
+            Step.Hold -> go(if (canTest) Step.Test else if (notificationsOn) Step.Plan else Step.Notify, false)
+            Step.Test -> go(if (notificationsOn) Step.Plan else Step.Notify, false)
             Step.Done -> go(Step.Hold, false)
             else -> go(order[step.ordinal - 1], false)
         }
@@ -400,6 +434,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
 
     val primary: String? = when (step) {
         Step.Hello -> stringResource(R.string.unrot_setup_start)
+        Step.Demo0 -> stringResource(R.string.demo_0_yes)
         Step.Demo1 -> stringResource(R.string.op_demo1_yes)
         Step.Demo2 -> stringResource(R.string.op_demo2_yes)
         Step.Demo3 -> stringResource(R.string.demo_set_up)
@@ -407,8 +442,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         // The pledge has its own hold button; "Next" appears once the seed is planted.
         Step.Hold -> if (planted) stringResource(R.string.unrot_setup_next) else null
         Step.Name -> stringResource(if (name.isBlank()) R.string.setup_skip_step else R.string.unrot_setup_next)
-        Step.Goals -> if (goals.isEmpty()) stringResource(R.string.setup_skip_step)
-            else pluralStringResource(R.plurals.goals_next, goals.size, goals.size)
+        Step.Goals -> stringResource(if (goals.isEmpty()) R.string.setup_skip_step else R.string.ob2_goals_next)
         Step.Start -> stringResource(if (usageOn) R.string.start_next else R.string.start_allow)
         // Numbers → what they cost → why it's hard → what the time back is for.
         Step.Year -> stringResource(R.string.why_year_next)
@@ -432,12 +466,12 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         Step.Plan -> stringResource(R.string.plan_next)
         Step.Notify -> stringResource(R.string.notify_allow)
         Step.Test -> stringResource(if (testStarted > 0) R.string.unrot_setup_test_back else R.string.unrot_setup_test_skip)
-        Step.Done -> stringResource(R.string.unrot_setup_go_today)
+        Step.Done -> stringResource(R.string.ob2_plant_go)
         else -> stringResource(R.string.unrot_setup_next)
     }
     val secondary: Pair<String, () -> Unit>? = when (step) {
         // Quiet hours are a rule nobody chose on the short way, so they are left out of its plan.
-        Step.Hello -> stringResource(R.string.unrot_setup_quick) to { quick = true; quiet = "none"; go(Step.Goals) }
+        Step.Hello -> stringResource(R.string.ob2_quick) to { quick = true; quiet = "none"; go(Step.Goals) }
         Step.Start -> if (!usageOn) stringResource(R.string.start_use_guess) to { go(Step.Year) } else null
         Step.Notify -> stringResource(R.string.notify_not_now) to { go(if (canTest) Step.Test else Step.Hold) }
         Step.Hold -> if (planted) null else stringResource(R.string.hold_skip) to { go(Step.Done) }
@@ -449,7 +483,8 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     // A Surface, not a bare background: it also sets the text colour for light and dark.
     // The finish is a green page: the one place the app celebrates with colour.
     // Only when it really works: "Almost set" stays on the plain page.
-    val finish = step == Step.Done && (accessOn || chosen.isEmpty())
+    // Setup v2: the end is "Plant your first tree" on the plain page, with the gold button like every step.
+    val finish = false
     val surface by androidx.compose.animation.animateColorAsState(
         if (finish) UnrotFinishGreen else MaterialTheme.colorScheme.background, label = "finish"
     )
@@ -499,10 +534,11 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 when (shown) {
-                    Step.Hello -> GlassWelcome(onPreview = { preview = "" })
-                    Step.Demo1 -> DemoStep(0)
-                    Step.Demo2 -> DemoStep(1)
-                    Step.Demo3 -> DemoStep(2)
+                    Step.Hello -> GlassWelcome()
+                    Step.Demo0 -> DemoStep(0)
+                    Step.Demo1 -> DemoStep(1)
+                    Step.Demo2 -> DemoStep(2)
+                    Step.Demo3 -> DemoStep(3)
                     Step.Name -> NameStep(name) { name = it }
                     Step.Goals -> GoalsStep(goals) { key ->
                         goalsText = (if (key in goals) goals - key else goals + key).joinToString(",")
@@ -543,7 +579,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                     Step.Quiet -> QuietStep(quiet, hint = quietHint(goals, whenKey, point)) { quiet = it; quietTouched = true }
                     Step.Note -> NoteStep(note, noteTitle(point, labels), noteIdeas(feel, instead, if (chosen.isEmpty()) "none" else quiet)) { note = it }
                     Step.Plan -> PlanStep(name.trim(), planNodes(plan(), labels), planExtra(plan(), note))
-                    Step.Switches -> SwitchesStep(actions, refresh, adult || "adult" in goals, saved)
+                    Step.Switches -> SwitchesStep(actions, refresh, adult || "adult" in goals)
                     Step.Notify -> NotifyStep(note.trim())
                     Step.Test -> TestStep(testApp ?: "", labels[testApp] ?: "", started = testStarted > 0) {
                         testStarted = System.currentTimeMillis()
@@ -552,8 +588,9 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                         }
                     }
                     Step.Hold -> PledgeStep(note.trim(), adult || "adult" in goals, planted) { planted = true }
-                    Step.Done -> DoneStep(plan(), labels, accessOn = accessOn, worked = worked, name = name.trim(),
-                        aimMs = if (estimate || noSums) 0L else dailyMs / 2, onGreen = finish)
+                    Step.Done -> PlantFirstTreeStep(seedKind, dayEnd, eveningMode, accessOn = accessOn, worked = worked,
+                        needsAccess = !accessOn && plan().apps.isNotEmpty(), notSaved = planTried && !saved,
+                        onKind = { seedKind = it }, onDayEnd = { dayEnd = it }, onEvening = { eveningMode = it })
                 }
             }
         }
@@ -669,7 +706,7 @@ internal fun PillButton(text: String, onClick: () -> Unit, enabled: Boolean, onG
 @Composable
 private fun WhySheet(step: String, onDismiss: () -> Unit) {
     val body = when (step) {
-        "Demo1", "Demo2", "Demo3" -> R.string.why_demo
+        "Demo0", "Demo1", "Demo2", "Demo3" -> R.string.why_demo
         "Name", "Age" -> R.string.why_name
         "Goals" -> R.string.why_goals
         "When" -> R.string.why_when
@@ -701,7 +738,7 @@ private fun WhySheet(step: String, onDismiss: () -> Unit) {
 }
 
 private fun stepGlow(step: Step): Color = when (step) {
-    Step.Hello, Step.Demo1, Step.Apps, Step.Try, Step.Notify, Step.Hold -> SetupButter
+    Step.Hello, Step.Demo0, Step.Demo1, Step.Apps, Step.Try, Step.Notify, Step.Hold -> SetupButter
     Step.Demo2, Step.Goals, Step.When, Step.Quiet, Step.Cost -> SetupSky
     Step.Hard -> SetupButter
     Step.Tricks -> SetupSky
@@ -1135,23 +1172,16 @@ private fun NoteStep(note: String, title: String?, ideas: List<String>, onNote: 
     )
 }
 
+/**
+ * Setup v2: the plan opens here. Adult content first (sites, then words in apps), then the switch the
+ * feed rules need. The switches and their Android flows are the same as before; only the place and
+ * the words changed.
+ */
 @Composable
-private fun SwitchesStep(actions: UnrotSetupActions, refresh: Int, adult: Boolean, saved: Boolean) {
-    StepTitle(R.string.unrot_setup_switches_title, R.string.unrot_setup_switches_body, eyebrow = R.string.eyebrow_switches)
-    if (!saved) {
-        Text(
-            stringResource(R.string.unrot_setup_not_saved),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error
-        )
-    }
-    val access = remember(refresh) { actions.protectionState("accessibility") }
-    SwitchCard(
-        art = R.drawable.unrot_3d_eye,
-        title = R.string.unrot_setup_switch_apps,
-        body = R.string.unrot_setup_switch_apps_body,
-        state = access,
-        onTurnOn = { actions.request("accessibility") }
+private fun SwitchesStep(actions: UnrotSetupActions, refresh: Int, adult: Boolean) {
+    SetupHeader(
+        stringResource(R.string.obg_chapter_plan), stringResource(R.string.ob2_switches_title),
+        stringResource(R.string.ob2_switches_mark), stringResource(R.string.ob2_switches_body)
     )
     if (adult) {
         val dns = remember(refresh) { actions.protectionState("dns") }
@@ -1171,6 +1201,21 @@ private fun SwitchesStep(actions: UnrotSetupActions, refresh: Int, adult: Boolea
             onTurnOn = { actions.setCheck("tags", true) }
         )
     }
+    val access = remember(refresh) { actions.protectionState("accessibility") }
+    SwitchCard(
+        art = R.drawable.unrot_3d_eye,
+        title = R.string.unrot_setup_switch_apps,
+        body = R.string.unrot_setup_switch_apps_body,
+        state = access,
+        onTurnOn = { actions.request("accessibility") }
+    )
+    Text(
+        stringResource(R.string.ob2_switches_then),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+    )
 }
 
 @Composable
@@ -1216,138 +1261,141 @@ private fun SwitchCard(
     }
 }
 
+/**
+ * The end of setup v2: plant the first tree. Three free seeds (oak first), when the person's day ends
+ * and the evening question, saved with the tree rule's own stores when "Plant it" is pressed
+ * ([UnrotSeeds], [UnrotTrees.setDayEndHour], [UnrotEvening]). Honest when protection is not on yet.
+ */
 @Composable
-private fun ColumnScope.DoneStep(
-    plan: SetupPlan,
-    labels: Map<String, String>,
+private fun ColumnScope.PlantFirstTreeStep(
+    kind: String,
+    dayEnd: Int,
+    evening: Int,
     accessOn: Boolean,
     worked: Boolean,
-    name: String = "",
-    aimMs: Long = 0L,
-    onGreen: Boolean = false
+    needsAccess: Boolean,
+    notSaved: Boolean,
+    onKind: (String) -> Unit,
+    onDayEnd: (Int) -> Unit,
+    onEvening: (Int) -> Unit
 ) {
-    if (accessOn) {
-        // CleanPath's "your 90 days start now" arch, made honest: the real first milestone, dated.
-        FirstWeekArch(onGreen)
-        // The reward, made visible: a gold trophy pops in under the arch, with a celebration buzz.
-        val celebrate = rememberHisnHaptics()
-        androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(350); celebrate.celebrate() }
-        Box(Modifier.align(Alignment.CenterHorizontally).popIn()) {
-            Float3D(app.hisn.android.R.drawable.unrot_3d_trophy, 150.dp)
-        }
-        val dateLocale = appLocale()
-        val date = remember(dateLocale) {
-            java.time.LocalDate.now().plusDays(6).format(
-                java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", dateLocale))
-        }
-        Text(
-            if (name.isBlank()) stringResource(R.string.finish_title) else stringResource(R.string.finish_title_named, name),
-            style = MaterialTheme.typography.headlineMedium.storySerif(),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().semantics { heading() }
-        )
-        Text(
-            stringResource(R.string.finish_date, date),
-            style = MaterialTheme.typography.labelLarge,
-            color = if (onGreen) UnrotFinishGreen else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-                .background(if (onGreen) UnrotFinishPaper else MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
-                .padding(horizontal = 14.dp, vertical = 7.dp)
-        )
-        if (aimMs > 0) {
-            Text(stringResource(R.string.finish_aim, Usage.formatDuration(aimMs)), style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        }
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val gold = glassGold()
+    if (worked) {
+        Text(stringResource(R.string.unrot_setup_done_worked), style = MaterialTheme.typography.labelLarge, color = gold,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
     }
-    if (!accessOn) Spacer(Modifier.height(24.dp))
-    if (!accessOn) Box(
-        Modifier
-            .align(Alignment.CenterHorizontally)
-            .size(96.dp)
-            .background(androidx.compose.ui.graphics.Color(0xFFE7C684), RoundedCornerShape(48.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(Icons.Rounded.Check, contentDescription = null, tint = UnrotInk, modifier = Modifier.size(44.dp))
-    }
-    // Honest ending: without app protection nothing chosen here can work yet, so say so.
-    if (!accessOn || worked) Text(
-        stringResource(
-            when {
-                worked -> R.string.unrot_setup_done_worked
-                accessOn -> R.string.unrot_setup_done_title
-                else -> R.string.unrot_setup_done_almost
-            }
-        ),
-        style = MaterialTheme.typography.displaySmall.storySerif(),
+    Text(
+        stringResource(R.string.ob2_plant_title),
+        style = MaterialTheme.typography.headlineLarge.storySerif(),
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().semantics { heading() }
+        modifier = Modifier.fillMaxWidth().padding(top = if (worked) 0.dp else 10.dp).semantics { heading() }
     )
-    if (!accessOn && plan.apps.isNotEmpty()) {
-        Text(
-            stringResource(R.string.unrot_setup_done_needs_access),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
+    Text(stringResource(R.string.ob2_plant_body), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    val free = app.hisn.core.TreeRuns.seedKinds().filter { app.hisn.core.TreeRuns.seedMinutes(it) == 0L }
+    Row(Modifier.fillMaxWidth().selectableGroup().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        free.forEach { k -> SeedCard(k, k == kind, Modifier.weight(1f)) { onKind(k) } }
+    }
+    Text(stringResource(R.string.ob2_plant_more), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    val shape = MaterialTheme.shapes.large
+    Column(Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape)) {
+        PickRow(
+            art = R.drawable.unrot_3d_moon,
+            title = stringResource(R.string.tr_day_end_setting),
+            body = stringResource(R.string.tr_day_end_body),
+            value = treeHourWords(context, dayEnd),
+            options = (0..app.hisn.core.TreeRuns.MAX_DAY_END_HOUR).map { it to treeHourWords(context, it) },
+            selected = dayEnd,
+            onPick = onDayEnd
+        )
+        InsetDivider(start = 74.dp)
+        val eq = listOf(
+            UnrotEvening.DAILY to stringResource(R.string.tr_eq_daily),
+            UnrotEvening.WEEKLY to stringResource(R.string.tr_eq_weekly),
+            UnrotEvening.OFF to stringResource(R.string.tr_eq_off)
+        )
+        PickRow(
+            art = R.drawable.unrot_3d_bell,
+            title = stringResource(R.string.tr_eq_setting),
+            body = stringResource(R.string.ob2_plant_eq_body),
+            value = eq.first { it.first == evening }.second,
+            options = eq,
+            selected = evening,
+            onPick = onEvening
         )
     }
+    if (notSaved) {
+        Text(stringResource(R.string.unrot_setup_not_saved), style = MaterialTheme.typography.bodySmall, color = colors.error,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+    // Honest ending: without app protection the chosen apps are not covered yet, so say so.
+    if (!accessOn && needsAccess) {
+        Text(stringResource(R.string.unrot_setup_done_needs_access), style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+    Text(
+        stringResource(R.string.ob2_plant_foot, app.hisn.core.TreeRuns.GREAT_RUN),
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+/** One free seed: its tree painting and name; the chosen one has a gold edge. */
+@Composable
+private fun SeedCard(kind: String, selected: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    val haptics = rememberHisnHaptics()
     val shape = MaterialTheme.shapes.large
     Column(
-        Modifier
-            .fillMaxWidth()
-            .unrotFrame(shape)
-            .background(LocalHisnStatusColors.current.card, shape)
+        modifier
+            .unrotFrame(shape, hero = selected)
+            .background(if (selected) chosenFill() else LocalHisnStatusColors.current.card, shape)
+            .then(if (selected) Modifier.border(2.dp, SetupButter, shape) else Modifier)
+            .selectable(selected = selected, role = Role.RadioButton) { haptics.tick(); onPick() }
+            .padding(vertical = 10.dp, horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-      // The card keeps its own ink on the green page.
-      androidx.compose.runtime.CompositionLocalProvider(
-          androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface
-      ) {
-        val lines = buildList {
-            plan.apps.forEach { (pkg, strength) ->
-                add((labels[pkg] ?: pkg) to strength.let { it to pkg })
-            }
-        }
-        lines.forEachIndexed { index, (label, pair) ->
-            if (index > 0) InsetDivider(start = 64.dp)
-            Row(
-                Modifier.fillMaxWidth().padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box {
-                    Float3D(when (pair.first) {
-                        SetupPlan.Strength.WAIT -> app.hisn.android.R.drawable.unrot_3d_pause
-                        SetupPlan.Strength.LIMIT -> app.hisn.android.R.drawable.unrot_3d_battery
-                        SetupPlan.Strength.CLOSE -> app.hisn.android.R.drawable.unrot_3d_mobile
-                    }, 48.dp)
-                    Box(Modifier.align(Alignment.BottomEnd)) { AppIcon(pair.second, size = 20.dp) }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(label, style = MaterialTheme.typography.titleMedium)
-                    Text(strengthSentence(pair.second, pair.first), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        if (plan.quietHours()) {
-            if (lines.isNotEmpty()) InsetDivider(start = 74.dp)
-            DonePlanRow(app.hisn.android.R.drawable.unrot_3d_moon, stringResource(R.string.shield_row_quiet),
-                stringResource(R.string.done_quiet_window, minuteLabel(plan.quietStart), minuteLabel(plan.quietEnd)),
-                stringResource(R.string.unrot_setup_done_quiet, minuteLabel(plan.quietStart), minuteLabel(plan.quietEnd)))
-        }
-        if (plan.adult) {
-            if (lines.isNotEmpty() || plan.quietHours()) InsetDivider(start = 74.dp)
-            DonePlanRow(app.hisn.android.R.drawable.unrot_3d_shield, stringResource(R.string.done_adult_title),
-                stringResource(R.string.done_adult_body), stringResource(R.string.unrot_setup_done_adult))
-        }
-      }
-    }
-    if (!worked) {
-        Text(
-            stringResource(R.string.unrot_setup_done_test),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(treeKindArt(kind)), contentDescription = null,
+            modifier = Modifier.size(78.dp)
         )
+        Text(stringResource(treeKindName(kind)), style = MaterialTheme.typography.titleSmall,
+            color = if (selected) glassGold() else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** A setting row with a painted object and a value that opens a short list of choices. */
+@Composable
+private fun PickRow(art: Int, title: String, body: String, value: String, options: List<Pair<Int, String>>, selected: Int, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val haptics = rememberHisnHaptics()
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { open = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Float3D(art, 46.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Box {
+            Text(value, style = MaterialTheme.typography.labelLarge, color = glassGold(), textAlign = TextAlign.End,
+                modifier = Modifier.widthIn(max = 110.dp))
+            androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                options.forEach { (key, label) ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(label, fontWeight = if (key == selected) androidx.compose.ui.text.font.FontWeight.Bold else null) },
+                        onClick = { haptics.tick(); onPick(key); open = false }
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -1387,22 +1435,6 @@ private fun ColumnScope.TestStep(pkg: String, label: String, started: Boolean, o
 private fun minuteLabel(minute: Int): String =
     String.format(java.util.Locale.ROOT, "%02d:%02d", minute / 60, minute % 60)
 
-/** One line of the finished plan: a floating 3D object, what it is, and how it is set. */
-@Composable
-private fun DonePlanRow(art: Int, title: String, detail: String, spoken: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(14.dp).semantics(mergeDescendants = true) { contentDescription = spoken },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Float3D(art, 48.dp)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
 // The Glasshouse pages: painted glass art, the four tricks, what helps, and the pledge.
 
 /** One of the painted glass pictures, centred, round-clipped so its dark corners melt into the page. */
@@ -1416,61 +1448,51 @@ private fun ColumnScope.GlassArt(art: Int, size: androidx.compose.ui.unit.Dp, de
 }
 
 /**
- * The first screen: the seed under glass, what Unrot is in one line, and three plain promises.
- * The scaffold owns the "Set it up" button; the app-pause preview stays one tap away.
+ * The promise (setup v2, design/unrot-onboarding-2026-11-29): adult content first, then time, and a
+ * tree for every clean day. The same words as the website. The scaffold owns "Set it up · 4 min" and
+ * the quiet Quick start link; the app-pause preview lives on the Try step.
  */
 @Composable
-private fun ColumnScope.GlassWelcome(onPreview: () -> Unit) {
+private fun ColumnScope.GlassWelcome() {
     val colors = MaterialTheme.colorScheme
-    GlassArt(R.drawable.unrot_glass_seed, 190.dp, stringResource(R.string.obg_welcome_art))
+    Spacer(Modifier.height(6.dp))
     Text(
-        stringResource(R.string.unrot_welcome_what).uppercase(appLocale()),
-        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.4f, androidx.compose.ui.unit.TextUnitType.Sp)),
-        color = glassGold(),
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
+        stringResource(R.string.ob2_hello_kicker).uppercase(appLocale()),
+        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.6f, androidx.compose.ui.unit.TextUnitType.Sp)),
+        color = glassGold()
     )
+    val first = stringResource(R.string.ob2_hello_title)
+    val second = stringResource(R.string.ob2_hello_title2)
+    val gold = glassGold()
     Text(
-        stringResource(R.string.unrot_welcome_title),
+        androidx.compose.ui.text.buildAnnotatedString {
+            append(first); append("\n")
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = gold)); append(second); pop()
+        },
         style = MaterialTheme.typography.displaySmall.storySerif(),
-        textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().semantics { heading() }
     )
-    Text(
-        stringResource(R.string.unrot_welcome_body),
-        style = MaterialTheme.typography.bodyLarge,
-        color = colors.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-    )
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        WelcomePromise(R.drawable.unrot_3d_mobile, R.string.unrot_promise_shorts, R.string.unrot_promise_shorts_detail)
-        WelcomePromise(R.drawable.unrot_3d_pause, R.string.unrot_promise_pause, R.string.unrot_promise_pause_detail)
-        WelcomePromise(R.drawable.unrot_3d_shield, R.string.unrot_promise_adult, R.string.unrot_promise_adult_detail)
-    }
-    TextButton(onClick = onPreview, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
-        Icon(Icons.Rounded.HourglassTop, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.welcome_preview_pause))
-    }
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Rounded.Lock, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
-        Text(stringResource(R.string.welcome_privacy_line), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    Text(stringResource(R.string.ob2_hello_body), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        WelcomePromise(R.drawable.unrot_3d_shield, R.string.ob2_hello_adult, R.string.ob2_hello_adult_body)
+        WelcomePromise(R.drawable.unrot_3d_hourglass, R.string.ob2_hello_time, R.string.ob2_hello_time_body)
+        WelcomePromise(R.drawable.unrot_tree_oak, R.string.ob2_hello_tree, R.string.ob2_hello_tree_body, painting = true)
     }
 }
 
 @Composable
-private fun WelcomePromise(art: Int, title: Int, detail: Int) {
+private fun WelcomePromise(art: Int, title: Int, detail: Int, painting: Boolean = false) {
+    val shape = MaterialTheme.shapes.large
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Float3D(art, 40.dp)
+        // The painted objects, and for the tree a tree painting: never a line icon.
+        if (painting) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(art), contentDescription = null,
+            modifier = Modifier.size(52.dp))
+        else Float3D(art, 52.dp)
         Column(Modifier.weight(1f)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1586,20 +1608,54 @@ private fun WaveStep() {
         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 }
 
-/** The sprout's rules before they ever happen: it grows, it cracks, it breaks, and what each means. */
+/**
+ * Setup v2: the tree a day before it ever happens (design/unrot-onboarding-2026-11-29). A day in four
+ * pictures (morning seed, young tree, full tree, planted tonight), then the three rules: a slip dries
+ * only that day's tree and brings a willow, a closed page cracks the glass and a breath seals it with
+ * gold, and the forest only grows. The rules are [app.hisn.core.TreeRuns]'s own.
+ */
 @Composable
 private fun LivesStep() {
+    val context = LocalContext.current
     SetupHeader(
-        stringResource(R.string.obg_lives_eyebrow), stringResource(R.string.obg_lives_title),
-        stringResource(R.string.obg_lives_title_mark), stringResource(R.string.obg_lives_body)
+        stringResource(R.string.obg_helps_eyebrow), stringResource(R.string.ob2_lives_title),
+        stringResource(R.string.ob2_lives_mark)
     )
-    LifeRow(R.drawable.unrot_glass_sprout, R.string.obg_lives_grows, R.string.obg_lives_grows_body)
-    LifeRow(R.drawable.unrot_glass_cracked, R.string.obg_lives_cracks, R.string.obg_lives_cracks_body)
-    LifeRow(R.drawable.unrot_glass_broken, R.string.obg_lives_breaks, R.string.obg_lives_breaks_body)
+    val day = listOf(
+        R.drawable.unrot_tree_soil to stringResource(R.string.ob2_lives_seed),
+        R.drawable.unrot_tree_sapling to stringResource(R.string.ob2_lives_young, treeHourWords(context, app.hisn.core.TreeRuns.stageHour(3))),
+        R.drawable.unrot_tree_oak to stringResource(R.string.ob2_lives_full, treeHourWords(context, app.hisn.core.TreeRuns.stageHour(4))),
+        R.drawable.unrot_tree_oak to stringResource(R.string.ob2_lives_planted)
+    )
+    val shape = MaterialTheme.shapes.large
+    val art = stringResource(R.string.ob2_lives_art)
+    val gold = glassGold()
+    Row(
+        Modifier.fillMaxWidth().unrotFrame(shape, hero = true).background(LocalHisnStatusColors.current.card, shape)
+            .padding(horizontal = 8.dp, vertical = 12.dp).clearAndSetSemantics { contentDescription = art },
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        day.forEachIndexed { i, (picture, label) ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.size(62.dp), contentAlignment = Alignment.BottomCenter) {
+                    // The planted one stands on a thin gold line: it is in the forest now.
+                    if (i == day.lastIndex) Box(Modifier.fillMaxWidth().height(2.dp).background(gold.copy(alpha = .7f), RoundedCornerShape(1.dp)))
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(picture), contentDescription = null,
+                        modifier = Modifier.size(if (i == 0) 46.dp else 62.dp))
+                }
+                Text(label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                    color = if (i == day.lastIndex) gold else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    LifeRow(R.drawable.unrot_tree_dry, stringResource(R.string.ob2_lives_dry), stringResource(R.string.ob2_lives_dry_body))
+    LifeRow(R.drawable.unrot_glass_gold, stringResource(R.string.ob2_lives_seal), stringResource(R.string.ob2_lives_seal_body), round = true)
+    LifeRow(R.drawable.unrot_tree_pine, stringResource(R.string.ob2_lives_grows),
+        stringResource(R.string.ob2_lives_grows_body, app.hisn.core.TreeRuns.GREAT_RUN))
 }
 
 @Composable
-private fun LifeRow(art: Int, title: Int, body: Int) {
+private fun LifeRow(art: Int, title: String, body: String, round: Boolean = false) {
     val shape = MaterialTheme.shapes.large
     Row(
         Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape)
@@ -1608,10 +1664,10 @@ private fun LifeRow(art: Int, title: Int, body: Int) {
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(art), contentDescription = null,
-            modifier = Modifier.size(76.dp).clip(CircleShape))
+            modifier = Modifier.size(64.dp).then(if (round) Modifier.clip(CircleShape) else Modifier))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = glassGold())
-            Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = glassGold())
+            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -1650,6 +1706,8 @@ private fun HelpsStep() {
         stringResource(R.string.obg_helps_eyebrow), stringResource(R.string.obg_helps_title),
         stringResource(R.string.obg_helps_title_mark), stringResource(R.string.obg_helps_body)
     )
+    // Setup v2: adult blocking first, as on the website.
+    GlassRow(R.drawable.unrot_3d_shield, R.string.ob2_help_adult_title, R.string.ob2_hello_adult_body)
     GlassRow(R.drawable.unrot_3d_mobile, R.string.obg_help_feeds_title, R.string.obg_help_feeds_body)
     GlassRow(R.drawable.unrot_3d_pause, R.string.obg_help_pause_title, R.string.obg_help_pause_body)
     GlassRow(R.drawable.unrot_3d_moon, R.string.obg_help_quiet_title, R.string.obg_help_quiet_body)

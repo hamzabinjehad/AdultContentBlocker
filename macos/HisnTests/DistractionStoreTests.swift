@@ -195,7 +195,7 @@ final class DistractionStoreTests: XCTestCase {
         book.roll(to: "2026-11-23")
         XCTAssertEqual(book.givenBackSeconds(at: monday(18), calendar: calendar), 0)
         book.roll(to: "2026-11-24")
-        XCTAssertTrue(book.history.isEmpty, "a day without rules is not a day Unrot helped")
+        XCTAssertTrue(book.history.isEmpty, "a day without rules is not a day Unlure helped")
     }
 
     func testExceptionsStayOpenAndCannotBeAddedAroundALockedRule() throws {

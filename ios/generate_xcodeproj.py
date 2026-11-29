@@ -22,7 +22,7 @@ BLOCKERS = 6
 
 # The Unrot (general) edition's own screens, compiled only into UnrotMobile.xcodeproj.
 UNROT_APP_SOURCES = ["Unrot/UnrotCore.swift", "Unrot/UnrotStore.swift", "Unrot/UnrotTheme.swift",
-                     "Unrot/UnrotRootView.swift", "Unrot/UnrotHomeView.swift", "Unrot/UnrotGlassHero.swift",
+                     "Unrot/UnrotRootView.swift", "Unrot/UnrotHomeView.swift",
                      "Unrot/UnrotSheets.swift", "Unrot/UnrotBreatheView.swift", "Unrot/UnrotShieldView.swift",
                      "Unrot/UnrotProgressView.swift", "Unrot/UnrotYouView.swift", "Unrot/UnrotOnboarding.swift",
                      "Unrot/UnrotLockView.swift", "Unrot/UnrotMoments.swift", "Unrot/UnrotReminders.swift",
@@ -61,19 +61,29 @@ UNROT_TEST_SOURCES = ["HisnTests/UnrotCoreTests.swift"]
 
 
 def main(safari_only: bool = False, domain_only: bool = False,
-         reuse_text_id: bool = False, general: bool = False, out_dir: Path | None = None) -> None:
+         reuse_text_id: bool = False, general: bool = False, out_dir: Path | None = None,
+         unrot_safari: bool = False, reuse_hisn_ids: bool = False) -> None:
     p = Project()
+    # Unlure Safari: the Unrot web extension in a tiny host app, for a free Personal Team.
+    if unrot_safari:
+        if general or domain_only or reuse_text_id:
+            raise SystemExit("--unrot-safari stands alone")
+        safari_only = True
+    if reuse_hisn_ids and not unrot_safari:
+        raise SystemExit("--reuse-hisn-safari-ids requires --unrot-safari")
     if general and safari_only:
         raise SystemExit("--general builds the full app, not the Safari-only candidate")
-    app, tests = ("HisnSafari" if safari_only else "UnrotMobile" if general else "HisnMobile"), \
+    app, tests = ("UnrotSafari" if unrot_safari else "HisnSafari" if safari_only else "UnrotMobile" if general else "HisnMobile"), \
         ("UnrotMobileTests" if general else "HisnMobileTests")
-    project_name = ("HisnSafari.xcodeproj" if safari_only else
+    project_name = ("UnrotSafari.xcodeproj" if unrot_safari else "HisnSafari.xcodeproj" if safari_only else
                     "UnrotMobile.xcodeproj" if general else "HisnMobile.xcodeproj")
     if domain_only and not safari_only:
         raise SystemExit("--domain-only requires --safari-only")
     if reuse_text_id and not domain_only:
         raise SystemExit("--reuse-text-id-for-part-one requires separate --safari-only --domain-only")
-    app_identifier = "app.hisn.safari" if safari_only else "app.unrot.mobile" if general else "app.hisn.mobile"
+    # Apple's free quota is 10 new App IDs a week; this borrows the owner's own
+    # Hisn Safari IDs (app, scanner, six domain parts) and replaces that app on the phone.
+    app_identifier = "app.hisn.safari" if reuse_hisn_ids else "app.unrot.safari" if unrot_safari else "app.hisn.safari" if safari_only else "app.unrot.mobile" if general else "app.hisn.mobile"
     blockers = [f"Hisn{i}" for i in range(1, BLOCKERS + 1)]
     monitor = "HisnActivityMonitor"
     scanner = "HisnText"
@@ -83,7 +93,8 @@ def main(safari_only: bool = False, domain_only: bool = False,
     widget = "UnrotWidget"
     # Hisn's own Home and Lock Screen widgets (the Islamic edition only).
     hisn_widget = "HisnWidget"
-    names = ([app, *blockers, *([] if domain_only else [scanner])] if safari_only
+    names = ([app, *blockers, scanner] if reuse_hisn_ids else [app, scanner] if unrot_safari
+             else [app, *blockers, *([] if domain_only else [scanner])] if safari_only
              else [app, *blockers, monitor, scanner, shield_config, shield_action, proxy,
                    *([widget] if general else []), *([hisn_widget] if not general else []), tests])
     sources = {
@@ -180,6 +191,9 @@ def main(safari_only: bool = False, domain_only: bool = False,
     if safari_only:
         sources[app] = ["Shared/Edition.swift", "HisnSafariOnly/SafariOnlyApp.swift",
                         "../shared/apple/MobileProtectionPolicy.swift"]
+        if unrot_safari:
+            sources[app] = ["Shared/Edition.swift", "UnrotSafariOnly/UnrotSafariApp.swift"]
+            resources[app] += ["Unrot/UnrotArt.xcassets"]
         sources = {name: sources[name] for name in names}
         resources = {app: resources[app]}
     paths = sorted(set(sum(sources.values(), []) + sum(resources.values(), [])))
@@ -262,6 +276,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
                   phase(name, "PBXFrameworksBuildPhase", []),
                   phase(name, "PBXResourcesBuildPhase", [loc, refs["Hisn/Assets.xcassets"], refs[privacy], refs["Hisn/Notices.txt"]]
                         + ([refs["Unrot/UnrotArt.xcassets"], refs[UNROT_REMINDERS]] if general else [])
+                        + ([refs["Unrot/UnrotArt.xcassets"]] if unrot_safari else [])
                         + ([refs[HISN_ART], refs[HISN_SAYINGS], *[refs[f] for f in HISN_FONTS]] if islamic else []) if name == app else
                         [loc, *[refs[path] for path in resources[name]]] if name in (widget, hisn_widget) else
                         [refs[path] for path in resources.get(name, [])])]
@@ -276,7 +291,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
         if reuse_text_id and name == blockers[0]:
             extra["PRODUCT_BUNDLE_IDENTIFIER"] = q(f"{app_identifier}.HisnText")
         deps = []
-        if general:
+        if general or unrot_safari:
             extra["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = "UNROT"
         if name in [app, *blockers]:
             part = 0 if name == app else blockers.index(name) + 1
@@ -288,7 +303,8 @@ def main(safari_only: bool = False, domain_only: bool = False,
                 "files": "()", "inputPaths": "()", "outputPaths": "()", "alwaysOutOfDate": "1",
                 "shellPath": "/bin/sh", "shellScript": q(script).replace("\n", "\\n"),
                 "runOnlyForDeploymentPostprocessing": "0"}))
-            extra["INFOPLIST_FILE"] = q(("HisnSafariOnly/Info.plist" if safari_only else
+            extra["INFOPLIST_FILE"] = q(("UnrotSafariOnly/Info.plist" if unrot_safari else
+                                        "HisnSafariOnly/Info.plist" if safari_only else
                                         "Unrot/Info.plist" if general else "Hisn/Info.plist")
                                        if name == app else "HisnBlocker/Info.plist")
         if name == app and general:
@@ -301,12 +317,12 @@ def main(safari_only: bool = False, domain_only: bool = False,
                 "shellPath": "/bin/sh", "shellScript": q(script).replace("\n", "\\n"),
                 "runOnlyForDeploymentPostprocessing": "0"})
         if name == app:
-            if safari_only:
+            if safari_only and not unrot_safari:
                 extra["HISN_SAFARI_DOMAIN_ONLY"] = "YES" if domain_only else "NO"
                 extra["HISN_SAFARI_REUSE_TEXT_ID"] = "YES" if reuse_text_id else "NO"
             if not safari_only:
                 extra["CODE_SIGN_ENTITLEMENTS"] = "Hisn/Hisn.entitlements"
-            extra["ASSETCATALOG_COMPILER_APPICON_NAME"] = "UnrotIcon" if general else "AppIcon"
+            extra["ASSETCATALOG_COMPILER_APPICON_NAME"] = "UnrotIcon" if general or unrot_safari else "AppIcon"
             embedded = []
             for blocker in [name for name in names
                             if name in [*blockers, monitor, scanner, shield_config, shield_action, proxy, widget, hisn_widget]]:
@@ -324,11 +340,11 @@ def main(safari_only: bool = False, domain_only: bool = False,
                           "CODE_SIGN_ENTITLEMENTS": "HisnActivityMonitor/HisnActivityMonitor.entitlements",
                           "APPLICATION_EXTENSION_API_ONLY": "YES", "SKIP_INSTALL": "YES"})
         elif name == scanner:
-            extra.update({"INFOPLIST_FILE": "HisnWebExtension/Info.plist",
+            extra.update({"INFOPLIST_FILE": "UnrotSafariOnly/Extension-Info.plist" if unrot_safari else "HisnWebExtension/Info.plist",
                           "APPLICATION_EXTENSION_API_ONLY": "YES", "SKIP_INSTALL": "YES"})
             script = ('set -eu\nPYTHON="${HISN_PYTHON:-python3}"\n'
                       '"$PYTHON" "$SRCROOT/prepare_web_extension.py" '
-                      + ('--edition unrot ' if general else '')
+                      + ('--edition unlure ' if unrot_safari else '--edition unrot ' if general else '')
                       + '--output "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"\n')
             phases.append(p.add(oid("ios-verify-web-scanner", name), "PBXShellScriptBuildPhase", {
                 "name": q("Verify signed terms and stage shared Safari scanner"), "buildActionMask": "2147483647",
@@ -418,6 +434,8 @@ if __name__ == "__main__":
     parser.add_argument("--domain-only", action="store_true", help="Six Safari domain parts only, no text/visual scanner")
     parser.add_argument("--reuse-text-id-for-part-one", action="store_true", help="Use an existing limited scanner ID for part one; domain-only edition only")
     parser.add_argument("--general", action="store_true", help="The Unrot (general) edition: UnrotMobile.xcodeproj, app.unrot.mobile, its own App Group")
+    parser.add_argument("--unrot-safari", action="store_true", help="Unlure Safari: app.unrot.safari + the Unrot web extension, Personal Team")
+    parser.add_argument("--reuse-hisn-safari-ids", action="store_true", help="With --unrot-safari: sign under app.hisn.safari's IDs plus its six domain parts (replaces Hisn Safari)")
     parser.add_argument("--out-dir", type=Path, help="Write the .xcodeproj into this folder instead of ios/")
     args = parser.parse_args()
-    main(args.safari_only, args.domain_only, args.reuse_text_id_for_part_one, args.general, args.out_dir)
+    main(args.safari_only, args.domain_only, args.reuse_text_id_for_part_one, args.general, args.out_dir, args.unrot_safari, args.reuse_hisn_safari_ids)

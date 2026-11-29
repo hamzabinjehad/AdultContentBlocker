@@ -111,7 +111,7 @@ internal fun UnrotPlusOffer(minutesADay: Int, onLeave: () -> Unit, onDone: () ->
             }
             OfferCard {
                 KeptRow(R.drawable.unrot_3d_hourglass, stringResource(R.string.plus_rules), kept = false)
-                KeptRow(R.drawable.unrot_3d_leaf, stringResource(R.string.plus_soon_sub), kept = false)
+                KeptRow(R.drawable.unrot_3d_heart, stringResource(R.string.plus_support), kept = false)
             }
             Spacer(Modifier.height(4.dp))
             Button(onClick = { haptics.confirm(); onDone() }, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text(stringResource(R.string.plf_go)) }
@@ -144,7 +144,6 @@ internal fun UnrotPlusOffer(minutesADay: Int, onLeave: () -> Unit, onDone: () ->
             CompareRow(stringResource(R.string.plo_row_breathe), yes, yes, gold = gold)
             CompareRow(stringResource(R.string.plo_row_lock), yes, yes, gold = gold)
             CompareRow(stringResource(R.string.plo_row_rules), PlusGate_FREE_RULES.toString(), stringResource(R.string.plo_rules_plus), gold = gold)
-            CompareRow(stringResource(R.string.plo_row_trees), "–", stringResource(R.string.plo_soon), gold = gold)
         }
         if (offers.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

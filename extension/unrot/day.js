@@ -67,7 +67,7 @@ function tiles(day) {
 function rules(day) {
   if (!day.rules.length) return null;
   return h("div", { class: "u-lit op-card" },
-    h("div", { class: "op-head" }, h("span", { class: "op-eb" }, "Rules kept in this browser"), h("small", {}, "Add one from the Unrot button on any site")),
+    h("div", { class: "op-head" }, h("span", { class: "op-eb" }, "Rules kept in this browser"), h("small", {}, "Add one from the Unlure button on any site")),
     day.rules.map((r) => h("div", { class: "op-rule" }, obj(ICON[r.kind] ?? "lock"),
       h("div", {}, h("b", { dir: "ltr" }, r.host), h("small", {}, KIND[r.kind]?.(r) ?? "A rule")),
       h("button", { type: "button", class: "u-btn quiet small", onclick: () => remove(r.id) }, "Remove"))));
@@ -92,7 +92,7 @@ async function load() {
   $("date").textContent = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   if (!day?.ok) {
     $("total").textContent = "–";
-    $("lead").textContent = "Unrot did not answer. Reload this page in a moment.";
+    $("lead").textContent = "Unlure did not answer. Reload this page in a moment.";
     return;
   }
   $("total").textContent = duration(day.totalSeconds);

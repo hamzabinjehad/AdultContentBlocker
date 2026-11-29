@@ -572,7 +572,7 @@ public final class TextGuardService extends AccessibilityService {
             // still covers text that appears without a text-bearing event.
             textDirty |= labelChanged || newWindow || event.getEventType() == AccessibilityEvent.TYPE_VIEW_SCROLLED;
             // Scrolling or changing content in a selected window brings the next image sample forward.
-            if (visual != null && rules.visualEnabled && scans(rules, name)) {
+            if (visual != null && rules.visualEnabled && scansPictures(rules, name)) {
                 // A scroll says how far the content moved, so blurred faces can follow it at once.
                 if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_SCROLLED && Build.VERSION.SDK_INT >= 28) {
                     visual.scrolled(event.getWindowId(), event.getScrollDeltaX(), event.getScrollDeltaY());
@@ -1193,6 +1193,13 @@ public final class TextGuardService extends AccessibilityService {
         return rules.scannedApps.contains(name) || !scanSkipped.contains(name);
     }
 
+    /** True when picture checks read this app's screen: a selected app, or Telegram while the
+     *  built-in adult layer is on. Telegram's photos and videos carry no words, and its text in a
+     *  person's chat is still never read: this covers pictures only. */
+    static boolean scansPictures(PolicyStore.Snapshot rules, String name) {
+        return scans(rules, name) || app.hisn.core.TelegramSearch.watches(rules.adultWordsEnabled, name);
+    }
+
     /** "Only browsers Hisn controls", refreshed on each check; static so isSelected can read it. */
     private static volatile boolean browserOnlyOn;
     /** Whether each package seen is a browser; a newly installed one is asked the first time. */
@@ -1344,6 +1351,7 @@ public final class TextGuardService extends AccessibilityService {
         android.graphics.Rect bounds = new android.graphics.Rect();
         root.getBoundsInScreen(bounds);
         final int top = bounds.top, bottom = bounds.bottom;
+        final float density = getResources().getDisplayMetrics().density;
         StringBuilder query = new StringBuilder(), header = new StringBuilder(), results = new StringBuilder();
         AccessibilityNodeInfo searchField = null, composer = null;
         String inline = null;
@@ -1357,8 +1365,7 @@ public final class TextGuardService extends AccessibilityService {
                 try {
                     if (++visited > app.hisn.core.TelegramSearch.MAX_NODES || !node.isVisibleToUser()) continue;
                     node.getBoundsInScreen(bounds);
-                    boolean band = app.hisn.core.TelegramSearch.inTopBand(bounds.top, bounds.bottom, top, bottom,
-                            getResources().getDisplayMetrics().density);
+                    boolean band = app.hisn.core.TelegramSearch.inTopBand(bounds.top, bounds.bottom, top, bottom, density);
                     CharSequence type = node.getClassName();
                     boolean field = node.isEditable() || (type != null && type.toString().contains("EditText"));
                     if (node.isPassword()) continue;

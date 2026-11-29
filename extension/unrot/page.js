@@ -371,11 +371,11 @@
     return document.querySelectorAll(HIDDEN).length;
   }
 
-  /** The app's Feeds rule draws its own "Feed hidden · Unrot" from html::after. */
+  /** The app's Feeds rule draws its own "Feed hidden · Unlure" from html::after. */
   function feedNoteFromRule() {
     try {
       const content = getComputedStyle(document.documentElement, "::after").content;
-      return typeof content === "string" && content.includes("Unrot");
+      return typeof content === "string" && content.includes("Unlure");
     } catch { return false; }
   }
 
@@ -392,9 +392,9 @@
     const ruleNote = feedNoteFromRule();
     const notes = [];
     const count = hiddenCount();
-    if (count > 0 && !dismissed.has("hidden")) notes.push(["hidden", `${C.hiddenText(count)} · Unrot`, "eye"]);
-    if (reply?.gray === true && !dismissed.has("gray")) notes.push(["gray", "Gray on this site · Unrot"]);
-    if (!ruleNote && feedHiddenHere() && !dismissed.has("feed")) notes.push(["feed", "Feed hidden · Unrot"]);
+    if (count > 0 && !dismissed.has("hidden")) notes.push(["hidden", `${C.hiddenText(count)} · Unlure`, "eye"]);
+    if (reply?.gray === true && !dismissed.has("gray")) notes.push(["gray", "Gray on this site · Unlure"]);
+    if (!ruleNote && feedHiddenHere() && !dismissed.has("feed")) notes.push(["feed", "Feed hidden · Unlure"]);
     const wanted = new Set(notes.map(([kind]) => kind));
     for (const kind of NOTE_ORDER) if (!wanted.has(kind)) dropNote(kind);
     for (const [kind, text, iconName] of notes) note(kind, text, iconName);

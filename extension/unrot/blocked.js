@@ -97,7 +97,7 @@ export function fillPlacesRow(row, labelEl, places, go) {
 /* The breath flower: the same one the Unrot app draws (BreathRing in the
    Android app, drawBreathPetals): five gold layers with a five-lobed outline,
    opening on the in-breath and closing on the out-breath. Drawn on a canvas so
-   every size is sharp. Never a second design: one flower in every Unrot. */
+   every size is sharp. Never a second design: one flower in every Unlure. */
 const FLOWER_COLOURS = ["#C98D22", "#E0A832", "#E7C684", "#FFD978", "#FFF1C4"];
 const FLOWER_LAYERS = [1, 0.8, 0.6, 0.41, 0.22];
 

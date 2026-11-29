@@ -36,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +57,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.hisn.android.R
@@ -89,10 +95,11 @@ internal fun appLocale(): Locale {
 
 private fun dur(ms: Long): String = Usage.formatDuration(kotlin.math.abs(ms))
 
+/** "9:30 pm" or "21:30", in the phone's own way of telling the time. */
 private fun clock(minute: Int): String =
-    String.format(Locale.ROOT, "%02d:%02d", (minute / 60) % 24, minute % 60)
+    java.time.LocalTime.of((minute / 60) % 24, minute % 60)
+        .format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(Locale.getDefault()))
 
-private val QuestionTiles = listOf(TileButter, TileBlush, TileSage, TileSky, TilePaper)
 
 @Composable
 private fun Question(number: Int, text: Int) {
@@ -166,6 +173,8 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
     // The forest: every tree that left the glass, and every clean day (UnrotTrees.kt, TreeRuns).
     val forest = remember(resumes, GlassUi.version.intValue, state.personal.day) { UnrotTrees.read(context, state.personal.day) }
     var range by rememberSaveable { mutableIntStateOf(0) }
+    var help by rememberSaveable { mutableStateOf(false) }
+    if (help) ProgressExplainerSheet(onDismiss = { help = false })
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -175,8 +184,15 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // The forest opens the page: clean days in all are the main result.
-        // It runs edge to edge and carries the one big number (UnrotWood.kt, UnrotForestCard).
+        // The title is the forest's level, with a thin bar to the next one; "?" and share beside it.
+        item(key = "level") {
+            val haptics = rememberHisnHaptics()
+            val level = stringResource(forestLevelName(app.hisn.core.TreeRuns.level(forest.planted)))
+            val big = androidx.compose.ui.res.pluralStringResource(R.plurals.tr_chip_trees, forest.planted, forest.planted)
+            val line = stringResource(R.string.share_sprout_line)
+            ForestLevelTitle(forest.planted, onShare = { haptics.tap(); shareTreeCard(context, treeKindArt(forest.todayKind), level, big, line) }) { help = true }
+        }
+        // Then the hill, the three counts and the calendar, edge to edge (UnrotWood.kt, UnrotForestCard).
         item(key = "wood") {
             Box(Modifier.layout { measurable, constraints ->
                 val extra = 16.dp.roundToPx()
@@ -184,7 +200,9 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
                 layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
             }) { UnrotForestCard(forest, wins?.givenBackMs ?: 0L, onOpen) }
         }
-        // Week, month or all time; then the next kind of tree as one row (UnrotProgressV3.kt, UnrotProgressWeek.kt).
+        // Earned: tree milestones the forest really has, nothing projected (BEST-OF-BOTH 11).
+        item(key = "earned") { UnrotTreeEarned(forest) }
+        // The week and the gauge, unfolded right under the counts (BEST-OF-BOTH 10).
         wins?.let { w ->
             item(key = "range") { Box(Modifier.padding(top = 4.dp)) { ProgressRangeSwitch(range) { range = it } } }
             item(key = "week-card") {
@@ -195,26 +213,15 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
                 }
             }
         }
-        // The seed box, where the old "next kind on day N" row stood: kinds now open with time given back (UnrotTreePages.kt).
+        // CleanPath's Analytics top: gauge, two tiles, meters (see UnrotAnalyticsTop.kt).
+        item(key = "analytics-top") { UnrotAnalyticsTop(wins, state.personal.day, steps) }
+        // The seed box: kinds open with time given back (UnrotTreePages.kt).
         item(key = "seedbox") {
             UnrotSeedBoxRow(wins?.givenBackMs ?: app.hisn.android.GlassMoments.lastGiven(context)) { onOpen("seedbox") }
         }
         if (state.permissions["usage"] == true) item(key = "your-day") { UnrotYourDayRow { onOpen("yourday") } }
-        // CleanPath's Analytics top: gauge, two tiles, meters (see UnrotAnalyticsTop.kt).
-        item(key = "analytics-top") { UnrotAnalyticsTop(wins, state.personal.day, steps) }
         // Where the time went, once a few days have been given a purpose on Today.
         item(key = "went-to") { UnrotWentToCard() }
-        item(key = "earned") { UnrotEarnedRow(state.personal.day.coerceAtLeast(1)) }
-        // The day count and the next milestone (moved from Home, which now ends like the mockup).
-        item(key = "day") {
-            UnrotDayCard(
-                day = state.personal.day,
-                pauses = state.personal.pauses,
-                onStart = { onOpen("personal") },
-                hero = false,
-                sticker = MilestoneMemory.celebrated(context)
-            )
-        }
         wins?.let { w ->
             if (!w.heavier) item { UnrotProgressHero(w) }
             item {
@@ -241,7 +248,6 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
         }
         item { Question(5, R.string.pq_back) }
         item { GoalsQuestion(history, goals, state.blockedLookups, onEdit = { onOpen("personal") }) }
-        item { UnrotMedalWall(state.personal.day) }
         item {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically) {
@@ -927,6 +933,64 @@ private fun Gauge(
                 )
             }
             Box(Modifier.align(Alignment.Center).width(2.dp).fillMaxHeight().background(ink))
+        }
+    }
+}
+
+/**
+ * Earned (the old Progress's medals, BEST-OF-BOTH 11), now tree milestones: the first tree, 7, 14
+ * and 30 clean days in a row, the first gold seal and the first great tree. Each is lit only once
+ * the forest really has it; nothing is projected.
+ */
+@Composable
+internal fun UnrotTreeEarned(forest: app.hisn.core.TreeRuns.Forest) {
+    val colors = MaterialTheme.colorScheme
+    val gold = colors.primary
+    val grey = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) }
+    // The longest run of clean days the forest has ever had, today's run included.
+    val best = remember(forest) {
+        var run = 0; var top = 0; var last = Long.MIN_VALUE
+        forest.trees.sortedBy { it.day }.forEach { t ->
+            run = if (t.dry) 0 else if (last != Long.MIN_VALUE && t.day == last + 1) run + 1 else 1
+            if (t.dry) run = 0
+            last = t.day; top = maxOf(top, run)
+        }
+        maxOf(top, forest.inARow)
+    }
+    val firstTree = forest.planted > 0 || forest.trees.any { !it.dry }
+    val medals = listOf(
+        Triple(firstTree, R.drawable.unrot_3d_leaf, stringResource(R.string.bo_earned_first)),
+        Triple(best >= 7, R.drawable.unrot_3d_medal, pluralStringResource(R.plurals.bo_earned_row, 7, 7)),
+        Triple(best >= 14, R.drawable.unrot_3d_trophy, pluralStringResource(R.plurals.bo_earned_row, 14, 14)),
+        Triple(best >= 30, R.drawable.unrot_3d_star, pluralStringResource(R.plurals.bo_earned_row, 30, 30)),
+        Triple(forest.sealedTrees > 0, R.drawable.unrot_3d_sun, stringResource(R.string.bo_earned_gold)),
+        Triple(forest.greatTrees > 0, R.drawable.unrot_tree_gold, stringResource(R.string.bo_earned_great))
+    )
+    val yes = stringResource(R.string.bo_earned_yes)
+    val notYet = stringResource(R.string.bo_earned_not_yet)
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Text(stringResource(R.string.bo_earned), style = MaterialTheme.typography.titleLarge.storySerif(),
+            modifier = Modifier.padding(start = 2.dp, top = 6.dp).semantics { heading() })
+        medals.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                row.forEach { (won, icon, label) ->
+                    val shape = RoundedCornerShape(20.dp)
+                    val desc = stringResource(R.string.bo_earned_desc, label, if (won) yes else notYet)
+                    Column(
+                        Modifier.weight(1f).unrotFrame(shape, hero = won).clip(shape).background(colors.surfaceContainer)
+                            .then(if (won) Modifier.drawBehind { drawCircle(Brush.radialGradient(listOf(gold.copy(alpha = .20f), Color.Transparent)), radius = size.minDimension * .7f) } else Modifier)
+                            .clearAndSetSemantics { contentDescription = desc }
+                            .padding(horizontal = 4.dp, vertical = 11.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), contentDescription = null, colorFilter = if (won) null else grey,
+                            modifier = Modifier.size(40.dp).graphicsLayer { alpha = if (won) 1f else .4f })
+                        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                            textAlign = TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            color = if (won) colors.onSurface else colors.onSurfaceVariant.copy(alpha = .6f))
+                    }
+                }
+            }
         }
     }
 }

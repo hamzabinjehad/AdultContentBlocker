@@ -304,7 +304,7 @@ enum BrowserProtectionWords {
         if !withExtension.isEmpty {
             let names = withExtension.formatted(.list(type: .and))
             return edition == .unrot
-                ? String(localized: "One approval installs Unrot in \(names) and turns off private windows there.")
+                ? String(localized: "One approval installs Unlure in \(names) and turns off private windows there.")
                 : String(localized: "One approval installs Hisn in \(names) and turns off private windows there.")
         }
         return String(localized: "One approval turns off private windows in \(status.browsers.map(\.name).formatted(.list(type: .and))).")
@@ -313,11 +313,11 @@ enum BrowserProtectionWords {
     static func storeNote(_ status: BrowserProtectionStatus, edition: MacEdition = .current) -> String? {
         let unrot = edition == .unrot
         if status.waitingForChromeStore {
-            return unrot ? String(localized: "Installing the extension automatically starts when Unrot is in the Chrome Web Store.")
+            return unrot ? String(localized: "Installing the extension automatically starts when Unlure is in the Chrome Web Store.")
                          : String(localized: "Installing the extension automatically starts when Hisn is in the Chrome Web Store.")
         }
         if status.waitingForEdgeStore {
-            return unrot ? String(localized: "Edge gets Unrot automatically once it is in Microsoft Edge Add-ons.")
+            return unrot ? String(localized: "Edge gets Unlure automatically once it is in Microsoft Edge Add-ons.")
                          : String(localized: "Edge gets Hisn automatically once it is in Microsoft Edge Add-ons.")
         }
         return nil
@@ -363,10 +363,10 @@ struct BrowserProtectionPanel: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    stepLine(1, unrot ? "Unrot saves a profile and opens System Settings."
+                    stepLine(1, unrot ? "Unlure saves a profile and opens System Settings."
                                       : "Hisn saves a profile and opens System Settings.")
                     stepLine(2, "In General › Device Management, open the profile, choose Install and type your password.")
-                    stepLine(3, unrot ? "Come back here. Unrot reads the policy again on its own."
+                    stepLine(3, unrot ? "Come back here. Unlure reads the policy again on its own."
                                       : "Come back here. Hisn reads the policy again on its own.")
                 }
 

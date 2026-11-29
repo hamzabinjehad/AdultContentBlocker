@@ -65,6 +65,8 @@ internal class PlayPlusStore : PlusStore {
         val billing = BillingClient.newBuilder(appContext)
             .setListener(purchases)
             .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+            // Billing 8: the client reconnects by itself after Play Services restarts.
+            .enableAutoServiceReconnection()
             .build()
         client = billing
         billing.startConnection(object : BillingClientStateListener {
@@ -86,9 +88,9 @@ internal class PlayPlusStore : PlusStore {
         // Play answers one product type per question.
         billing.queryProductDetailsAsync(
             QueryProductDetailsParams.newBuilder().setProductList(listOf(product(SUBSCRIPTION, BillingClient.ProductType.SUBS))).build()
-        ) { result, list ->
+        ) { result, answer ->
             if (result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
-            subscriptionOffers = list.flatMap { details ->
+            subscriptionOffers = answer.productDetailsList.flatMap { details ->
                 listOf(YEARLY_PLAN to PlusPlan.YEARLY, MONTHLY_PLAN to PlusPlan.MONTHLY).mapNotNull { (planId, plan) ->
                     val plans = details.subscriptionOfferDetails.orEmpty().filter { it.basePlanId == planId }
                     // An offer with a free first phase (the trial) wins over the plain base plan.
@@ -105,9 +107,9 @@ internal class PlayPlusStore : PlusStore {
         }
         billing.queryProductDetailsAsync(
             QueryProductDetailsParams.newBuilder().setProductList(listOf(product(LIFETIME, BillingClient.ProductType.INAPP))).build()
-        ) { result, list ->
+        ) { result, answer ->
             if (result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
-            lifetimeOffers = list.mapNotNull { details ->
+            lifetimeOffers = answer.productDetailsList.mapNotNull { details ->
                 details.oneTimePurchaseOfferDetails?.let { PlusOffer(PlusPlan.LIFETIME, it.formattedPrice, 0, Handle(details, null)) }
             }
             publish()
@@ -142,6 +144,8 @@ internal class PlayPlusStore : PlusStore {
         val appContext = context.applicationContext
         billing.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()) { subsResult, subs ->
             if (subsResult.responseCode != BillingClient.BillingResponseCode.OK) return@queryPurchasesAsync
+            reachableState.value = true
+            if (offerState.value.isEmpty()) loadOffers()
             billing.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) { onceResult, once ->
                 if (onceResult.responseCode != BillingClient.BillingResponseCode.OK) return@queryPurchasesAsync
                 fun owns(list: List<Purchase>, id: String) =

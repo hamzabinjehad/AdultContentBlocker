@@ -250,7 +250,7 @@ internal fun PurposeAsk(gainMs: Long, modifier: Modifier = Modifier, onPick: (St
                 }
             }
         }
-        Text(stringResource(if (gainMs >= 60_000L) R.string.ah_for_skip_water else R.string.ah_for_skip), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+        Text(stringResource(R.string.ah_for_skip), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
             color = scheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onSkip).padding(vertical = 8.dp, horizontal = 2.dp))
     }

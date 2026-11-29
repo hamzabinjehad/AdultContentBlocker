@@ -34,7 +34,9 @@ struct TourOverlay: View {
 
     var body: some View {
         GeometryReader { geo in
-            let hole = (rect ?? .zero).insetBy(dx: -10, dy: -10)
+            // `rect` is global; this overlay ignores the safe area, so its own origin is taken off.
+            let origin = geo.frame(in: .global).origin
+            let hole = (rect ?? .zero).offsetBy(dx: -origin.x, dy: -origin.y).insetBy(dx: -10, dy: -10)
             ZStack(alignment: .topLeading) {
                 Path { p in
                     p.addRect(CGRect(origin: .zero, size: geo.size).insetBy(dx: -400, dy: -400))
@@ -89,67 +91,7 @@ struct TourOverlay: View {
     }
 }
 
-// MARK: - Stage-up moment
-
-/// When the sprout reaches a new stage: the painting, the stage in laurels,
-/// what it took, and a share card that never carries adult numbers.
-struct UnrotStageUpView: View {
-    let stage: Int
-    let givenBack: Int
-    /// The tree's day, 1 to 30: the next stage is named from it.
-    var treeDay = 1
-    let day: Int
-    let onClose: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var grown = false
-
-    var body: some View {
-        ZStack {
-            UBackdrop()
-            Sparkles().opacity(grown ? 1 : 0).accessibilityHidden(true)
-            VStack(spacing: 14) {
-                Spacer()
-                Text("u.stageUp.eyebrow").font(.caption.weight(.heavy)).tracking(1.6).textCase(.uppercase)
-                    .foregroundStyle(UPalette.goldLight)
-                Image(TreeRuns.jarArt(stage: stage, look: .clear, night: false))
-                    .resizable().scaledToFit().frame(maxWidth: 300)
-                    .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 150))
-                    .scaleEffect(grown || reduceMotion ? 1 : 0.82)
-                    .shadow(color: UPalette.gold.opacity(0.5), radius: 40)
-                    .accessibilityHidden(true)
-                HStack(spacing: 10) {
-                    Text(verbatim: "❦").foregroundStyle(UPalette.gold).scaleEffect(x: -1)
-                    Text(LocalizedStringKey(TreeRuns.stageKeys[max(0, min(TreeRuns.lastStage, stage))]))
-                        .font(.uDisplay(34)).foregroundStyle(UPalette.ink)
-                    Text(verbatim: "❦").foregroundStyle(UPalette.gold)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-                let given = UnrotFormat.short(minutes: givenBack)
-                Text("u.stageUp.body \(given)")
-                    .font(.subheadline).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
-                    .padding(.horizontal, 30)
-                if let next = TreeRuns.nextStageDay(treeDay) {
-                    let nextName = Text(LocalizedStringKey(TreeRuns.stageKeys[min(stage + 1, TreeRuns.lastStage)]))
-                    Text("u.tree.nextOn \(nextName) \(next)")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
-                } else {
-                    Text("u.tree.plantedTomorrow").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
-                }
-                Spacer()
-                ShareCardLink(stage: stage, givenBack: givenBack, day: day)
-                    .padding(.horizontal, 20)
-                UGoldButton(title: "u.stageUp.keep", wide: true, action: onClose)
-                    .padding(.horizontal, 20).padding(.bottom, 20)
-            }
-        }
-        .preferredColorScheme(.dark)
-        .onAppear {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            withAnimation(reduceMotion ? nil : .spring(response: 0.7, dampingFraction: 0.6)) { grown = true }
-        }
-    }
-}
+// MARK: - Sparkles
 
 private struct Sparkles: View {
     var body: some View {
@@ -182,70 +124,66 @@ private struct SplitMix {
 
 // MARK: - Share card
 
-/// What a share card may say: growth only. Adult numbers, notes, check-ins and
-/// the reason never leave the phone (brainrot-positioning: private by default).
+/// What a share card may say: the forest and today's tree, nothing else. Adult content, slips,
+/// notes, check-ins and the reason never leave the phone (brainrot-positioning: private by default).
 enum ShareCardContent {
-    struct Lines: Equatable { let stageKey: String; let givenBack: String; let day: Int }
-    static func lines(stage: Int, givenBack: Int, day: Int) -> Lines {
-        Lines(stageKey: TreeRuns.stageKeys[max(0, min(TreeRuns.lastStage, stage))],
-              givenBack: UnrotFormat.short(minutes: givenBack), day: day)
+    struct Lines: Equatable { let planted: Int; let stageKey: String; let first: Bool }
+    static func lines(planted: Int, stage: Int) -> Lines {
+        Lines(planted: max(0, planted), stageKey: TreeRuns.stageKeys[max(0, min(TreeRuns.lastStage, stage))], first: planted <= 0)
     }
 }
 
-/// The card as drawn into the shared image.
+/// The card as drawn into the shared image: "19 trees in my forest" and today's tree, or on the
+/// first day "My first tree is growing". Today's tree is always drawn green: a dry day is private.
 struct ShareCard: View {
+    let planted: Int
     let stage: Int
-    let givenBack: Int
-    let day: Int
+    var kind = "oak"
 
     var body: some View {
-        let lines = ShareCardContent.lines(stage: stage, givenBack: givenBack, day: day)
-        VStack(spacing: 14) {
-            Text(verbatim: "Unrot").font(.system(size: 22, weight: .bold, design: .serif)).foregroundStyle(UPalette.goldLight)
-            Image(TreeRuns.jarArt(stage: stage, look: .clear, night: false))
-                .resizable().scaledToFit().frame(width: 300)
+        let lines = ShareCardContent.lines(planted: planted, stage: stage)
+        let name = treeName
+        VStack(spacing: 12) {
+            Text(verbatim: "Unlure").font(.system(size: 22, weight: .bold, design: .serif)).foregroundStyle(UPalette.goldLight)
+            TreeJarPicture(tree: .init(kind: kind, stage: stage)).frame(width: 300, height: 300)
                 .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 150))
-            Text(LocalizedStringKey(lines.stageKey)).font(.system(size: 30, weight: .semibold, design: .serif))
-                .foregroundStyle(UPalette.ink)
-            Text("u.share.given \(lines.givenBack)").font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(UPalette.ink)
-            Text("u.share.day \(lines.day)").font(.system(size: 15)).foregroundStyle(UPalette.dim)
+            if lines.first {
+                Text("u.share.first").font(.system(size: 30, weight: .semibold, design: .serif))
+                    .foregroundStyle(UPalette.ink).multilineTextAlignment(.center)
+            } else {
+                Group {
+                    if lines.planted == 1 { Text("u.share.treesOne") } else { Text("u.share.trees \(lines.planted)") }
+                }
+                .font(.system(size: 40, weight: .semibold, design: .serif)).foregroundStyle(UPalette.ink)
+                Text("u.share.forest").font(.system(size: 17, weight: .medium)).foregroundStyle(UPalette.dim)
+            }
+            Text("u.share.today \(name)").font(.system(size: 17, weight: .semibold)).foregroundStyle(UPalette.goldLight)
         }
         .padding(36)
         .frame(width: 420, height: 620)
         .background(UBackdrop())
     }
-}
 
-/// Renders the card and offers it to the share sheet.
-struct ShareCardLink: View {
-    let stage: Int
-    let givenBack: Int
-    let day: Int
-    @Environment(\.locale) private var locale
-    @Environment(\.layoutDirection) private var direction
-
-    var body: some View {
-        if let image = render() {
-            ShareLink(item: image, preview: SharePreview(Text("u.share.title"), image: image)) {
-                HStack(spacing: 8) {
-                    Image(systemName: "square.and.arrow.up")
-                    Text("u.share.button").font(.subheadline.weight(.bold))
-                }
-                .foregroundStyle(UPalette.ink)
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .background(UPalette.toolFill, in: Capsule())
-                .overlay { Capsule().strokeBorder(Color.white.opacity(0.10)) }
-            }
-            .buttonStyle(UPressStyle())
+    private var treeName: Text {
+        let name = Text(uKey("u.wood.kind.", kind))
+        let low = Text(uKey("u.tree.low.", kind))
+        switch stage {
+        case ..<1: return Text("u.tree.plaque.seed \(name)")
+        case 1: return Text("u.tree.plaque.sprout \(name)")
+        case 2: return Text("u.tree.plaque.sapling \(name)")
+        case 3: return Text("u.tree.plaque.young \(low)")
+        default: return Text("u.tree.plaque.full \(name)")
         }
     }
 
-    @MainActor private func render() -> Image? {
-        let renderer = ImageRenderer(content: ShareCard(stage: stage, givenBack: givenBack, day: day)
-            .environment(\.locale, locale).environment(\.layoutDirection, direction))
+    /// The rendered picture, for ShareLink.
+    @MainActor static func image(store: UnrotStore, now: Date = Date(), locale: Locale? = nil) -> Image {
+        let forest = store.forest(now: now)
+        let card = ShareCard(planted: forest.planted, stage: store.treeStage(now), kind: forest.todayKind)
+            .environment(\.locale, locale ?? .current)
+        let renderer = ImageRenderer(content: card)
         renderer.scale = 3
-        return renderer.uiImage.map { Image(uiImage: $0) }
+        return renderer.uiImage.map { Image(uiImage: $0) } ?? Image("glass_empty")
     }
 }
 
@@ -323,12 +261,14 @@ struct UnrotClosedView: View {
     }
 }
 
-/// The three moments of a tree's life, full screen: it dried, a willow started, it was planted
-/// alive. Said plainly, without shame: the loss is the tree under the glass and nothing else.
+/// The tree's moments, full screen: yesterday's tree planted, a willow seed after a dry day, and
+/// today's tree drying. Said plainly, without shame: only that day's tree dries, nothing planted is lost.
 struct UnrotTreeMomentView: View {
     let moment: UnrotStore.TreeMoment
     let onClose: () -> Void
     var onShield: () -> Void = {}
+    var onBreathe: () -> Void = {}
+    var onNote: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
 
@@ -337,6 +277,7 @@ struct UnrotTreeMomentView: View {
             UPalette.base.ignoresSafeArea()
             RadialGradient(colors: [light.opacity(0.22), .clear], center: UnitPoint(x: 0.5, y: 0.34),
                            startRadius: 0, endRadius: 320).ignoresSafeArea()
+            if case .planted = moment { Sparkles().opacity(shown ? 1 : 0).accessibilityHidden(true) }
             VStack(spacing: 14) {
                 Spacer(minLength: 20)
                 art
@@ -344,16 +285,23 @@ struct UnrotTreeMomentView: View {
                     .opacity(shown || reduceMotion ? 1 : 0)
                     .accessibilityHidden(true)
                 title.font(.uDisplay(30, weight: .regular)).foregroundStyle(UPalette.ink)
-                    .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-                body(for: moment).font(.subheadline).foregroundStyle(UPalette.dim)
+                    .multilineTextAlignment(.center).padding(.horizontal, 24).accessibilityAddTraits(.isHeader)
+                words.font(.subheadline).foregroundStyle(UPalette.dim)
                     .multilineTextAlignment(.center).padding(.horizontal, 30)
                     .fixedSize(horizontal: false, vertical: true)
+                chips.padding(.top, 4)
                 Spacer(minLength: 20)
                 VStack(spacing: 10) {
                     switch moment {
                     case .dried:
-                        UGoldButton(title: "u.tree.dried.plant", wide: true, action: onClose)
-                        UPillButton(title: "u.tree.dried.pane", action: onShield)
+                        UGoldButton(title: "u.tree.dried.breathe", wide: true, action: onBreathe)
+                        UPillButton(title: "u.tree.dried.note", action: onNote)
+                        HStack(spacing: 18) {
+                            Button(action: onShield) { Text("u.tree.dried.pane") }
+                            Button(action: onClose) { Text("u.hard.notNow") }
+                        }
+                        .font(.footnote.weight(.semibold)).foregroundStyle(UPalette.dim)
+                        .buttonStyle(.plain).frame(minHeight: 40)
                     case .willow:
                         UGoldButton(title: "u.tree.willow.start", wide: true, action: onClose)
                     case .planted:
@@ -378,13 +326,22 @@ struct UnrotTreeMomentView: View {
     @ViewBuilder private var art: some View {
         switch moment {
         case .dried:
-            Image("glass_broken").resizable().scaledToFit().frame(maxWidth: 250)
+            TreeJarPicture(tree: .init(kind: "oak", stage: TreeRuns.lastStage, dry: true)).frame(width: 250, height: 250)
                 .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 125))
         case .willow:
-            Image("tree_willow").resizable().scaledToFit().frame(maxWidth: 170)
-                .shadow(color: .black.opacity(0.6), radius: 8, y: 6)
-        case .planted(let kind):
-            Image("tree_\(kind)").resizable().scaledToFit().frame(maxWidth: 190)
+            VStack(spacing: 10) {
+                Image("tree_willow").resizable().scaledToFit().frame(maxWidth: 170)
+                    .shadow(color: .black.opacity(0.6), radius: 8, y: 6)
+                VStack(spacing: 2) {
+                    Text("u.tree.willow.seed").font(.uDisplay(17)).foregroundStyle(UPalette.goldLight)
+                    Text("u.tree.willow.kind").font(.caption).foregroundStyle(UPalette.dim)
+                }
+                .padding(.horizontal, 18).padding(.vertical, 8)
+                .background(UPalette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(UPalette.gold.opacity(0.35)) }
+            }
+        case .planted(let kind, _, _, let great):
+            Image("tree_\(kind)").resizable().scaledToFit().frame(maxWidth: great ? 220 : 190)
                 .shadow(color: UPalette.gold.opacity(0.4), radius: 30)
         }
     }
@@ -393,230 +350,866 @@ struct UnrotTreeMomentView: View {
         switch moment {
         case .dried: return Text("u.tree.dried.title")
         case .willow: return Text("u.tree.willow.title")
-        case .planted: return Text("u.tree.planted.title")
+        case .planted(let kind, _, _, _):
+            let name = Text(uKey("u.tree.low.", kind))
+            return Text("u.tree.planted.title \(name)")
         }
     }
 
-    private func body(for moment: UnrotStore.TreeMoment) -> Text {
+    private var words: Text {
         switch moment {
-        case .dried(let days, let safe):
-            let lived = days <= 0 ? Text("u.tree.dried.bodySeed") : days == 1 ? Text("u.tree.dried.bodyOne") : Text("u.tree.dried.body \(days)")
-            let kept = safe <= 0 ? Text("u.tree.dried.keptDays") : safe == 1 ? Text("u.tree.dried.safeOne") : Text("u.tree.dried.safe \(safe)")
-            return lived + Text(verbatim: " ") + kept
-        case .willow: return Text("u.tree.willow.body")
-        case .planted: return Text("u.tree.planted.body")
+        case .dried(let planted, _):
+            if planted <= 0 { return Text("u.tree.dried.bodyNone") }
+            return planted == 1 ? Text("u.tree.dried.bodyOne") : Text("u.tree.dried.body \(planted)")
+        case .willow(let planted):
+            if planted <= 0 { return Text("u.tree.willow.bodyNone") }
+            return planted == 1 ? Text("u.tree.willow.bodyOne") : Text("u.tree.willow.body \(planted)")
+        case .planted(_, let planted, _, _):
+            return Text("u.tree.planted.body \(planted)")
+        }
+    }
+
+    @ViewBuilder private var chips: some View {
+        switch moment {
+        case .dried(let planted, let dry):
+            HStack(spacing: 8) {
+                TreeChip(text: planted == 1 ? Text("u.tree.chip.treesOne") : Text("u.tree.chip.trees \(planted)"))
+                TreeChip(text: dry == 1 ? Text("u.tree.chip.dryOne") : Text("u.tree.chip.dry \(dry)"))
+            }
+        case .willow:
+            EmptyView()
+        case .planted(_, let planted, let inARow, let great):
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    TreeChip(text: planted == 1 ? Text("u.tree.chip.treesOne") : Text("u.tree.chip.trees \(planted)"))
+                    TreeChip(text: inARow == 1 ? Text("u.tree.chip.rowOne") : Text("u.tree.chip.row \(inARow)"))
+                }
+                if great { TreeChip(text: Text("u.tree.chip.great"), gold: true) }
+            }
         }
     }
 }
 
-/// The forest on the painted hill: every tree that left the glass (planted alive, or dry with
-/// the days it lived) and the tree growing now, under the count of clean days.
+/// The morning planting (premium pass 2026-11-29, section 2): the first open of a new day after a
+/// finished one. The glass lifts, yesterday's tree rises and lands on the hill ("Tree 21 is
+/// planted"), or after a dry day the dry tree leaves and a willow comes; then today's seed drops
+/// in and the glass closes. About ten seconds; a tap anywhere skips to the end. A light tap of the
+/// phone on the landing and on the seed. Reduce Motion: the same words in a plain crossfade.
+struct UnrotMorningCeremony: View {
+    /// `.planted` or `.willow`.
+    let moment: UnrotStore.TreeMoment
+    /// Today's kind (a willow after a dry day).
+    let todayKind: String
+    /// Today's tree has already sprouted (opened after 9 am).
+    var sprouted = false
+    let onClose: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var phase = 0
+    @State private var runner: Task<Void, Never>?
+
+    /// 0 still, 1 the glass lifts, 2 the tree rises, 3 it lands on the hill, 4 the hill fades,
+    /// 5 the seed drops in, 6 the glass closes, 7 today's seed and Start today.
+    private static let last = 7
+
+    private var planted: (kind: String, count: Int, inARow: Int, great: Bool)? {
+        if case .planted(let kind, let count, let inARow, let great) = moment { return (kind, count, inARow, great) }
+        return nil
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width - 70, 300, geo.size.height * 0.4)
+            ZStack {
+                UPalette.base.ignoresSafeArea()
+                RadialGradient(colors: [UPalette.gold.opacity(0.2), .clear], center: UnitPoint(x: 0.5, y: 0.55),
+                               startRadius: 0, endRadius: 340).ignoresSafeArea()
+                VStack(spacing: 0) {
+                    hill.frame(height: min(150, geo.size.height * 0.2)).padding(.horizontal, 18).padding(.top, 10)
+                    Spacer(minLength: 6)
+                    headline.frame(minHeight: 92, alignment: .bottom).padding(.horizontal, 24)
+                    jar(side).frame(width: side, height: side)
+                    under.frame(minHeight: 64, alignment: .top).padding(.horizontal, 24)
+                    Spacer(minLength: 6)
+                    UGoldButton(title: "u.tree.willow.start", wide: true, action: onClose)
+                        .opacity(phase >= Self.last ? 1 : 0)
+                        .allowsHitTesting(phase >= Self.last)
+                        .accessibilityHidden(phase < Self.last)
+                        .padding(.horizontal, 22).padding(.bottom, 16)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { skip() }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear(perform: run)
+        .onDisappear { runner?.cancel() }
+        .accessibilityAction(named: Text("u.cer.skip")) { skip() }
+    }
+
+    // MARK: The hill, where yesterday's tree lands
+
+    private var hill: some View {
+        let shown = phase >= 2 && phase <= 3
+        let landed = phase == 3
+        return ZStack {
+            Image("wood_hill").resizable().scaledToFill()
+            if let planted {
+                GeometryReader { geo in
+                    let h = geo.size.height * (planted.great ? 0.5 : 0.4)
+                    Image("tree_\(planted.kind)").resizable().scaledToFit().frame(height: h)
+                        .background {
+                            if planted.great {
+                                Circle().fill(RadialGradient(colors: [UPalette.goldLight.opacity(0.55), .clear],
+                                                             center: .center, startRadius: 0, endRadius: h * 0.8))
+                                    .frame(width: h * 1.6, height: h * 1.6)
+                            }
+                        }
+                        .shadow(color: .black.opacity(0.55), radius: 4, y: 3)
+                        .scaleEffect(landed || reduceMotion ? 1 : 0.6, anchor: .bottom)
+                        .offset(y: landed || reduceMotion ? 0 : -30)
+                        .opacity(landed ? 1 : 0)
+                        .position(x: geo.size.width * 0.58, y: geo.size.height * 0.42)
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .opacity(shown ? 1 : 0)
+        .offset(y: shown || reduceMotion ? 0 : -10)
+        .accessibilityHidden(true)
+    }
+
+    // MARK: The words
+
+    @ViewBuilder private var headline: some View {
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 4) {
+                if let planted {
+                    Text("u.cer.planted \(planted.count)")
+                } else {
+                    Text("u.tree.willow.title")
+                }
+            }
+            .font(.uDisplay(30, weight: .regular)).foregroundStyle(UPalette.ink)
+            .opacity(phase == 3 ? 1 : 0)
+            .accessibilityHidden(phase != 3)
+            Text("u.cer.seedTitle").font(.uDisplay(30, weight: .regular)).foregroundStyle(UPalette.ink)
+                .opacity(phase >= Self.last ? 1 : 0)
+                .accessibilityHidden(phase < Self.last)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.bottom, 6)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var under: some View {
+        let name = Text(uKey("u.wood.kind.", todayKind))
+        let sprout = (Calendar.current.date(bySettingHour: TreeRuns.stageHour(1), minute: 0, second: 0, of: Date()) ?? Date())
+            .formatted(.dateTime.hour())
+        ZStack(alignment: .top) {
+            Group {
+                if let planted {
+                    HStack(spacing: 8) {
+                        TreeChip(text: planted.inARow == 1 ? Text("u.tree.chip.rowOne") : Text("u.tree.chip.row \(planted.inARow)"))
+                        if planted.great { TreeChip(text: Text("u.tree.chip.great"), gold: true) }
+                    }
+                } else {
+                    VStack(spacing: 6) {
+                        Text("u.cer.willowSub").font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                        willowWords.font(.footnote).foregroundStyle(UPalette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .multilineTextAlignment(.center)
+                }
+            }
+            .opacity(phase == 3 ? 1 : 0)
+            .accessibilityHidden(phase != 3)
+            Group {
+                if sprouted { Text("u.cer.seedLineLate \(name) \(sprout)") } else { Text("u.cer.seedLine \(name) \(sprout)") }
+            }
+            .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+            .multilineTextAlignment(.center)
+            .padding(.top, 10)
+            .opacity(phase >= Self.last ? 1 : 0)
+            .accessibilityHidden(phase < Self.last)
+        }
+    }
+
+    private var willowWords: Text {
+        guard case .willow(let count) = moment else { return Text(verbatim: "") }
+        if count <= 0 { return Text("u.tree.willow.bodyNone") }
+        return count == 1 ? Text("u.tree.willow.bodyOne") : Text("u.tree.willow.body \(count)")
+    }
+
+    // MARK: The glass
+
+    private func jar(_ side: CGFloat) -> some View {
+        let leaving = Tree(kind: planted?.kind ?? "oak", dry: planted == nil)
+        let treeScale = leaving.dry ? 0.36 : 0.40
+        let seedScale = 0.30
+        let lidUp = !reduceMotion && phase >= 1 && phase <= 5
+        let rise: (y: CGFloat, scale: CGFloat, opacity: Double) = reduceMotion
+            ? (0, 1, phase >= 3 ? 0 : 1)
+            : phase < 2 ? (0, 1, 1) : phase == 2 ? (-side * 0.62, 0.55, 1) : (-side * 1.1, 0.18, 0)
+        let seedIn = phase >= 5
+        // Only the glass fades at its edges: the rising tree and the lifted lid may leave the jar.
+        let fade = EllipticalGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5),
+                                              .init(color: .black.opacity(0.45), location: 0.78), .init(color: .clear, location: 1)],
+                                      center: UnitPoint(x: 0.5, y: 0.51), startRadiusFraction: 0, endRadiusFraction: 0.5)
+        return ZStack(alignment: .topLeading) {
+            Image("glass_empty").resizable().scaledToFill().frame(width: side, height: side).mask(fade)
+            Image(leaving.dry ? "tree_dry" : "tree_\(leaving.kind)").resizable().scaledToFit()
+                .frame(width: side * treeScale, height: side * treeScale)
+                .saturation(leaving.dry ? 0.7 : 1)
+                .shadow(color: .black.opacity(0.4), radius: 6, y: 4)
+                .scaleEffect(rise.scale, anchor: .bottom)
+                .offset(x: side * (0.5 - treeScale / 2), y: side * (0.735 - treeScale) + rise.y)
+                .opacity(rise.opacity)
+            Image("tree_soil").resizable().scaledToFit()
+                .frame(width: side * seedScale, height: side * seedScale)
+                .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
+                .offset(x: side * (0.5 - seedScale / 2),
+                        y: side * (0.735 - seedScale) + (seedIn || reduceMotion ? 0 : -side * 0.7))
+                .opacity(seedIn ? 1 : 0)
+            Image("glass_dome").resizable().scaledToFill().frame(width: side, height: side)
+                .mask(fade)
+                .blendMode(.screen)
+                .opacity(lidUp ? 0.25 : 0.55)
+                .offset(y: lidUp ? -side * 0.3 : 0)
+        }
+        .frame(width: side, height: side)
+        .accessibilityHidden(true)
+    }
+
+    private struct Tree { let kind: String; let dry: Bool }
+
+    // MARK: Running it
+
+    private func run() {
+        guard runner == nil, phase == 0 else { return }
+        if UIAccessibility.isVoiceOverRunning { phase = Self.last; return }
+        var steps: [(Double, Int)] = reduceMotion
+            ? [(1.0, 3), (3.4, 5), (1.4, 7)]
+            : [(0.9, 1), (1.0, 2), (1.1, 3), (2.6, 4), (0.5, 5), (0.9, 6), (0.7, 7)]
+        #if DEBUG
+        // Screenshots: `-unrot-ceremony-hold 3` stops the ceremony at one phase.
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-unrot-ceremony-hold"), args.indices.contains(i + 1), let hold = Int(args[i + 1]) {
+            steps = steps.filter { $0.1 <= hold }
+        }
+        #endif
+        runner = Task { @MainActor in
+            for (wait, next) in steps {
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                if Task.isCancelled { return }
+                advance(to: next)
+            }
+        }
+    }
+
+    private func advance(to next: Int) {
+        let animation: Animation = reduceMotion ? .easeInOut(duration: 0.8)
+            : next == 2 || next == 3 ? .easeInOut(duration: 1.0)
+            : next == 5 ? .spring(response: 0.55, dampingFraction: 0.62)
+            : .easeInOut(duration: 0.7)
+        withAnimation(animation) { phase = next }
+        // On the landing and on the seed.
+        if next == 3 && planted != nil { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+        if next == 5 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.35)) {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+        }
+    }
+
+    private func skip() {
+        guard phase < Self.last else { return }
+        runner?.cancel()
+        withAnimation(.easeOut(duration: 0.45)) { phase = Self.last }
+    }
+}
+
+/// A small rounded label: "13 trees", "5 days in a row", "Sealed with gold".
+struct TreeChip: View {
+    let text: Text
+    var gold = false
+
+    var body: some View {
+        text.font(.footnote.weight(.semibold)).foregroundStyle(gold ? UPalette.goldLight : UPalette.ink)
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(gold ? UPalette.gold.opacity(0.14) : Color.white.opacity(0.07), in: Capsule())
+            .overlay { Capsule().strokeBorder(gold ? UPalette.gold.opacity(0.6) : Color.white.opacity(0.1)) }
+    }
+}
+
+/// The forest, a tree a day (design/unrot-app-v2-2026-11-29, screen 06): the level as the title
+/// with a thin bar to the next one, the newest trees on the painted hill, three counts and a month
+/// calendar where each day shows the tree it grew. Every day opens the one day page.
 struct UnrotForestCard: View {
     @ObservedObject var store: UnrotStore
     let now: Date
+    var onOpenDay: (Date) -> Void = { _ in }
+    /// Beside the level title: Forest's "?" and share.
+    var titleTrailing: AnyView? = nil
+    /// Under the three counts: what the forest has earned.
+    var belowCounts: AnyView? = nil
     @Environment(\.uTones) private var t
-    /// The tree whose page is open (its days, rings and notes).
-    @State private var open: TreePage?
+    /// Months back from the current one.
+    @State private var monthsBack = 0
+    /// The hill's trees have grown in (they replay each time Forest opens).
+    @State private var grown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let forest = store.forest(now: now)
-        // The newest trees fit the hill; older ones are counted in the line under it.
-        let shown = Array(forest.trees.suffix(7))
+        let byDay = Dictionary(forest.trees.map { ($0.day, $0) }, uniquingKeysWith: { $1 })
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(verbatim: "\(forest.cleanDays)").font(.uDisplay(50, weight: .light)).foregroundStyle(t.gold)
-                Text(forest.cleanDays == 1 ? "u.forest.cleanOne" : "u.forest.clean").font(.subheadline).foregroundStyle(t.mut)
+            level(forest)
+            hill(forest).padding(.top, 14)
+            stats(forest).padding(.top, 12)
+            if let belowCounts { belowCounts.padding(.top, 12) }
+            calendar(forest, byDay).padding(.top, 14)
+        }
+    }
+
+    // MARK: The level
+
+    private func level(_ forest: TreeRuns.Forest) -> some View {
+        let planted = forest.planted
+        let level = TreeRuns.level(planted)
+        let floor = TreeRuns.levelFloor(planted)
+        let next = TreeRuns.nextLevelAt(planted)
+        let part = next.map { Double(planted - floor) / Double(max(1, $0 - floor)) } ?? 1
+        let nextName = Text(uKey("u.forest.levelLow.", level + 1))
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 4) {
+                Text(uKey("u.forest.level.", level)).font(.uDisplay(34)).foregroundStyle(t.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
+                if let titleTrailing { titleTrailing }
             }
-            .accessibilityElement(children: .combine)
-            ZStack(alignment: .bottom) {
-                Image("wood_hill").resizable().scaledToFill().frame(height: 200).clipped()
-                    .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .top, endPoint: .bottom))
-                HStack(alignment: .bottom, spacing: 6) {
-                    ForEach(shown) { tree in
-                        Button { open = TreePage(start: tree.start, days: tree.days, kind: tree.kind, state: tree.safe ? .safe : .dry) } label: {
-                            treeView(art: tree.safe ? "tree_\(tree.kind)" : "tree_dry",
-                                     height: tree.safe ? 78 : max(22, 70 * CGFloat(tree.days) / 30),
-                                     label: Text("u.forest.days \(tree.days)"), dim: !tree.safe)
-                        }
-                        .buttonStyle(UPressStyle())
-                    }
-                    Button { open = TreePage(start: forest.currentStart, days: forest.currentDay, kind: forest.currentKind, state: .growing) } label: {
-                        treeView(art: currentArt(forest), height: 30 + 48 * CGFloat(TreeRuns.part(forest.currentDay)),
-                                 label: Text("u.forest.now"), dim: false, current: true)
-                    }
-                    .buttonStyle(UPressStyle())
-                }
-                .padding(.horizontal, 12).padding(.bottom, 26)
-            }
-            .frame(height: 200)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .padding(.top, 10)
             Group {
-                if forest.trees.isEmpty { Text("u.forest.first \(forest.daysToSafe)") }
-                else if forest.dryTrees == 0 { Text("u.forest.safeOnly \(forest.safeTrees)") }
-                else { Text("u.forest.both \(forest.safeTrees) \(forest.dryTrees)") }
-            }
-            .font(.footnote).foregroundStyle(t.mut).fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 10)
-            let rings = store.rings()
-            if rings > 0 {
-                HStack(spacing: 8) {
-                    Circle().strokeBorder(t.gold, lineWidth: 2).frame(width: 14, height: 14).accessibilityHidden(true)
-                    Text(rings == 1 ? "u.ring.countOne" : "u.ring.count \(rings)").font(.footnote.weight(.semibold)).foregroundStyle(t.ink)
+                if let next {
+                    if planted == 1 { Text("u.forest.levelSubOne \(nextName) \(next)") }
+                    else { Text("u.forest.levelSub \(planted) \(nextName) \(next)") }
+                } else {
+                    Text("u.forest.levelSubLast \(planted)")
                 }
-                .padding(.top, 8)
             }
+            .font(.subheadline).foregroundStyle(t.mut)
+            .fixedSize(horizontal: false, vertical: true)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.08))
+                    Capsule().fill(t.goldFill).frame(width: max(4, geo.size.width * min(1, max(0, part))))
+                }
+            }
+            .frame(height: 4)
+            .padding(.top, 4)
+            .accessibilityHidden(true)
         }
-        .sheet(item: $open) { page in UnrotTreeSheet(store: store, page: page) }
+        .padding(.top, 6)
+        .accessibilityElement(children: titleTrailing == nil ? .combine : .contain)
     }
 
-    private func currentArt(_ forest: TreeRuns.Forest) -> String {
-        if forest.stage >= TreeRuns.lastStage { return "tree_\(forest.currentKind)" }
-        return forest.stage >= 3 ? "tree_\(forest.currentKind)" : "tree_sapling"
+    // MARK: The hill
+
+    /// The newest trees on the painted hill in two rows with depth (premium pass, section 4): the
+    /// older row behind, smaller and higher; the newer row and today's tree in front. A great tree
+    /// stands taller in a soft halo, a sealed day wears a thin gold ring at its foot, today's tree
+    /// breathes with light. They grow in one by one when Forest opens. Day one: a dashed spot.
+    private func hill(_ forest: TreeRuns.Forest) -> some View {
+        let recent = Array(forest.trees.suffix(9))
+        let frontCount = min(recent.count, 4)
+        let back = Array(recent.prefix(recent.count - frontCount))
+        let front = Array(recent.suffix(frontCount))
+        let dayOne = forest.trees.isEmpty && !forest.todayDry
+        let height: CGFloat = 214
+        return VStack(spacing: 10) {
+            GeometryReader { geo in
+                let w = geo.size.width
+                ZStack(alignment: .topLeading) {
+                    Image("wood_hill").resizable().scaledToFill().frame(width: w, height: height).clipped()
+                        .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .top, endPoint: .bottom))
+                        .accessibilityHidden(true)
+                    if dayOne {
+                        ghost.position(x: w / 2, y: height * 0.56)
+                    } else {
+                        ForEach(Array(back.enumerated()), id: \.element.id) { i, tree in
+                            let x = spread(i, of: back.count, from: 0.2, to: 0.8)
+                            hillTree(tree, base: 40, order: i)
+                                .position(x: w * x, y: height * 0.47 - treeHeight(tree, base: 40) / 2)
+                        }
+                        ForEach(Array(front.enumerated()), id: \.element.id) { i, tree in
+                            let x = spread(i, of: front.count + 1, from: 0.12, to: 0.88)
+                            hillTree(tree, base: 62, order: back.count + i)
+                                .position(x: w * x, y: height * 0.86 - treeHeight(tree, base: 62) / 2)
+                        }
+                        todayTree(forest, base: 54, order: recent.count)
+                            .position(x: w * spread(front.count, of: front.count + 1, from: 0.12, to: 0.88), y: height * 0.86 - 27)
+                    }
+                }
+            }
+            .frame(height: height)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            if dayOne { dayOneCard(forest.todayKind) }
+        }
+        .onAppear {
+            if reduceMotion { grown = true } else { DispatchQueue.main.async { grown = true } }
+        }
+        .onDisappear { grown = false }
     }
 
-    private func treeView(art: String, height: CGFloat, label: Text, dim: Bool, current: Bool = false) -> some View {
-        VStack(spacing: 3) {
-            Image(art).resizable().scaledToFit().frame(height: height)
-                .saturation(dim ? 0.6 : 1)
-                .shadow(color: .black.opacity(0.5), radius: 3, y: 3)
-            label.font(.system(size: 10, weight: current ? .bold : .medium))
-                .foregroundStyle(current ? t.gold : Color.white.opacity(0.75))
-                .lineLimit(1).minimumScaleFactor(0.7)
+    /// Evenly across a row: one tree sits in the middle.
+    private func spread(_ i: Int, of n: Int, from: Double, to: Double) -> Double {
+        n <= 1 ? (from + to) / 2 : from + (to - from) * Double(i) / Double(n - 1)
+    }
+
+    private func treeHeight(_ tree: TreeRuns.Tree, base: CGFloat) -> CGFloat {
+        tree.great ? base * 1.35 : tree.dry ? base * 0.8 : base
+    }
+
+    private func hillTree(_ tree: TreeRuns.Tree, base: CGFloat, order: Int) -> some View {
+        let h = treeHeight(tree, base: base)
+        return Button { onOpenDay(TreeRuns.date(ofDay: tree.day)) } label: {
+            Image(TreeRuns.treeArt(kind: tree.kind, stage: TreeRuns.lastStage, dry: tree.dry))
+                .resizable().scaledToFit().frame(height: h)
+                .saturation(tree.dry ? 0.6 : 1)
+                .shadow(color: .black.opacity(0.55), radius: 3, y: 3)
+                .background {
+                    if tree.great {
+                        Circle().fill(RadialGradient(colors: [UPalette.goldLight.opacity(0.5), .clear],
+                                                     center: .center, startRadius: 0, endRadius: h * 0.75))
+                            .frame(width: h * 1.5, height: h * 1.5)
+                    }
+                }
+                .overlay(alignment: .bottom) {
+                    if tree.sealed && !tree.dry {
+                        Ellipse().strokeBorder(t.gold, lineWidth: 1.5)
+                            .frame(width: h * 0.5, height: h * 0.15)
+                            .shadow(color: t.gold.opacity(0.8), radius: 4)
+                            .offset(y: h * 0.05)
+                    }
+                }
         }
-        .frame(maxWidth: .infinity)
+        .buttonStyle(UPressStyle())
+        .modifier(GrowIn(grown: grown, order: order, still: reduceMotion))
+        .accessibilityLabel(Text(verbatim: dateText(tree.day)))
+    }
+
+    private func todayTree(_ forest: TreeRuns.Forest, base: CGFloat, order: Int) -> some View {
+        Button { onOpenDay(TreeRuns.date(ofDay: forest.today)) } label: {
+            Image(TreeRuns.treeArt(kind: forest.todayKind, stage: store.treeStage(now), dry: forest.todayDry))
+                .resizable().scaledToFit().frame(height: base)
+                .modifier(TodayGlow(gold: t.gold, still: reduceMotion || forest.todayDry))
+        }
+        .buttonStyle(UPressStyle())
+        .modifier(GrowIn(grown: grown, order: order, still: reduceMotion))
+        .accessibilityLabel(Text("u.forest.now"))
+    }
+
+    /// Day one: a dashed spot on the hill where tonight's tree will stand.
+    private var ghost: some View {
+        Text("u.forest.ghost").font(.caption.weight(.semibold)).foregroundStyle(t.gold)
+            .frame(width: 64, height: 80)
+            .background {
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .strokeBorder(t.gold.opacity(0.65), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            }
+            .modifier(TodayGlow(gold: t.gold, still: reduceMotion))
+    }
+
+    private func dayOneCard(_ kind: String) -> some View {
+        let name = Text(uKey("u.tree.low.", kind))
+        return VStack(alignment: .leading, spacing: 3) {
+            Text("u.forest.dayOneTitle").font(.subheadline.weight(.bold)).foregroundStyle(t.ink)
+            Text("u.forest.dayOneBody \(name)").font(.footnote).foregroundStyle(t.mut)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(t.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(t.gold.opacity(0.55), lineWidth: 1) }
         .accessibilityElement(children: .combine)
     }
-}
 
-/// One tree, for its page.
-struct TreePage: Identifiable, Equatable {
-    enum State { case growing, safe, dry }
-    let start: Int
-    let days: Int
-    let kind: String
-    let state: State
-    var id: Int { start }
-}
+    // MARK: Counts
 
-/// A tree's page: how long it stood, its gold rings, and every note written under it.
-/// Notes stay where they are; a dry tree keeps the notes of its days.
-struct UnrotTreeSheet: View {
-    @ObservedObject var store: UnrotStore
-    let page: TreePage
-
-    private func date(_ day: Int) -> String {
-        let origin = Calendar.current.date(from: DateComponents(year: 2020, month: 1, day: 1)) ?? Date()
-        let d = Calendar.current.date(byAdding: .day, value: day, to: origin) ?? Date()
-        return d.formatted(.dateTime.day().month(.abbreviated))
-    }
-
-    var body: some View {
-        let span = max(1, page.days)
-        let notes = store.notes(start: page.start, days: span)
-        let rings = store.rings(start: page.start, days: span)
-        USheet(title: uKey("u.wood.kind.", page.kind), tall: true) {
-            HStack(spacing: 16) {
-                Image(page.state == .dry ? "tree_dry" : page.state == .growing && page.days < 14 ? "tree_sapling" : "tree_\(page.kind)")
-                    .resizable().scaledToFit().frame(width: 92, height: 92).saturation(page.state == .dry ? 0.6 : 1)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Group {
-                        switch page.state {
-                        case .growing: Text("u.treePage.growing \(date(page.start))")
-                        case .safe: Text("u.treePage.safe \(date(page.start)) \(date(page.start + span - 1))")
-                        case .dry: Text("u.treePage.dry \(date(page.start)) \(date(page.start + span - 1))")
-                        }
-                    }
-                    .font(.subheadline).foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
-                    Text(page.days == 1 ? "u.treePage.dayOne" : "u.treePage.days \(page.days)").font(.footnote).foregroundStyle(UPalette.dim)
-                    if rings > 0 {
-                        Text(rings == 1 ? "u.ring.countOne" : "u.ring.count \(rings)").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
-                    }
-                }
-            }
-            ULabel("u.treePage.notes").padding(.top, 6)
-            if notes.isEmpty {
-                Text("u.treePage.noNotes").font(.subheadline).foregroundStyle(UPalette.dim)
-            } else {
-                ForEach(notes) { note in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: note.at.formatted(.dateTime.day().month(.abbreviated).hour().minute()))
-                            .font(.caption2.weight(.semibold)).foregroundStyle(UPalette.dim)
-                        Text(verbatim: note.text).font(.uDisplay(17, weight: .regular)).foregroundStyle(UPalette.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(UPalette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-            }
+    private func stats(_ forest: TreeRuns.Forest) -> some View {
+        HStack(spacing: 8) {
+            stat("\(forest.planted)", forest.planted == 1 ? "u.forest.stat.plantedOne" : "u.forest.stat.planted", gold: true)
+            stat("\(forest.inARow)", forest.inARow == 1 ? "u.forest.stat.rowOne" : "u.forest.stat.row")
+            stat("\(forest.sealedTrees)", "u.forest.stat.sealed")
         }
     }
+
+    private func stat(_ value: String, _ label: LocalizedStringKey, gold: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: value).font(.uDisplay(30, weight: .light)).foregroundStyle(gold ? t.gold : t.ink)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.caption).foregroundStyle(t.mut).lineLimit(3).minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
+        // Three tiles share a row; at accessibility sizes the labels were cut to "trees plan…".
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(t.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: The month calendar
+
+    private func calendar(_ forest: TreeRuns.Forest, _ byDay: [Int: TreeRuns.Tree]) -> some View {
+        let cal = Calendar.current
+        let todayDate = TreeRuns.date(ofDay: forest.today)
+        let monthStart = cal.date(byAdding: .month, value: -monthsBack,
+                                  to: cal.date(from: cal.dateComponents([.year, .month], from: todayDate)) ?? todayDate) ?? todayDate
+        let firstDay = forest.trees.first?.day ?? forest.today
+        let startNumber = TreeRuns.dayNumber(monthStart)
+        let count = cal.range(of: .day, in: .month, for: monthStart)?.count ?? 30
+        let lead = (cal.component(.weekday, from: monthStart) + 5) % 7
+        let inMonth = (startNumber..<(startNumber + count)).compactMap { byDay[$0] }
+        let clean = inMonth.filter { !$0.dry }.count
+        let canGoBack = startNumber > firstDay
+        let symbols = cal.veryShortStandaloneWeekdaySymbols
+        let mondayFirst = Array(symbols[1...]) + [symbols[0]]
+        let monthName = monthStart.formatted(.dateTime.month(.wide))
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: monthName).font(.uDisplay(20)).foregroundStyle(t.ink)
+                Text("u.forest.monthClean \(clean) \(inMonth.count)").font(.footnote).foregroundStyle(t.mut)
+                Spacer()
+                Button { monthsBack += 1 } label: { Image(systemName: "chevron.backward").frame(width: 36, height: 32) }
+                    .disabled(!canGoBack).opacity(canGoBack ? 1 : 0.3)
+                    .accessibilityLabel(Text("u.forest.prevMonth"))
+                Button { monthsBack = max(0, monthsBack - 1) } label: { Image(systemName: "chevron.forward").frame(width: 36, height: 32) }
+                    .disabled(monthsBack == 0).opacity(monthsBack == 0 ? 0.3 : 1)
+                    .accessibilityLabel(Text("u.forest.nextMonth"))
+            }
+            .foregroundStyle(t.gold)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 4) {
+                ForEach(0..<7, id: \.self) { i in
+                    Text(verbatim: mondayFirst[i]).font(.caption2.weight(.bold)).foregroundStyle(t.mut)
+                }
+                ForEach(0..<(lead + count), id: \.self) { slot in
+                    if slot < lead {
+                        Color.clear.frame(height: 52)
+                    } else {
+                        let n = startNumber + slot - lead
+                        cell(n, forest: forest, tree: byDay[n], firstDay: firstDay)
+                    }
+                }
+            }
+            legend
+        }
+        .padding(14)
+        .background(t.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    @ViewBuilder private func cell(_ n: Int, forest: TreeRuns.Forest, tree: TreeRuns.Tree?, firstDay: Int) -> some View {
+        let number = Text(verbatim: "\(cellDay(n))").font(.system(size: 9, weight: .semibold))
+        if n == forest.today {
+            Button { onOpenDay(TreeRuns.date(ofDay: n)) } label: {
+                VStack(spacing: 1) {
+                    Image(TreeRuns.treeArt(kind: forest.todayKind, stage: store.treeStage(now), dry: forest.todayDry))
+                        .resizable().scaledToFit().frame(width: 34, height: 34)
+                    number.foregroundStyle(t.gold)
+                }
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(t.gold, lineWidth: 1.5) }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(UPressStyle())
+            .accessibilityLabel(Text("u.forest.now"))
+        } else if let tree {
+            Button { onOpenDay(TreeRuns.date(ofDay: n)) } label: {
+                VStack(spacing: 1) {
+                    Image(TreeRuns.treeArt(kind: tree.kind, stage: TreeRuns.lastStage, dry: tree.dry))
+                        .resizable().scaledToFit().frame(width: tree.great ? 42 : 34, height: tree.great ? 42 : 34)
+                        .saturation(tree.dry ? 0.55 : 1).opacity(tree.dry ? 0.8 : 1)
+                        .overlay(alignment: .topTrailing) {
+                            if tree.great {
+                                Image("obj_star").resizable().scaledToFit().frame(width: 14, height: 14).offset(x: 4, y: -2)
+                            } else if tree.sealed && !tree.dry {
+                                Circle().strokeBorder(t.gold, lineWidth: 2).frame(width: 11, height: 11).offset(x: 3, y: 0)
+                            }
+                        }
+                        .frame(height: 34)
+                    number.foregroundStyle(t.mut)
+                }
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(UPressStyle())
+            .accessibilityLabel(Text(verbatim: dateText(n)))
+        } else if n > forest.today {
+            number.foregroundStyle(t.mut.opacity(0.5)).frame(maxWidth: .infinity, minHeight: 52)
+        } else {
+            // before the first day: nothing grew here
+            Color.clear.frame(height: 52)
+        }
+    }
+
+    private var legend: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 4) {
+                Circle().strokeBorder(t.gold, lineWidth: 2).frame(width: 10, height: 10)
+                Text("u.forest.legend.sealed")
+            }
+            HStack(spacing: 4) {
+                Image("tree_willow").resizable().scaledToFit().frame(width: 14, height: 14)
+                Text("u.forest.legend.willow")
+            }
+            HStack(spacing: 4) {
+                Image("tree_dry").resizable().scaledToFit().frame(width: 14, height: 14)
+                Text("u.forest.legend.dry")
+            }
+            HStack(spacing: 4) {
+                RoundedRectangle(cornerRadius: 3).strokeBorder(t.gold, lineWidth: 1.2).frame(width: 11, height: 11)
+                Text("u.forest.legend.today")
+            }
+        }
+        .font(.system(size: 10.5)).foregroundStyle(t.mut).lineLimit(1).minimumScaleFactor(0.7)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func cellDay(_ n: Int) -> Int { Calendar.current.component(.day, from: TreeRuns.date(ofDay: n)) }
+
+    private func dateText(_ n: Int) -> String { TreeRuns.date(ofDay: n).formatted(.dateTime.day().month(.wide)) }
+
 }
 
-/// The seed box: six kinds. Three are free; three open with the time given back, and stay open.
-/// An open seed can be picked for the next tree, or for the one under the glass while it is still a seed.
+/// Choose today's seed (screen 02): six kinds, three free and three that open with the time given
+/// back and stay open. A closed one shows a small lock and what opens it. One gold button plants
+/// the pick: today's tree while it is still a seed, otherwise the seed for the days after.
 struct UnrotSeedBoxSheet: View {
     @ObservedObject var store: UnrotStore
     var now = Date()
+    @State private var picked: String?
+    @Environment(\.dismiss) private var dismiss
+
+    private var sproutHour: String {
+        (Calendar.current.date(bySettingHour: TreeRuns.stageHour(1), minute: 0, second: 0, of: Date()) ?? Date())
+            .formatted(.dateTime.hour())
+    }
 
     var body: some View {
         let given = store.givenBackMinutes
-        let forest = store.forest(now: now)
         let changing = store.canChangeCurrentSeed(now: now)
-        let picked = changing ? forest.currentKind : store.nextSeed
-        USheet(title: "u.seed.title", subtitle: changing ? "u.seed.subNow" : "u.seed.subNext", tall: true) {
+        let current = changing ? store.forest(now: now).todayKind : (store.mySeed ?? store.tomorrowKind(now: now))
+        let choice = picked ?? current
+        let choiceName = Text(uKey("u.tree.low.", choice))
+        let sprout = sproutHour
+        USheet(title: changing ? "u.seed.titleToday" : "u.seed.titleNext",
+               subtitle: changing ? "u.seed.subToday \(sprout)" : "u.seed.subNext") {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                ForEach(TreeRuns.seedKinds, id: \.self) { kind in
+                    seedTile(kind, given: given, chosen: choice == kind)
+                }
+            }
+            UGoldButton(title: changing ? "u.seed.plant \(choiceName)" : "u.seed.plantNext \(choiceName)", wide: true) {
+                store.chooseSeed(choice, now: now)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                dismiss()
+            }
             if let next = TreeRuns.nextSeed(givenBack: given), let need = TreeRuns.seedMinutes(next) {
-                VStack(alignment: .leading, spacing: 8) {
-                    let nextName = Text(uKey("u.wood.kind.", next))
-                    Text("u.seed.next \(nextName)").font(.uDisplay(17, weight: .regular)).foregroundStyle(UPalette.ink)
-                    Text("u.seed.progress \(UnrotFormat.short(minutes: given)) \(UnrotFormat.short(minutes: need))")
-                        .font(.footnote).foregroundStyle(UPalette.dim)
+                let nextName = Text(uKey("u.wood.kind.", next))
+                let have = UnrotFormat.short(minutes: given), needText = UnrotFormat.short(minutes: need)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("u.seed.next \(nextName)").font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.ink)
+                    Text("u.seed.progress \(have) \(needText)").font(.footnote).foregroundStyle(UPalette.dim)
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.white.opacity(0.1))
                             Capsule().fill(UPalette.goldFill).frame(width: geo.size.width * min(1, Double(given) / Double(max(1, need))))
                         }
                     }
-                    .frame(height: 5)
+                    .frame(height: 4)
                 }
                 .padding(14)
                 .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(UPalette.gold.opacity(0.35)) }
-            } else {
-                Text("u.seed.allOpen").font(.subheadline).foregroundStyle(UPalette.goldLight)
-            }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                ForEach(TreeRuns.seedKinds, id: \.self) { kind in
-                    let isOpen = TreeRuns.seedOpen(kind, givenBack: given)
-                    let need = TreeRuns.seedMinutes(kind) ?? 0
-                    Button { store.chooseSeed(kind, now: now); UISelectionFeedbackGenerator().selectionChanged() } label: {
-                        VStack(spacing: 6) {
-                            Image("tree_\(kind)").resizable().scaledToFit().frame(height: 60)
-                                .brightness(isOpen ? 0 : -0.75).saturation(isOpen ? 1 : 0)
-                            Text(uKey("u.wood.kind.", kind)).font(.footnote.weight(.bold)).foregroundStyle(isOpen ? UPalette.ink : UPalette.dim)
-                            Group {
-                                if isOpen { need == 0 ? Text("u.seed.free") : Text("u.seed.open") }
-                                else { Text("u.seed.opensAt \(UnrotFormat.short(minutes: need))") }
-                            }
-                            .font(.system(size: 10.5)).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
-                            .lineLimit(2).minimumScaleFactor(0.8)
-                        }
-                        .padding(.vertical, 12).padding(.horizontal, 4)
-                        .frame(maxWidth: .infinity, minHeight: 132)
-                        .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .strokeBorder(picked == kind ? UPalette.gold : UPalette.cardLine, lineWidth: picked == kind ? 1.5 : 1)
-                        }
-                    }
-                    .buttonStyle(UPressStyle())
-                    .disabled(!isOpen)
-                    .accessibilityAddTraits(picked == kind ? .isSelected : [])
-                }
             }
             Text("u.seed.note").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func seedTile(_ kind: String, given: Int, chosen: Bool) -> some View {
+        let isOpen = TreeRuns.seedOpen(kind, givenBack: given)
+        // Whole hours as "3 h", never "3 h 00".
+        let minutes = TreeRuns.seedMinutes(kind) ?? 0
+        let need = minutes % 60 == 0 && minutes > 0 ? "\(minutes / 60) h" : UnrotFormat.short(minutes: minutes)
+        return Button { picked = kind; UISelectionFeedbackGenerator().selectionChanged() } label: {
+            VStack(spacing: 6) {
+                Image("tree_\(kind)").resizable().scaledToFit().frame(height: 56)
+                    .brightness(isOpen ? 0 : -0.7).saturation(isOpen ? 1 : 0)
+                    .accessibilityHidden(true)
+                Text(uKey("u.wood.kind.", kind)).font(.footnote.weight(.bold))
+                    .foregroundStyle(isOpen ? UPalette.ink : UPalette.dim)
+                if !isOpen {
+                    HStack(spacing: 4) {
+                        Image("obj_lock").resizable().scaledToFit().frame(width: 13, height: 13).accessibilityHidden(true)
+                        Text("u.seed.opensAtBack \(need)")
+                    }
+                    .font(.caption2).foregroundStyle(UPalette.dim)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                }
+            }
+            .padding(.vertical, 12).padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 118)
+            .background(chosen ? UPalette.gold.opacity(0.12) : UPalette.card,
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(chosen ? UPalette.gold : UPalette.cardLine, lineWidth: chosen ? 1.5 : 1)
+            }
+        }
+        .buttonStyle(UPressStyle())
+        .disabled(!isOpen)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+/// A hill tree growing in when Forest opens: one after another, with a little spring.
+private struct GrowIn: ViewModifier {
+    let grown: Bool
+    let order: Int
+    var still = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(grown || still ? 1 : 0.6, anchor: .bottom)
+            .offset(y: grown || still ? 0 : 12)
+            .opacity(grown || still ? 1 : 0)
+            .animation(still ? nil : .spring(response: 0.5, dampingFraction: 0.58).delay(0.06 + Double(order) * 0.07), value: grown)
+    }
+}
+
+/// Today's tree on the hill breathes with a slow gold light (still under Reduce Motion).
+private struct TodayGlow: ViewModifier {
+    let gold: Color
+    var still = false
+    @State private var pulse = false
+
+    func body(content: Content) -> some View {
+        content
+            .shadow(color: gold.opacity(still ? 0.55 : (pulse ? 0.85 : 0.1)), radius: pulse || still ? 12 : 2)
+            .onAppear {
+                guard !still else { return }
+                withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { pulse = true }
+            }
+    }
+}
+
+// MARK: - Full tree reached
+
+/// The full tree at 6 pm, or a great tree: once, full screen.
+struct FullTreeMoment: Identifiable, Equatable {
+    let kind: String
+    /// The 30th (60th, ...) clean day in a row.
+    let great: Bool
+    /// Clean days in a row, today included.
+    let inARow: Int
+    var id: String { "\(kind)-\(great)" }
+}
+
+/// Today's tree fully grown: the jar in slowly turning rays, gold leaves falling, "Full tree
+/// reached" and one button back to it. Only the full tree and a great tree get this; the other
+/// stages change calmly in place on Today. Under Reduce Motion the rays and leaves stay still.
+struct UnrotFullTreeView: View {
+    let moment: FullTreeMoment
+    let onClose: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    private let start = Date()
+
+    var body: some View {
+        ZStack {
+            UPalette.base.ignoresSafeArea()
+            GeometryReader { geo in
+                let center = CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.34)
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
+                    let time = context.date.timeIntervalSince(start)
+                    Canvas { gc, size in
+                        // Rays that turn slowly behind the jar, fading before they reach the edges.
+                        let turn = reduceMotion ? 0 : time / 40 * 360
+                        let reach = size.height * 0.55
+                        for i in 0..<20 {
+                            var ray = gc
+                            ray.translateBy(x: center.x, y: center.y)
+                            ray.rotate(by: .degrees(turn + Double(i) * 18))
+                            var p = Path()
+                            p.move(to: .zero)
+                            p.addLine(to: CGPoint(x: -22, y: -reach))
+                            p.addLine(to: CGPoint(x: 22, y: -reach))
+                            p.closeSubpath()
+                            ray.fill(p, with: .radialGradient(Gradient(colors: [UPalette.goldLight.opacity(0.12), .clear]),
+                                                              center: .zero, startRadius: 0, endRadius: reach * 0.9))
+                        }
+                        let glow = size.width * 0.7
+                        gc.fill(Path(ellipseIn: CGRect(x: center.x - glow, y: center.y - glow, width: glow * 2, height: glow * 2)),
+                                with: .radialGradient(Gradient(colors: [UPalette.gold.opacity(0.28), .clear]),
+                                                      center: center, startRadius: 0, endRadius: glow))
+                        // Gold leaves, falling and turning.
+                        guard !reduceMotion else { return }
+                        let leaf = gc.resolve(Image("obj_leaf"))
+                        for i in 0..<14 {
+                            let k = (time / 4.6 + Double(i) * 0.23).truncatingRemainder(dividingBy: 1)
+                            let x = size.width * (0.06 + Double((i * 37) % 88) / 100) + 40 * k
+                            let y = size.height * k
+                            var one = gc
+                            one.opacity = max(0, min(0.9, k < 0.1 ? k * 9 : 1 - k))
+                            one.translateBy(x: x, y: y)
+                            one.rotate(by: .degrees(Double(i) * 47 + 420 * k))
+                            one.draw(leaf, in: CGRect(x: -9, y: -9, width: 18, height: 18))
+                        }
+                    }
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+            GeometryReader { page in
+            ScrollView {
+                VStack(spacing: 6) {
+                    TreeJarPicture(tree: TreeJarPicture.Tree(kind: moment.kind, stage: TreeRuns.lastStage))
+                        .frame(width: 300, height: 300)
+                        .mask(EllipticalGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.62),
+                                                         .init(color: .black.opacity(0.4), location: 0.84), .init(color: .clear, location: 1)],
+                                                 center: UnitPoint(x: 0.5, y: 0.52), startRadiusFraction: 0, endRadiusFraction: 0.5))
+                        .scaleEffect(shown || reduceMotion ? 1 : 0.6)
+                        .opacity(shown || reduceMotion ? 1 : 0)
+                        .accessibilityHidden(true)
+                    Text(moment.great ? "u.full.kickerGreat" : "u.full.kicker")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.gold)
+                    Text(moment.great ? "u.full.greatTitle" : "u.full.title")
+                        .font(.uDisplay(32)).foregroundStyle(UPalette.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Group {
+                        if moment.great { Text("u.full.greatBody \(moment.inARow)") } else { Text("u.full.body") }
+                    }
+                    .font(.body).foregroundStyle(UPalette.dim)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 12).padding(.top, 2).padding(.bottom, 24)
+                    UGoldButton(title: "u.full.see", wide: true, action: onClose)
+                        .frame(maxWidth: 300)
+                }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity, minHeight: page.size.height)
+            }
+            .scrollIndicators(.hidden)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 1.3)) { shown = true }
         }
     }
 }

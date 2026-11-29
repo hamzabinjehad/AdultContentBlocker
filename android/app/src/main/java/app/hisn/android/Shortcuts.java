@@ -12,11 +12,12 @@ import java.util.List;
 
 /** The launcher's long-press shortcuts: the breathing pause, then one tab of the shell each. */
 final class Shortcuts {
-    /** The shell's tabs, as read from the "page" extra. */
-    // The general edition has five tabs (Today, Shield, Rules, Progress, You): rules have their own
-    // tab and settings live on You.
+    /** The shell's tabs: Hisn reads them from the "page" extra, Unrot from "tab". */
+    // The general edition has four tabs (Today, Forest, Protect, You): rules live on Protect and
+    // settings on You.
     static final int TAB_RULES = Edition.islamic ? 1 : 2;
-    static final int TAB_SETTINGS = Edition.islamic ? 2 : 4;
+    static final int TAB_SETTINGS = Edition.islamic ? 2 : 3;
+    private static final String TAB_EXTRA = Edition.islamic ? "page" : "tab";
 
     private Shortcuts() { }
 
@@ -46,7 +47,7 @@ final class Shortcuts {
                     .setIcon(Icon.createWithResource(context, R.drawable.ic_breath))
                     .setIntent(new Intent(context, ShellActivity.class).setAction(Intent.ACTION_VIEW)
                             .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                            .putExtra("page", 0).putExtra("focus", true))
+                            .putExtra(TAB_EXTRA, 0).putExtra("focus", true))
                     .build());
             shortcuts.add(shortcut(context, "rules", R.string.shortcut_rules_short,
                     R.string.shortcut_rules_long, R.drawable.ic_tune, TAB_RULES));
@@ -67,7 +68,7 @@ final class Shortcuts {
                 .setIcon(Icon.createWithResource(context, icon))
                 .setIntent(new Intent(context, ShellActivity.class).setAction(Intent.ACTION_VIEW)
                         .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        .putExtra("page", tab))
+                        .putExtra(TAB_EXTRA, tab))
                 .build();
     }
 }

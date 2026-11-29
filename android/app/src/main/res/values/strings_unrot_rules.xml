@@ -10,33 +10,20 @@
     <string name="ur_now">Now</string>
     <string name="ur_upcoming">Upcoming</string>
     <string name="ur_ideas">Ideas</string>
-    <string name="ur_nothing_now">Nothing is closing apps right now.</string>
 
-    <string name="ur_focus">Focus</string>
-    <string name="ur_focus_body">%1$s left · %2$d apps closed</string>
     <string name="ur_pill_focusing">Focusing</string>
-    <string name="ur_limits">Daily limits</string>
     <string name="ur_pill_limiting">Limiting</string>
-    <string name="ur_wait">Wait before opening</string>
     <string name="ur_wait_body">%1$d s pause · grows each time</string>
     <string name="ur_wait_body_fixed">%1$d s pause before each open</string>
     <string name="ur_pill_pausing">Pausing</string>
-    <string name="ur_quiet">Quiet hours</string>
-    <string name="ur_quiet_body">%1$s – %2$s</string>
-    <string name="ur_quiet_every">Every day, %1$s – %2$s</string>
     <string name="ur_pill_closed">Closed</string>
-    <string name="ur_pill_in">in %1$s</string>
-    <string name="ur_feeds">Feeds only</string>
     <string name="ur_feeds_body">Shorts, Reels, Spotlight and TikTok closed</string>
     <string name="ur_pill_on">On</string>
-    <string name="ur_always">Always closed</string>
     <plurals name="ur_always_body">
         <item quantity="one">%d app</item>
         <item quantity="other">%d apps</item>
     </plurals>
 
-    <string name="ur_access">Rules need “See which app is open”</string>
-    <string name="ur_access_body">Without it nothing on this tab can close an app. Tap to turn it on.</string>
 
     <string name="ur_focus_now">Focus now</string>
     <string name="ur_new_rule">New rule</string>
@@ -46,13 +33,10 @@
     <string name="ur_idea_wait_body">A short breath before the apps that pull hardest.</string>
     <string name="ur_idea_limit">Daily limit</string>
     <string name="ur_idea_limit_body">Time for an app, then it closes till tomorrow.</string>
-    <string name="ur_idea_quiet">Quiet hours</string>
-    <string name="ur_idea_quiet_body">The phone winds down at night. Calls still work.</string>
     <string name="ur_idea_web">Move an app to the web</string>
     <string name="ur_idea_web_body">Delete the app, keep the messages. Reopening it is slower.</string>
     <string name="ur_add">+ Add</string>
     <string name="ur_see_how">See how</string>
-    <string name="ur_bypass">What can get past Unrot</string>
 
     <string name="unr_title">New rule</string>
     <string name="unr_body">Start from one of these. You can change everything after.</string>
@@ -76,11 +60,11 @@
     <string name="uw_pick">Which app?</string>
     <string name="uw_none">None of the usual feed apps is on this phone.</string>
     <string name="uw_step1">Delete the app</string>
-    <string name="uw_step1_body">Unrot opens the uninstall box. You confirm.</string>
+    <string name="uw_step1_body">Unlure opens the uninstall box. You confirm.</string>
     <string name="uw_step2">Keep it from coming back</string>
-    <string name="uw_step2_body">If %1$s is installed again, Unrot closes it.</string>
+    <string name="uw_step2_body">If %1$s is installed again, Unlure closes it.</string>
     <string name="uw_step3">Open %1$s instead</string>
-    <string name="uw_step3_body">Unrot puts a shortcut on your Home screen. It opens in your browser.</string>
+    <string name="uw_step3_body">Unlure puts a shortcut on your Home screen. It opens in your browser.</string>
     <string name="uw_go">Move %1$s to the web</string>
     <string name="uw_keep">Keep the app for now</string>
     <string name="uw_done">%1$s is closed if it comes back. The shortcut opens the website.</string>
@@ -94,7 +78,6 @@
     <string name="ur_day_quiet_now">quiet hours now</string>
     <string name="ur_day_quiet_in">quiet hours in %1$s</string>
     <string name="ur_day_focus">Focus until %1$s</string>
-    <string name="ur_start">Start with one</string>
     <string name="ur_more_ideas">More ideas</string>
     <string name="ur_rec_label">Start with this one</string>
     <string name="ur_rec_sentence_app">When I open [%1$s], I [wait %2$d seconds].</string>

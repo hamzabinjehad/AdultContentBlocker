@@ -944,7 +944,7 @@ struct RuleEditor: View {
                 .fixedSize()
             }
             if rule.targets.contains(where: { if case .app = $0 { return false } else { return true } }) {
-                Text("Sites and feeds need Unrot’s browser extension to be on.")
+                Text("Sites and feeds need Unlure’s browser extension to be on.")
                     .font(.hnCaption()).foregroundStyle(HnPalette.faint)
             }
         }

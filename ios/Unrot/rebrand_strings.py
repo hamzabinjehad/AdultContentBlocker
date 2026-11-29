@@ -11,7 +11,45 @@ import json
 import pathlib
 import subprocess
 
-NAMES = {"Hisn": "Unrot", "حصن": "أنروت"}
+NAMES = {"Hisn": "Unlure", "حصن": "أنلور"}
+
+# Unlure's plain words for the shared rule editor (app v2): the Hisn edition keeps its own.
+OVERRIDES = {
+    "en": {
+        "apps.budget": "One daily limit for these apps",
+        "apps.budgetScope": "The apps you chose share one daily limit. When it is used up, they stay closed until tomorrow.",
+        "apps.pause": "A breath before they open",
+        "apps.editor.how": "How should Unlure hold them?",
+        "apps.editor.scope": "Unlure reads these settings back from your iPhone. Turning off Screen Time access removes every rule.",
+        "apps.editor.dailyMinutes.suffix": "One limit, shared by the apps you chose.",
+        "apps.mode.budget.detail": "Some minutes a day, then closed until tomorrow.",
+        "apps.registered": "Saved. iPhone now keeps this rule.",
+        "apps.failed": "The rule could not be saved. Choose at least one app and allow Screen Time, then try again.",
+        "apps.health.budgetRegistered": "Your daily limit is saved",
+        "apps.health.pauseConfigured": "Your breath-first rule is saved",
+        "apps.health.quietHoursRegistered": "Your quiet hours are saved",
+        "apps.health.alwaysConfigured": "Your always-closed rule is saved",
+        "apps.windowScope": "The apps you chose close during these hours on the days you picked. A window that runs past midnight counts for the day it starts.",
+        "apps.consentBody": "The apps you chose may not open when the rule says so. Keep the apps you need open. You can change the rule here, except while the lock is on.",
+    },
+    "ar": {
+        "apps.budget": "حدّ يومي واحد لهذه التطبيقات",
+        "apps.budgetScope": "تتشارك التطبيقات التي اخترتها حدًّا يوميًا واحدًا. عندما ينتهي تبقى مغلقة حتى الغد.",
+        "apps.pause": "نَفَس قبل أن تُفتح",
+        "apps.editor.how": "كيف يمسكها أنلور؟",
+        "apps.editor.scope": "يقرأ أنلور هذه الإعدادات من جهازك. إيقاف إذن مدة استخدام الجهاز يزيل كل قاعدة.",
+        "apps.editor.dailyMinutes.suffix": "حدّ واحد تتشاركه التطبيقات التي اخترتها.",
+        "apps.mode.budget.detail": "دقائق قليلة كل يوم، ثم تُغلق حتى الغد.",
+        "apps.registered": "حُفظت. يحتفظ الجهاز الآن بهذه القاعدة.",
+        "apps.failed": "تعذّر حفظ القاعدة. اختر تطبيقًا واحدًا على الأقل واسمح بمدة استخدام الجهاز، ثم حاول مرة أخرى.",
+        "apps.health.budgetRegistered": "حُفظ حدّك اليومي",
+        "apps.health.pauseConfigured": "حُفظت قاعدة النَّفَس أولًا",
+        "apps.health.quietHoursRegistered": "حُفظت ساعاتك الهادئة",
+        "apps.health.alwaysConfigured": "حُفظت قاعدة الإغلاق الدائم",
+        "apps.windowScope": "تُغلق التطبيقات التي اخترتها في هذه الساعات في الأيام التي حددتها. الفترة التي تتجاوز منتصف الليل تُحسب ليوم بدايتها.",
+        "apps.consentBody": "قد لا تُفتح التطبيقات التي اخترتها حين تقول القاعدة ذلك. أبقِ التطبيقات التي تحتاجها مفتوحة. يمكنك تغيير القاعدة هنا، إلا والقفل قائم.",
+    },
+}
 
 
 def rebrand(path: pathlib.Path) -> int:
@@ -19,6 +57,10 @@ def rebrand(path: pathlib.Path) -> int:
                          check=True, capture_output=True).stdout
     table = json.loads(raw)
     changed = 0
+    for key, value in OVERRIDES.get(path.parent.stem, {}).items():
+        if key in table and table[key] != value:
+            table[key] = value
+            changed += 1
     for key, value in table.items():
         new = value
         for old, name in NAMES.items():

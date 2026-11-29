@@ -133,19 +133,20 @@ struct UnrotPlusSheet: View {
 
             UCard {
                 ULabel("u.plus.with")
-                row("slider.horizontal.3", "u.plus.rules", UnrotPlusStore.selling ? "u.plus.rulesSub" : nil)
-                row("heart", "u.plus.support", "u.plus.supportSub")
-                row("leaf", "u.plus.soon", "u.plus.soonSub")
+                row("obj_dial", "u.plus.rules", UnrotPlusStore.selling ? "u.plus.rulesSub" : nil)
+                row("obj_heart", "u.plus.support", "u.plus.supportSub")
+                row("obj_leaf", "u.plus.soon", "u.plus.soonSub")
             }
             UCard {
                 ULabel("u.plus.free")
-                row("shield.lefthalf.filled", "u.plus.freeBlock", nil)
-                row("wind", "u.plus.freeBreathe", nil)
-                row("lock", "u.plus.freeLock", nil)
+                row("obj_shield", "u.plus.freeBlock", nil)
+                row("obj_pause", "u.plus.freeBreathe", nil)
+                row("obj_lock", "u.plus.freeLock", nil)
                 // Until iPhone has a paid limit, every app rule is free here.
-                row("moon", UnrotPlusStore.selling ? "u.plus.freeRules" : "u.plus.freeRulesAll", nil)
+                row("obj_moon", UnrotPlusStore.selling ? "u.plus.freeRules" : "u.plus.freeRulesAll", nil)
             }
             if !plus.active { shop }
+            legal
         }
         .task { await plus.load() }
     }
@@ -178,9 +179,23 @@ struct UnrotPlusSheet: View {
             .frame(maxWidth: .infinity)
     }
 
-    private func row(_ symbol: String, _ title: LocalizedStringKey, _ detail: LocalizedStringKey?) -> some View {
+    /// Terms and Privacy, linked only once their pages exist (`UnlureLinks`); the privacy words
+    /// themselves are always in the app, under You › Privacy and help.
+    @ViewBuilder private var legal: some View {
+        let terms = UnlureLinks.url(UnlureLinks.terms), privacy = UnlureLinks.url(UnlureLinks.privacy)
+        if terms != nil || privacy != nil {
+            HStack(spacing: 20) {
+                if let terms { Link("u.plus.terms", destination: terms) }
+                if let privacy { Link("u.privacy.policy", destination: privacy) }
+            }
+            .font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+            .frame(maxWidth: .infinity, minHeight: 44)
+        }
+    }
+
+    private func row(_ art: String, _ title: LocalizedStringKey, _ detail: LocalizedStringKey?) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).foregroundStyle(UPalette.gold).frame(width: 28)
+            Image(art).resizable().scaledToFit().frame(width: 30, height: 30)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).foregroundStyle(UPalette.ink)
@@ -365,6 +380,15 @@ struct UnrotPlusOffer: View {
         }
         .buttonStyle(UPressStyle())
         Text("u.plus.note").font(.caption).foregroundStyle(UPalette.dim).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+        let terms = UnlureLinks.url(UnlureLinks.terms), privacy = UnlureLinks.url(UnlureLinks.privacy)
+        if terms != nil || privacy != nil {
+            HStack(spacing: 20) {
+                if let terms { Link("u.plus.terms", destination: terms) }
+                if let privacy { Link("u.privacy.policy", destination: privacy) }
+            }
+            .font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+            .frame(maxWidth: .infinity, minHeight: 44)
+        }
     }
 
     @ViewBuilder private var freeKept: some View {

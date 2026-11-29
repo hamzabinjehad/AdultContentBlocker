@@ -548,6 +548,12 @@ public final class AdultTextPolicy {
         return normalized.split(" ");
     }
 
+    /** Canonical tokens of one line, as every check here reads them, or null; for TelegramSearch. */
+    String[] lineTokens(String line) { return tokens(line); }
+
+    /** True when these tokens name recovery, blocking or other protective context; for TelegramSearch. */
+    boolean protectiveTokens(String[] tokens) { return tokens != null && protective(tokens); }
+
     /** A protective word or a configured negative phrase anywhere in the tokens. */
     private boolean protective(String[] tokens) {
         for (int start = 0; start < tokens.length; start++) {

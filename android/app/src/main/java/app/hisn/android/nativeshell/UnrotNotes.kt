@@ -103,6 +103,11 @@ internal object Notes {
     fun restore(context: Context, day: LocalDate, note: Note) =
         write(context, day, (day(context, day) + note).sortedBy { it.at })
 
+    /** Every day (epoch day) with at least one note, newest first. */
+    fun days(context: Context): List<Long> = runCatching {
+        prefs(context).all.keys.mapNotNull { k -> k.takeIf { it.startsWith("d:") }?.removePrefix("d:")?.toLongOrNull() }.sortedDescending()
+    }.getOrDefault(emptyList())
+
     /** Days in this month that have at least one note. */
     fun daysWithNotes(context: Context, month: YearMonth): Set<Int> {
         val first = month.atDay(1).toEpochDay()

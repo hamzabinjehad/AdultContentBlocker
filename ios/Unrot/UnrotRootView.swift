@@ -4,8 +4,8 @@ import ManagedSettings
 import SwiftUI
 import WidgetKit
 
-/// Unrot's four places — Home, Shield, Progress, You — on a floating pill bar,
-/// with Breathe always one tap away. Protection itself is Hisn's proven engine
+/// Unlure's four places — Today, Forest, Protect, You — on a floating pill bar, with
+/// Help now under the thumb: the gold button on Today, the lifebuoy beside the bar elsewhere. Protection itself is Hisn's proven engine
 /// (ProtectionController, AppUsageController); this file is Unrot's face on it.
 struct UnrotRootView: View {
     @ObservedObject var protection: ProtectionController
@@ -17,8 +17,8 @@ struct UnrotRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(MobileProtectionPolicy.lockAttestationKey) private var lockAttestationData = Data()
 
-    /// Five tabs, as in the prototype: Shield is the adult protection alone, app rules have their own tab.
-    enum Tab: Int, CaseIterable { case home, shield, rules, progress, you }
+    /// Four tabs (app v2): Shield and Rules are one tab, Protect.
+    enum Tab: Int, CaseIterable { case home, progress, protect, you }
     enum Sheet: String, Identifiable { case checkIn, hard, instead, notes, focus, more, info, rule, lock, recap, helpNow; var id: String { rawValue } }
 
     @State private var tab: Tab = .home
@@ -33,8 +33,7 @@ struct UnrotRootView: View {
     /// A sheet to open once Breathe has closed.
     @State private var afterBreathe: Sheet?
     @State private var pausePrompt: UnrotPausePrompt?
-    @State private var stageUp: StageUp?
-    /// The tree dried, a willow started, or a tree was planted alive.
+    /// Today's tree dried, a willow seed came, or yesterday's tree was planted.
     @State private var treeMoment: UnrotStore.TreeMoment?
     @State private var notesStart: Date?
     /// The closed-page moment, opened by Safari's block page through unrot://closed.
@@ -65,12 +64,25 @@ struct UnrotRootView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { breathing = true }
             }, onBack: { closedPage = false })
         }
-        .fullScreenCover(item: $stageUp) { up in
-            UnrotStageUpView(stage: up.stage, givenBack: store.givenBackMinutes, treeDay: store.forest().currentDay, day: store.day()) { stageUp = nil }
-        }
         .fullScreenCover(item: $treeMoment) { moment in
+            switch moment {
+            case .planted, .willow:
+                // The morning planting: yesterday's tree to the hill, today's seed into the glass.
+                UnrotMorningCeremony(moment: moment, todayKind: store.forest(now: protection.now).todayKind,
+                                     sprouted: store.treeStage(protection.now) > 0, onClose: { treeMoment = nil })
+            case .dried:
             UnrotTreeMomentView(moment: moment, onClose: { treeMoment = nil },
-                                onShield: { treeMoment = nil; tab = .shield })
+                                onShield: { treeMoment = nil; tab = .protect },
+                                onBreathe: {
+                                    treeMoment = nil
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { breathing = true }
+                                },
+                                onNote: {
+                                    treeMoment = nil
+                                    notesStart = nil
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sheet = .notes }
+                                })
+            }
         }
         .fullScreenCover(item: $pausePrompt) { prompt in
             // The shield's "pause first" lands here, exactly as in Hisn.
@@ -105,16 +117,31 @@ struct UnrotRootView: View {
                 if args[i + 1] == "closed" {
                     closedPage = true
                 } else if args[i + 1] == "dried" {
-                    treeMoment = .dried(days: 12, safe: 2)
+                    treeMoment = store.driedMoment()
                 } else if args[i + 1] == "willow" {
-                    treeMoment = .willow
-                } else if args[i + 1] == "planted" {
-                    treeMoment = .planted(kind: "cherry")
-                } else if args[i + 1] == "stageUp" {
-                    stageUp = StageUp(stage: store.forest().stage)
+                    treeMoment = .willow(planted: store.forest().planted)
+                } else if args[i + 1] == "planted" || args[i + 1] == "ceremony" {
+                    let f = store.forest()
+                    treeMoment = store.morningMoment(f).flatMap { if case .planted = $0 { return $0 } else { return nil } }
+                        ?? .planted(kind: "lemon", planted: f.planted, inARow: f.inARow, great: false)
                 } else {
                     sheet = Sheet(rawValue: args[i + 1])
                 }
+            }
+            // `-unrot-share-png` writes the share card to the app's tmp folder as share.png.
+            if args.contains("-unrot-share-png") {
+                let forest = store.forest(now: protection.now)
+                let renderer = ImageRenderer(content: ShareCard(planted: forest.planted, stage: store.treeStage(protection.now), kind: forest.todayKind))
+                renderer.scale = 2
+                if let data = renderer.uiImage?.pngData() {
+                    try? data.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("share.png"))
+                }
+            }
+            // `-unrot-tab forest` opens a tab at launch (the old names land where their pages went).
+            if let i = args.firstIndex(of: "-unrot-tab"), args.indices.contains(i + 1),
+               let next = ["home": Tab.home, "today": .home, "forest": .progress, "progress": .progress,
+                           "protect": .protect, "shield": .protect, "rules": .protect, "you": .you][args[i + 1]] {
+                tab = next
             }
             #endif
         }
@@ -123,8 +150,14 @@ struct UnrotRootView: View {
             usage.refresh(trustedNow: protection.trustedNow)
             // A gold ring day: the three counted panes were closed every time Unrot looked.
             let f = facts
-            if f.checked { store.noteShield(closed: f.countedClosed.allSatisfy { $0 }, now: protection.now) }
+            if f.checked {
+                store.noteShield(closed: f.countedClosed.allSatisfy { $0 }, now: protection.now)
+                // From not all on to all on: Protect plays the fully-protected moment once.
+                store.noteAdultProtection(allOn: f.nextOpen == nil)
+            }
         }
+        // A moment that waited for a sheet (Help now, a hard moment) comes once it closes.
+        .onChange(of: sheet) { next in if next == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showMorningMoment() } } }
         .onChange(of: usage.configuration?.selection) { _ in UnrotScreenTime.watchFeeds(usage.configuration) }
         .onChange(of: store.crackedAt) { _ in publishWidget() }
         .onChange(of: store.sealedAt) { _ in publishWidget() }
@@ -140,9 +173,8 @@ struct UnrotRootView: View {
             tones.cv.ignoresSafeArea().animation(.easeInOut(duration: 0.45), value: tab)
             TabView(selection: $tab) {
                 NavigationStack { home.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.home)
-                NavigationStack { shield.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.shield)
-                NavigationStack { rules.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.rules)
                 NavigationStack { progress.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.progress)
+                NavigationStack { protect.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.protect)
                 NavigationStack { you.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.you)
             }
             .toolbar(.hidden, for: .tabBar)
@@ -159,10 +191,10 @@ struct UnrotRootView: View {
         .environment(\.uTones, tones)
     }
 
-    /// The prototype's living colour belongs to a screen: Today and Progress grow green, while
-    /// Shield, Rules and You sit in the lamp-lit room. Harder moments colour every tab.
+    /// The prototype's living colour belongs to a screen: Today and Forest grow green, while
+    /// Protect and You sit in the lamp-lit room. Harder moments colour every tab.
     private var tones: UTones {
-        UTones.of(mood == .growing && [Tab.shield, .rules, .you].contains(tab) ? .rest : mood)
+        UTones.of(mood == .growing && [Tab.protect, .you].contains(tab) ? .rest : mood)
     }
 
     /// Help under the thumb on Today: one gold Help now (Breathe to seal it while cracked), and
@@ -240,39 +272,38 @@ struct UnrotRootView: View {
 
     private var home: some View {
         UnrotHomeView(store: store, shield: facts, now: protection.now,
-                      onShield: { tab = .shield }, onTool: open, onInfo: { sheet = .info },
+                      onShield: { tab = .protect }, onTool: open, onInfo: { sheet = .info },
                       onRecap: { sheet = .recap }, onProgress: { tab = .progress },
-                      onBroke: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { treeMoment = store.driedMoment() } })
+                      onBroke: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { treeMoment = store.driedMoment() } },
+                      onMore: { sheet = .more },
+                      held: tab != .home || treeMoment != nil || sheet != nil || breathing || closedPage || pausePrompt != nil)
             .background(UBackdrop(mood: backdropMood))
     }
 
-    private var shield: some View {
-        UnrotShieldPage(protection: protection, usage: usage, vault: vault, lockDevice: lockDevice,
-                        facts: facts, triesThisWeek: store.triesThisWeek(protection.now))
-            .background(tones.cv.ignoresSafeArea())
-    }
-
-    private var rules: some View {
-        UnrotRulesPage(store: store, protection: protection, usage: usage,
-                       onRule: { sheet = .rule }, onFocus: { sheet = .focus })
+    /// Shield and Rules together: adult content first, then the feeds.
+    private var protect: some View {
+        UnrotProtectPage(store: store, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice,
+                         facts: facts, triesThisWeek: store.triesThisWeek(protection.now),
+                         onRule: { sheet = .rule }, onFocus: { sheet = .focus })
             .background(tones.cv.ignoresSafeArea())
     }
 
     private var progress: some View {
         UnrotProgressView(store: store, facts: facts, now: protection.now,
                           onOpenNotes: { day in notesStart = day; sheet = .notes },
-                          onCheckIn: { sheet = .checkIn })
+                          onCheckIn: { sheet = .checkIn }, onTool: open)
             .background(UBackdrop(mood: backdropMood))
     }
 
     private var you: some View {
         UnrotYouView(store: store, protection: protection, usage: usage, vault: vault,
-                     lockDevice: lockDevice, language: $language, onTool: open, onHome: { tab = .home })
+                     lockDevice: lockDevice, language: $language, onTool: open, onHome: { tab = .home },
+                     onProtect: { tab = .protect }, onMore: { sheet = .more })
             .background(tones.cv.ignoresSafeArea())
     }
 
-    /// The iPhone tab bar, as in the prototype: a floating glass capsule with the five
-    /// places, and Breathe as its own circle beside it, one tap away on every tab.
+    /// The iPhone tab bar: a floating glass capsule with the four places, each a painted object,
+    /// and Help now as its own circle beside it on every tab but Today (Today has the gold button).
     private var dock: some View {
         HStack(spacing: 10) {
             HStack(spacing: 0) {
@@ -282,9 +313,11 @@ struct UnrotRootView: View {
                         tab = item
                     } label: {
                         VStack(spacing: 1) {
-                            Image(systemName: icon(item)).font(.system(size: 17, weight: .semibold))
-                            Text(uKey("u.tab.", ["home", "shield", "rules", "progress", "you"][item.rawValue]))
-                                .font(.system(size: 10, weight: .semibold))
+                            Image(icon(item)).resizable().scaledToFit().frame(width: 26, height: 26)
+                                .saturation(tab == item ? 1 : 0.15).opacity(tab == item ? 1 : 0.7)
+                                .accessibilityHidden(true)
+                            Text(uKey("u.tab.", ["home", "progress", "protect", "you"][item.rawValue]))
+                                .font(.system(size: 10.5, weight: .semibold))
                                 .lineLimit(1).minimumScaleFactor(0.8)
                         }
                         .foregroundStyle(tab == item ? tones.gold : Color(white: 0.87))
@@ -302,7 +335,7 @@ struct UnrotRootView: View {
             .background(Color(white: 0.19).opacity(0.78), in: Capsule())
             .overlay { Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5) }
             .shadow(color: .black.opacity(0.4), radius: 15, y: 10)
-            Button { sheet = .helpNow } label: {
+            if tab != .home { Button { sheet = .helpNow } label: {
                 Image("obj_lifebuoy").resizable().scaledToFit().frame(width: 36, height: 36)
                     .frame(width: 62, height: 62)
                     .background(.ultraThinMaterial, in: Circle())
@@ -311,7 +344,7 @@ struct UnrotRootView: View {
                     .shadow(color: .black.opacity(0.4), radius: 15, y: 10)
             }
             .buttonStyle(UPressStyle())
-            .accessibilityLabel(Text("u.home.helpNow"))
+            .accessibilityLabel(Text("u.home.helpNow")) }
         }
         .frame(maxWidth: 560)
         // Like iOS's own tab bar: labels stop growing past a size, so they never wrap.
@@ -320,7 +353,7 @@ struct UnrotRootView: View {
         .padding(.bottom, 2)
     }
 
-    private func icon(_ tab: Tab) -> String { ["sun.max", "shield", "slider.horizontal.3", "chart.bar", "person"][tab.rawValue] }
+    private func icon(_ tab: Tab) -> String { ["obj_sun", "obj_sprout", "obj_shield", "obj_people"][tab.rawValue] }
 
     // MARK: - Tools and sheets
 
@@ -332,7 +365,7 @@ struct UnrotRootView: View {
         case .instead: sheet = .instead
         case .checkIn: sheet = .checkIn
         case .hardMoment: sheet = .hard
-        case .rules: sheet = tab == .home ? .more : .rule
+        case .rules: sheet = .rule
         case .lock: sheet = .lock
         }
     }
@@ -350,7 +383,8 @@ struct UnrotRootView: View {
             }
         case .hard:
             UnrotHardMomentSheet(store: store, onBreathe: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { breathing = true } },
-                                 onBroke: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { treeMoment = store.driedMoment() } })
+                                 onBroke: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { treeMoment = store.driedMoment() } },
+                                 onHelpNow: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { sheet = .helpNow } })
         case .instead:
             UnrotInsteadSheet(store: store, canClose: usage.configuration != nil,
                               onChooseApps: { sheet = .rule }) { startFocus(minutes: 15) }
@@ -361,7 +395,8 @@ struct UnrotRootView: View {
                             onStart: { startFocus(minutes: $0) }, onEnd: endFocus)
         case .more:
             UnrotMoreSheet { tool in
-                if tool == .rules { tab = .shield; sheet = .rule } else { open(tool) }
+                // App rules live on Protect: land there, with the rule editor open.
+                if tool == .rules { tab = .protect; sheet = .rule } else { open(tool) }
             }
         case .info: UnrotGivenBackInfo(store: store)
         case .helpNow:
@@ -386,6 +421,9 @@ struct UnrotRootView: View {
             NavigationStack {
                 RuleEditorView(protection: protection, usage: usage, guardMode: false)
             }
+            // The rule kinds as Unlure's painted objects, never line symbols.
+            .environment(\.hnArt, ["pause.circle": "obj_pause", "hand.raised": "obj_hand",
+                                    "hourglass": "obj_hourglass", "moon.stars": "obj_moon"])
             .preferredColorScheme(.dark)
         }
     }
@@ -419,12 +457,14 @@ struct UnrotRootView: View {
         if pausePrompt == nil, !breathing, let request = usage.takePauseRequest() {
             pausePrompt = UnrotPausePrompt(request: request)
         }
-        if store.onboarded, store.tourSeen, treeMoment == nil, stageUp == nil, pausePrompt == nil, !breathing {
-            if let moment = store.treeMomentToShow(now: protection.now) {
-                treeMoment = moment
-            } else if let stage = store.treeStageToCelebrate(now: protection.now) {
-                stageUp = StageUp(stage: stage)
-            }
+        showMorningMoment()
+    }
+
+    /// The morning moment, once a day: never over Help now, a hard moment, Breathe or a closed page.
+    private func showMorningMoment() {
+        if store.onboarded, store.tourSeen, treeMoment == nil, pausePrompt == nil, !breathing, sheet == nil, !closedPage,
+           let moment = store.treeMomentToShow(now: protection.now) {
+            treeMoment = moment
         }
     }
 
@@ -438,9 +478,11 @@ struct UnrotRootView: View {
 
     /// The Home Screen widget's copy of growth and the glass (nothing private).
     private func publishWidget() {
+        let forest = store.forest()
         let snapshot = WidgetSnapshot(givenBack: store.givenBackMinutes, water: store.water.total, day: store.day(),
                                       crackedAt: store.crackedAt, sealedAt: store.sealedAt, brokenAt: store.brokenAt,
-                                      sealedDay: store.sealedDay, night: facts.quietNow, updated: Date())
+                                      sealedDay: store.sealedDay, night: facts.quietNow, updated: Date(),
+                                      kind: forest.todayKind, planted: forest.planted, dayEnd: store.dayEndHour)
         guard let data = try? JSONEncoder().encode(snapshot),
               let shared = UserDefaults(suiteName: Edition.appGroup),
               shared.data(forKey: WidgetSnapshot.key) != data else { return }
@@ -464,6 +506,11 @@ struct UnrotRootView: View {
         }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-unrot-night") { f.quietNow = true; f.quietEnds = "07:00" }
+        // `-unrot-protected-moment`: the three adult switches read as on (the simulator cannot turn them on).
+        if ProcessInfo.processInfo.arguments.contains("-unrot-protected-moment") {
+            f.checked = true
+            for pane in UnrotShieldFacts.counted { f.on[pane] = true }
+        }
         #endif
         f.feedWatched = usage.configuration != nil
         f.listCount = protection.listCount
@@ -471,11 +518,6 @@ struct UnrotRootView: View {
         f.ruleApps = usage.configuration.map { $0.selection.applicationTokens.count + $0.selection.categoryTokens.count } ?? 0
         return f
     }
-}
-
-private struct StageUp: Identifiable {
-    let stage: Int
-    var id: Int { stage }
 }
 
 private struct UnrotPausePrompt: Identifiable {

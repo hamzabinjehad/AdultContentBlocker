@@ -1,17 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Not-done state of one of Today's three rings, read by TalkBack (the done state uses setup_done_label). -->
-    <string name="fxt_not_done">not done</string>
 
     <!-- Time parts joined into the sentences below. -->
-    <plurals name="fxt_days">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
-    </plurals>
-    <plurals name="fxt_hours">
-        <item quantity="one">%d hour</item>
-        <item quantity="other">%d hours</item>
-    </plurals>
     <plurals name="fxt_minutes">
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
@@ -21,7 +12,6 @@
         <item quantity="other">%d seconds</item>
     </plurals>
     <!-- %1$s days part, %2$s hours part, %3$s minutes part. -->
-    <string name="fxt_clock_desc">%1$s, %2$s and %3$s clean</string>
     <!-- %1$s minutes part, %2$s seconds part. -->
     <string name="fxt_seal_desc">%1$s and %2$s left to seal the crack with gold</string>
 

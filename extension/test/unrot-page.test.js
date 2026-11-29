@@ -153,7 +153,7 @@ const base = JSON.parse(readFile("../manifest.json"));
 const war = overlay.web_accessible_resources;
 check(Array.isArray(war) && base.web_accessible_resources.every((entry) =>
   war.some((mine) => JSON.stringify(mine) === JSON.stringify(entry))), "the overlay keeps the base manifest's web resources");
-check(war.some((entry) => entry.resources.includes("unrot/icons/*.webp")), "Unrot's objects can be shown in a page");
+check(war.some((entry) => entry.resources.includes("unrot/icons/*.webp")), "Unlure's objects can be shown in a page");
 
 // ── Settings ───────────────────────────────────────────────────────────────
 const workerObjects = /OBJECTS = Object\.freeze\(\[([^\]]+)\]\)/.exec(workerSource)?.[1].match(/"([a-z]+)"/g).map((s) => s.slice(1, -1));

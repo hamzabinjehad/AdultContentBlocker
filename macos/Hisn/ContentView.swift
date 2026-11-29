@@ -4046,7 +4046,7 @@ struct SettingsPage: View {
             DetailsSection()
             HnGroup(title: "Help") {
                 HnGroupRow {
-                    HnLinkRow(systemImage: "sparkles", title: "How Unrot works") {
+                    HnLinkRow(systemImage: "sparkles", title: "How Unlure works") {
                         AppNavigation.shared.welcomeRequested = true
                     }
                 }
@@ -4059,7 +4059,7 @@ struct SettingsPage: View {
         VStack(alignment: .leading, spacing: 8) {
             if #available(macOS 13.0, *) {
                 unrotMacRow("🌙", "Follow a Focus of your Mac",
-                            "Pick Work, Sleep or any Focus. While it is on, Unrot closes the apps and sites in your rules and the big feeds, and opens them when it ends. In System Settings choose Focus, a Focus, Focus Filters, Add Filter, then this app.",
+                            "Pick Work, Sleep or any Focus. While it is on, Unlure closes the apps and sites in your rules and the big feeds, and opens them when it ends. In System Settings choose Focus, a Focus, Focus Filters, Add Filter, then this app.",
                             button: "Open Focus settings") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.Focus-Settings.extension") { NSWorkspace.shared.open(url) }
                 }

@@ -148,7 +148,7 @@ private fun RuleSentenceBody(state: HisnState, startApp: String?, onBack: () -> 
     val serif = MaterialTheme.typography.headlineMedium.storySerif().copy(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Normal)
 
     if (apps.isEmpty()) {
-        UnrotPage(back = stringResource(R.string.tab_rules), title = stringResource(R.string.rs_title),
+        UnrotPage(back = stringResource(R.string.tab_protect), title = stringResource(R.string.rs_title),
             sub = stringResource(R.string.rs_no_apps), onBack = onBack,
             bottom = { UnrotGoldButton(stringResource(R.string.rs_choose_apps), Modifier.fillMaxWidth()) { onOpen("apps") } }) { }
         return
@@ -168,7 +168,7 @@ private fun RuleSentenceBody(state: HisnState, startApp: String?, onBack: () -> 
     }
 
     Box(Modifier.fillMaxSize()) {
-    UnrotPage(back = stringResource(R.string.tab_rules), title = stringResource(R.string.rs_title),
+    UnrotPage(back = stringResource(R.string.tab_protect), title = stringResource(R.string.rs_title),
         sub = stringResource(R.string.rs_sub), onBack = onBack,
         bottom = {
             when {

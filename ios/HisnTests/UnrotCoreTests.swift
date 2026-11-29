@@ -141,17 +141,19 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertTrue(Edition.isUnrot)
         XCTAssertEqual(Edition.appGroup, "group.app.unrot.mobile")
         XCTAssertEqual(MobileProtectionPolicy.dnsProviderBundleIdentifier, "app.unrot.mobile.dnsproxy")
-        XCTAssertEqual(Edition.brand("Hisn is protecting this app"), "Unrot is protecting this app")
-        XCTAssertEqual(ShieldTextPolicy.copy(for: .always, language: .english).title, "Unrot is protecting this app")
+        XCTAssertEqual(Edition.brand("Hisn is protecting this app"), "Unlure is protecting this app")
+        XCTAssertEqual(ShieldTextPolicy.copy(for: .always, language: .english).title, "Unlure is protecting this app")
     }
 
     // MARK: - Keys built at run time
 
     func testEveryBuiltKeyIsTranslatedInBothLanguages() throws {
         var keys = GlassStage.nameKeys
-        keys += ["home", "shield", "progress", "you"].map { "u.tab." + $0 }
-        keys += UnrotShieldFacts.Pane.allCases.flatMap { ["u.pane." + $0.rawValue, "u.pane." + $0.rawValue + ".sub"] }
-        keys += UnrotShieldView.Tab.allCases.map { "u.shield.tab." + $0.rawValue }
+        keys += ["home", "progress", "protect", "you"].map { "u.tab." + $0 }
+        keys += UnrotShieldFacts.Pane.allCases.flatMap { ["u.pane." + $0.rawValue, "u.pane." + $0.rawValue + ".sub", "u.pt.what." + $0.rawValue] }
+            .filter { $0 != "u.pt.what.feeds" }
+        keys += UnrotShieldFacts.counted.map { "u.fix." + $0.rawValue }
+        keys += (0...4).map { "u.forest.level.\($0)" } + (1...4).map { "u.forest.levelLow.\($0)" }
         keys += (1...5).map { "u.ob.before.h\($0)" }
         keys += ["morning", "work", "evening", "bed"].flatMap { ["u.ob.when." + $0, "u.peak." + $0] }
         keys += ["tired", "behind", "low", "empty"].map { "u.ob.feel." + $0 }
@@ -271,11 +273,14 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertNil(store.stageToCelebrate(), "each stage is celebrated once")
     }
 
-    func testShareCardCarriesGrowthOnly() {
-        let lines = ShareCardContent.lines(stage: 9, givenBack: 710, day: 9)
+    func testShareCardCarriesTheForestOnly() {
+        let lines = ShareCardContent.lines(planted: 19, stage: 9)
         XCTAssertEqual(lines.stageKey, "u.tree.full", "a stage past the last is the full tree")
-        XCTAssertEqual(lines.givenBack, "11 h 50")
-        // The card's whole content is these three lines: no adult counts, notes or check-ins.
+        XCTAssertEqual(lines.planted, 19)
+        XCTAssertFalse(lines.first)
+        // Day one says "My first tree is growing", never "Seed · 0 m".
+        XCTAssertTrue(ShareCardContent.lines(planted: 0, stage: 0).first)
+        // The card's whole content is these three lines: no adult counts, slips, notes or check-ins.
         XCTAssertEqual(Mirror(reflecting: lines).children.count, 3)
     }
 
@@ -323,7 +328,18 @@ final class UnrotCoreTests: XCTestCase {
         let change = try! XCTUnwrap(snapshot.nextChange(after: now))
         XCTAssertEqual(snapshot.glass(at: change).look, .clear)
         let fields = Set(Mirror(reflecting: snapshot).children.compactMap(\.label))
-        XCTAssertEqual(fields, ["givenBack", "day", "crackedAt", "sealedAt", "brokenAt", "sealedDay", "night", "updated"])
+        XCTAssertEqual(fields, ["givenBack", "water", "day", "crackedAt", "sealedAt", "brokenAt", "sealedDay", "night", "updated",
+                                "kind", "planted", "dayEnd"])
+        // Today's tree follows the clock: a seed before 9, a full tree from 6 pm; nothing about a dry day.
+        var tree = snapshot
+        tree.dayEnd = 2
+        let cal = Calendar(identifier: .gregorian)
+        let morning = cal.date(bySettingHour: 8, minute: 0, second: 0, of: now)!
+        XCTAssertEqual(tree.treeStage(at: morning, calendar: cal), 0)
+        XCTAssertEqual(tree.treeStage(at: cal.date(bySettingHour: 19, minute: 0, second: 0, of: now)!, calendar: cal), TreeRuns.lastStage)
+        XCTAssertEqual(tree.treeStage(at: cal.date(bySettingHour: 1, minute: 0, second: 0, of: now)!, calendar: cal), TreeRuns.lastStage,
+                       "before the day ends, late night is still yesterday's full tree")
+        XCTAssertEqual(tree.treeChanges(after: morning, calendar: cal).count, TreeRuns.lastStage + 1)
     }
 
     func testEveryHelpAnswerIsTranslated() throws {
@@ -655,46 +671,55 @@ final class UnrotCoreTests: XCTestCase {
 
     // MARK: - Tree runs, as Android's TreeRunsTest
 
-    func testTreeGrowsWithCleanDaysAndIsPlantedAtThirty() {
+    func testEveryCleanDayPlantsATree() {
         let d0 = 2_000
         let first = TreeRuns.read(startDay: d0, today: d0, brokenDays: [])
-        XCTAssertEqual(first.currentDay, 1); XCTAssertTrue(first.trees.isEmpty); XCTAssertEqual(first.cleanDays, 1)
-        XCTAssertEqual(first.stage, 0); XCTAssertEqual(first.currentKind, "oak"); XCTAssertEqual(first.daysToSafe, 29)
-        XCTAssertEqual([2, 3, 7, 13, 14, 29, 30].map(TreeRuns.stage), [0, 1, 2, 2, 3, 3, 4])
-        XCTAssertEqual(TreeRuns.nextStageDay(12), 14); XCTAssertNil(TreeRuns.nextStageDay(30))
-        let day30 = TreeRuns.read(startDay: d0, today: d0 + 29, brokenDays: [])
-        XCTAssertEqual(day30.currentDay, 30); XCTAssertTrue(day30.trees.isEmpty, "day 30 stands under the glass")
-        let day31 = TreeRuns.read(startDay: d0, today: d0 + 30, brokenDays: [])
-        XCTAssertEqual(day31.trees, [TreeRuns.Tree(start: d0, days: 30, safe: true, kind: "oak")], "then it is planted alive")
-        XCTAssertEqual(day31.currentDay, 1); XCTAssertEqual(day31.currentKind, "pine"); XCTAssertEqual(day31.cleanDays, 31)
+        XCTAssertTrue(first.trees.isEmpty); XCTAssertEqual(first.planted, 0); XCTAssertEqual(first.todayKind, "oak"); XCTAssertNil(first.yesterday)
+        let fourth = TreeRuns.read(startDay: d0, today: d0 + 3, brokenDays: [])
+        XCTAssertEqual(fourth.trees.map(\.kind), ["oak", "pine", "olive"]); XCTAssertEqual(fourth.planted, 3); XCTAssertEqual(fourth.inARow, 3)
+        XCTAssertEqual(fourth.todayKind, "oak"); XCTAssertEqual(fourth.yesterday?.day, d0 + 2)
+        // Chosen kinds stay with their day; today grows the choice; unknown kinds fall back.
+        let kinds = TreeRuns.read(startDay: d0, today: d0 + 3, brokenDays: [], chosen: [d0 + 1: "cherry", d0 + 2: "palm"], todayChoice: "lemon")
+        XCTAssertEqual(kinds.trees.map(\.kind), ["oak", "cherry", "olive"]); XCTAssertEqual(kinds.todayKind, "lemon")
     }
 
-    func testASlipDriesTheTreeAndStartsAWillow() {
-        let d0 = 2_000, slip = d0 + 11
+    func testASlipDriesOnlyThatDaysTreeAndAWillowFollows() {
+        let d0 = 2_000, slip = d0 + 5
         let slipDay = TreeRuns.read(startDay: d0, today: slip, brokenDays: [slip])
-        XCTAssertEqual(slipDay.currentDay, 0); XCTAssertEqual(slipDay.currentKind, TreeRuns.willow)
-        XCTAssertEqual(slipDay.trees, [TreeRuns.Tree(start: d0, days: 11, safe: false, kind: "oak")])
-        XCTAssertEqual(slipDay.cleanDays, 11, "the 11 clean days are never taken away")
-        let after = TreeRuns.read(startDay: d0, today: slip + 1, brokenDays: [slip])
-        XCTAssertEqual(after.currentDay, 1); XCTAssertEqual(after.currentStart, slip + 1); XCTAssertEqual(after.cleanDays, 12)
-        // A safe tree is never touched by a later slip.
-        let safe = TreeRuns.read(startDay: d0, today: d0 + 41, brokenDays: [d0 + 40])
-        XCTAssertEqual(safe.safeTrees, 1); XCTAssertEqual(safe.dryTrees, 1)
-        XCTAssertEqual(safe.trees[1], TreeRuns.Tree(start: d0 + 30, days: 10, safe: false, kind: "pine"))
-        // A willow that reaches 30 days is planted as a willow; the oak that never stood comes next.
-        let willow = TreeRuns.read(startDay: d0, today: slip + 31, brokenDays: [slip])
-        XCTAssertEqual(willow.trees.last, TreeRuns.Tree(start: slip + 1, days: 30, safe: true, kind: TreeRuns.willow))
-        XCTAssertEqual(willow.currentKind, "oak"); XCTAssertEqual(willow.currentDay, 1)
-        // A slip on the very morning a 30-day tree would be planted: the tree is already safe.
-        let edge = TreeRuns.read(startDay: d0, today: d0 + 30, brokenDays: [d0 + 30])
-        XCTAssertEqual(edge.trees, [TreeRuns.Tree(start: d0, days: 30, safe: true, kind: "oak")])
-        XCTAssertEqual(edge.currentDay, 0); XCTAssertEqual(edge.cleanDays, 30)
-        // Two slips in a row leave no empty dry tree.
-        let twice = TreeRuns.read(startDay: d0, today: slip + 2, brokenDays: [slip, slip + 1])
-        XCTAssertEqual(twice.trees.count, 1); XCTAssertEqual(twice.currentDay, 1); XCTAssertEqual(twice.cleanDays, 12)
+        XCTAssertTrue(slipDay.todayDry); XCTAssertEqual(slipDay.planted, 5)
+        let after = TreeRuns.read(startDay: d0, today: slip + 1, brokenDays: [slip], todayChoice: "lemon")
+        XCTAssertEqual(after.todayKind, TreeRuns.willow, "a willow, whatever was chosen")
+        XCTAssertTrue(after.trees[5].dry); XCTAssertEqual(after.dryTrees, 1); XCTAssertEqual(after.planted, 5); XCTAssertEqual(after.inARow, 0)
+        let later = TreeRuns.read(startDay: d0, today: slip + 3, brokenDays: [slip])
+        XCTAssertEqual(later.trees[6].kind, TreeRuns.willow); XCTAssertFalse(later.trees[6].dry)
+        XCTAssertEqual(later.inARow, 2); XCTAssertEqual(later.planted, 7)
+        // Sealed days keep a gold band; a dry day's seal does not count.
+        let sealed = TreeRuns.read(startDay: d0, today: d0 + 4, brokenDays: [d0 + 2], sealedDays: [d0 + 1, d0 + 2, d0 + 4])
+        XCTAssertTrue(sealed.trees[1].sealed); XCTAssertEqual(sealed.sealedTrees, 1); XCTAssertTrue(sealed.todaySealed)
+        // Every 30th clean day in a row is a great tree.
+        let month = TreeRuns.read(startDay: d0, today: d0 + 30, brokenDays: [])
+        XCTAssertTrue(month.trees[29].great); XCTAssertFalse(month.trees[28].great); XCTAssertEqual(month.greatTrees, 1)
+        let eve = TreeRuns.read(startDay: d0, today: d0 + 29, brokenDays: [])
+        XCTAssertTrue(eve.todayGreat); XCTAssertEqual(eve.daysToGreat, 1); XCTAssertEqual(first(d0).daysToGreat, 30)
         // Bad input never breaks it.
-        XCTAssertEqual(TreeRuns.read(startDay: d0 + 5, today: d0, brokenDays: []).currentDay, 1)
-        XCTAssertEqual(TreeRuns.read(startDay: d0, today: d0 + 3, brokenDays: [d0 - 9, d0 + 99]).currentDay, 4)
+        XCTAssertTrue(TreeRuns.read(startDay: d0 + 5, today: d0, brokenDays: []).trees.isEmpty)
+        XCTAssertEqual(TreeRuns.read(startDay: d0, today: d0 + 3, brokenDays: [d0 - 9, d0 + 99]).dryTrees, 0)
+    }
+
+    private func first(_ d0: Int) -> TreeRuns.Forest { TreeRuns.read(startDay: d0, today: d0, brokenDays: []) }
+
+    func testTheTreeGrowsWithTheClockAndTheDayEndsWhenThePersonSays() {
+        XCTAssertEqual(TreeRuns.dayOf(calendarDay: 100, minute: 60, dayEndHour: 0), 100)
+        XCTAssertEqual(TreeRuns.dayOf(calendarDay: 100, minute: 60, dayEndHour: 3), 99)
+        XCTAssertEqual(TreeRuns.dayOf(calendarDay: 100, minute: 300, dayEndHour: 9), 100, "never later than 4 am")
+        XCTAssertEqual([7 * 60, 9 * 60, 11 * 60, 13 * 60 + 5, 18 * 60, 23 * 60 + 59].map { TreeRuns.stageAt(minute: $0, dayEndHour: 0) }, [0, 1, 2, 3, 4, 4])
+        XCTAssertEqual(TreeRuns.stageAt(minute: 60, dayEndHour: 3), 4)
+        XCTAssertEqual(TreeRuns.stageHour(3), 13); XCTAssertEqual(TreeRuns.stageHour(99), 18)
+        XCTAssertEqual(TreeRuns.dayPart(minute: 9 * 60, dayEndHour: 0), 0.5); XCTAssertEqual(TreeRuns.dayPart(minute: 60, dayEndHour: 2), 1)
+        XCTAssertEqual([9, 10, 30, 365].map(TreeRuns.level), [0, 1, 2, 4])
+        XCTAssertEqual(TreeRuns.nextLevelAt(18), 30); XCTAssertNil(TreeRuns.nextLevelAt(400))
+        XCTAssertEqual(TreeRuns.treeArt(kind: "lemon", stage: 0), "tree_soil"); XCTAssertEqual(TreeRuns.treeArt(kind: "lemon", stage: 3), "tree_sapling")
+        XCTAssertEqual(TreeRuns.treeArt(kind: "lemon", stage: 4), "tree_lemon"); XCTAssertEqual(TreeRuns.treeArt(kind: "lemon", stage: 4, dry: true), "tree_dry")
     }
 
     func testSeedsOpenWithTimeGivenBack() {
@@ -704,7 +729,7 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertFalse(TreeRuns.seedOpen("palm", givenBack: 99_999)); XCTAssertNil(TreeRuns.seedMinutes("palm"))
         XCTAssertEqual(TreeRuns.nextSeed(givenBack: 0), "cherry"); XCTAssertEqual(TreeRuns.nextSeed(givenBack: 400), "lemon")
         XCTAssertNil(TreeRuns.nextSeed(givenBack: 720))
-        XCTAssertEqual(TreeRuns.kind(2, false), "olive"); XCTAssertEqual(TreeRuns.kind(3, false), "oak")
+        XCTAssertEqual(TreeRuns.kind(2), "olive"); XCTAssertEqual(TreeRuns.kind(3), "oak")
     }
 
     func testFullnessIsMeasuredAgainstTheOwnUsualDay() {

@@ -122,7 +122,7 @@ const SITE_LIMIT = { ok: true, host: "youtube.com", todaySeconds: 1440, distract
   const r = await worker.message({ type: "unrotPopup", tabId: 7 }, page, true);
   check(r.shield.on === false && P.statusLine(r).text === "Adult protection needs repair", "a failed receipt is never green");
   const { worker: w2 } = makeWorker({ app: { watch: WATCH }, state: { siteAccess: false } });
-  check(P.statusLine(await w2.message({ type: "unrotPopup", tabId: 7 }, page, true)).text === "Unrot can’t see every site",
+  check(P.statusLine(await w2.message({ type: "unrotPopup", tabId: 7 }, page, true)).text === "Unlure can’t see every site",
         "limited site access is said before anything else");
 }
 {
@@ -200,7 +200,7 @@ const SITE_LIMIT = { ok: true, host: "youtube.com", todaySeconds: 1440, distract
     [[{ ...good[0], url: "file:///etc/passwd" }], "a file"],
     [[{ ...good[0], label: "x".repeat(41) }], "a long label"],
     [[{ ...good[0], label: "  " }], "an empty label"],
-    [[{ ...good[0], icon: "skull" }], "an icon that is not one of Unrot's objects"],
+    [[{ ...good[0], icon: "skull" }], "an icon that is not one of Unlure's objects"],
     ["nope", "not a list"],
   ];
   for (const [places, what] of bad) {
@@ -237,7 +237,7 @@ check(P.calmSummary({}).count === "0 / 6", "nothing calm yet");
 check(P.peopleSummary({ personBlur: "female", personRegion: "faces", personEffect: "blur" }) === "A viewing choice · women, faces, blur",
       "people summary");
 check(P.peopleSummary({ personBlur: "off" }).endsWith("off"), "people off");
-check(P.sitesText(458078) === "458,000 adult sites" && P.sitesText(null) === "Unrot’s adult site list", "the site count rounds down");
+check(P.sitesText(458078) === "458,000 adult sites" && P.sitesText(null) === "Unlure’s adult site list", "the site count rounds down");
 check(P.hiddenText(3, true).text === "3 hidden" && P.hiddenText(0, true).text === "Clear" && P.hiddenText(null, true).text === "On"
       && P.hiddenText(3, false).text === "Off", "the pictures row");
 check(P.tabOverride("?tab=42") === 42 && P.tabOverride("?x=1&tab=7") === 7 && P.tabOverride("?tab=abc") === null && P.tabOverride("") === null,

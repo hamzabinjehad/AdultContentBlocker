@@ -134,17 +134,18 @@ internal fun CostContent(point: StartingPoint?, goals: Set<String>, whenKey: Str
     val moodYours = if (feelWords.isEmpty()) null else stringResource(R.string.why_cost_mood_said,
         feelWords.take(2).map { stringResource(UnrotAnswers.feelWord(it)) }.joinToString(stringResource(R.string.answers_and)))
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Setup v2: adult content is the first card when it is part of the plan.
+        if (adult) {
+            CostCard(R.drawable.unrot_3d_lock, CostSage, stringResource(R.string.why_cost_adult),
+                stringResource(R.string.why_cost_adult_yours),
+                stringResource(R.string.why_cost_adult_body), stringResource(R.string.why_cost_adult_src))
+        }
         CostCard(R.drawable.unrot_3d_target, CostSky, stringResource(R.string.why_cost_focus), focusYours,
             stringResource(R.string.why_cost_focus_body), stringResource(R.string.why_cost_focus_src))
         CostCard(R.drawable.unrot_3d_moon, CostLilac, stringResource(R.string.why_cost_sleep), sleepYours,
             stringResource(R.string.why_cost_sleep_body), stringResource(R.string.why_cost_sleep_src))
         CostCard(R.drawable.unrot_3d_heart, CostBlush, stringResource(R.string.why_cost_mood), moodYours,
             stringResource(R.string.why_cost_mood_body), stringResource(R.string.why_cost_mood_src))
-        if (adult) {
-            CostCard(R.drawable.unrot_3d_lock, CostSage, stringResource(R.string.why_cost_adult),
-                stringResource(R.string.why_cost_adult_yours),
-                stringResource(R.string.why_cost_adult_body), stringResource(R.string.why_cost_adult_src))
-        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("↗", style = MaterialTheme.typography.titleMedium, color = LocalHisnStatusColors.current.success)
             Text(stringResource(R.string.why_cost_hope), style = MaterialTheme.typography.labelLarge,

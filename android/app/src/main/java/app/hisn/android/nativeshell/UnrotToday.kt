@@ -392,53 +392,6 @@ internal fun UnrotPauseFab(
     }
 }
 
-/** The top of Unrot's Settings: who this is for, their note, and the way to their week. */
-@Composable
-internal fun UnrotYouCard(summary: PersonalSummary, onEdit: () -> Unit, onWeek: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.extraLarge
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .unrotFrame(shape)
-            .background(LocalHisnStatusColors.current.card, shape)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                summary.name.ifBlank { stringResource(R.string.you_title_default) },
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f).semantics { heading() }
-            )
-            if (summary.day > 0) {
-                Text(
-                    stringResource(R.string.personal_day_number, summary.day),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.onPrimaryContainer,
-                    modifier = Modifier
-                        .background(colors.primaryContainer, CircleShape)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                )
-            }
-        }
-        Text(
-            if (summary.reason.isNotEmpty()) stringResource(R.string.personal_quote, summary.reason)
-            else stringResource(R.string.you_no_note),
-            style = if (summary.reason.isNotEmpty()) MaterialTheme.typography.titleLarge.storySerif()
-                else MaterialTheme.typography.bodyMedium,
-            color = if (summary.reason.isNotEmpty()) colors.onSurface else colors.onSurfaceVariant
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.material3.FilledTonalButton(onClick = onEdit) { Text(stringResource(R.string.you_edit)) }
-            androidx.compose.material3.TextButton(onClick = onWeek) {
-                Text(stringResource(R.string.today_see_week))
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
-            }
-        }
-    }
-}
-
 
 /** How the home screen is split: Hisn shows it whole; Unrot shows it as Today and Shield. */
 enum class HomeMode { Full, Today, Shield }

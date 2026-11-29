@@ -53,14 +53,22 @@ public final class DayWidget extends AppWidgetProvider {
         try { feeds = WeeklyReport.widgetLine(context); } catch (RuntimeException unavailable) { }
         views.setViewVisibility(R.id.widget_feeds, feeds == null ? android.view.View.GONE : android.view.View.VISIBLE);
         if (feeds != null) views.setTextViewText(R.id.widget_feeds, feeds);
-        // Unrot: the glass and the time given back, the two numbers Today leads with.
+        // Unrot: today's tree in its jar, as on Today, with its name and the trees in the forest.
+        // Nothing about adult content is ever shown here.
         if (!Edition.islamic) {
-            views.setViewVisibility(R.id.widget_glass, android.view.View.VISIBLE);
-            views.setImageViewResource(R.id.widget_glass, GlassMoments.widgetArt(context));
+            // The glass always shows today's own tree; a crack, the gold seal or moonlight is drawn over it (UnrotPremium.kt).
+            android.graphics.Bitmap art = app.hisn.android.nativeshell.UnrotPremiumKt.unrotWidgetJar(context, day);
+            views.setViewVisibility(R.id.widget_glass, art == null ? android.view.View.GONE : android.view.View.VISIBLE);
+            if (art != null) views.setImageViewBitmap(R.id.widget_glass, art);
+            String[] words = GlassMoments.widgetWords(context, day);
+            if (words != null) {
+                views.setTextViewText(R.id.widget_label, words[0]);
+                views.setTextViewText(R.id.widget_day, words[1]);
+            }
             String given = GlassMoments.widgetGiven(context);
-            if (given != null) {
-                views.setTextViewText(R.id.widget_label, context.getString(R.string.widget_given_label));
-                views.setTextViewText(R.id.widget_day, given);
+            if (feeds == null && given != null) {
+                views.setViewVisibility(R.id.widget_feeds, android.view.View.VISIBLE);
+                views.setTextViewText(R.id.widget_feeds, given);
             }
         }
         int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;

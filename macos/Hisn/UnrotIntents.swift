@@ -41,7 +41,7 @@ struct BreatheIntent: AppIntent {
 @available(macOS 13.0, *)
 struct TimeGivenBackIntent: AppIntent {
     static var title: LocalizedStringResource = "Time given back"
-    static var description = IntentDescription("Says how much time Unrot has given back so far.")
+    static var description = IntentDescription("Says how much time Unlure has given back so far.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
@@ -56,7 +56,7 @@ struct TimeGivenBackIntent: AppIntent {
 @available(macOS 13.0, *)
 struct UnrotFocusFilter: SetFocusFilterIntent {
     static var title: LocalizedStringResource = "Close distractions"
-    static var description: IntentDescription? = IntentDescription("While this Focus is on, Unrot closes the apps and sites in your rules and the big feeds.")
+    static var description: IntentDescription? = IntentDescription("While this Focus is on, Unlure closes the apps and sites in your rules and the big feeds.")
 
     @Parameter(title: "Close distracting apps and sites", default: true)
     var closeDistractions: Bool

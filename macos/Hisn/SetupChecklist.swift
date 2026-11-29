@@ -398,14 +398,14 @@ extension SetupChecklist {
             let installed = p.browsers.filter { $0.extensionID != nil }.map(\.name)
             if !installed.isEmpty {
                 let names = installed.formatted(.list(type: .and))
-                parts.append(unrot ? String(localized: "Unrot is installed by policy in \(names).")
+                parts.append(unrot ? String(localized: "Unlure is installed by policy in \(names).")
                                    : String(localized: "Hisn is installed by policy in \(names)."))
             }
             parts.append(String(localized: "Private windows are off in \(p.browsers.map(\.name).formatted(.list(type: .and)))."))
         } else {
             let names = p.unprotected.map(\.name).formatted(.list(type: .and))
             if p.unprotected.contains(where: { $0.extensionID != nil }) {
-                parts.append(unrot ? String(localized: "One approval installs Unrot in \(names) and turns off private windows there.")
+                parts.append(unrot ? String(localized: "One approval installs Unlure in \(names) and turns off private windows there.")
                                    : String(localized: "One approval installs Hisn in \(names) and turns off private windows there."))
             } else {
                 parts.append(String(localized: "One approval turns off private windows in \(names)."))
@@ -413,10 +413,10 @@ extension SetupChecklist {
             parts.append(String(localized: "You approve it with your password in System Settings › General › Device Management."))
         }
         if p.waitingForChromeStore {
-            parts.append(unrot ? String(localized: "Installing the extension automatically starts when Unrot is in the Chrome Web Store.")
+            parts.append(unrot ? String(localized: "Installing the extension automatically starts when Unlure is in the Chrome Web Store.")
                                : String(localized: "Installing the extension automatically starts when Hisn is in the Chrome Web Store."))
         } else if p.waitingForEdgeStore {
-            parts.append(unrot ? String(localized: "Edge gets Unrot automatically once it is in Microsoft Edge Add-ons.")
+            parts.append(unrot ? String(localized: "Edge gets Unlure automatically once it is in Microsoft Edge Add-ons.")
                                : String(localized: "Edge gets Hisn automatically once it is in Microsoft Edge Add-ons."))
         }
         return Step(id: .protectBrowsers, title: String(localized: "Protect your browsers"),

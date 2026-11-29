@@ -226,14 +226,16 @@ internal fun rememberRoomTilt(): State<Offset> {
  * chosen tab and stretch a little on the way.
  */
 @Composable
-internal fun Modifier.dockLight(selected: Int, count: Int, color: Color): Modifier {
+internal fun Modifier.dockLight(selected: Int, count: Int, color: Color, trailing: androidx.compose.ui.unit.Dp = 0.dp): Modifier {
     val pos by animateFloatAsState(selected.toFloat(), spring(dampingRatio = 0.72f, stiffness = 300f), label = "dock light")
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     return drawWithContent {
         drawContent()
-        val slot = size.width / count
+        // [trailing] is room at the end for something that is not a tab (Help now in Unrot's dock).
+        val end = trailing.toPx()
+        val slot = (size.width - end) / count
         val at = if (rtl) count - 1 - pos else pos
-        val cx = slot * (at + 0.5f)
+        val cx = slot * (at + 0.5f) + (if (rtl) end else 0f)
         val moving = abs(pos - selected).coerceAtMost(1f)
         val w = 24.dp.toPx() + 26.dp.toPx() * moving
         val h = 3.dp.toPx()

@@ -242,53 +242,6 @@ struct UPillButton: View {
     }
 }
 
-/// A round tool with its name under it.
-struct UToolButton: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    var active = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 7) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(active ? UPalette.onGold : .white)
-                    .frame(maxWidth: .infinity, minHeight: 58)
-                    .background {
-                        if active { Capsule().fill(UPalette.goldFill) } else { Capsule().fill(UPalette.toolFill) }
-                    }
-                    .overlay { Capsule().strokeBorder(Color.white.opacity(active ? 0 : 0.12), lineWidth: 1) }
-                    .shadow(color: .black.opacity(0.4), radius: 6, y: 4)
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(UPalette.dim)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-        .buttonStyle(UPressStyle())
-    }
-}
-
-/// Status chip in the header ("Shield on", "2 open", "2 steps left").
-struct UChip: View {
-    let text: Text
-    let tint: Color
-    let fill: Color
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle().fill(tint).frame(width: 7, height: 7)
-            text.font(.footnote.weight(.bold)).foregroundStyle(tint).lineLimit(1).fixedSize()
-        }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 32)
-        .background(fill, in: Capsule())
-    }
-}
-
 /// A small press that never fights Reduce Motion.
 struct UPressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -379,6 +332,8 @@ struct UOption: View {
     let title: LocalizedStringKey
     var detail: LocalizedStringKey? = nil
     var systemImage: String? = nil
+    /// A painted object drawn instead of a symbol.
+    var art: String? = nil
     let selected: Bool
     var multiple = false
     let action: () -> Void
@@ -386,7 +341,9 @@ struct UOption: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                if let systemImage {
+                if let art {
+                    Image(art).resizable().scaledToFit().frame(width: 32, height: 32).accessibilityHidden(true)
+                } else if let systemImage {
                     Image(systemName: systemImage).font(.body.weight(.semibold))
                         .foregroundStyle(selected ? UPalette.goldLight : UPalette.ink)
                         .frame(width: 26)

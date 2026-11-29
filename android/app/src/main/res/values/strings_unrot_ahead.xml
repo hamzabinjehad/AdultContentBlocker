@@ -31,11 +31,9 @@
     <string name="ah_for_gain">%1$s GIVEN BACK YESTERDAY</string>
     <string name="ah_for_new_day">A NEW DAY</string>
     <string name="ah_for_title">What is today’s time for?</string>
-    <string name="ah_for_skip_water">Just water it</string>
     <string name="ah_for_skip">Not today</string>
     <string name="ah_for_set">Today’s time is for %1$s</string>
     <string name="ah_for_set_body">Tap to change</string>
-    <string name="ah_for_moment">Today’s tree is for %1$s.</string>
     <string name="ah_tree_for">It was for %1$s.</string>
     <string name="ah_went_title">Your time went to %1$s most.</string>
     <plurals name="ah_went_days">

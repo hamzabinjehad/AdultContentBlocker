@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unlure app v2 (design/unrot-app-v2-2026-11-29): Protect, the new Today, Forest and You. Unrot only. -->
+<resources>
+    <string name="tab_protect">الحماية</string>
+
+    <string name="up_head_closed">المحتوى الإباحي مغلق</string>
+    <string name="up_head_almost">المحتوى الإباحي: مغلق تقريبًا</string>
+    <string name="up_head_closed_body">كل تطبيق وكل متصفح محمي.</string>
+    <plurals name="up_head_left">
+        <item quantity="zero">لم يبق شيء.</item>
+        <item quantity="one">بقي مفتاح واحد. يأخذ دقيقة.</item>
+        <item quantity="two">بقي مفتاحان. دقيقة لكل واحد.</item>
+        <item quantity="few">بقيت %d مفاتيح. دقيقة لكل واحد.</item>
+        <item quantity="many">بقي %d مفتاحًا. دقيقة لكل واحد.</item>
+        <item quantity="other">بقي %d مفتاح. دقيقة لكل واحد.</item>
+    </plurals>
+    <string name="up_ring_desc">%1$d من %2$d من حمايات المحتوى الإباحي تعمل</string>
+    <string name="up_adult">المحتوى الإباحي</string>
+    <string name="up_line_on">يعمل · %1$s</string>
+    <string name="up_line_off">متوقف · %1$s</string>
+    <string name="up_on">يعمل</string>
+    <string name="up_fix">أصلحه</string>
+    <string name="up_feeds">خلاصاتك</string>
+    <string name="up_quiet">ساعات الهدوء</string>
+    <string name="up_quiet_on">%1$s – %2$s</string>
+    <string name="up_quiet_off">متوقفة</string>
+    <string name="up_quiet_now">تعمل الآن. التطبيقات التي اخترتها مغلقة حتى تنتهي.</string>
+    <string name="up_lock">القفل</string>
+    <string name="up_lock_off">متوقف · لليالي الضعف</string>
+
+    <string name="ut2_protected">محمي</string>
+    <string name="ut2_sites_open">المواقع الإباحية قد تُفتح</string>
+    <string name="ut2_almost">محمي تقريبًا</string>
+    <string name="ut2_status_desc">%1$s. يفتح الحماية</string>
+    <string name="ut2_seed_pill">بذرة اليوم: %1$s</string>
+    <string name="ut2_seed_change">غيّرها</string>
+    <string name="ut2_seed_title">اختر بذرة اليوم</string>
+    <string name="ut2_seed_body">يمكنك تغييرها حتى تنبت في %1$s.</string>
+    <string name="ut2_seed_left">بقي %1$s</string>
+    <string name="ut2_seed_closed_desc">%1$s، تُفتح بعد استعادة %2$s أخرى</string>
+    <string name="ut2_seed_plant">ازرع %1$s</string>
+    <string name="ut2_first_title">يومك الأول</string>
+    <string name="ut2_first_protect">شغّل الحماية</string>
+    <string name="ut2_first_breathe">خذ نفسًا واحدًا مع Unlure</string>
+    <string name="ut2_first_why">اكتب سطرًا واحدًا عن السبب</string>
+    <string name="ut2_first_done">تم</string>
+    <string name="ut2_gap_t_sites">فلتر المواقع متوقف</string>
+    <string name="ut2_gap_t_apps">لا يستطيع Unlure رؤية التطبيق المفتوح</string>
+    <string name="ut2_gap_t_words">الكلمات الإباحية في التطبيقات غير مراقبة</string>
+    <string name="ut2_gap_sites">المواقع الإباحية قد تُفتح. دقيقة واحدة لإصلاحه.</string>
+    <string name="ut2_gap_body">دقيقة واحدة لإصلاحه.</string>
+    <string name="ut2_note">ملاحظة</string>
+    <string name="ut2_seal_rule">أكمل وقفة تنفّس واحدة خلال 10 دقائق لتختمه بالذهب.</string>
+    <plurals name="ut2_strip_trees">
+        <item quantity="zero">شجرة</item>
+        <item quantity="one">شجرة</item>
+        <item quantity="two">شجرتان</item>
+        <item quantity="few">أشجار</item>
+        <item quantity="many">شجرة</item>
+        <item quantity="other">شجرة</item>
+    </plurals>
+    <plurals name="ut2_strip_row">
+        <item quantity="zero">يوم متتالٍ</item>
+        <item quantity="one">يوم متتالٍ</item>
+        <item quantity="two">يومان متتاليان</item>
+        <item quantity="few">أيام متتالية</item>
+        <item quantity="many">يومًا متتاليًا</item>
+        <item quantity="other">يوم متتالٍ</item>
+    </plurals>
+    <string name="ut2_strip_great">حتى شجرة عظيمة</string>
+    <string name="ut2_undo_body">ستجف شجرة اليوم.</string>
+    <string name="ut2_undo">تراجع</string>
+
+    <plurals name="fr2_in_a_row">
+        <item quantity="zero">يوم متتالٍ</item>
+        <item quantity="one">يوم متتالٍ</item>
+        <item quantity="two">يومان متتاليان</item>
+        <item quantity="few">أيام متتالية</item>
+        <item quantity="many">يومًا متتاليًا</item>
+        <item quantity="other">يوم متتالٍ</item>
+    </plurals>
+    <plurals name="fr2_closed_days">
+        <item quantity="zero">محمي بالكامل طوال اليوم: %1$d يوم</item>
+        <item quantity="one">محمي بالكامل طوال اليوم: يوم %1$d</item>
+        <item quantity="two">محمي بالكامل طوال اليوم: %1$d يومان</item>
+        <item quantity="few">محمي بالكامل طوال اليوم: %1$d أيام</item>
+        <item quantity="many">محمي بالكامل طوال اليوم: %1$d يومًا</item>
+        <item quantity="other">محمي بالكامل طوال اليوم: %1$d يوم</item>
+    </plurals>
+    <string name="fr2_share">شارك غابتك</string>
+    <string name="fr2_share_body">أشجارك في صورة. لا شيء غيرها.</string>
+
+    <string name="fx_tree_t">شجرة كل يوم</string>
+    <string name="fx_dry_t">حين تجف شجرة</string>
+    <string name="fx_closed_body">يوم بقيت فيه حمايات المحتوى الإباحي الثلاث تعمل في كل مرة نظر فيها Unlure. يُحسب ولا يُنزع أبدًا.</string>
+
+    <string name="you2_week">هذا الأسبوع</string>
+    <plurals name="you2_trees">
+        <item quantity="zero">شجرة</item>
+        <item quantity="one">شجرة</item>
+        <item quantity="two">شجرتان</item>
+        <item quantity="few">أشجار</item>
+        <item quantity="many">شجرة</item>
+        <item quantity="other">شجرة</item>
+    </plurals>
+    <string name="you2_given">وقت مستعاد</string>
+    <plurals name="you2_notes">
+        <item quantity="zero">ملاحظة</item>
+        <item quantity="one">ملاحظة</item>
+        <item quantity="two">ملاحظتان</item>
+        <item quantity="few">ملاحظات</item>
+        <item quantity="many">ملاحظة</item>
+        <item quantity="other">ملاحظة</item>
+    </plurals>
+    <string name="you2_your_day">يومك</string>
+    <string name="you2_eq_when">%1$s، من %2$s</string>
+    <string name="you2_notes_row">ملاحظاتي</string>
+    <plurals name="you2_notes_body">
+        <item quantity="zero">%1$d ملاحظة، حسب اليوم</item>
+        <item quantity="one">ملاحظة %1$d، حسب اليوم</item>
+        <item quantity="two">%1$d ملاحظتان، حسب اليوم</item>
+        <item quantity="few">%1$d ملاحظات، حسب اليوم</item>
+        <item quantity="many">%1$d ملاحظة، حسب اليوم</item>
+        <item quantity="other">%1$d ملاحظة، حسب اليوم</item>
+    </plurals>
+    <string name="you2_more">المزيد</string>
+    <string name="you2_tools">أدوات أخرى</string>
+    <string name="you2_tools_body">اطمئنان، بدل الخلاصة، انتظار الفتح وغيرها</string>
+    <string name="you2_privacy">الخصوصية والمساعدة</string>
+    <string name="you2_privacy_body">لا شيء يغادر هذا الهاتف · القفل، المظهر، كيف يعمل</string>
+
+    <string name="plus_offline">لا يمكن الوصول إلى Google Play الآن. حاول مجددًا حين تتصل بالإنترنت.</string>
+    <string name="plus_price_year">%1$s في السنة</string>
+    <string name="plus_price_month">%1$s في الشهر</string>
+    <string name="plus_price_once">%1$s مرة واحدة</string>
+    <string name="plus_terms_year_trial">%1$d أيام مجانًا، ثم %2$s في السنة. يتجدد حتى تلغيه في Google Play.</string>
+    <string name="plus_terms_year">%1$s في السنة. يتجدد حتى تلغيه في Google Play.</string>
+    <string name="plus_terms_month_trial">%1$d أيام مجانًا، ثم %2$s في الشهر. يتجدد حتى تلغيه في Google Play.</string>
+    <string name="plus_terms_month">%1$s في الشهر. يتجدد حتى تلغيه في Google Play.</string>
+    <string name="plus_terms_once">%1$s مرة واحدة. لك إلى الأبد، ولا شيء يتجدد.</string>
+</resources>

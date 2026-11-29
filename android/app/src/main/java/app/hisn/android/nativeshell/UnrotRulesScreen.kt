@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,8 +91,15 @@ private class RuleLine(
     val onClick: () -> Unit
 )
 
+/**
+ * Protect's second half, "Your feeds", laid out as the old Rules tab (BEST-OF-BOTH 5): your day as
+ * one bar, an amber note while app detection is off, the first rule already written while there is
+ * none, the rules now and coming, Focus now and New rule, then the dashed ideas, then quiet hours
+ * as its own section. [goldTaken]: Protect's one gold button is "Fix it now" above, so nothing here
+ * is gold while it shows. Returned as list items so Protect can put it under the adult protection.
+ */
 @Composable
-internal fun UnrotRulesScreen(state: HisnState, onOpen: (String) -> Unit, onFocus: () -> Unit, onNewRule: () -> Unit) {
+internal fun unrotRulesSection(state: HisnState, onOpen: (String) -> Unit, onFocus: () -> Unit, goldTaken: Boolean = false): LazyListScope.() -> Unit {
     val context = LocalContext.current
     val haptics = rememberHisnHaptics()
     var tick by remember { mutableIntStateOf(0) }
@@ -140,7 +148,7 @@ internal fun UnrotRulesScreen(state: HisnState, onOpen: (String) -> Unit, onFocu
         dismissButton = { androidx.compose.material3.TextButton(onClick = { askFeedsOff = false }) {
             Text(stringResource(R.string.ur_feeds_off_keep)) } }
     )
-    fun hm(minute: Int) = "%02d:%02d".format(minute / 60, minute % 60)
+    fun hm(minute: Int) = clockWords(context, minute)
 
     val nowRules = mutableListOf<RuleLine>()
     val upcoming = mutableListOf<RuleLine>()
@@ -179,20 +187,13 @@ internal fun UnrotRulesScreen(state: HisnState, onOpen: (String) -> Unit, onFocu
             pluralStringResource(R.plurals.ur_always_body, state.blockedApps.size, state.blockedApps.size),
             stringResource(R.string.ur_pill_closed), state.blockedApps.toList(), null) { onOpen("lists") }
     }
-    if (schedule.enabled) {
-        val quiet = RuleLine("quiet", R.drawable.unrot_3d_moon, stringResource(R.string.rl_quiet, hm(schedule.startMinute), hm(schedule.endMinute)),
-            if (schedule.days == app.hisn.core.DailyAppSchedule.ALL_DAYS) stringResource(R.string.ur_quiet_every, hm(schedule.startMinute), hm(schedule.endMinute))
-            else stringResource(R.string.ur_quiet_body, hm(schedule.startMinute), hm(schedule.endMinute)),
-            if (quietNow) stringResource(R.string.ur_pill_closed) else quietIn?.let { stringResource(R.string.ur_pill_in, Wins.short(it)) },
-            if (schedule.allApps) emptyList() else schedule.apps.toList(), null) { onOpen("schedule") }
-        if (quietNow) nowRules += quiet else upcoming += quiet
+    // Quiet hours have a row of their own under the rules: the times, or Off.
+    val quietBody = when {
+        !schedule.enabled -> stringResource(R.string.up_quiet_off)
+        quietNow -> stringResource(R.string.up_quiet_now)
+        else -> stringResource(R.string.up_quiet_on, clockWords(context, schedule.startMinute), clockWords(context, schedule.endMinute))
     }
-
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val setupSteps = unrotSetupSteps(state)
-    var guide by remember { mutableStateOf(false) }
-    if (guide) UnrotSetupSheet(key = SetupStepKey.Watch, number = setupSteps.indexOfFirst { it.key == SetupStepKey.Watch } + 1,
-        total = setupSteps.size, state = state, onDismiss = { guide = false })
     // Today's quiet hours as runs of the day, read from the schedule itself so a night that wraps midnight is right.
     val quietRuns = remember(schedule, tick) {
         val day = java.time.LocalDate.now().dayOfWeek
@@ -206,7 +207,12 @@ internal fun UnrotRulesScreen(state: HisnState, onOpen: (String) -> Unit, onFocu
         runs.toList()
     }
     val noRules = nowRules.isEmpty() && upcoming.isEmpty()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 0.dp, bottom = 32.dp)) {
+    val setupSteps = unrotSetupSteps(state)
+    var guide by remember { mutableStateOf(false) }
+    if (guide) UnrotSetupSheet(key = SetupStepKey.Watch, number = setupSteps.indexOfFirst { it.key == SetupStepKey.Watch } + 1,
+        total = setupSteps.size, state = state, onDismiss = { guide = false })
+    return {
+        item(key = "feeds-h") { EnterRise(0) { SectionTitle(stringResource(R.string.up_feeds)) } }
         item(key = "sub") { EnterRise(0) {
             Text(
                 if (feedToday != null) stringResource(R.string.ur_sub, Wins.short(feedToday), pausesText)
@@ -214,40 +220,8 @@ internal fun UnrotRulesScreen(state: HisnState, onOpen: (String) -> Unit, onFocu
                 style = MaterialTheme.typography.bodyMedium, color = muted
             )
         } }
-        if (!noRules) {
-            if (!state.apps.on) item(key = "access") { EnterRise(1) {
-                Box(Modifier.padding(top = 14.dp)) {
-                    UnrotRow(R.drawable.unrot_3d_eye, stringResource(R.string.ur_access), stringResource(R.string.ur_access_body), warn = true) {
-                        haptics.tap()
-                        if (setupSteps.any { it.key == SetupStepKey.Watch && !it.done }) guide = true else state.apps.set(true)
-                    }
-                }
-            } }
-        }
-        // With no rule yet, the page opens on one rule already written, not on an empty chart
-        // (design/unrot-premium-2026-11-26-core/day1.html). The day bar arrives with the first rule.
-        if (noRules) item(key = "rec") { EnterRise(2) {
-            val top = remember(usageFeeds) {
-                usageNow?.filterKeys { it in feedApps }?.maxByOrNull { it.value }?.takeIf { it.value >= 60_000L }?.key
-            }
-            RecRule(
-                sentence = if (top != null) stringResource(R.string.ur_rec_sentence_app, appLabel(context, top), waitSeconds)
-                    else stringResource(R.string.ur_rec_sentence_any, waitSeconds),
-                modifier = Modifier.padding(top = 14.dp)
-            ) { haptics.nav(); onOpen(if (top != null) "newrule:$top" else "newrule") }
-        } }
-        // Before the first rule the note about access comes after the written rule: one thing leads the page.
-        if (noRules) {
-            if (!state.apps.on) item(key = "access-after") { EnterRise(1) {
-                Box(Modifier.padding(top = 14.dp)) {
-                    UnrotRow(R.drawable.unrot_3d_eye, stringResource(R.string.ur_access), stringResource(R.string.ur_access_body), warn = true) {
-                        haptics.tap()
-                        if (setupSteps.any { it.key == SetupStepKey.Watch && !it.done }) guide = true else state.apps.set(true)
-                    }
-                }
-            } }
-        }
-        if (!noRules) item(key = "day") { EnterRise(2) {
+        // Your day as one bar, at the top of the section, with or without a rule.
+        item(key = "day") { EnterRise(1) {
             val clock = java.time.LocalTime.now()
             val focusRun = if (focusUntil > now) {
                 val from = (clock.hour * 60 + clock.minute) / 1440f
@@ -264,21 +238,48 @@ internal fun UnrotRulesScreen(state: HisnState, onOpen: (String) -> Unit, onFocu
                 hint = if (!schedule.enabled) stringResource(R.string.ur_day_hint) else null,
                 modifier = Modifier.padding(top = 14.dp))
         } }
+        // The feed rules close apps only while Unlure can see which app is open: said here, in amber.
+        if (!state.apps.on) item(key = "access") { EnterRise(1) {
+            Box(Modifier.padding(top = 12.dp)) {
+                UnrotRow(R.drawable.unrot_3d_eye, stringResource(R.string.bo_access), stringResource(R.string.bo_access_body), warn = true) {
+                    haptics.tap()
+                    if (setupSteps.any { it.key == SetupStepKey.Watch && !it.done }) guide = true else state.apps.set(true)
+                }
+            }
+        } }
+        // With no rule yet, one rule already written (design/unrot-premium-2026-11-26-core/day1.html).
+        if (noRules) item(key = "rec") { EnterRise(2) {
+            val top = remember(usageFeeds) {
+                usageNow?.filterKeys { it in feedApps }?.maxByOrNull { it.value }?.takeIf { it.value >= 60_000L }?.key
+            }
+            RecRule(
+                sentence = if (top != null) stringResource(R.string.ur_rec_sentence_app, appLabel(context, top), waitSeconds)
+                    else stringResource(R.string.ur_rec_sentence_any, waitSeconds),
+                gold = !goldTaken,
+                modifier = Modifier.padding(top = 14.dp)
+            ) { haptics.nav(); onOpen(if (top != null) "newrule:$top" else "newrule") }
+        } }
         if (nowRules.isNotEmpty()) item(key = "now-h") { EnterRise(3) { SectionTitle(stringResource(R.string.ur_now)) } }
         items(nowRules, key = { "now-" + it.key }) { RuleCard(it) }
         if (upcoming.isNotEmpty()) {
             item(key = "up-h") { EnterRise(4) { SectionTitle(stringResource(R.string.ur_upcoming)) } }
             items(upcoming, key = { "up-" + it.key }) { RuleCard(it) }
         }
-        item(key = "ideas-h") { EnterRise(5) { SectionTitle(stringResource(if (noRules) R.string.ur_more_ideas else R.string.ur_ideas)) } }
+        item(key = "ideas-tiles") { EnterRise(0) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                IdeaTile(stringResource(R.string.ur_focus_now), gold = false, Modifier.weight(1f), plain = noRules || goldTaken) { haptics.nav(); onFocus() }
+                IdeaTile(stringResource(R.string.ur_new_rule), gold = true, Modifier.weight(1f)) { haptics.nav(); onOpen("newrule") }
+            }
+        } }
+        item(key = "ideas-h") { EnterRise(5) { SectionTitle(stringResource(R.string.ur_ideas)) } }
         item(key = "ideas-grid") { EnterRise(0) {
             val add = stringResource(R.string.ur_add)
             val ideas = buildList<IdeaSpec> {
+                if (!schedule.enabled) add(IdeaSpec(R.drawable.unrot_3d_moon, R.string.up_quiet, R.string.bo_idea_quiet_body, "sleep") { onOpen("schedule") })
                 if (!state.shortVideos.on) add(IdeaSpec(R.drawable.unrot_3d_mobile, R.string.ur_idea_feeds, R.string.ur_idea_feeds_body, "less") { haptics.toggle(true); state.shortVideos.set(true) })
                 if (waitApps.isEmpty()) add(IdeaSpec(R.drawable.unrot_3d_pause, R.string.ur_idea_wait, R.string.ur_idea_wait_body, "focus") {
                     context.startActivity(Intent(context, app.hisn.android.OpenWaitSettingsActivity::class.java)) })
                 if (!(state.limit.on && state.appLimits.isNotEmpty())) add(IdeaSpec(R.drawable.unrot_3d_hourglass, R.string.ur_idea_limit, R.string.ur_idea_limit_body, "evenings") { onOpen("limit") })
-                if (!schedule.enabled) add(IdeaSpec(R.drawable.unrot_3d_moon, R.string.ur_idea_quiet, R.string.ur_idea_quiet_body, "sleep") { onOpen("schedule") })
             }
             // The idea that fits the goal chosen at setup comes first and is marked; the others stay.
             val goals = remember { UnrotAnswers.goals(context) }
@@ -296,27 +297,28 @@ internal fun UnrotRulesScreen(state: HisnState, onOpen: (String) -> Unit, onFocu
                 }
             }
         } }
-        item(key = "ideas-tiles") { EnterRise(0) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                IdeaTile(stringResource(R.string.ur_focus_now), gold = false, Modifier.weight(1f), plain = noRules) { haptics.nav(); onFocus() }
-                IdeaTile(stringResource(R.string.ur_new_rule), gold = true, Modifier.weight(1f)) { haptics.nav(); onOpen("newrule") }
-            }
-        } }
         item(key = "idea-web") { EnterRise(0) {
             Suggestion(R.drawable.unrot_3d_explorer, stringResource(R.string.ur_idea_web), stringResource(R.string.ur_idea_web_body),
                 stringResource(R.string.ur_see_how)) { haptics.nav(); onOpen("webonly") }
         } }
-        item(key = "bypass") { EnterRise(0) {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) { onOpen("info:bypass") }.padding(horizontal = 2.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(stringResource(R.string.ur_bypass), style = MaterialTheme.typography.bodyMedium, color = muted)
-                Chevron()
-            }
+        item(key = "quiet-h") { EnterRise(0) { SectionTitle(stringResource(R.string.up_quiet)) } }
+        item(key = "quiet") { EnterRise(0) {
+            ListRow(R.drawable.unrot_3d_moon, stringResource(R.string.up_quiet), quietBody, trailing = { Chevron() }) { haptics.tap(); onOpen("schedule") }
         } }
     }
+}
+
+/** "11 pm" or "23:00", as the phone tells the time; minutes when there are any ("10:30 pm"). */
+internal fun clockWords(context: Context, minuteOfDay: Int): String {
+    val m = Math.floorMod(minuteOfDay, 24 * 60)
+    val locale = androidx.core.os.ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: java.util.Locale.ENGLISH
+    val time = java.time.LocalTime.of(m / 60, m % 60)
+    val pattern = when {
+        android.text.format.DateFormat.is24HourFormat(context) -> "HH:mm"
+        m % 60 == 0 -> "h a"
+        else -> "h:mm a"
+    }
+    return time.format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale)).lowercase(locale)
 }
 
 /** A rule: object, name, live state, a state pill, the apps it covers, and a thin gold line for what is used. */
@@ -399,9 +401,9 @@ private fun IdeaTile(text: String, gold: Boolean, modifier: Modifier, plain: Boo
  * Words inside [brackets] in the sentence are the parts that can change; they read in gold.
  */
 @Composable
-private fun RecRule(sentence: String, modifier: Modifier = Modifier, onUse: () -> Unit) {
+private fun RecRule(sentence: String, modifier: Modifier = Modifier, gold: Boolean = true, onUse: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val gold = scheme.primary
+    val accent = scheme.primary
     val shape = RoundedCornerShape(26.dp)
     val styled = androidx.compose.ui.text.buildAnnotatedString {
         var inGold = false
@@ -415,18 +417,19 @@ private fun RecRule(sentence: String, modifier: Modifier = Modifier, onUse: () -
     }
     Column(
         modifier.fillMaxWidth().unrotFrame(shape, hero = true).clip(shape).background(scheme.surfaceContainer)
-            .drawBehind { drawRect(Brush.verticalGradient(listOf(gold.copy(alpha = .13f), Color.Transparent), endY = size.height * .62f)) }
+            .drawBehind { drawRect(Brush.verticalGradient(listOf(accent.copy(alpha = .13f), Color.Transparent), endY = size.height * .62f)) }
             .padding(horizontal = 18.dp, vertical = 17.dp)
     ) {
         Text(stringResource(R.string.ur_rec_label), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = .4.sp),
-            fontWeight = FontWeight.SemiBold, color = gold)
+            fontWeight = FontWeight.SemiBold, color = accent)
         Text(styled, style = MaterialTheme.typography.headlineMedium.storySerif().copy(fontSize = 27.sp, lineHeight = 32.sp),
             modifier = Modifier.padding(top = 9.dp, bottom = 13.dp).semantics { heading() })
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 14.dp)) {
             Image(painterResource(R.drawable.unrot_3d_pause), contentDescription = null, modifier = Modifier.size(38.dp))
             Text(stringResource(R.string.ur_rec_why), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp, lineHeight = 19.sp), color = scheme.onSurfaceVariant)
         }
-        UnrotGoldButton(stringResource(R.string.ur_rec_go), Modifier.fillMaxWidth(), onClick = onUse)
+        if (gold) UnrotGoldButton(stringResource(R.string.ur_rec_go), Modifier.fillMaxWidth(), onClick = onUse)
+        else UnrotStoneButton(stringResource(R.string.ur_rec_go), Modifier.fillMaxWidth(), onClick = onUse)
     }
 }
 
@@ -609,7 +612,7 @@ internal fun UnrotWebOnlyPage(state: HisnState, onBack: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
     UnrotPage(
-        stringResource(R.string.uw_back), stringResource(R.string.uw_title, name), stringResource(R.string.uw_sub), onBack,
+        stringResource(R.string.tab_protect), stringResource(R.string.uw_title, name), stringResource(R.string.uw_sub), onBack,
         bottom = if (app == null) null else ({
             GoldButton(stringResource(R.string.uw_go, name)) {
                 haptics.confirm()
@@ -677,3 +680,14 @@ private fun pinSite(context: Context, name: String, site: String) {
         androidx.core.content.pm.ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
     }
 }
+
+/**
+ * Whether the person has any feed rule: a Focus running, limits, a wait, feeds hidden or apps
+ * closed, the same rules "Your feeds" lists. Protect's header shows its "+" once there is one
+ * (before it, the written rule leads the section).
+ */
+internal fun unrotHasRule(context: Context, state: HisnState): Boolean =
+    FocusSession.until(context) > System.currentTimeMillis() ||
+        (state.limit.on && state.appLimits.isNotEmpty()) ||
+        OpenWaitStore.apps(context).isNotEmpty() ||
+        state.shortVideos.on || state.blockedApps.isNotEmpty()

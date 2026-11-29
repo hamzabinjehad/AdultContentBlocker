@@ -731,9 +731,10 @@ internal fun drawWinsCard(context: Context, s: WinsSummary): Bitmap {
             Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; textSize = size; typeface = face; textAlign = align }
         val margin = 80f
         // Brand and day.
-        c.drawText("un", margin, 170f, paint(ink, 78f, serif))
-        val unW = paint(ink, 78f, serif).measureText("un")
-        c.drawText("rot", margin + unW, 170f, paint(gold, 78f, serif))
+        val brand = app.hisn.android.BuildConfig.APP_NAME.lowercase()
+        val markHead = brand.take(2); val markTail = brand.drop(2)
+        c.drawText(markHead, margin, 170f, paint(ink, 78f, serif))
+        c.drawText(markTail, margin + paint(ink, 78f, serif).measureText(markHead), 170f, paint(gold, 78f, serif))
         c.drawText(res.getString(R.string.wins_card_days, s.day).uppercase(), w - margin, 165f,
             paint(muted, 34f, sans, Paint.Align.RIGHT))
         // Headline.
@@ -808,8 +809,8 @@ internal fun drawWinsCard(context: Context, s: WinsSummary): Bitmap {
         c.drawText(res.getString(R.string.wins_card_cta), w - margin, h - 150f, paint(ink, 36f, sans, Paint.Align.RIGHT))
         c.drawText(res.getString(R.string.wins_card_where), w - margin, h - 100f, paint(muted, 32f, sans, Paint.Align.RIGHT))
         val markY = h - 150f
-        c.drawText("un", margin, markY + 20f, paint(ink, 64f, serif))
-        c.drawText("rot", margin + paint(ink, 64f, serif).measureText("un"), markY + 20f, paint(gold, 64f, serif))
+        c.drawText(markHead, margin, markY + 20f, paint(ink, 64f, serif))
+        c.drawText(markTail, margin + paint(ink, 64f, serif).measureText(markHead), markY + 20f, paint(gold, 64f, serif))
 
         return bitmap
 }
@@ -854,7 +855,7 @@ internal fun UnrotKeptOutCard(state: HisnState, resumes: Int) {
         }
         Spacer(Modifier.height(10.dp))
         if (!filterOn) {
-            Text(stringResource(R.string.wins_kept_off), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.bo_kept_off), style = MaterialTheme.typography.bodyLarge)
         } else if (adult == 0 && sites == 0) {
             Text(stringResource(R.string.wins_kept_none), style = MaterialTheme.typography.bodyLarge)
         } else {

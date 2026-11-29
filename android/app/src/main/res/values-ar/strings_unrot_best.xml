@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Best of both (design/unrot-app-v2-2026-11-29/BEST-OF-BOTH.md): what the old app did better, back in the new one. Unrot only. -->
+<resources>
+    <!-- Protect -->
+    <string name="bo_ring_count">%1$d من %2$d مفاتيح مغلقة</string>
+    <string name="bo_next_step">التالي: %1$s. يستغرق دقيقة تقريبًا.</string>
+    <string name="bo_next">التالي</string>
+    <string name="bo_fix_now">أصلحه الآن</string>
+    <string name="bo_not_counted">لا تُحسب: قواعد الوقت والقفل</string>
+    <string name="bo_own_lists">قوائمك الخاصة</string>
+    <string name="bo_more_ways">طرق أخرى لإبقائه بعيدًا</string>
+    <string name="bo_jump_desc">اذهب إلى %1$s</string>
+    <string name="bo_access">قواعد الموجز تحتاج «معرفة التطبيق المفتوح»</string>
+    <string name="bo_access_body">بدونه لا يستطيع شيء هنا إغلاق تطبيق. المس لتشغيله.</string>
+    <string name="bo_idea_quiet_body">يهدأ الهاتف ليلًا. تبقى المكالمات تعمل.</string>
+
+    <!-- Today -->
+    <string name="bo_three_title">ثلاثة اليوم</string>
+    <string name="bo_three_count">%1$d من 3</string>
+    <string name="bo_three_checkin">سجّل حالك</string>
+    <string name="bo_three_pause">وقفة واحدة قبل أي موجز</string>
+    <string name="bo_three_under">أقل من معدّلك السابق</string>
+    <plurals name="bo_streak">
+        <item quantity="zero">%1$d يوم متتالٍ</item>
+        <item quantity="one">يوم %1$d متتالٍ</item>
+        <item quantity="two">يومان متتاليان %1$d</item>
+        <item quantity="few">%1$d أيام متتالية</item>
+        <item quantity="many">%1$d يومًا متتاليًا</item>
+        <item quantity="other">%1$d يوم متتالٍ</item>
+    </plurals>
+    <string name="bo_more_seeds">البذور</string>
+    <string name="bo_more_tool">المزيد</string>
+    <string name="bo_status_count">%1$d من %2$d تعمل</string>
+
+    <!-- Moments: the full tree and the great tree -->
+    <string name="bo_full_kicker">مرحلة جديدة</string>
+    <string name="bo_full_body">اكتملت %1$s. عند %2$s تُغرس في غابتك.</string>
+    <string name="bo_great_title">شجرة عظيمة</string>
+    <string name="bo_great_body">%1$d أيام نظيفة متتالية. الليلة تقف في غابتك، والأشجار المغروسة لا تجف.</string>
+    <string name="bo_see_tree">شاهد شجرتي</string>
+
+    <!-- Forest -->
+    <string name="bo_earned">ما كسبته</string>
+    <string name="bo_earned_first">أول شجرة</string>
+    <plurals name="bo_earned_row">
+        <item quantity="zero">%1$d متتالية</item>
+        <item quantity="one">%1$d متتالية</item>
+        <item quantity="two">%1$d متتاليان</item>
+        <item quantity="few">%1$d متتالية</item>
+        <item quantity="many">%1$d متتاليًا</item>
+        <item quantity="other">%1$d متتالية</item>
+    </plurals>
+    <string name="bo_earned_gold">أول ختم ذهبي</string>
+    <string name="bo_earned_great">أول شجرة عظيمة</string>
+    <string name="bo_earned_desc">%1$s، %2$s</string>
+    <string name="bo_earned_yes">مكتسب</string>
+    <string name="bo_earned_not_yet">ليس بعد</string>
+    <string name="bo_kept_off">مرشّح المواقع الإباحية متوقف. شغّله في الحماية لإبقاء المواقع الإباحية بعيدًا.</string>
+
+    <!-- You -->
+    <string name="bo_keep_ready">جاهز · البطارية والأذونات</string>
+    <string name="bo_keep_check">%1$d للفحص · البطارية والأذونات</string>
+</resources>

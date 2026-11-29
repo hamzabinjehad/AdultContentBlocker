@@ -1348,19 +1348,19 @@
         }
       }
     },
-    "Before Unrot: %@ a day" : {
+    "Before Unlure: %@ a day" : {
       "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "قبل Unrot: %@ في اليوم"
+            "value" : "قبل Unlure: %@ في اليوم"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Before Unrot: %@ a day"
+            "value" : "Before Unlure: %@ a day"
           }
         }
       }
@@ -1732,12 +1732,12 @@
         }
       }
     },
-    "Covered in every browser Unrot can control." : {
+    "Covered in every browser Unlure can control." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مشمولة في كل متصفح يستطيع Unrot التحكم به."
+            "value" : "مشمولة في كل متصفح يستطيع Unlure التحكم به."
           }
         }
       }
@@ -1774,18 +1774,18 @@
         }
       }
     },
-    "Days with Unrot" : {
+    "Days with Unlure" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أيام مع Unrot"
+            "value" : "أيام مع Unlure"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Days with Unrot"
+            "value" : "Days with Unlure"
           }
         }
       }
@@ -2097,13 +2097,13 @@
         }
       }
     },
-    "Feeds are built to keep you. Four tricks, and how Unrot answers each." : {
+    "Feeds are built to keep you. Four tricks, and how Unlure answers each." : {
       "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الخلاصات مصممة لتبقيك. أربع حيل، وكيف يرد Unrot على كل منها."
+            "value" : "الخلاصات مصممة لتبقيك. أربع حيل، وكيف يرد Unlure على كل منها."
           }
         }
       }
@@ -2582,23 +2582,23 @@
         }
       }
     },
-    "How Unrot answers it" : {
+    "How Unlure answers it" : {
       "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "كيف يجيب Unrot"
+            "value" : "كيف يجيب Unlure"
           }
         }
       }
     },
-    "How Unrot works" : {
+    "How Unlure works" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "كيف يعمل Unrot"
+            "value" : "كيف يعمل Unlure"
           }
         }
       }
@@ -3517,18 +3517,18 @@
         }
       }
     },
-    "Nothing counted yet today. Unrot counts only which app is in front, never what is in it." : {
+    "Nothing counted yet today. Unlure counts only which app is in front, never what is in it." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم يُحسب شيء بعد اليوم. يعدّ Unrot التطبيق الذي في المقدمة فقط، لا ما بداخله."
+            "value" : "لم يُحسب شيء بعد اليوم. يعدّ Unlure التطبيق الذي في المقدمة فقط، لا ما بداخله."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing counted yet today. Unrot counts only which app is in front, never what is in it."
+            "value" : "Nothing counted yet today. Unlure counts only which app is in front, never what is in it."
           }
         }
       }
@@ -3591,19 +3591,19 @@
         }
       }
     },
-    "Nothing yet today. Unrot counts only the app in front, and keeps it on this Mac." : {
+    "Nothing yet today. Unlure counts only the app in front, and keeps it on this Mac." : {
       "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا شيء بعد اليوم. يعدّ Unrot التطبيق الذي في المقدمة فقط، ويبقيه على هذا الماك."
+            "value" : "لا شيء بعد اليوم. يعدّ Unlure التطبيق الذي في المقدمة فقط، ويبقيه على هذا الماك."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing yet today. Unrot counts only the app in front, and keeps it on this Mac."
+            "value" : "Nothing yet today. Unlure counts only the app in front, and keeps it on this Mac."
           }
         }
       }
@@ -3775,18 +3775,18 @@
         }
       }
     },
-    "Open Unrot" : {
+    "Open Unlure" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "افتح Unrot"
+            "value" : "افتح Unlure"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Unrot"
+            "value" : "Open Unlure"
           }
         }
       }
@@ -3939,22 +3939,22 @@
         }
       }
     },
-    "Pick Work, Sleep or any Focus. While it is on, Unrot closes the apps and sites in your rules and the big feeds, and opens them when it ends. In System Settings choose Focus, a Focus, Focus Filters, Add Filter, then this app." : {
+    "Pick Work, Sleep or any Focus. While it is on, Unlure closes the apps and sites in your rules and the big feeds, and opens them when it ends. In System Settings choose Focus, a Focus, Focus Filters, Add Filter, then this app." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اختر العمل أو النوم أو أي نمط تركيز. ما دام يعمل يغلق Unrot التطبيقات والمواقع في قواعدك والخلاصات الكبرى، ويفتحها حين ينتهي. في إعدادات النظام اختر التركيز، ثم نمطًا، ثم فلاتر التركيز، ثم إضافة فلتر، ثم هذا التطبيق."
+            "value" : "اختر العمل أو النوم أو أي نمط تركيز. ما دام يعمل يغلق Unlure التطبيقات والمواقع في قواعدك والخلاصات الكبرى، ويفتحها حين ينتهي. في إعدادات النظام اختر التركيز، ثم نمطًا، ثم فلاتر التركيز، ثم إضافة فلتر، ثم هذا التطبيق."
           }
         }
       }
     },
-    "Private windows are covered in every browser Unrot can control." : {
+    "Private windows are covered in every browser Unlure can control." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "النوافذ الخاصة مشمولة في كل متصفح يستطيع Unrot التحكم به."
+            "value" : "النوافذ الخاصة مشمولة في كل متصفح يستطيع Unlure التحكم به."
           }
         }
       }
@@ -4138,12 +4138,12 @@
         }
       }
     },
-    "Says how much time Unrot has given back so far." : {
+    "Says how much time Unlure has given back so far." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يخبرك كم أعاد إليك Unrot من الوقت حتى الآن."
+            "value" : "يخبرك كم أعاد إليك Unlure من الوقت حتى الآن."
           }
         }
       }
@@ -4344,7 +4344,7 @@
         }
       }
     },
-    "Sites and feeds need Unrot’s browser extension to be on." : {
+    "Sites and feeds need Unlure’s browser extension to be on." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -4355,7 +4355,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sites and feeds need Unrot’s browser extension to be on."
+            "value" : "Sites and feeds need Unlure’s browser extension to be on."
           }
         }
       }
@@ -4836,12 +4836,12 @@
         }
       }
     },
-    "The Shield is what Unrot is for" : {
+    "The Shield is what Unlure is for" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الدرع هو غاية Unrot"
+            "value" : "الدرع هو غاية Unlure"
           }
         }
       }
@@ -4887,12 +4887,12 @@
         }
       }
     },
-    "These are built to keep you. Four traps, and how Unrot answers each." : {
+    "These are built to keep you. Four traps, and how Unlure answers each." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هذه مصممة لتبقيك. أربعة فخاخ، وكيف يرد Unrot على كل منها."
+            "value" : "هذه مصممة لتبقيك. أربعة فخاخ، وكيف يرد Unlure على كل منها."
           }
         }
       }
@@ -5267,43 +5267,43 @@
         }
       }
     },
-    "Unrot blocks adult content on this Mac. It also gives back the time that feeds take, with no decision from you. How long do they take on a normal day?" : {
+    "Unlure blocks adult content on this Mac. It also gives back the time that feeds take, with no decision from you. How long do they take on a normal day?" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يحجب Unrot المحتوى الإباحي على هذا الجهاز. ويعيد إليك أيضًا الوقت الذي تأخذه الخلاصات دون قرار منك. كم تأخذ في يوم عادي؟"
+            "value" : "يحجب Unlure المحتوى الإباحي على هذا الجهاز. ويعيد إليك أيضًا الوقت الذي تأخذه الخلاصات دون قرار منك. كم تأخذ في يوم عادي؟"
           }
         }
       }
     },
-    "Unrot closes the apps and sites that eat your day, and shows you the time you got back." : {
+    "Unlure closes the apps and sites that eat your day, and shows you the time you got back." : {
       "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يغلق Unrot التطبيقات والمواقع التي تلتهم يومك، ويريك الوقت الذي استعدته."
+            "value" : "يغلق Unlure التطبيقات والمواقع التي تلتهم يومك، ويريك الوقت الذي استعدته."
           }
         }
       }
     },
-    "Unrot hides only the feed." : {
+    "Unlure hides only the feed." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unrot يخفي الخلاصة فقط."
+            "value" : "Unlure يخفي الخلاصة فقط."
           }
         }
       }
     },
-    "Unrot shows your own words when the pull comes: on the pause, on a closed app and while you breathe." : {
+    "Unlure shows your own words when the pull comes: on the pause, on a closed app and while you breathe." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يعرض Unrot كلماتك أنت حين يأتي الإغراء: عند الوقفة، وعلى التطبيق المغلق، وأثناء التنفس."
+            "value" : "يعرض Unlure كلماتك أنت حين يأتي الإغراء: عند الوقفة، وعلى التطبيق المغلق، وأثناء التنفس."
           }
         }
       }
@@ -5539,12 +5539,12 @@
         }
       }
     },
-    "While this Focus is on, Unrot closes the apps and sites in your rules and the big feeds." : {
+    "While this Focus is on, Unlure closes the apps and sites in your rules and the big feeds." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ما دام هذا التركيز يعمل يغلق Unrot التطبيقات والمواقع في قواعدك والخلاصات الكبرى."
+            "value" : "ما دام هذا التركيز يعمل يغلق Unlure التطبيقات والمواقع في قواعدك والخلاصات الكبرى."
           }
         }
       }
@@ -5637,7 +5637,7 @@
         }
       }
     },
-    "You decide the rules on a calm day. Unrot keeps them when you would not." : {
+    "You decide the rules on a calm day. Unlure keeps them when you would not." : {
       "extractionState" : "stale",
       "localizations" : {
         "ar" : {
@@ -5765,7 +5765,7 @@
         }
       }
     },
-    "Your Mac’s Screen Time can limit an app. Unrot goes where it stops:" : {
+    "Your Mac’s Screen Time can limit an app. Unlure goes where it stops:" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -17031,12 +17031,12 @@
         }
       }
     },
-    "Unrot is installed by policy in %@." : {
+    "Unlure is installed by policy in %@." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unrot مثبّت بسياسة في %@."
+            "value" : "Unlure مثبّت بسياسة في %@."
           }
         }
       }
@@ -17061,12 +17061,12 @@
         }
       }
     },
-    "One approval installs Unrot in %@ and turns off private windows there." : {
+    "One approval installs Unlure in %@ and turns off private windows there." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "موافقة واحدة تثبّت Unrot في %@ وتعطّل النوافذ الخاصة فيها."
+            "value" : "موافقة واحدة تثبّت Unlure في %@ وتعطّل النوافذ الخاصة فيها."
           }
         }
       }
@@ -17101,12 +17101,12 @@
         }
       }
     },
-    "Installing the extension automatically starts when Unrot is in the Chrome Web Store." : {
+    "Installing the extension automatically starts when Unlure is in the Chrome Web Store." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يبدأ تثبيت الإضافة تلقائيًا عندما يصبح Unrot في سوق Chrome الإلكتروني."
+            "value" : "يبدأ تثبيت الإضافة تلقائيًا عندما يصبح Unlure في سوق Chrome الإلكتروني."
           }
         }
       }
@@ -17121,12 +17121,12 @@
         }
       }
     },
-    "Edge gets Unrot automatically once it is in Microsoft Edge Add-ons." : {
+    "Edge gets Unlure automatically once it is in Microsoft Edge Add-ons." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يحصل Edge على Unrot تلقائيًا عندما يصبح في متجر إضافات Microsoft Edge."
+            "value" : "يحصل Edge على Unlure تلقائيًا عندما يصبح في متجر إضافات Microsoft Edge."
           }
         }
       }
@@ -17151,12 +17151,12 @@
         }
       }
     },
-    "Unrot saves a profile and opens System Settings." : {
+    "Unlure saves a profile and opens System Settings." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يحفظ Unrot ملف تعريف ويفتح إعدادات النظام."
+            "value" : "يحفظ Unlure ملف تعريف ويفتح إعدادات النظام."
           }
         }
       }
@@ -17181,12 +17181,12 @@
         }
       }
     },
-    "Come back here. Unrot reads the policy again on its own." : {
+    "Come back here. Unlure reads the policy again on its own." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ارجع إلى هنا، وسيقرأ Unrot السياسة من جديد وحده."
+            "value" : "ارجع إلى هنا، وسيقرأ Unlure السياسة من جديد وحده."
           }
         }
       }
@@ -17301,22 +17301,22 @@
         }
       }
     },
-    "One approval adds Unrot to your browsers and turns off their private windows." : {
+    "One approval adds Unlure to your browsers and turns off their private windows." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "موافقة واحدة تضيف Unrot إلى متصفحاتك وتعطّل نوافذها الخاصة."
+            "value" : "موافقة واحدة تضيف Unlure إلى متصفحاتك وتعطّل نوافذها الخاصة."
           }
         }
       }
     },
-    "One approval turns off private windows in your browsers. Unrot is added too once it is in the Chrome Web Store." : {
+    "One approval turns off private windows in your browsers. Unlure is added too once it is in the Chrome Web Store." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "موافقة واحدة تعطّل النوافذ الخاصة في متصفحاتك، ويُضاف Unrot أيضًا عندما يصبح في سوق Chrome الإلكتروني."
+            "value" : "موافقة واحدة تعطّل النوافذ الخاصة في متصفحاتك، ويُضاف Unlure أيضًا عندما يصبح في سوق Chrome الإلكتروني."
           }
         }
       }

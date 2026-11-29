@@ -20,7 +20,7 @@ public final class PauseCount {
     /** Today's count without recording anything; zero on a new day. */
     public static int today(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return prefs.getLong("day", -1) == LocalDate.now().toEpochDay() ? prefs.getInt("count", 0) : 0;
+        return prefs.getLong("day", -1) == GlassMoments.personDay(context) ? prefs.getInt("count", 0) : 0;
     }
 
     /** Records a pause when {@code count} is true and returns today's tally either way. */
@@ -29,7 +29,7 @@ public final class PauseCount {
         long storedDay = prefs.getLong("day", -1);
         int storedCount = prefs.getInt("count", 0);
         PauseTally tally = PauseTally.record(storedDay, storedCount,
-                prefs.getLong("at", 0), LocalDate.now().toEpochDay(), System.currentTimeMillis());
+                prefs.getLong("at", 0), GlassMoments.personDay(context), System.currentTimeMillis());
         if (count) {
             prefs.edit().putLong("day", tally.day).putInt("count", tally.count)
                     .putLong("at", tally.at).apply();

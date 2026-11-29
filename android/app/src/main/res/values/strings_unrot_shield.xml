@@ -2,11 +2,7 @@
 <!-- Unrot's Shield, Block lists and Lock (design/unrot-phone-prototype-2026-11-24). Unrot only. -->
 <resources>
     <string name="us_title">Shield</string>
-    <string name="us_closed">Adult content is closed</string>
     <string name="us_open_sites">Adult sites can open</string>
-    <string name="us_all_working">All %1$d parts are working.</string>
-    <string name="us_some_working">%1$d of %2$d parts are working.</string>
-    <string name="us_fix">Fix it now</string>
 
     <string name="us_pane_apps">See which app is open</string>
     <string name="us_pane_apps_body">Closes feeds and apps you chose</string>
@@ -19,7 +15,7 @@
     <string name="us_pane_words_off">is off: switch it on below</string>
     <string name="us_pane_usage">Usage access</string>
     <string name="us_pane_usage_body">Real minutes per app</string>
-    <string name="us_pane_usage_off">is off: Unrot can’t count minutes yet</string>
+    <string name="us_pane_usage_off">is off: Unlure can’t count minutes yet</string>
     <string name="us_pane_lock">Lock</string>
     <string name="us_pane_lock_on">On · until %1$s</string>
     <string name="us_pane_lock_off_body">Off · for the days you don’t trust yourself</string>
@@ -27,18 +23,13 @@
 
     <string name="us_num_sites">sites closed</string>
     <string name="us_num_sites_ready">sites ready to close</string>
-    <string name="us_keep_running">Keep Unrot running</string>
+    <string name="us_keep_running">Keep Unlure running</string>
     <string name="us_keep_running_body">Your phone may put it to sleep to save battery</string>
     <string name="us_num_pages">pages stopped this week</string>
     <string name="us_num_requests">requests blocked today</string>
 
-    <string name="us_own_lists">Your own lists</string>
     <string name="us_always">Always closed</string>
     <string name="us_always_body">%1$d sites · %2$d words · %3$d apps</string>
-    <string name="us_five">The five panes</string>
-    <string name="us_more">More</string>
-    <string name="us_lock_row">Lock</string>
-    <string name="us_lock_row_body">For the days you don’t trust yourself</string>
     <string name="us_images">Adult images in apps</string>
     <string name="us_images_body">Checked on the phone · Android 14 and up</string>
     <string name="us_faces">Blur faces in feeds</string>
@@ -47,7 +38,7 @@
     <string name="us_private_body">Closed in every browser</string>
     <string name="us_guardian">Guardian</string>
     <string name="us_guardian_body">Pair a guardian’s laptop with a six-digit code</string>
-    <string name="us_bypass">What can get past Unrot</string>
+    <string name="us_bypass">What can get past Unlure</string>
     <string name="us_bypass_body">The honest list</string>
     <string name="us_locked_refused">The lock is on: this can only get stronger</string>
 
@@ -80,10 +71,4 @@
     <string name="ulk_guardian_add">Add a guardian</string>
     <string name="ulk_guardian_add_body">They pair from their laptop with a six-digit code. Their rules can only make yours stricter.</string>
     <string name="ulk_button_extend">Add %1$s</string>
-    <string name="us_ring_count">%1$d of %2$d panes closed</string>
-    <plurals name="us_ring_open">
-        <item quantity="one">%d pane is still open. Close it and the ring is whole.</item>
-        <item quantity="other">%d panes are still open. Close the next one and the ring fills.</item>
-    </plurals>
-    <string name="us_next">Next</string>
 </resources>

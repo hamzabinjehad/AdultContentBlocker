@@ -122,7 +122,7 @@ class SafariWebExtensionTests(unittest.TestCase):
             jsc = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc"
             result = subprocess.run([jsc, "-m", harness.name], cwd=output, capture_output=True, text=True, timeout=120)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn("Unrot Safari extension checks passed", result.stdout)
+            self.assertIn("Unlure Safari extension checks passed", result.stdout)
 
     def test_unrot_manifest_adds_only_the_popup_alarms_and_the_page_script(self):
         hisn = json.loads((scanner.ROOT / scanner.RESOURCES["manifest.json"]).read_text())

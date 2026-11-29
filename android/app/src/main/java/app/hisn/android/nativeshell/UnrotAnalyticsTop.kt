@@ -254,25 +254,3 @@ private fun meterSpec(icon: String, color: Color, title: String, body: String, f
         else -> R.drawable.unrot_3d_moon
     }, color, title, body, fraction, value, unit
 )
-
-@Composable
-private fun Meter(icon: String, color: Color, title: String, body: String, fraction: Float) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        // one of Unrot's brass objects, never an emoji or a line glyph
-        androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(when (icon) {
-                "◎" -> R.drawable.unrot_3d_target
-                "⚡" -> R.drawable.unrot_3d_wave
-                "🔒" -> R.drawable.unrot_3d_shield
-                else -> R.drawable.unrot_3d_moon
-            }), contentDescription = null, modifier = Modifier.size(40.dp)
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row { Text(title, style = MaterialTheme.typography.titleSmall); Text("  $body", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Box(Modifier.fillMaxWidth().height(10.dp).background(Color.White.copy(alpha = .08f), CircleShape)) {
-                Box(Modifier.fillMaxWidth(fraction).height(10.dp).background(color, CircleShape))
-            }
-        }
-    }
-}

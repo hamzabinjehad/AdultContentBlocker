@@ -66,7 +66,7 @@ export function unrotHandler(browserApi, deps = {}) {
     if (kind === "none") return false;
     let answer = null;
     if (type.startsWith("unrot")) answer = worker.message(message, sender, kind === "page");
-    else if (kind !== "page") return false;                       // the rest is for Unrot's own pages
+    else if (kind !== "page") return false;                       // the rest is for Unlure's own pages
     else if (type === "getState") answer = safariState(storage);
     else if (MOMENT_MESSAGES.includes(type)) {
       answer = Number.isInteger(sender.tab?.id) ? moments({ type }, sender.tab.id) : Promise.resolve({ ok: false, reason: "no-tab" });

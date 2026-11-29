@@ -1,8 +1,8 @@
 {
   "_comment": "Merged over manifest.json by prepare_unpacked.py --edition unrot. Unrot is its own extension: its own name, icon and id (inkdolhdgjpddnbhngemilhnffmfmeep), built from the same code as Hisn.",
-  "name": "Unrot",
-  "short_name": "Unrot",
-  "description": "On-device adult-content blocking first, then calmer browsing: limits, a pause before a site, Focus and quieter feeds. Works alone or with the Unrot app.",
+  "name": "Unlure",
+  "short_name": "Unlure",
+  "description": "On-device adult-content blocking first, then calmer browsing: limits, a pause before a site, Focus and quieter feeds. Works alone or with the Unlure app.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7WeEc1RRMskQaA7SBCQOOcrTh0FVuX3msl1dYMSGkgZV8Lum7e6CLtT0q1LrLsdmfXA8jXFmhDZp+5vGniLSlqMcNv4wdpJXdbdrwK6Z0quN17OeRCeNMg2NkjSJ8JvA7dkmqSy48WQP/B9It12EBfbpKiDIojKFb1gCXtpbfKsW0SHc4TTDz6UcXL3uP/qkTF5hWURb2XVr2ZboW11jj0Q7hj9FLXsPzk69NvnXyk9FyLvOmpLDU24USaONl6dB9L9xCYsXKFo32V7DiyjnxqR7HZ3K2F/gbGp26R99FEl6/O8U685sdw1cy/D3IeDdM0zYqO+yG6XXx2GAQCvuIwIDAQAB",
   "icons": {
     "16": "unrot/icons/toolbar-16.png",
@@ -11,7 +11,7 @@
     "128": "unrot/icons/toolbar-128.png"
   },
   "action": {
-    "default_title": "Unrot",
+    "default_title": "Unlure",
     "default_popup": "unrot/popup.html",
     "default_icon": {
       "16": "unrot/icons/toolbar-16.png",

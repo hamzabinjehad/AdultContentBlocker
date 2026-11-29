@@ -54,28 +54,6 @@ import java.time.format.DateTimeFormatter
  * They use the wood's own numbers and the strings the wood already has.
  */
 
-/** The one number of the page: all the time given back, large, under the wood. */
-@Composable
-internal fun UnrotTotalLine(w: WinsSummary) {
-    val locale = appLocale()
-    val since = remember(w.start, locale) { w.start.format(DateTimeFormatter.ofPattern("d MMM", locale)) }
-    val label = stringResource(R.string.wins_given_since, since)
-    val value = Wins.short(w.givenBackMs)
-    Column(
-        Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $value"; heading() },
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            label.uppercase(locale), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.6.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clearAndSetSemantics { }
-        )
-        Text(
-            value, style = MaterialTheme.typography.displayMedium.storySerif(), color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center, modifier = Modifier.clearAndSetSemantics { }
-        )
-    }
-}
-
 /**
  * The seed box: every kind of tree on the way, the earned ones in colour, the next one waiting
  * with a slow pulse, and how far it is. Something close to look forward to, and nothing to lose.

@@ -44,7 +44,6 @@ import app.hisn.android.R
 import kotlinx.coroutines.delay
 
 /** The focus lengths offered, in minutes: a short sprint, a work block, a long stretch. */
-private val FocusMinutes = intArrayOf(25, 50, 90)
 
 /** Minutes left in a running focus, refreshed every few seconds; 0 when none runs. */
 @Composable

@@ -11,8 +11,12 @@ struct UnrotCheckInSheet: View {
     @State private var pull: String?
     @State private var next: CheckInNext?
 
-    static let moods: [(String, LocalizedStringKey)] = [("cloud.rain", "u.mood.0"), ("cloud", "u.mood.1"),
-        ("cloud.sun", "u.mood.2"), ("sun.max", "u.mood.3"), ("sparkles", "u.mood.4")]
+    /// Each mood is a painted object, from the heavy moon to the bright star.
+    static let moods: [(String, LocalizedStringKey)] = [("obj_moon", "u.mood.0"), ("obj_wave", "u.mood.1"),
+        ("obj_leaf", "u.mood.2"), ("obj_sun", "u.mood.3"), ("obj_star", "u.mood.4")]
+    /// The painted object for each suggestion after a check-in.
+    static let nextArt: [CheckInNext: String] = [.breathe: "obj_pause", .instead: "obj_bulb", .rest: "obj_moon",
+                                                 .reachOut: "obj_people", .gentle: "obj_heart", .keep: "obj_leaf"]
     static let pulls: [(String, LocalizedStringKey)] = [("bored", "u.pull.bored"), ("tired", "u.pull.tired"),
         ("stress", "u.pull.stress"), ("alone", "u.pull.alone"), ("none", "u.pull.none")]
 
@@ -32,8 +36,8 @@ struct UnrotCheckInSheet: View {
                 ForEach(Self.moods.indices, id: \.self) { i in
                     Button { mood = i } label: {
                         VStack(spacing: 6) {
-                            Image(systemName: Self.moods[i].0)
-                                .font(.title3)
+                            Image(Self.moods[i].0).resizable().scaledToFit().padding(9)
+                                .saturation(mood == nil || mood == i ? 1 : 0.35)
                                 .frame(width: 52, height: 52)
                                 .background(mood == i ? UPalette.gold.opacity(0.16) : UPalette.card, in: Circle())
                                 .overlay { Circle().strokeBorder(mood == i ? UPalette.gold : UPalette.cardLine) }
@@ -64,7 +68,7 @@ struct UnrotCheckInSheet: View {
     /// One thing that fits what was just said, and a way out.
     @ViewBuilder private func suggestion(_ next: CheckInNext) -> some View {
         VStack(spacing: 14) {
-            Image(systemName: next.icon).font(.system(size: 30, weight: .semibold)).foregroundStyle(UPalette.goldLight)
+            Image(Self.nextArt[next] ?? "obj_leaf").resizable().scaledToFit().padding(16)
                 .frame(width: 84, height: 84)
                 .background(UPalette.gold.opacity(0.14), in: Circle())
                 .overlay { Circle().strokeBorder(UPalette.gold.opacity(0.4)) }
@@ -78,7 +82,7 @@ struct UnrotCheckInSheet: View {
         .padding(.vertical, 10)
         .transition(.opacity.combined(with: .scale(scale: 0.96)))
         if let action = next.actionKey {
-            UGoldButton(title: LocalizedStringKey(action), systemImage: next.icon, wide: true) {
+            UGoldButton(title: LocalizedStringKey(action), wide: true) {
                 dismiss()
                 if next == .reachOut {
                     if let url = URL(string: "sms:") { openURL(url) }
@@ -87,7 +91,7 @@ struct UnrotCheckInSheet: View {
                 }
             }
         }
-        UPillButton(title: "u.done", systemImage: "checkmark") { dismiss() }
+        UPillButton(title: "u.done") { dismiss() }
     }
 }
 
@@ -97,14 +101,19 @@ struct UnrotCheckInSheet: View {
 struct UnrotHardMomentSheet: View {
     @ObservedObject var store: UnrotStore
     let onBreathe: () -> Void
-    /// Adult content got through: the tree dried. Called after the sheet has closed.
+    /// Adult content got through: today's tree dried. Called after the sheet has closed.
     var onBroke: () -> Void = {}
+    /// Only an urge, or Help now: called after the sheet has closed.
+    var onHelpNow: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @State private var scrolledDone = false
     @State private var confirmThrough = false
 
     var body: some View {
-        USheet(title: "u.hard.title", subtitle: "u.hard.body") {
+        let f = store.forest()
+        let kind = Text(uKey("u.tree.low.", f.todayKind))
+        let planted = f.planted
+        USheet(title: "u.hard.title") {
             if scrolledDone {
                 UCard {
                     Text("u.hard.scrollDone").foregroundStyle(UPalette.ink)
@@ -112,31 +121,58 @@ struct UnrotHardMomentSheet: View {
                 }
                 UGoldButton(title: "u.done", wide: true) { dismiss() }
             } else {
-                UOption(title: "u.hard.stopped", detail: "u.hard.stoppedDetail",
-                        systemImage: "hand.raised", selected: false) {
-                    store.crack()
-                    dismiss()
-                    onBreathe()
+                Group {
+                    if f.todayDry { Text("u.hard.bodyDry \(planted)") }
+                    else if planted == 0 { Text("u.hard.bodyNone \(kind)") }
+                    else { Text("u.hard.bodyTrees \(kind) \(planted)") }
                 }
-                UOption(title: "u.hard.adult", detail: "u.hard.adultDetail",
-                        systemImage: "exclamationmark.triangle", selected: false) {
-                    // Drying a tree takes two taps: one slip of the finger must not cost a tree of many days.
-                    confirmThrough = true
-                }
-                .confirmationDialog("u.tree.confirm.body", isPresented: $confirmThrough, titleVisibility: .visible) {
-                    Button("u.tree.confirm.yes", role: .destructive) {
-                        store.breakGlass()
-                        dismiss()
-                        onBroke()
+                .font(.subheadline).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 10) {
+                    if !f.todayDry {
+                        // Only the person's own answer dries a tree; a closed page never does.
+                        // Two taps, as on the evening question: one slip of the finger must not dry a tree.
+                        UPillButton(title: "u.hard.yes") { confirmThrough = true }
+                            .confirmationDialog("u.tree.confirm.body", isPresented: $confirmThrough, titleVisibility: .visible) {
+                                Button("u.tree.confirm.yes", role: .destructive) {
+                                    store.breakGlass()
+                                    dismiss()
+                                    onBroke()
+                                }
+                                Button("u.tree.confirm.no", role: .cancel) {}
+                            }
                     }
-                    Button("u.tree.confirm.no", role: .cancel) {}
+                    UPillButton(title: "u.hard.urge") {
+                        store.noteUrge()
+                        dismiss()
+                        onHelpNow()
+                    }
+                    UGoldButton(title: "u.home.helpNow", wide: true) {
+                        dismiss()
+                        onHelpNow()
+                    }
                 }
-                UOption(title: "u.hard.scroll", systemImage: "iphone.gen3", selected: false) {
-                    scrolledDone = true
+                .padding(.top, 4)
+                // The older answers stay, quietly: a page that was stopped cracks the glass.
+                VStack(spacing: 0) {
+                    quiet("u.hard.stopped") {
+                        store.crack()
+                        dismiss()
+                        onBreathe()
+                    }
+                    quiet("u.hard.scroll") { scrolledDone = true }
                 }
-                UPillButton(title: "u.hard.notNow") { dismiss() }
+                .padding(.top, 6)
             }
         }
+    }
+
+    private func quiet(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(UPalette.dim)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -151,11 +187,12 @@ struct UnrotInsteadSheet: View {
     @State private var picked: String?
     @State private var closed: Bool?
 
+    /// Each idea with its painted object.
     static let ideas: [(String, String, LocalizedStringKey)] = [
-        ("sleep", "bed.double", "u.instead.sleep"), ("read", "book", "u.instead.read"),
-        ("train", "figure.run", "u.instead.train"), ("friends", "person.2", "u.instead.friends"),
-        ("study", "graduationcap", "u.instead.study"), ("make", "paintbrush", "u.instead.make"),
-        ("outside", "leaf", "u.instead.outside"), ("family", "phone", "u.instead.family")]
+        ("sleep", "obj_moon", "u.instead.sleep"), ("read", "obj_book", "u.instead.read"),
+        ("train", "obj_bolt", "u.instead.train"), ("friends", "obj_people", "u.instead.friends"),
+        ("study", "obj_pencil", "u.instead.study"), ("make", "obj_star", "u.instead.make"),
+        ("outside", "obj_leaf", "u.instead.outside"), ("family", "obj_handset", "u.instead.family")]
 
     private var shown: [(String, String, LocalizedStringKey)] {
         let mine = Self.ideas.filter { store.answers.instead.contains($0.0) }
@@ -171,7 +208,7 @@ struct UnrotInsteadSheet: View {
                 }
                 UGoldButton(title: "u.instead.offIGo", wide: true) { dismiss() }
                 if !closed {
-                    UPillButton(title: "u.feed.choose", systemImage: "apps.iphone") {
+                    UPillButton(title: "u.feed.choose") {
                         dismiss()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onChooseApps() }
                     }
@@ -180,8 +217,8 @@ struct UnrotInsteadSheet: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(shown, id: \.0) { idea in
                         Button { picked = idea.0 } label: {
-                            VStack(alignment: .leading, spacing: 18) {
-                                Image(systemName: idea.1).font(.title3)
+                            VStack(alignment: .leading, spacing: 12) {
+                                Image(idea.1).resizable().scaledToFit().frame(width: 38, height: 38).accessibilityHidden(true)
                                 Text(idea.2).font(.subheadline.weight(.bold))
                             }
                             .foregroundStyle(picked == idea.0 ? UPalette.goldLight : UPalette.ink)
@@ -198,7 +235,7 @@ struct UnrotInsteadSheet: View {
                         .accessibilityAddTraits(picked == idea.0 ? .isSelected : [])
                     }
                 }
-                UGoldButton(title: "u.instead.go", systemImage: "arrow.forward", wide: true) {
+                UGoldButton(title: "u.instead.go", wide: true) {
                     closed = canClose ? onGo() : false
                 }
                 .disabled(picked == nil)
@@ -218,7 +255,11 @@ struct UnrotNotesSheet: View {
     @State private var month = Date()
     @State private var selected = Date()
     @State private var draft = ""
+    /// The note being changed, and its words while they change.
+    @State private var editing: UUID?
+    @State private var editText = ""
     @FocusState private var focused: Bool
+    @FocusState private var editFocused: Bool
     @Environment(\.calendar) private var calendar
 
     private var todayKey: String { UnrotFormat.dayKey(Date()) }
@@ -238,22 +279,61 @@ struct UnrotNotesSheet: View {
                 Text(canWrite ? "u.notes.emptyDay" : "u.notes.future").font(.footnote).foregroundStyle(UPalette.dim)
             }
             ForEach(notes) { note in
-                UCard(padding: 14) {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(verbatim: "“\(note.text)”").font(.uDisplay(.body)).foregroundStyle(UPalette.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(note.at.formatted(date: .omitted, time: .shortened))
-                                .font(.caption2).foregroundStyle(UPalette.dim)
-                        }
+                if editing == note.id { editor(note) } else { noteCard(note) }
+            }
+        }
+    }
+
+    /// A note: tap it to change its words.
+    private func noteCard(_ note: UnrotStore.Note) -> some View {
+        Button {
+            editText = note.text
+            withAnimation(.easeInOut(duration: 0.2)) { editing = note.id }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { editFocused = true }
+        } label: {
+            UCard(padding: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: "“\(note.text)”").font(.uDisplay(.body)).foregroundStyle(UPalette.ink)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Text(note.at.formatted(date: .omitted, time: .shortened))
                         Spacer()
-                        Button { store.removeNote(id: note.id) } label: {
-                            Image(systemName: "trash").foregroundStyle(UPalette.dim).frame(width: 36, height: 36)
-                        }
-                        .accessibilityLabel(Text("u.notes.remove"))
+                        Text("u.notes.edit").fontWeight(.semibold).foregroundStyle(UPalette.goldLight)
                     }
+                    .font(.caption2).foregroundStyle(UPalette.dim)
                 }
             }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("u.notes.editHint"))
+    }
+
+    /// Changing a note: its words in a field, Save, Cancel, and Remove.
+    private func editor(_ note: UnrotStore.Note) -> some View {
+        UCard(padding: 14, highlight: UPalette.gold.opacity(0.6)) {
+            TextField("u.notes.placeholder", text: $editText, axis: .vertical)
+                .lineLimit(2...8)
+                .focused($editFocused)
+                .font(.uDisplay(.body, weight: .regular))
+                .foregroundStyle(UPalette.ink)
+            HStack(spacing: 10) {
+                Button("u.notes.remove") {
+                    store.removeNote(id: note.id)
+                    editing = nil
+                }
+                .font(.footnote.weight(.semibold)).foregroundStyle(UPalette.dim)
+                Spacer()
+                Button("cancel") { editing = nil }
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.dim)
+                Button("u.save") {
+                    store.editNote(id: note.id, text: editText)
+                    editing = nil
+                }
+                .font(.subheadline.weight(.bold)).foregroundStyle(UPalette.goldLight)
+                .disabled(editText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .frame(minHeight: 36)
         }
     }
 
@@ -406,7 +486,7 @@ struct UnrotFocusSheet: View {
                 UHoldButton(title: "u.focus.hold") { onEnd(); dismiss() }
             } else if !canClose {
                 UCard { Text("u.focus.needsRule").foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true) }
-                UGoldButton(title: "u.feed.choose", systemImage: "apps.iphone", wide: true) {
+                UGoldButton(title: "u.feed.choose", wide: true) {
                     dismiss()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onChooseApps() }
                 }
@@ -415,7 +495,7 @@ struct UnrotFocusSheet: View {
                 if failed {
                     Text("u.focus.failed").font(.footnote).foregroundStyle(UPalette.warn)
                 }
-                UGoldButton(title: "u.focus.start", systemImage: "scope", wide: true) {
+                UGoldButton(title: "u.focus.start", wide: true) {
                     if onStart(minutes) { dismiss() } else { failed = true }
                 }
             }
@@ -499,8 +579,14 @@ struct UnrotFocusSheet: View {
                         .rotationEffect(.degrees(-90))
                         .animation(.linear(duration: 1), value: part)
                     // The plant grows while they work: the jar sits inside the time.
-                    Image(TreeRuns.jarArt(stage: store.forest().stage, look: store.glass().look, night: false))
-                        .resizable().scaledToFit()
+                    Group {
+                        if let jar = TreeRuns.glassArt(look: store.glass().look, night: false) {
+                            Image(jar).resizable().scaledToFit()
+                        } else {
+                            let f = store.forest()
+                            TreeJarPicture(tree: .init(kind: f.todayKind, stage: store.treeStage(), dry: f.todayDry))
+                        }
+                    }
                         .mask(RadialGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55),
                                                      .init(color: .clear, location: 1)],
                                              center: .center, startRadius: 0, endRadius: 72))
@@ -522,61 +608,78 @@ struct UnrotFocusSheet: View {
     }
 }
 
-/// What "time given back" means, and where it comes from on iPhone.
+/// What tapping the jar opens: "A tree a day", the stages of today's tree and the tree rule
+/// first, then what time given back is and what the glass means.
 struct UnrotGivenBackInfo: View {
     @ObservedObject var store: UnrotStore
 
     var body: some View {
-        USheet(title: "u.info.title") {
-            Text("u.info.body").foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
-            Text("u.info.iphone").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-            ULabel("u.info.stagesTitle").padding(.top, 4)
-            let forest = store.forest()
+        let stage = store.treeStage()
+        let kind = store.forest().todayKind
+        let full = UnrotFormat.short(minutes: TreeRuns.fullDayMinutes(before: store.answers.beforeMinutes))
+        USheet(title: "u.tree.stagesTitle") {
             ForEach(0...TreeRuns.lastStage, id: \.self) { i in
-                HStack {
+                HStack(spacing: 12) {
+                    Image(TreeRuns.treeArt(kind: kind, stage: i)).resizable().scaledToFit().frame(width: 34, height: 34)
+                        .accessibilityHidden(true)
                     Text(LocalizedStringKey(TreeRuns.stageKeys[i]))
-                        .foregroundStyle(i == forest.stage ? UPalette.goldLight : UPalette.ink)
+                        .fontWeight(i == stage ? .bold : .regular)
+                        .foregroundStyle(i == stage ? UPalette.goldLight : UPalette.ink)
                     Spacer()
-                    Text("u.tree.fromDay \([1, 3, 7, 14, 30][i])").foregroundStyle(UPalette.dim)
+                    if i == 0 {
+                        Text("u.tree.fromStart").foregroundStyle(UPalette.dim)
+                    } else {
+                        let hour = Self.hourText(TreeRuns.stageHour(i))
+                        Text("u.tree.fromHour \(hour)").foregroundStyle(UPalette.dim)
+                    }
                 }
                 .font(.subheadline)
+                .accessibilityElement(children: .combine)
             }
             Text("u.tree.rule").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-            let full = UnrotFormat.short(minutes: TreeRuns.fullDayMinutes(before: store.answers.beforeMinutes))
             Text("u.tree.fullRule \(full)").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-            ULabel("u.info.glassTitle").padding(.top, 4)
+            ULabel("u.info.glassTitle").padding(.top, 6)
             Text("u.info.glass").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+            ULabel("u.info.title").padding(.top, 6)
+            Text("u.info.body").font(.footnote).foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
+            Text("u.info.iphone").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func waterRow(_ art: String, _ title: Text, _ sub: Text, value: String) -> some View {
-        HStack(spacing: 12) {
-            Image(art).resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                title.font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.ink)
-                sub.font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Text(verbatim: value).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink).monospacedDigit()
-        }
-        .padding(.vertical, 10)
-        .accessibilityElement(children: .combine)
+    static func hourText(_ hour: Int) -> String {
+        (Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()).formatted(.dateTime.hour())
     }
 }
 
-/// Every tool in one place.
+/// Every tool in one place, as the old grid drew it: eight painted objects, four to a row.
+/// Rules opens Protect, where the feeds' rule lives.
 struct UnrotMoreSheet: View {
     let onPick: (UnrotTool) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         USheet(title: "u.more.title") {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 16) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 2 : 4),
+                      spacing: 14) {
                 ForEach(UnrotTool.allCases) { tool in
-                    UToolButton(title: tool.title, systemImage: tool.icon) {
+                    Button {
                         dismiss()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { onPick(tool) }
+                    } label: {
+                        VStack(spacing: 7) {
+                            Image(tool.art).resizable().scaledToFit().frame(width: 40, height: 40)
+                                .shadow(color: .black.opacity(0.5), radius: 2, y: 3)
+                                .frame(maxWidth: .infinity, minHeight: 62)
+                                .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(UPalette.cardLine) }
+                                .accessibilityHidden(true)
+                            Text(tool.title).font(.caption.weight(.semibold)).foregroundStyle(UPalette.ink)
+                                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                        }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(UPressStyle())
                 }
             }
         }
@@ -599,6 +702,19 @@ enum UnrotTool: String, CaseIterable, Identifiable {
         }
     }
     var icon: String { Self.icons[self] ?? "circle" }
+    /// The painted object for the tool, the same ones Today's shelf and Help now use.
+    var art: String {
+        switch self {
+        case .breathe: return "obj_pause"
+        case .focus: return "obj_target"
+        case .notes: return "obj_notebook"
+        case .instead: return "obj_bulb"
+        case .checkIn: return "obj_tick"
+        case .hardMoment: return "obj_heart"
+        case .rules: return "obj_dial"
+        case .lock: return "obj_lock"
+        }
+    }
     private static let icons: [UnrotTool: String] = [.breathe: "wind", .focus: "scope", .notes: "book.closed",
         .instead: "lightbulb", .checkIn: "checkmark.circle", .hardMoment: "heart",
         .rules: "slider.horizontal.3", .lock: "lock"]
@@ -682,7 +798,7 @@ struct UnrotWeekRecapSheet: View {
             }
             if let lightest = recap.stats.lightest, let date = UnrotFormat.date(fromKey: lightest.key) {
                 HStack {
-                    Image(systemName: "leaf").foregroundStyle(UPalette.leaf)
+                    Image("obj_leaf").resizable().scaledToFit().frame(width: 24, height: 24).accessibilityHidden(true)
                     let day = date.formatted(.dateTime.weekday(.wide))
                     let minutes = UnrotFormat.short(minutes: lightest.minutes)
                     Text("u.recap.lightest \(day) \(minutes)").font(.subheadline).foregroundStyle(UPalette.ink)
@@ -738,7 +854,7 @@ struct UnrotHelpNowSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
-    enum Way: Int, CaseIterable { case breathe, closeFeeds, reason, message }
+    enum Way: Int, CaseIterable { case breathe, closeFeeds, reason, goodNote, message }
     @State private var way: Way = .breathe
     @State private var failed = false
 
@@ -747,11 +863,15 @@ struct UnrotHelpNowSheet: View {
         return own.isEmpty ? store.notes.first : own
     }
 
+    /// A note from a finished clean day, for "Read a note from a good day".
+    private var goodNote: UnrotStore.Note? { store.goodDayNote() }
+
     private var ways: [Way] {
         Way.allCases.filter { w in
             switch w {
             case .closeFeeds: return canClose
             case .reason: return reason != nil
+            case .goodNote: return goodNote != nil
             default: return true
             }
         }
@@ -772,10 +892,24 @@ struct UnrotHelpNowSheet: View {
                     .overlay(alignment: .leading) { Capsule().fill(UPalette.gold).frame(width: 3).padding(.vertical, 10) }
                     .transition(.opacity)
             }
+            if way == .goodNote, let note = goodNote {
+                VStack(alignment: .leading, spacing: 6) {
+                    let when = (UnrotFormat.date(fromKey: note.day) ?? note.at).formatted(.dateTime.day().month(.abbreviated))
+                    Text(verbatim: when).font(.caption.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                    Text(verbatim: "“\(note.text)”")
+                        .font(.uDisplay(19, weight: .regular)).foregroundStyle(UPalette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(UPalette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(alignment: .leading) { Capsule().fill(UPalette.gold).frame(width: 3).padding(.vertical, 10) }
+                .transition(.opacity)
+            }
             if failed {
                 Text("u.focus.failed").font(.footnote).foregroundStyle(UPalette.warn)
             }
-            UGoldButton(title: way == .reason ? "u.now.breatheToo" : "u.now.start", wide: true) { start() }
+            UGoldButton(title: way == .reason || way == .goodNote ? "u.now.breatheToo" : "u.now.start", wide: true) { start() }
             Button {
                 dismiss()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onHard() }
@@ -789,10 +923,10 @@ struct UnrotHelpNowSheet: View {
 
     private func row(_ w: Way) -> some View {
         let picked = way == w
-        let art = ["obj_pause", "obj_hourglass", "obj_notebook", "obj_people"][w.rawValue]
-        let title = uKey("u.now.way.", ["breathe", "feeds", "reason", "message"][w.rawValue])
+        let art = ["obj_pause", "obj_hourglass", "obj_notebook", "obj_leaf", "obj_people"][w.rawValue]
+        let title = uKey("u.now.way.", ["breathe", "feeds", "reason", "goodNote", "message"][w.rawValue])
         let length: LocalizedStringKey? = [w == .breathe ? "u.now.len.breathe" : nil,
-                                           w == .closeFeeds ? "u.now.len.feeds" : nil, nil, nil][w.rawValue]
+                                           w == .closeFeeds ? "u.now.len.feeds" : nil, nil, nil, nil][w.rawValue]
         return Button {
             withAnimation(.easeInOut(duration: 0.2)) { way = w }
             UISelectionFeedbackGenerator().selectionChanged()
@@ -821,7 +955,7 @@ struct UnrotHelpNowSheet: View {
 
     private func start() {
         switch way {
-        case .breathe, .reason:
+        case .breathe, .reason, .goodNote:
             dismiss()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { onBreathe() }
         case .closeFeeds:

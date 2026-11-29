@@ -112,6 +112,35 @@ public final class TelegramSearchTest {
         check(!TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("doctor", "",
                 "Sexual health clinic\nDr. Ahmad\nThe appointment is at five tomorrow")), "medical results stay allowed");
 
+        // A search bot's results for "Cuckold", as read on the phone on 29 November 2026: none of
+        // these words are in the shared list, or they are held back there as too ambiguous.
+        String bot = "Search Bot\n311,512 monthly users";
+        check(TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", bot,
+                "Hi, welcome! Send keyword to search Telegram group, channel, bot and post!\nCuckold\nSent at 10:26 AM, Seen")),
+                "the word sent to a search bot");
+        check(TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", bot,
+                "[AD] \uD83D\uDD1E Sex Hot 18+ Stickers & Funny Emoji Hub\nPage 9/65")), "the 18+ sign in a listing");
+        for (String line : new String[] {"Cuckold & Hotwife", "Cuckold Shared Wife Fucks Two New Guys",
+                "My girlfriend makes me cuckold with monster cock friend", "Sex Hot 18+ Stickers", "naked pussy pics",
+                "wife sex tape", "NSFWclips", "OnlyFansLeaks", "HotwifeClub", "nudes", "horny girls", "sx", "s3x videos"}) {
+            check(TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", bot, line)), "listing blocked: " + line);
+            check(TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", "Daily Clips\n12 subscribers", line)),
+                    "channel post blocked: " + line);
+        }
+        for (String text : new String[] {"sx", "cuckold", "Hotwife", "nsfw", "nudes"}) {
+            check(TelegramSearch.blocks(adult, none, query(text)), "slang search blocked: " + text);
+        }
+        for (String line : new String[] {"Page 18/65", "Sent at 18:30", "My wife made dinner", "Sex and the City",
+                "Nude lipstick shades", "The cock crowed at dawn", "Adults only 18+", "Rooster and hen",
+                "Suzuki SX4 for sale", "Sussex weather"}) {
+            check(!TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", "City News\n48,210 subscribers", line)),
+                    "everyday line allowed: " + line);
+        }
+        check(!TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", "Quit Porn Together\n1,204 subscribers",
+                "Day 30: no more cuckold videos, I deleted them\nStay strong")), "a recovery channel's posts");
+        check(!TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", "Family\nlast seen recently", "")),
+                "a person's chat is not read for slang");
+
         WordMatcher own = new WordMatcher(Collections.singleton("forbidden"));
         check(TelegramSearch.blocks(null, own, query("forbidden channel")),
                 "the owner's own words, even before the adult terms load");

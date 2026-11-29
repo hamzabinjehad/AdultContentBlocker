@@ -135,7 +135,7 @@ UNROT_RESOURCES = {
     "unrot/icons/watch.webp": "extension/unrot/icons/watch.webp",
     "unrot/icons/wave.webp": "extension/unrot/icons/wave.webp",
 }
-EDITIONS = ("hisn", "unrot")
+EDITIONS = ("hisn", "unrot", "unlure")
 # Pictures and the two wording tables are larger than a JSON manifest; still bounded.
 UNROT_MAX_BYTES = 512 * 1024
 
@@ -263,13 +263,62 @@ def stage(output: Path, repo: Path = ROOT, edition: str = "hisn") -> dict:
     return metadata
 
 
+# Chrome-only manifest keys and permissions Safari has no use for. Everything else,
+# every file and every rule list, is the Chrome Unlure build byte for byte.
+SAFARI_DROPS_KEYS = ("key", "minimum_chrome_version", "incognito", "update_url")
+SAFARI_DROPS_PERMISSIONS = ("offscreen", "nativeMessaging")
+SAFARI_BACKGROUND = """<!doctype html>
+<meta charset="utf-8">
+<!-- Safari on iPhone: the Chrome worker, run as a module in a background page.
+     A page also gives the picture check a document to work in (no offscreen in Safari). -->
+<script type="module" src="background.js"></script>
+"""
+
+
+def stage_chrome_copy(output: Path, repo: Path = ROOT) -> dict:
+    """The Chrome Unlure extension, unchanged, as a Safari web extension.
+
+    Built by extension/prepare_unpacked.py --edition unrot (the same folder
+    loaded in Chrome and Helium), then three Safari adjustments: the service
+    worker runs in a background page, the Chrome-only offscreen and native
+    messaging permissions go (no Mac app on a phone; the worker's own
+    no-app path runs, as in Chrome without the app), and Chrome-only keys go."""
+    import importlib.util
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location("unpacked", repo / "extension/prepare_unpacked.py")
+    unpacked = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(unpacked)
+    with tempfile.TemporaryDirectory() as work:
+        built = unpacked.prepare(Path(work).resolve() / "unlure", source=repo / "extension", edition="unrot")
+        manifest = json.loads((built / "manifest.json").read_bytes())
+        for key in SAFARI_DROPS_KEYS:
+            manifest.pop(key, None)
+        manifest["permissions"] = [name for name in manifest.get("permissions", [])
+                                   if name not in SAFARI_DROPS_PERMISSIONS]
+        manifest["background"] = {"page": "background.html", "persistent": False}
+        if "options_page" in manifest:
+            manifest["options_ui"] = {"page": manifest.pop("options_page"), "open_in_tab": True}
+        (built / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        if (built / "background.html").exists():
+            raise Rejected("the Chrome build already has a background.html")
+        (built / "background.html").write_text(SAFARI_BACKGROUND, encoding="utf-8")
+        output.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(built, output, dirs_exist_ok=True)
+    return manifest
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--edition", choices=EDITIONS, default="hisn",
-                        help="hisn (default): the scanner alone. unrot: the scanner with Unrot's popup, rules and pages")
+                        help="hisn (default): the scanner alone. unrot: the scanner with Unrot's popup, rules and pages. "
+                             "unlure: the Chrome Unlure extension itself, adjusted only where Safari differs")
     args = parser.parse_args()
-    stage(args.output, edition=args.edition)
+    if args.edition == "unlure":
+        stage_chrome_copy(args.output)
+    else:
+        stage(args.output, edition=args.edition)
     print(f"Verified and staged the {args.edition} Safari extension (no activation)")
 
 

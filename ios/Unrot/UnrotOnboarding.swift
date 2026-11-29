@@ -12,11 +12,15 @@ struct UnrotOnboarding: View {
     let onLock: () -> Void
     let locked: Bool
 
+    /// Setup v2: the seed, the promise (adult content first), four demos, then the four chapters.
+    /// The door to adult content opens the plan; the end plants the first tree.
     enum Step: Int, CaseIterable {
-        case welcome, name, lessOf, before, when, feel, picture, cost, tricks, notWillpower, glass, helps, wave, lives, expect, day, instead, reason, setup, pledge, plant
-        var chapter: LocalizedStringKey {
+        case welcome, promise, demo, name, lessOf, before, when, feel, picture, cost, tricks, notWillpower, glass, helps, wave, lives, expect, day, instead, setup, reason, pledge, plant
+        var chapter: LocalizedStringKey? {
             switch self {
-            case .welcome, .name, .lessOf, .before, .when, .feel: return "u.ob.ch.you"
+            case .welcome, .promise: return nil
+            case .demo: return "u.ob.ch.see"
+            case .name, .lessOf, .before, .when, .feel: return "u.ob.ch.you"
             case .picture, .cost, .tricks, .notWillpower: return "u.ob.ch.why"
             case .glass, .helps, .wave, .lives, .expect, .day, .instead: return "u.ob.ch.helps"
             default: return "u.ob.ch.plan"
@@ -24,10 +28,42 @@ struct UnrotOnboarding: View {
         }
     }
 
-    @State private var step: Step = .welcome
-    @State private var answers = UnrotStore.Answers(beforeMinutes: 180)
+    @State private var step: Step = Self.debugStep ?? .welcome
+    @State private var answers = Self.debugStep == nil ? UnrotStore.Answers(beforeMinutes: 180)
+        : UnrotStore.Answers(name: "Sam", lessOf: ["adult", "feeds", "short"], beforeMinutes: 225, when: ["evening", "bed"],
+                             feel: ["tired", "behind"], reason: "I want my evenings back for reading and sleep.", instead: ["read", "sleep", "outside"])
     @State private var held = false
-    @State private var plusOffer = false
+    @State private var plusOffer = Self.debugPlus
+    @State private var demoPage = Self.debugDemoPage
+    @State private var firstSeed = "oak"
+    /// The DNS filter's own consent, the same words and path as Protect's.
+    @State private var confirmDNS = false
+
+    /// Screenshots of the setup: `-unrot-ob-step N` opens it at step N, `-unrot-ob-demo N` on demo page N (0 to 3),
+    /// `-unrot-ob-plus` on the Plus offer. Debug builds only.
+    private static var debugStep: Step? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-unrot-ob-step"), args.indices.contains(i + 1), let n = Int(args[i + 1]) { return Step(rawValue: n) }
+        #endif
+        return nil
+    }
+    private static var debugDemoPage: Int {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-unrot-ob-demo"), args.indices.contains(i + 1), let n = Int(args[i + 1]) {
+            return max(0, min(UnrotSeeItWork.pages - 1, n))
+        }
+        #endif
+        return 0
+    }
+    private static var debugPlus: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-unrot-ob-plus")
+        #else
+        return false
+        #endif
+    }
     @FocusState private var typing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -41,15 +77,20 @@ struct UnrotOnboarding: View {
             } else {
             VStack(spacing: 0) {
                 if step != .plant { bar }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) { content }
-                        .padding(.horizontal, 22)
-                        .padding(.top, 18)
-                        .frame(maxWidth: 560)
-                        .frame(maxWidth: .infinity)
+                if step == .demo {
+                    // Four short demos in one step: swipe between them, or go on with the button.
+                    UnrotSeeItWork(page: $demoPage)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) { content }
+                            .padding(.horizontal, 22)
+                            .padding(.top, 18)
+                            .frame(maxWidth: 560)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollDismissesKeyboard(.interactively)
                 }
-                .scrollIndicators(.hidden)
-                .scrollDismissesKeyboard(.interactively)
                 footer
             }
             }
@@ -65,13 +106,16 @@ struct UnrotOnboarding: View {
 
     private var bar: some View {
         HStack(spacing: 12) {
-            Button { go(-1) } label: {
+            Button { back() } label: {
                 Image(systemName: "chevron.backward").font(.headline).foregroundStyle(UPalette.ink)
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel(Text("u.back"))
             VStack(alignment: .leading, spacing: 6) {
-                Text(step.chapter).font(.caption2.weight(.bold)).tracking(1.2).textCase(.uppercase)
+                Group {
+                    if let chapter = step.chapter { Text(chapter) } else { Text(verbatim: " ") }
+                }
+                .font(.caption2.weight(.bold)).tracking(1.2).textCase(.uppercase)
                     .foregroundStyle(UPalette.goldLight)
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
@@ -97,15 +141,23 @@ struct UnrotOnboarding: View {
     @ViewBuilder private var footer: some View {
         VStack(spacing: 10) {
             switch step {
-            case .welcome:
-                UGoldButton(title: "u.ob.start", wide: true) { go(1) }
             case .pledge:
                 HoldButton(done: $held) { go(1) }
+            case .promise:
+                UGoldButton(title: "u.ob.promise.go", wide: true) { go(1) }
+            case .demo:
+                UGoldButton(title: uKey("u.ob.demo.yes", demoPage + 1), wide: true) {
+                    if demoPage < UnrotSeeItWork.pages - 1 { demoPage += 1 } else { go(1) }
+                }
             case .plant:
-                UGoldButton(title: "u.ob.plant", systemImage: "leaf.fill", wide: true) {
+                UGoldButton(title: "u.ob.plant", wide: true) {
+                    // The first tree's kind is saved before the first day starts counting.
+                    store.chooseFirstSeed(firstSeed)
                     // Plus is offered once, after the seed is planted, and only where it is on sale.
                     if UnrotPlusStore.selling && !UnrotPlusStore.shared.active { plusOffer = true } else { store.finishOnboarding(answers) }
                 }
+                Text("u.ob.first.fine").font(.caption).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             case .name, .reason:
                 UGoldButton(title: "u.continue", wide: true) { typing = false; go(1) }
                 Button("u.skip") { typing = false; go(1) }.font(.subheadline).foregroundStyle(UPalette.dim)
@@ -149,6 +201,11 @@ struct UnrotOnboarding: View {
         step = next
     }
 
+    /// Back goes through the demo pages first, then to the step before.
+    private func back() {
+        if step == .demo && demoPage > 0 { demoPage -= 1 } else { go(-1) }
+    }
+
     private func question(_ key: LocalizedStringKey, _ sub: LocalizedStringKey? = nil) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(key).font(.uDisplay(30)).foregroundStyle(UPalette.ink)
@@ -161,6 +218,30 @@ struct UnrotOnboarding: View {
         .padding(.bottom, 6)
     }
 
+    /// A half-width choice: the same look as UOption, with room for a whole word on a small iPhone.
+    private func insteadTile(_ title: LocalizedStringKey, art: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(art).resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
+                Text(title).font(.subheadline.weight(.bold)).lineLimit(2).minimumScaleFactor(0.85)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 2)
+                Image(systemName: selected ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(selected ? UPalette.gold : UPalette.dim)
+            }
+            .foregroundStyle(selected ? UPalette.goldLight : UPalette.ink)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .background(selected ? UPalette.gold.opacity(0.12) : UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(selected ? UPalette.gold : UPalette.cardLine, lineWidth: 1)
+            }
+        }
+        .buttonStyle(UPressStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
     private func toggle(_ list: inout [String], _ value: String) {
         if let i = list.firstIndex(of: value) { list.remove(at: i) } else { list.append(value) }
     }
@@ -169,7 +250,9 @@ struct UnrotOnboarding: View {
 
     @ViewBuilder private var content: some View {
         switch step {
-        case .welcome: welcome
+        case .welcome: EmptyView()
+        case .promise: promise
+        case .demo: EmptyView()
         case .name:
             question("u.ob.name.q", "u.ob.name.sub")
             TextField("u.ob.name.placeholder", text: $answers.name)
@@ -182,13 +265,7 @@ struct UnrotOnboarding: View {
                 .padding(16)
                 .background(UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(UPalette.gold.opacity(0.7)) }
-        case .lessOf:
-            question("u.ob.less.q", "u.ob.multi")
-            ForEach([("short", "play.rectangle.on.rectangle", "u.ob.less.short"), ("feeds", "list.bullet.rectangle", "u.ob.less.feeds"),
-                     ("phone", "iphone", "u.ob.less.phone"), ("adult", "eye.slash", "u.ob.less.adult")], id: \.0) { item in
-                UOption(title: LocalizedStringKey(item.2), systemImage: item.1,
-                        selected: answers.lessOf.contains(item.0), multiple: true) { toggle(&answers.lessOf, item.0) }
-            }
+        case .lessOf: bringsYou
         case .before:
             question("u.ob.before.q", "u.ob.before.sub")
             ForEach([60, 120, 180, 240, 300, 420], id: \.self) { value in
@@ -197,31 +274,31 @@ struct UnrotOnboarding: View {
             }
         case .when:
             question("u.ob.when.q", "u.ob.multi")
-            ForEach([("morning", "sunrise"), ("work", "briefcase"), ("evening", "sunset"), ("bed", "moon.zzz")], id: \.0) { item in
-                UOption(title: uKey("u.ob.when.", item.0), systemImage: item.1,
+            ForEach([("morning", "obj_sun"), ("work", "obj_pencil"), ("evening", "obj_hourglass"), ("bed", "obj_moon")], id: \.0) { item in
+                UOption(title: uKey("u.ob.when.", item.0), art: item.1,
                         selected: answers.when.contains(item.0), multiple: true) { toggle(&answers.when, item.0) }
             }
         case .feel:
             question("u.ob.feel.q", "u.ob.multi")
-            ForEach([("tired", "battery.25"), ("behind", "clock.arrow.circlepath"), ("low", "cloud.drizzle"), ("empty", "circle.dashed")], id: \.0) { item in
-                UOption(title: uKey("u.ob.feel.", item.0), systemImage: item.1,
+            ForEach([("tired", "obj_moon"), ("behind", "obj_hourglass"), ("low", "obj_wave"), ("empty", "obj_eye")], id: \.0) { item in
+                UOption(title: uKey("u.ob.feel.", item.0), art: item.1,
                         selected: answers.feel.contains(item.0), multiple: true) { toggle(&answers.feel, item.0) }
             }
         case .picture: picture
-        case .cost: UnrotCostScene(inBed: answers.when.contains("bed"), adult: answers.lessOf.contains("adult"))
+        case .cost: UnrotCostScene(inBed: answers.when.contains("bed") || answers.lessOf.contains("night"), adult: answers.lessOf.contains("adult"))
         case .tricks: tricks
         case .notWillpower: UnrotNotWillpowerScene()
         case .glass: UnrotGlassOverFeedScene()
         case .helps: UnrotHelpsScene()
         case .wave: wave
-        case .lives: UnrotLivesScene()
+        case .lives: UnrotTreeADayScene()
         case .expect: UnrotExpectScene()
         case .day: UnrotDayScene()
         case .instead:
             question("u.ob.instead.q \(UnrotFormat.short(minutes: answers.beforeMinutes))", "u.ob.instead.sub")
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 ForEach(UnrotInsteadSheet.ideas, id: \.0) { idea in
-                    UOption(title: idea.2, systemImage: idea.1, selected: answers.instead.contains(idea.0), multiple: true) {
+                    insteadTile(idea.2, art: idea.1, selected: answers.instead.contains(idea.0)) {
                         toggle(&answers.instead, idea.0)
                     }
                 }
@@ -241,17 +318,77 @@ struct UnrotOnboarding: View {
         }
     }
 
-    private var welcome: some View {
-        VStack(spacing: 18) {
-            Image("glass_seed").resizable().scaledToFit().frame(maxWidth: 280)
-                .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 140))
-                .accessibilityHidden(true)
-                .padding(.top, 30)
-            Text(verbatim: "Unrot").font(.uDisplay(44, weight: .bold)).foregroundStyle(UPalette.ink)
-            Text("u.ob.welcome").font(.uDisplay(22)).foregroundStyle(UPalette.ink).multilineTextAlignment(.center)
-            Text("u.ob.welcomeSub").font(.subheadline).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
+    /// The same promise as the website: adult content first, then time, and a tree for every clean day.
+    private var promise: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: "Unlure").font(.caption2.weight(.bold)).tracking(1.2).textCase(.uppercase)
+                    .foregroundStyle(UPalette.goldLight)
+                (Text("u.ob.promise.title1").foregroundColor(UPalette.ink) + Text(verbatim: "\n")
+                    + Text("u.ob.promise.title2").foregroundColor(UPalette.goldLight))
+                    .font(.uDisplay(32)).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text("u.ob.promise.sub").font(.subheadline).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.bottom, 6)
+            ForEach([("obj_shield", "adult"), ("obj_hourglass", "time"), ("tree_oak", "tree")], id: \.1) { item in
+                UCard(padding: 14) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(item.0).resizable().scaledToFit().frame(width: 46, height: 46).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(uKey("u.ob.promise.", item.1)).font(.headline).foregroundStyle(UPalette.ink)
+                            Text(uKey("u.ob.promise.", item.1 + ".body")).font(.footnote).foregroundStyle(UPalette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
-        .frame(maxWidth: .infinity)
+    }
+
+    /// Why they came, adult content first. The keys feed the screens after it ("adult" tags the
+    /// cost card, "night" the sleep card); "feeds" also keeps the old "short" key with it.
+    private var bringsYou: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            question("u.ob.brings.q", "u.ob.brings.sub")
+            ForEach([("adult", "obj_eye"), ("feeds", "obj_mobile"), ("phone", "obj_hourglass"), ("night", "obj_moon")], id: \.0) { item in
+                let on = answers.lessOf.contains(item.0)
+                Button {
+                    toggle(&answers.lessOf, item.0)
+                    if item.0 == "feeds" {
+                        answers.lessOf.removeAll { $0 == "short" }
+                        if answers.lessOf.contains("feeds") { answers.lessOf.append("short") }
+                    }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(item.1).resizable().scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(uKey("u.ob.brings.", item.0)).font(.body.weight(.bold))
+                                .foregroundStyle(on ? UPalette.goldLight : UPalette.ink)
+                            Text(uKey("u.ob.brings.", item.0 + ".body")).font(.footnote).foregroundStyle(UPalette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: on ? "checkmark.square.fill" : "square")
+                            .foregroundStyle(on ? UPalette.gold : UPalette.dim)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .background(on ? UPalette.gold.opacity(0.12) : UPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .strokeBorder(on ? UPalette.gold : UPalette.cardLine, lineWidth: 1)
+                    }
+                }
+                .buttonStyle(UPressStyle())
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            Text("u.ob.brings.private").font(.caption).foregroundStyle(UPalette.dim)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+        }
     }
 
     private var picture: some View {
@@ -294,20 +431,43 @@ struct UnrotOnboarding: View {
         }
     }
 
+    /// The plan opens with the door to adult content: its three switches first, then the feed apps.
+    /// The actions are the same as before, only the order changed.
     private var setup: some View {
         VStack(alignment: .leading, spacing: 12) {
-            question("u.ob.setup.q", "u.ob.setup.sub4")
-            setupRow(n: 1, title: "u.ob.setup.screenTime", detail: "u.ob.setup.screenTimeDetail",
-                     done: protection.screenTimeConfigured) {
-                Task { await protection.enablePersonalScreenTime() }
+            VStack(alignment: .leading, spacing: 8) {
+                (Text("u.ob.door.q1").foregroundColor(UPalette.ink) + Text("u.ob.door.q2").foregroundColor(UPalette.goldLight))
+                    .font(.uDisplay(30)).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text("u.ob.door.sub").font(.subheadline).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
             }
-            setupRow(n: 2, title: "u.ob.setup.apps", detail: "u.ob.setup.appsDetail", done: ruleSaved, action: onChooseApps)
-            setupRow(n: 3, title: "u.ob.setup.safari", detail: "u.ob.setup.safariDetail",
+            .padding(.bottom, 6)
+            setupRow(n: 1, title: "u.ob.setup.safari", detail: "u.ob.setup.safariDetail",
                      done: protection.safariConfigured) {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
+            // Every app, not only Safari: the DNS filter on this iPhone, after its own consent.
+            setupRow(n: 2, title: "u.ob.setup.dns", detail: "u.ob.setup.dnsDetail",
+                     done: protection.dns == .enabled) { confirmDNS = true }
+            if let key = protection.errorKey, key.hasPrefix("dns.") {
+                Text(LocalizedStringKey(key)).font(.caption).foregroundStyle(UPalette.warn)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            setupRow(n: 3, title: "u.ob.setup.screenTime", detail: "u.ob.setup.screenTimeDetail",
+                     done: protection.screenTimeConfigured) {
+                Task { await protection.enablePersonalScreenTime() }
+            }
             setupRow(n: 4, title: "u.ob.setup.lock", detail: "u.ob.setup.lockDetail", done: locked, action: onLock)
+            Text("u.ob.door.then").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+            setupRow(n: 5, title: "u.ob.setup.apps", detail: "u.ob.setup.appsDetail", done: ruleSaved, action: onChooseApps)
             Text("u.ob.setup.note").font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+        }
+        .alert("dns.consent.title", isPresented: $confirmDNS) {
+            Button("dns.prepare") { Task { await protection.installDNS() } }
+            Button("cancel", role: .cancel) { }
+        } message: {
+            Text("dns.consent.body")
         }
     }
 
@@ -347,8 +507,13 @@ struct UnrotOnboarding: View {
             question("u.ob.pledge.q", "u.ob.pledge.sub")
             UCard(highlight: UPalette.gold.opacity(0.5)) {
                 ForEach(["u.ob.pledge.1", "u.ob.pledge.2", "u.ob.pledge.3"], id: \.self) { key in
-                    Label(LocalizedStringKey(key), systemImage: "leaf")
-                        .font(.body).foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
+                    pledgeLine("obj_leaf", Text(LocalizedStringKey(key)))
+                }
+                // Only when they said adult content brought them here; it stays on this phone.
+                if answers.lessOf.contains("adult") {
+                    pledgeLine("obj_shield", Text("u.ob.pledge.adult"))
+                    Text("u.ob.pledge.adultPrivate").font(.caption).foregroundStyle(UPalette.dim)
+                        .fixedSize(horizontal: false, vertical: true).padding(.leading, 40)
                 }
                 if !answers.reason.isEmpty {
                     Text(verbatim: "“\(answers.reason)”").font(.uDisplay(.body)).foregroundStyle(UPalette.goldLight)
@@ -358,15 +523,75 @@ struct UnrotOnboarding: View {
         }
     }
 
+    private func pledgeLine(_ art: String, _ text: Text) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(art).resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
+            text.font(.body).foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// The first tree: its kind, when the person's day ends, and the evening question. The day end and
+    /// the evening question are saved as they change; the kind is saved by "Plant it".
     private var plant: some View {
-        VStack(spacing: 16) {
-            Image("glass_sprout").resizable().scaledToFit().frame(maxWidth: 300)
-                .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 150))
-                .accessibilityHidden(true)
-                .padding(.top, 30)
-            (answers.name.isEmpty ? Text("u.ob.plant.title") : Text("u.ob.plant.titleNamed \(answers.name)"))
-                .font(.uDisplay(32)).foregroundStyle(UPalette.ink).multilineTextAlignment(.center)
-            Text("u.ob.plant.sub").font(.subheadline).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
+        VStack(spacing: 14) {
+            VStack(spacing: 8) {
+                Text("u.ob.first.title").font(.uDisplay(32)).foregroundStyle(UPalette.ink).multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                Text("u.ob.first.sub").font(.subheadline).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 24)
+            HStack(spacing: 10) {
+                ForEach(["oak", "pine", "olive"], id: \.self) { kind in
+                    let on = firstSeed == kind
+                    Button { firstSeed = kind; UISelectionFeedbackGenerator().selectionChanged() } label: {
+                        VStack(spacing: 6) {
+                            Image("tree_" + kind).resizable().scaledToFit().frame(height: 92).accessibilityHidden(true)
+                            Text(uKey("u.wood.kind.", kind)).font(.subheadline.weight(.bold))
+                                .foregroundStyle(on ? UPalette.goldLight : UPalette.ink)
+                        }
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity)
+                        .background(on ? UPalette.gold.opacity(0.12) : UPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                .strokeBorder(on ? UPalette.gold : UPalette.cardLine, lineWidth: on ? 2 : 1)
+                        }
+                    }
+                    .buttonStyle(UPressStyle())
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            Text("u.ob.first.more").font(.caption).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            UCard(padding: 14) {
+                HStack(spacing: 12) {
+                    Image("obj_moon").resizable().scaledToFit().frame(width: 36, height: 36).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("u.dayEnd.setting").font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
+                        Text("u.ob.first.endSub").font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 4)
+                    Picker("u.dayEnd.setting", selection: Binding(get: { store.dayEndHour }, set: { store.setDayEndHour($0) })) {
+                        ForEach(0...TreeRuns.maxDayEndHour, id: \.self) { hour in
+                            Text(uKey("u.tree.end.", hour)).tag(hour)
+                        }
+                    }
+                    .labelsHidden().tint(UPalette.goldLight)
+                }
+                Divider().overlay(UPalette.cardLine)
+                // The evening question has no time of its own: it asks after 8 pm, so here it is on or off.
+                HStack(spacing: 12) {
+                    Image("obj_bell").resizable().scaledToFit().frame(width: 36, height: 36).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("u.evening.setting").font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
+                        Text("u.ob.first.eveningSub").font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 4)
+                    Toggle("u.evening.setting", isOn: Binding(get: { store.eveningMode > 0 }, set: { store.setEveningMode($0 ? 1 : 0) }))
+                        .labelsHidden().tint(UPalette.gold)
+                }
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -560,10 +785,10 @@ struct UnrotCostScene: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             sceneHead("u.ob.cost.eyebrow", "u.ob.cost.title")
+            if adult { card("obj_shield", "u.ob.cost.adult", "u.ob.cost.adultYou", "u.ob.cost.adultBody", nil) }
             card("obj_target", "u.ob.cost.focus", nil, "u.ob.cost.focusBody", "u.ob.cost.focusSrc")
             card("obj_moon", "u.ob.cost.sleep", inBed ? "u.ob.cost.sleepYou" : nil, "u.ob.cost.sleepBody", "u.ob.cost.sleepSrc")
             card("obj_heart", "u.ob.cost.mood", nil, "u.ob.cost.moodBody", "u.ob.cost.moodSrc")
-            if adult { card("obj_shield", "u.ob.cost.adult", "u.ob.cost.adultYou", "u.ob.cost.adultBody", nil) }
         }
     }
 
@@ -636,14 +861,20 @@ struct UnrotGlassOverFeedScene: View {
                         .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.14)) }
                         .opacity(1 - 0.55 * Double(1 - lid))
                         .padding(.bottom, 62)
-                    Image("glass_dome").resizable().scaledToFit().frame(width: 400, height: 400)
+                    // The dome is wider than a small iPhone's column: drawn over it, so it never widens the page.
+                    Color.clear.frame(height: 400)
+                        .overlay { Image("glass_dome").resizable().scaledToFit().frame(width: 400, height: 400) }
                         .offset(y: 84 - 190 * lid)
+                        .allowsHitTesting(false)
                     if !covered {
                         Text("u.ob.gl.pull").font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
                             .opacity(blink ? 1 : 0.45)
                     }
                 }
                 .frame(maxWidth: .infinity).frame(height: 430)
+                // The raised dome reached up over the title and its line; it now waits above the
+                // scene's top edge, still free to spill sideways and below.
+                .mask { Rectangle().padding(.horizontal, -120).padding(.bottom, -160) }
                 .contentShape(Rectangle())
                 .onTapGesture { cover(at: phase) }
                 .gesture(DragGesture(minimumDistance: 5).onChanged { if $0.translation.height > 5 { cover(at: phase) } })
@@ -675,7 +906,7 @@ struct UnrotHelpsScene: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             sceneHead("u.ob.ch.helps", "u.ob.helps.title", "u.ob.helps.body")
-            ForEach([("obj_hourglass", "rule"), ("obj_target", "focus"), ("obj_shield", "adult"), ("obj_sprout", "glass")], id: \.1) { item in
+            ForEach([("obj_shield", "adult"), ("obj_hourglass", "rule"), ("obj_target", "focus"), ("obj_sprout", "glass")], id: \.1) { item in
                 UCard(padding: 14) {
                     HStack(alignment: .top, spacing: 12) {
                         Image(item.0).resizable().scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
@@ -691,26 +922,238 @@ struct UnrotHelpsScene: View {
     }
 }
 
-/// The rules of the glass, before they ever happen.
-struct UnrotLivesScene: View {
+/// The tree a day, before it ever happens: one day from seed to planted, then its three rules.
+struct UnrotTreeADayScene: View {
+    private let day = [("tree_soil", 1), ("tree_sapling", 2), ("tree_lemon", 3), ("tree_lemon", 4)]
+    private let rules = [("tree_dry", "dry"), ("glass_gold", "crack"), ("tree_pine", "grows")]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sceneHead("u.ob.lives.eyebrow", "u.ob.lives.title", "u.ob.lives.body")
-            ForEach([("glass_sprout", "grows"), ("glass_gold", "cracks"), ("glass_broken", "breaks")], id: \.1) { item in
+            VStack(alignment: .leading, spacing: 8) {
+                Text("u.ob.ch.helps").font(.caption2.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(UPalette.goldLight)
+                (Text("u.ob.trees.title1").foregroundColor(UPalette.ink) + Text(verbatim: " ")
+                    + Text("u.ob.trees.title2").foregroundColor(UPalette.goldLight))
+                    .font(.uDisplay(30)).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.bottom, 4)
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(day, id: \.1) { item in
+                    let planted = item.1 == 4
+                    VStack(spacing: 6) {
+                        Image(item.0).resizable().scaledToFit().frame(height: 62)
+                            .frame(maxWidth: .infinity).frame(height: 76)
+                            .background(planted ? UPalette.gold.opacity(0.14) : UPalette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .strokeBorder(planted ? UPalette.gold : UPalette.cardLine, lineWidth: planted ? 1.5 : 1)
+                            }
+                            .accessibilityHidden(true)
+                        VStack(spacing: 0) {
+                            Text(uKey("u.ob.trees.t", item.1)).font(.caption.weight(.bold))
+                                .foregroundStyle(planted ? UPalette.goldLight : UPalette.ink)
+                            Text(uKey("u.ob.trees.s", item.1)).font(.caption2).foregroundStyle(UPalette.dim)
+                        }
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(.bottom, 4)
+            ForEach(rules, id: \.1) { item in
                 UCard(padding: 12) {
                     HStack(spacing: 12) {
-                        Image(item.0).resizable().scaledToFill().frame(width: 96, height: 96)
-                            .frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        Image(item.0).resizable().scaledToFit().frame(width: 56, height: 56)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(uKey("u.ob.lives.", item.1)).font(.headline).foregroundStyle(UPalette.goldLight)
-                            Text(uKey("u.ob.lives.", item.1 + ".body")).font(.footnote).foregroundStyle(UPalette.ink.opacity(0.85))
+                            Text(uKey("u.ob.trees.", item.1)).font(.headline).foregroundStyle(UPalette.goldLight)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(uKey("u.ob.trees.", item.1 + ".body")).font(.footnote).foregroundStyle(UPalette.ink.opacity(0.85))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
+                        Spacer(minLength: 0)
                     }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
+/// See it work: four short demos in a pager, the adult page first. Each is a small painted
+/// picture of what happens, with three numbered steps; the step happening now is lit.
+struct UnrotSeeItWork: View {
+    static let pages = 4
+    @Binding var page: Int
+    @State private var lit = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 10) {
+            TabView(selection: $page) {
+                ForEach(0..<Self.pages, id: \.self) { index in
+                    ScrollView {
+                        demo(index)
+                            .padding(.horizontal, 22).padding(.top, 18)
+                            .frame(maxWidth: 560).frame(maxWidth: .infinity)
+                    }
+                    .scrollIndicators(.hidden)
+                    .tag(index)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            HStack(spacing: 6) {
+                ForEach(0..<Self.pages, id: \.self) { i in
+                    Capsule().fill(i == page ? UPalette.gold : Color.white.opacity(0.18))
+                        .frame(width: i == page ? 22 : 8, height: 8)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: page)
+        .onChange(of: page) { _ in lit = 0 }
+        .task {
+            // The legend walks through the three steps by itself, slowly.
+            guard !reduceMotion else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_800_000_000)
+                withAnimation(.easeInOut(duration: 0.3)) { lit = (lit + 1) % 3 }
+            }
+        }
+    }
+
+    private func demo(_ index: Int) -> some View {
+        let n = index + 1
+        let total = Self.pages
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("u.ob.demo.of \(n) \(total)").font(.caption2.weight(.bold)).tracking(1.2).textCase(.uppercase)
+                    .foregroundStyle(UPalette.goldLight)
+                (Text(uKey("u.ob.demo.", "\(n).a")).foregroundColor(UPalette.ink) + Text(verbatim: " ")
+                    + Text(uKey("u.ob.demo.", "\(n).b")).foregroundColor(UPalette.goldLight))
+                    .font(.uDisplay(30)).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            scene(index)
+                .frame(maxWidth: .infinity)
+                .frame(height: 250)
+                .background(Color(red: 0.05, green: 0.05, blue: 0.06), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.14)) }
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .padding(.horizontal, 18)
+                .accessibilityElement(children: .combine)
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(1...3, id: \.self) { s in
+                    let now = s - 1 == lit || reduceMotion
+                    HStack(spacing: 10) {
+                        Text(verbatim: "\(s)").font(.footnote.weight(.bold))
+                            .foregroundStyle(now ? UPalette.onGold : UPalette.goldLight)
+                            .frame(width: 26, height: 26)
+                            .background { if now { Circle().fill(UPalette.goldFill) } else { Circle().strokeBorder(UPalette.gold.opacity(0.6), lineWidth: 1.5) } }
+                        Text(uKey("u.ob.demo.", "\(n).s\(s)")).font(.subheadline.weight(now ? .semibold : .regular))
+                            .foregroundStyle(UPalette.ink.opacity(now ? 1 : 0.6))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
+    }
+
+    @ViewBuilder private func scene(_ index: Int) -> some View {
+        switch index {
+        case 0: closedPage
+        case 1: feedClosed
+        case 2: breathFirst
+        default: night
+        }
+    }
+
+    /// The calm page that comes up instead of an adult page.
+    private var closedPage: some View {
+        VStack(spacing: 0) {
+            Text("u.ob.demo.browser").font(.caption2).foregroundStyle(UPalette.dim)
+                .frame(maxWidth: .infinity).padding(.vertical, 7)
+                .background(Color.white.opacity(0.06))
+            Spacer(minLength: 0)
+            VStack(spacing: 8) {
+                Image("obj_shield").resizable().scaledToFit().frame(width: 46, height: 46)
+                    .frame(width: 70, height: 70)
+                    .overlay { Circle().strokeBorder(UPalette.gold.opacity(0.75), lineWidth: 2) }
+                    .accessibilityHidden(true)
+                Text("u.ob.demo.closed").font(.uDisplay(19)).foregroundStyle(UPalette.ink)
+                Text("u.ob.demo.wave").font(.footnote).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("u.ob.demo.breathe").font(.caption.weight(.bold)).foregroundStyle(UPalette.goldLight)
+                    .padding(.horizontal, 14).padding(.vertical, 7)
+                    .background(UPalette.gold.opacity(0.16), in: Capsule())
+            }
+            .padding(.horizontal, 16)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// A feed app opened: the feed is closed, with the person's own note.
+    private var feedClosed: some View {
+        VStack(spacing: 10) {
+            Text("u.ob.demo.tabs").font(.caption2).foregroundStyle(Color.white.opacity(0.55)).padding(.top, 14)
+            Spacer(minLength: 0)
+            VStack(spacing: 6) {
+                Image("obj_hand").resizable().scaledToFit().frame(width: 50, height: 50).accessibilityHidden(true)
+                Text("u.ob.demo.feedClosed").font(.headline).foregroundStyle(UPalette.ink)
+                Text("u.ob.demo.note").font(.uDisplay(.footnote)).foregroundStyle(UPalette.goldLight)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity)
+            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(UPalette.cardLine) }
+            .padding(.horizontal, 16)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// A wait before a chosen app: a breath, and closing is the big button.
+    private var breathFirst: some View {
+        VStack(spacing: 8) {
+            Spacer(minLength: 0)
+            ZStack {
+                Circle().stroke(Color.white.opacity(0.12), lineWidth: 6)
+                Circle().trim(from: 0, to: 0.6).stroke(UPalette.gold, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text(verbatim: "8").font(.uDisplay(28)).foregroundStyle(UPalette.ink)
+            }
+            .frame(width: 78, height: 78)
+            .accessibilityHidden(true)
+            Text("u.ob.demo.breatheIn").font(.uDisplay(17)).foregroundStyle(UPalette.ink)
+            // The screen's one gold button is below; the demo's own button stays a quiet tint.
+            Text("u.ob.demo.closeIt").font(.caption.weight(.heavy)).foregroundStyle(UPalette.goldLight)
+                .frame(maxWidth: .infinity).padding(.vertical, 9)
+                .background(UPalette.gold.opacity(0.2), in: Capsule())
+                .overlay { Capsule().strokeBorder(UPalette.gold.opacity(0.6)) }
+                .padding(.horizontal, 30)
+            Text("u.ob.demo.openAnyway").font(.caption2).foregroundStyle(UPalette.dim)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// Quiet hours: the chosen apps sleep till morning.
+    private var night: some View {
+        VStack(spacing: 8) {
+            Spacer(minLength: 0)
+            Image("obj_moon").resizable().scaledToFit().frame(width: 58, height: 58).accessibilityHidden(true)
+            Text("u.ob.demo.quiet").font(.headline).foregroundStyle(UPalette.night)
+            Text("u.ob.demo.asleep").font(.footnote).foregroundStyle(UPalette.night.opacity(0.85)).multilineTextAlignment(.center)
+            Text("u.ob.demo.note").font(.uDisplay(.footnote)).foregroundStyle(UPalette.night)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LinearGradient(colors: [Color(red: 0.08, green: 0.08, blue: 0.16), Color(red: 0.04, green: 0.04, blue: 0.07)],
+                                   startPoint: .top, endPoint: .bottom))
     }
 }
 
@@ -829,15 +1272,15 @@ struct UnrotPlantOpening: View {
                 .accessibilityLabel(Text("u.op.plant"))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { plant() }
-            ZStack {
-                // Before the seed is in, the foot of the page says what is ahead, so it is never empty.
-                if !planted {
-                    Text("u.op.foot").font(.subheadline).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
-                        .opacity(footShown ? 1 : 0)
-                }
+            // Once it is in, the seed is today's seed: the day it grows through, and the way on.
+            if grown { UnrotSeedDayLine().padding(.bottom, 18).transition(.opacity) }
+            VStack(spacing: 10) {
                 if grown { UGoldButton(title: "u.op.go", wide: true, action: onDone).transition(.opacity) }
+                // The foot of the page says what is ahead, so it is never empty.
+                Text("u.op.foot").font(grown ? .caption : .subheadline).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
+                    .opacity(footShown ? 1 : 0)
             }
-            .frame(height: 58)
+            .frame(minHeight: 58)
         }
         .padding(.horizontal, 24).padding(.top, 40).padding(.bottom, 16)
         .frame(maxWidth: 560)
@@ -890,5 +1333,33 @@ struct UnrotPlantOpening: View {
         }
         .frame(width: side, height: side)
         .offset(y: bob ? -4 : 0)
+    }
+}
+
+/// Today's seed, across one day: a mark at the start (now), then 9 am, 1 pm, 6 pm and tonight.
+struct UnrotSeedDayLine: View {
+    private let stops: [(LocalizedStringKey, CGFloat)] = [("u.op.day.9", 0.30), ("u.op.day.13", 0.52), ("u.op.day.18", 0.76), ("u.op.day.night", 0.95)]
+    private let now: CGFloat = 0.06
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            ZStack(alignment: .topLeading) {
+                Capsule().fill(Color.white.opacity(0.12)).frame(height: 4).offset(y: 6)
+                Capsule().fill(UPalette.gold).frame(width: w * now, height: 4).offset(y: 6)
+                Circle().fill(UPalette.goldLight).frame(width: 16, height: 16)
+                    .shadow(color: UPalette.gold.opacity(0.8), radius: 6)
+                    .position(x: w * now, y: 8)
+                ForEach(stops, id: \.1) { stop in
+                    Circle().fill(Color.white.opacity(0.35)).frame(width: 6, height: 6).position(x: w * stop.1, y: 8)
+                    Text(stop.0).font(.caption2.weight(.semibold)).foregroundStyle(UPalette.dim).fixedSize()
+                        .position(x: w * stop.1, y: 30)
+                }
+            }
+        }
+        .frame(height: 40)
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityElement()
+        .accessibilityLabel(Text("u.op.day.a11y"))
     }
 }

@@ -480,7 +480,7 @@ enum StatusMenuModel {
 
         entries.append(.separator)
         if state.unrot != nil {
-            entries.append(.action(.openToday, title: String(localized: "Open Unrot"), symbol: "macwindow"))
+            entries.append(.action(.openToday, title: String(localized: "Open Unlure"), symbol: "macwindow"))
             if state.unrot?.focusUntil == nil {
                 entries.append(.action(.startFocus(minutes: 25), title: String(localized: "Focus for 25 minutes"),
                                        symbol: "target"))

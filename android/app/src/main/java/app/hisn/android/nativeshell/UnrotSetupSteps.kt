@@ -135,18 +135,21 @@ private fun UsedLine(text: String) {
     Text("↳ $text", style = MaterialTheme.typography.labelLarge, color = LocalHisnStatusColors.current.success)
 }
 
-// See it work: three demos of the real screens, each with numbered markers and a legend.
+// See it work: four demos of the real screens (setup v2 opens with the adult page), each with
+// numbered markers and a legend.
 
 @Composable
 internal fun DemoStep(page: Int) {
     val (eyebrow, title, highlight) = when (page) {
-        0 -> Triple(R.string.demo_1_eyebrow, R.string.demo_1_title, R.string.demo_1_word)
-        1 -> Triple(R.string.demo_2_eyebrow, R.string.demo_2_title, R.string.demo_2_word)
+        0 -> Triple(R.string.demo_0_eyebrow, R.string.demo_0_title, R.string.demo_0_word)
+        1 -> Triple(R.string.demo_1_eyebrow, R.string.demo_1_title, R.string.demo_1_word)
+        2 -> Triple(R.string.demo_2_eyebrow, R.string.demo_2_title, R.string.demo_2_word)
         else -> Triple(R.string.demo_3_eyebrow, R.string.demo_3_title, R.string.demo_3_word)
     }
     val legend = when (page) {
-        0 -> listOf(R.string.demo_1_a, R.string.demo_1_b, R.string.demo_1_c)
-        1 -> listOf(R.string.demo_2_a, R.string.demo_2_b, R.string.demo_2_c)
+        0 -> listOf(R.string.demo_0_a, R.string.demo_0_b, R.string.demo_0_c)
+        1 -> listOf(R.string.demo_1_a, R.string.demo_1_b, R.string.demo_1_c)
+        2 -> listOf(R.string.demo_2_a, R.string.demo_2_b, R.string.demo_2_c)
         else -> listOf(R.string.demo_3_a, R.string.demo_3_b, R.string.demo_3_c)
     }
     SetupHeader(stringResource(eyebrow), stringResource(title), stringResource(highlight))
@@ -163,7 +166,7 @@ internal fun DemoStep(page: Int) {
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        repeat(3) { i ->
+        repeat(4) { i ->
             Box(
                 Modifier
                     .padding(horizontal = 3.dp)
@@ -266,43 +269,53 @@ internal fun NameStep(name: String, onName: (String) -> Unit) {
     PrivateLine()
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Setup v2: "What brings you here?" Porn and adult content is the first answer. Each answer is kept
+ * under the goal key the rest of setup already reads, so later steps still fit the plan to it:
+ * adult content → "adult" (the adult switches and pledge line), endless feeds → "less" (feeds
+ * closed), too much phone time → "evenings" (a daily limit on the top app), late nights → "sleep"
+ * (quiet hours from 23:00). It is never shown on a share card, a widget or a notification.
+ */
+internal val SetupGoalChoices = listOf(
+    Triple("adult", R.drawable.unrot_3d_eye, R.string.ob2_goal_adult to R.string.ob2_goal_adult_body),
+    Triple("less", R.drawable.unrot_3d_mobile, R.string.ob2_goal_feeds to R.string.ob2_goal_feeds_body),
+    Triple("evenings", R.drawable.unrot_3d_hourglass, R.string.ob2_goal_time to R.string.ob2_goal_time_body),
+    Triple("sleep", R.drawable.unrot_3d_moon, R.string.ob2_goal_nights to R.string.ob2_goal_nights_body)
+)
+
 @Composable
 internal fun GoalsStep(goals: Set<String>, onToggle: (String) -> Unit) {
-    SetupHeader(stringResource(R.string.setup_goals_eyebrow), stringResource(R.string.goals_title),
-        body = stringResource(R.string.goals_body))
-    val rows = UnrotAnswers.GOALS.chunked(2)
-    val art = UnrotAnswers.GOALS.associateWith { goalArt(it) }
-    rows.forEach { pair ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            pair.forEach { key ->
-                val on = key in goals
-                val shape = MaterialTheme.shapes.large
-                // Premium tile: a floating 3D object over the words; chosen ones get a gold edge.
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = 150.dp)
-                        .unrotFrame(shape, hero = on)
-                        .background(if (on) chosenFill() else LocalHisnStatusColors.current.card, shape)
-                        .then(if (on) Modifier.border(2.dp, SetupButter, shape) else Modifier)
-                        .toggleable(value = on, role = Role.Checkbox) { onToggle(key) }
-                        .padding(12.dp)
-                ) {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Float3D(art.getValue(key), 58.dp)
-                        Text(stringResource(UnrotAnswers.goalTitle(key)), style = MaterialTheme.typography.titleSmall,
-                            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-                        Text(stringResource(UnrotAnswers.goalBody(key)), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                    }
-                    if (on) Icon(Icons.Rounded.Check, contentDescription = null, tint = if (LocalDarkTheme.current) SetupButter else UnrotInk,
-                        modifier = Modifier.align(Alignment.TopEnd).size(20.dp))
+    SetupHeader(stringResource(R.string.ob2_goals_eyebrow), stringResource(R.string.ob2_goals_title),
+        body = stringResource(R.string.ob2_goals_body))
+    val haptics = rememberHisnHaptics()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SetupGoalChoices.forEach { (key, art, words) ->
+            val on = key in goals
+            val shape = MaterialTheme.shapes.large
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 72.dp)
+                    .unrotFrame(shape, hero = on)
+                    .background(if (on) chosenFill() else LocalHisnStatusColors.current.card, shape)
+                    .then(if (on) Modifier.border(2.dp, SetupButter, shape) else Modifier)
+                    .toggleable(value = on, role = Role.Checkbox) { haptics.tick(); onToggle(key) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Float3D(art, 50.dp, glow = on)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(words.first), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(words.second), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (on) Icon(Icons.Rounded.Check, contentDescription = null, tint = if (LocalDarkTheme.current) SetupButter else UnrotInk,
+                    modifier = Modifier.size(22.dp))
             }
         }
     }
+    PrivateLine(R.string.ob2_goals_private)
 }
 
 /** One answer per tap; the step moves on by itself, like Unchaind's question cards. */
@@ -756,26 +769,6 @@ internal fun ColumnScope.HoldStep(note: String, goals: String, onDone: () -> Uni
     if (goals.isNotBlank()) {
         Text(stringResource(R.string.hold_for, goals), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    }
-}
-
-// The finish: a dated first milestone and the plan.
-
-@Composable
-internal fun FirstWeekArch(onGreen: Boolean) {
-    val content = if (onGreen) UnrotFinishPaper else MaterialTheme.colorScheme.onSurface
-    Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.TopCenter) {
-        Canvas(Modifier.width(270.dp).height(146.dp)) {
-            val s = 14.dp.toPx()
-            val r = size.width / 2 - s / 2
-            val tl = Offset(size.width / 2 - r, size.height - r - s / 2)
-            drawArc(content.copy(alpha = 0.25f), 180f, 180f, false, tl, Size(r * 2, r * 2), style = Stroke(s, cap = StrokeCap.Round))
-            drawArc(SetupButter, 180f, 180f / 7f, false, tl, Size(r * 2, r * 2), style = Stroke(s, cap = StrokeCap.Round))
-        }
-        Column(Modifier.padding(top = 46.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("7", style = MaterialTheme.typography.displayMedium.storySerif(), color = SetupButter)
-            Text(stringResource(R.string.finish_days), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp), color = content)
-        }
     }
 }
 

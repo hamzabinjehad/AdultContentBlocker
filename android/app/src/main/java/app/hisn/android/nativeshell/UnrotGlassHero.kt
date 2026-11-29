@@ -87,11 +87,7 @@ private val glassStageNames = intArrayOf(
     R.string.glass_stage_young, R.string.glass_stage_bud, R.string.glass_stage_flower, R.string.glass_stage_tree
 )
 
-/** For the widget (outside Compose): the painting for this much time given back, and the time. */
-fun glassArtFor(givenBackMs: Long): Int = glassArt(glassStage(givenBackMs))
 fun glassShort(ms: Long): String = Wins.short(ms)
-
-internal fun glassStageName(stage: Int): Int = glassStageNames[stage.coerceIn(0, 6)]
 
 /** The painted picture for a stage: one seed, one sprout for the growing stages, one tree. */
 internal fun glassArt(stage: Int): Int = when {

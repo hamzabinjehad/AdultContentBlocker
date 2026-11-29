@@ -377,7 +377,7 @@ final class BrowserProtectionProfileTests: XCTestCase {
                                                      listing: ExtensionStoreListing(chromeID: chromeID))
         let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
         XCTAssertEqual(plist["PayloadType"] as? String, "Configuration")
-        XCTAssertEqual(plist["PayloadDisplayName"] as? String, "Unrot browser protection")
+        XCTAssertEqual(plist["PayloadDisplayName"] as? String, "Unlure browser protection")
         XCTAssertEqual(plist["PayloadRemovalDisallowed"] as? Bool, false)
     }
 
@@ -490,7 +490,7 @@ final class BrowserProtectionProfileTests: XCTestCase {
         XCTAssertTrue(hisn.detail.contains("installs Hisn in Google Chrome"), hisn.detail)
         XCTAssertTrue(hisn.detail.contains("Device Management"), hisn.detail)
         let unrot = SetupChecklist.protectBrowsersStep(open, edition: .unrot)
-        XCTAssertTrue(unrot.detail.contains("installs Unrot"), unrot.detail)
+        XCTAssertTrue(unrot.detail.contains("installs Unlure"), unrot.detail)
 
         let unpublished = BrowserProtectionStatus.read(edition: .hisn, listing: ExtensionStoreListing(),
             installed: { $0 == "com.google.Chrome" }, forced: { _, _ in nil })

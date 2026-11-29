@@ -2,11 +2,7 @@
 <!-- Unrot's Shield, Block lists and Lock, in Arabic. Unrot only. -->
 <resources>
     <string name="us_title">الدرع</string>
-    <string name="us_closed">المحتوى الإباحي مغلق</string>
     <string name="us_open_sites">المواقع الإباحية قد تُفتح</string>
-    <string name="us_all_working">الأجزاء الـ%1$d كلها تعمل.</string>
-    <string name="us_some_working">%1$d من %2$d أجزاء تعمل.</string>
-    <string name="us_fix">أصلحه الآن</string>
 
     <string name="us_pane_apps">معرفة التطبيق المفتوح</string>
     <string name="us_pane_apps_body">يغلق الموجزات والتطبيقات التي اخترتها</string>
@@ -19,7 +15,7 @@
     <string name="us_pane_words_off">متوقف: شغّله في الأسفل</string>
     <string name="us_pane_usage">الوصول إلى الاستخدام</string>
     <string name="us_pane_usage_body">الدقائق الحقيقية لكل تطبيق</string>
-    <string name="us_pane_usage_off">متوقف: لا يستطيع أنروت عدّ الدقائق بعد</string>
+    <string name="us_pane_usage_off">متوقف: لا يستطيع أنلور عدّ الدقائق بعد</string>
     <string name="us_pane_lock">القفل</string>
     <string name="us_pane_lock_on">مفعّل · حتى %1$s</string>
     <string name="us_pane_lock_off_body">متوقف · للأيام التي لا تثق فيها بنفسك</string>
@@ -27,18 +23,13 @@
 
     <string name="us_num_sites">موقع مغلق</string>
     <string name="us_num_sites_ready">موقع جاهز للإغلاق</string>
-    <string name="us_keep_running">أبقِ Unrot يعمل</string>
+    <string name="us_keep_running">أبقِ Unlure يعمل</string>
     <string name="us_keep_running_body">قد يوقفه هاتفك لتوفير البطارية</string>
     <string name="us_num_pages">صفحات أُوقفت هذا الأسبوع</string>
     <string name="us_num_requests">طلبات حُجبت اليوم</string>
 
-    <string name="us_own_lists">قوائمك الخاصة</string>
     <string name="us_always">مغلق دائمًا</string>
     <string name="us_always_body">%1$d مواقع · %2$d كلمات · %3$d تطبيقات</string>
-    <string name="us_five">الألواح الخمسة</string>
-    <string name="us_more">المزيد</string>
-    <string name="us_lock_row">القفل</string>
-    <string name="us_lock_row_body">للأيام التي لا تثق فيها بنفسك</string>
     <string name="us_images">الصور الإباحية في التطبيقات</string>
     <string name="us_images_body">تُفحص على الهاتف · أندرويد 14 وما بعده</string>
     <string name="us_faces">تمويه الوجوه في الموجزات</string>
@@ -47,7 +38,7 @@
     <string name="us_private_body">مغلقة في كل متصفح</string>
     <string name="us_guardian">الوليّ</string>
     <string name="us_guardian_body">اقرن حاسوب وليّك برمز من ستة أرقام</string>
-    <string name="us_bypass">ما الذي قد يتجاوز أنروت</string>
+    <string name="us_bypass">ما الذي قد يتجاوز أنلور</string>
     <string name="us_bypass_body">القائمة الصادقة</string>
     <string name="us_locked_refused">القفل مفعّل: يمكن أن يصبح هذا أقوى فقط</string>
 
@@ -80,14 +71,4 @@
     <string name="ulk_guardian_add">أضف وليًّا</string>
     <string name="ulk_guardian_add_body">يقترن من حاسوبه برمز من ستة أرقام. قواعده تجعل قواعدك أشدّ فقط.</string>
     <string name="ulk_button_extend">أضف %1$s</string>
-    <string name="us_ring_count">%1$d من %2$d ألواح مغلقة</string>
-    <plurals name="us_ring_open">
-        <item quantity="zero">ما زالت %d ألواح مفتوحة. أغلق التالي لتمتلئ الحلقة.</item>
-        <item quantity="one">ما زال لوح واحد مفتوحاً. أغلقه لتكتمل الحلقة.</item>
-        <item quantity="two">ما زال لوحان مفتوحين. أغلق التالي لتمتلئ الحلقة.</item>
-        <item quantity="few">ما زالت %d ألواح مفتوحة. أغلق التالي لتمتلئ الحلقة.</item>
-        <item quantity="many">ما زالت %d ألواح مفتوحة. أغلق التالي لتمتلئ الحلقة.</item>
-        <item quantity="other">ما زالت %d ألواح مفتوحة. أغلق التالي لتمتلئ الحلقة.</item>
-    </plurals>
-    <string name="us_next">التالي</string>
 </resources>

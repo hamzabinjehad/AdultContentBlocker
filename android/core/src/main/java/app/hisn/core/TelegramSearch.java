@@ -28,9 +28,13 @@ import java.util.Set;
  *       name is caught by what it posts.</li>
  * </ul>
  *
+ * <p>Beside the shared adult terms, these surfaces are read for the words Telegram's adult
+ * listings are made of ({@link #SLANG}: "cuckold", "sx", the 🔞 sign), which the shared list
+ * leaves out because the same words in prose or between people are often not adult.</p>
+ *
  * <p>In a chat with a person or group, message text below the title, an ordinary message being
  * typed and unopened chats are not read. A post that is only a picture or a video, with no
- * words, is caught only when Telegram is also chosen under Apps to inspect (the image layer). Telegram draws its own views and gives them
+ * words, is caught by the image layer whenever picture checks are on. Telegram draws its own views and gives them
  * no view IDs, so the search field is found by position: an input field in the top band. The
  * composer sits at the bottom and is never in that band.</p>
  */
@@ -148,9 +152,97 @@ public final class TelegramSearch {
             if (words != null && words.hasMatch(part)) return true;
         }
         if (adult == null) return false;
+        if (slang(adult, sample)) return true;
         if (!sample.query.isEmpty() && sample.query.length() <= MAX_CHARS
                 && adult.blocksQuery(sample.query.replace('\n', ' '))) return true;
         return names(adult, sample.header) || names(adult, sample.results);
+    }
+
+    // Words Telegram's adult search bots, channels and listings are made of, which the shared list
+    // leaves out or holds back as too ambiguous for prose. Read only on the surfaces this class
+    // reads (a search, a bot's chat, a channel), never in a person's or a group's chat, where the
+    // same words can be people swearing. One of these on a line is enough ("Cuckold", "sx").
+    // Read from a search bot's listing on a Galaxy S21 FE, 29 November 2026.
+    static final Set<String> SLANG = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
+            "cuckold", "cuckolds", "cuckolding", "cuckoldry", "hotwife", "hotwives", "hotwifing",
+            "sx", "s3x", "sexx", "sexxx", "seks", "secks", "seggs", "nsfw", "onlyfans", "nudes", "horny",
+            "slut", "sluts", "slutty", "whore", "whores", "bdsm", "blowjob", "blowjobs", "gangbang",
+            "creampie", "cumshot", "milf", "milfs", "boobs", "fucks", "fucked", "threesome", "orgy",
+            "xnxx", "xvideos", "xhamster", "porn", "porno", "hentai", "xxx")));
+    // Words with an everyday reading ("Sex and the City", "nude lipstick", a rooster, swearing):
+    // two different ones on one line ("Sex Hot 18+", "naked pussy") are a listing, one is not.
+    static final Set<String> SLANG_SOFT = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
+            "sex", "sexy", "nude", "naked", "fuck", "fucking", "pussy", "cock", "cocks", "dick", "tits",
+            "anal", "orgasm", "fetish", "wife", "18")));
+    // Run together in names: "CuckoldWife", "HotwifeClub", "NSFWclips", "OnlyFansLeaks".
+    private static final String[] SLANG_PREFIXES = {"cuckold", "hotwife", "nsfw", "onlyfans", "xnxx", "xvideos"};
+    /** U+1F51E NO ONE UNDER EIGHTEEN, the sign adult channels put in their names. */
+    private static final String UNDER_EIGHTEEN = "\uD83D\uDD1E";
+
+    /** Each soft word's bit; a line's soft words are one int, so no set is built per line. */
+    private static final java.util.Map<String, Integer> SOFT_BIT = new java.util.HashMap<>();
+    static {
+        int bit = 0;
+        for (String word : SLANG_SOFT) SOFT_BIT.put(word, 1 << bit++);
+    }
+    private static final int WIFE = SOFT_BIT.get("wife"), EIGHTEEN = SOFT_BIT.get("18");
+    /** "18" is soft only as an age sign: "18+" or "+18", not "Page 18" or "18:30". */
+    private static final java.util.regex.Pattern AGE_SIGN = java.util.regex.Pattern.compile("18\\s*\\+|\\+\\s*18");
+
+    /**
+     * True when the query, the header or a read result line uses Telegram's adult wording, and
+     * nothing in that part or the header names recovery or blocking ("Quit porn together").
+     * Each line is split and normalized once: the same tokens answer both questions.
+     */
+    static boolean slang(AdultTextPolicy adult, Sample sample) {
+        String[][] header = lines(adult, sample.header);
+        if (header == PROTECTIVE) return false;
+        if (slang(sample.query, lines(adult, sample.query))) return true;
+        if (slang(sample.header, header)) return true;
+        return slang(sample.results, lines(adult, sample.results));
+    }
+
+    /** Marks a part with a protective line; never read as tokens. */
+    private static final String[][] PROTECTIVE = new String[0][];
+
+    /** Each line's tokens (null for a line with none), {@link #PROTECTIVE}, or null when skipped. */
+    private static String[][] lines(AdultTextPolicy adult, String part) {
+        if (part.isEmpty() || part.length() > MAX_CHARS) return null;
+        String[] raw = part.split("\n");
+        String[][] tokens = new String[raw.length][];
+        for (int at = 0; at < raw.length; at++) {
+            tokens[at] = adult.lineTokens(raw[at]);
+            if (adult.protectiveTokens(tokens[at])) return PROTECTIVE;
+        }
+        return tokens;
+    }
+
+    private static boolean slang(String part, String[][] lines) {
+        if (lines == null || lines == PROTECTIVE) return false;
+        if (part.contains(UNDER_EIGHTEEN)) return true;
+        String[] raw = null;
+        for (int at = 0; at < lines.length; at++) {
+            String[] tokens = lines[at];
+            if (tokens == null) continue;
+            int soft = 0;
+            for (String token : tokens) {
+                if (SLANG.contains(token)) return true;
+                for (String prefix : SLANG_PREFIXES) {
+                    if (token.length() > prefix.length() + 1 && token.startsWith(prefix)) return true;
+                }
+                Integer bit = SOFT_BIT.get(token);
+                if (bit != null) soft |= bit;
+            }
+            if ((soft & EIGHTEEN) != 0) {
+                // Only now look at the raw line: the age sign's "+" is not a token.
+                if (raw == null) raw = part.split("\n");
+                if (!AGE_SIGN.matcher(raw[at]).find()) soft &= ~EIGHTEEN;
+            }
+            // "wife" alone is everyday; beside one explicit soft word it is "wife sex", "naked wife".
+            int explicit = Integer.bitCount(soft & ~WIFE);
+            if (explicit >= 2 || (explicit == 1 && (soft & WIFE) != 0 && (soft & EIGHTEEN) == 0)) return true;
+        }
+        return false;
     }
 
     private static boolean names(AdultTextPolicy adult, String lines) {

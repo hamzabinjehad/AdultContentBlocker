@@ -19,18 +19,35 @@ object GlassMoments {
     private const val BROKEN = "broken_at"
     /** Every day (epoch day) the glass broke, as strings: each one dried that day's tree. */
     private const val BROKEN_DAYS = "broken_days"
+    /** Every day (epoch day) a crack was sealed with gold: that day's tree wears a gold band. */
+    private const val SEALED_DAYS = "sealed_days"
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** An adult page was closed: the glass cracks. */
+    /**
+     * The person's own day (epoch day): in Unrot, before the day end they chose (up to 4 am) it is
+     * still yesterday, so a slip or a seal after midnight belongs to the tree it happened under.
+     */
     @JvmStatic
-    fun cracked(context: Context) {
+    fun personDay(context: Context): Long =
+        if (Edition.islamic) LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+        else runCatching { app.hisn.android.nativeshell.UnrotTrees.today(context) }.getOrDefault(LocalDate.now(ZoneId.systemDefault()).toEpochDay())
+
+    /**
+     * An adult page was closed: the glass cracks. [notify] is false when the person told Unrot
+     * themselves ("I went looking, and it was stopped"): they are already looking at the app.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun cracked(context: Context, notify: Boolean = true) {
         runCatching { prefs(context).edit().putLong(CRACKED, System.currentTimeMillis()).apply() }
         DayWidget.update(context)
-        if (!Edition.islamic) crackNotice(context)
+        if (!Edition.islamic && notify) crackNotice(context)
     }
 
-    private const val CHANNEL = "glass"
+    /** A quiet channel: no sound, and private on the lock screen. The old "glass" channel made a sound. */
+    private const val CHANNEL = "glass_quiet"
+    private const val OLD_CHANNEL = "glass"
     private const val NOTICE_ID = 7301
 
     /**
@@ -42,14 +59,15 @@ object GlassMoments {
         runCatching {
             val manager = context.getSystemService(android.app.NotificationManager::class.java) ?: return
             if (!Permissions.notifications(context)) return
-            Compat.createChannel(context, CHANNEL, R.string.glass_channel, android.app.NotificationManager.IMPORTANCE_DEFAULT)
+            Compat.createChannel(context, CHANNEL, R.string.glass_channel, android.app.NotificationManager.IMPORTANCE_LOW)
+            if (android.os.Build.VERSION.SDK_INT >= 26) runCatching { manager.deleteNotificationChannel(OLD_CHANNEL) }
             val flags = android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
             val open = android.app.PendingIntent.getActivity(context, 30,
                 android.content.Intent(context, ShellActivity::class.java), flags)
             val breathe = android.app.PendingIntent.getActivity(context, 31,
                 android.content.Intent(context, BreatheActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK), flags)
             val body = context.getString(R.string.glass_notice_body, app.hisn.android.nativeshell.glassShort(GlassState.SEAL_WINDOW_MS))
-            val b = Compat.builder(context, CHANNEL, android.app.NotificationManager.IMPORTANCE_DEFAULT)
+            val b = Compat.builder(context, CHANNEL, android.app.NotificationManager.IMPORTANCE_LOW)
                 .setSmallIcon(R.drawable.ic_pause).setColor(0xFFE7C684.toInt())
                 .setContentTitle(context.getString(R.string.glass_notice_title))
                 .setContentText(body)
@@ -57,6 +75,8 @@ object GlassMoments {
                 .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
                 .addAction(android.app.Notification.Action.Builder(null, context.getString(R.string.nudge_breathe), breathe).build())
                 .setCategory(android.app.Notification.CATEGORY_REMINDER)
+                // On the lock screen only "Unlure" shows, never the words.
+                .setVisibility(android.app.Notification.VISIBILITY_PRIVATE)
             if (android.os.Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(GlassState.SEAL_WINDOW_MS)
             manager.notify(NOTICE_ID, b.build())
         }
@@ -73,20 +93,25 @@ object GlassMoments {
             val p = prefs(context)
             val now = System.currentTimeMillis()
             if (GlassState.breathSeals(now, p.getLong(CRACKED, 0L), p.getLong(SEALED, 0L))) {
-                p.edit().putLong(SEALED, now).putInt(SEAMS, p.getInt(SEAMS, 0) + 1).apply()
+                val days = HashSet(p.getStringSet(SEALED_DAYS, emptySet()) ?: emptySet())
+                days.add(personDay(context).toString())
+                p.edit().putLong(SEALED, now).putInt(SEAMS, p.getInt(SEAMS, 0) + 1).putStringSet(SEALED_DAYS, days).apply()
                 clearNotice(context)
                 DayWidget.update(context)
             }
         }
     }
 
-    /** The person's own report that adult content got through: the glass breaks. */
+    /** The person's own report that adult content got through: the glass breaks and [day]'s tree dries. */
     @JvmStatic
-    fun broke(context: Context) {
+    @JvmOverloads
+    fun broke(context: Context, day: Long = personDay(context)) {
         runCatching {
             val p = prefs(context)
             val days = HashSet(p.getStringSet(BROKEN_DAYS, emptySet()) ?: emptySet())
-            days.add(LocalDate.now(ZoneId.systemDefault()).toEpochDay().toString())
+            // A phone from before the list kept only the last day: carry it over before it is overwritten.
+            if (!p.contains(BROKEN_DAYS)) brokenDay(context).takeIf { it >= 0L }?.let { days.add(it.toString()) }
+            days.add(day.toString())
             p.edit().putLong(BROKEN, System.currentTimeMillis()).putStringSet(BROKEN_DAYS, days).apply()
         }
         clearNotice(context)
@@ -105,14 +130,31 @@ object GlassMoments {
         if (at <= 0L) -1L else Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
     }.getOrDefault(-1L)
 
-    /** Every day the glass broke (epoch days), the legacy single [brokenDay] included. */
+    /**
+     * Every day the glass broke (epoch days, the person's own days). A phone from before the list
+     * kept only the legacy single [brokenDay]; [broke] carries it into the list.
+     */
     fun brokenDays(context: Context): LongArray = runCatching {
-        val days = (prefs(context).getStringSet(BROKEN_DAYS, emptySet()) ?: emptySet())
-            .mapNotNull { it.toLongOrNull() }.toMutableSet()
-        val last = brokenDay(context)
-        if (last >= 0L) days.add(last)
-        days.sorted().toLongArray()
+        val p = prefs(context)
+        if (!p.contains(BROKEN_DAYS)) return@runCatching brokenDay(context).takeIf { it >= 0L }?.let { longArrayOf(it) } ?: LongArray(0)
+        (p.getStringSet(BROKEN_DAYS, emptySet()) ?: emptySet()).mapNotNull { it.toLongOrNull() }.toSortedSet().toLongArray()
     }.getOrDefault(LongArray(0))
+
+    /** Every day a crack was sealed with gold (epoch days). */
+    fun sealedDays(context: Context): LongArray = runCatching {
+        (prefs(context).getStringSet(SEALED_DAYS, emptySet()) ?: emptySet()).mapNotNull { it.toLongOrNull() }.sorted().toLongArray()
+    }.getOrDefault(LongArray(0))
+
+    /** Marks a day sealed with gold without a crack: riding out an urge in Help now. */
+    @JvmStatic
+    fun sealToday(context: Context) {
+        runCatching {
+            val p = prefs(context)
+            val days = HashSet(p.getStringSet(SEALED_DAYS, emptySet()) ?: emptySet())
+            days.add(personDay(context).toString())
+            p.edit().putStringSet(SEALED_DAYS, days).apply()
+        }
+    }
 
     fun seams(context: Context): Int = runCatching { prefs(context).getInt(SEAMS, 0) }.getOrDefault(0)
 
@@ -134,30 +176,58 @@ object GlassMoments {
 
     fun lastGiven(context: Context): Long = runCatching { prefs(context).getLong(GIVEN, 0L) }.getOrDefault(0L)
 
-    /** The plant's water as Today last read it, so the widget shows the same stage as the glass. */
-    fun rememberWater(context: Context, ms: Long) {
-        runCatching {
-            val p = prefs(context)
-            if (p.getLong("water_ms", -1L) != ms) { p.edit().putLong("water_ms", ms).apply(); DayWidget.update(context) }
-        }
-    }
-
-    private fun lastWater(context: Context): Long = runCatching { prefs(context).getLong("water_ms", -1L) }.getOrDefault(-1L)
-
-    /** The widget's picture: the glass's painting for its state, or the stage's painting. */
+    /**
+     * The widget's picture, as Today draws it: the glass's own painting while cracked or sealed,
+     * else today's tree at its stage inside the empty jar (a plain dry tree after a slip).
+     */
     @JvmStatic
-    fun widgetArt(context: Context): Int = when (now(context).look) {
-        GlassState.Look.CRACKED -> R.drawable.unrot_glass_cracked
-        GlassState.Look.GOLD -> R.drawable.unrot_glass_gold
-        GlassState.Look.BROKEN -> R.drawable.unrot_glass_broken
-        else -> app.hisn.android.nativeshell.glassArtFor(lastWater(context).takeIf { it >= 0L } ?: lastGiven(context))
-    }
+    fun widgetArt(context: Context, day: Int): android.graphics.Bitmap? = runCatching {
+        val look = now(context).look
+        val whole = when (look) {
+            GlassState.Look.CRACKED -> R.drawable.unrot_glass_cracked
+            GlassState.Look.GOLD -> R.drawable.unrot_glass_gold
+            else -> 0
+        }
+        val size = 360
+        val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        fun draw(res: Int, left: Int, top: Int, side: Int) {
+            androidx.core.content.ContextCompat.getDrawable(context, res)?.let { it.setBounds(left, top, left + side, top + side); it.draw(canvas) }
+        }
+        if (whole != 0) draw(whole, 0, 0, size) else {
+            val forest = app.hisn.android.nativeshell.UnrotTrees.read(context, day)
+            val stage = app.hisn.android.nativeshell.UnrotTrees.stage(context)
+            draw(R.drawable.unrot_glass_empty, 0, 0, size)
+            val side = (size * app.hisn.android.nativeshell.treeStageSize(stage, forest.todayDry)).toInt()
+            draw(app.hisn.android.nativeshell.treeStageArt(stage, forest.todayKind, forest.todayDry),
+                (size - side) / 2, (size * .715f - side * .93f).toInt(), side)
+        }
+        bitmap
+    }.getOrNull()
 
-    /** "2h 35m" for the widget, or null before anything is given back. */
+    /** "Young lemon tree" and "19 trees in your forest" for the widget: the tree only, never what was closed. */
+    @JvmStatic
+    fun widgetWords(context: Context, day: Int): Array<String>? = runCatching {
+        val forest = app.hisn.android.nativeshell.UnrotTrees.read(context, day)
+        val stage = app.hisn.android.nativeshell.UnrotTrees.stage(context)
+        val res = context.resources
+        val name = res.getString(app.hisn.android.nativeshell.treeKindName(forest.todayKind)).lowercase()
+        val words = when {
+            forest.todayDry -> res.getString(R.string.tr_plaque_dry, name)
+            stage <= 0 -> res.getString(R.string.tr_plaque_seed, name)
+            stage == 1 -> res.getString(R.string.tr_plaque_sprout, name)
+            stage == 2 -> res.getString(R.string.tr_plaque_sapling, name)
+            stage == 3 -> res.getString(R.string.tr_plaque_young, name)
+            else -> res.getString(R.string.tr_plaque_full, name)
+        }.replaceFirstChar { it.uppercase() }
+        arrayOf(words, res.getQuantityString(R.plurals.tr_forest_safe, forest.planted, forest.planted))
+    }.getOrNull()
+
+    /** "Given back 2h 35m" for the widget, or null before anything is given back. */
     @JvmStatic
     fun widgetGiven(context: Context): String? {
         val ms = lastGiven(context)
-        return if (ms < 60_000L) null else app.hisn.android.nativeshell.glassShort(ms)
+        return if (ms < 60_000L) null else context.getString(R.string.widget_given_label, app.hisn.android.nativeshell.glassShort(ms))
     }
 
     fun now(context: Context): GlassState = runCatching {
@@ -165,7 +235,13 @@ object GlassMoments {
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         val sealed = p.getLong(SEALED, 0L)
-        val sealedDay = if (sealed > 0) Instant.ofEpochMilli(sealed).atZone(zone).toLocalDate().toEpochDay() else -1L
-        GlassState.at(now, p.getLong(CRACKED, 0L), sealed, p.getLong(BROKEN, 0L), sealedDay, LocalDate.now(zone).toEpochDay())
+        // The sealed day and today are the person's own days in Unrot, the same days the tree uses.
+        val sealedDay = when {
+            sealed <= 0 -> -1L
+            Edition.islamic -> Instant.ofEpochMilli(sealed).atZone(zone).toLocalDate().toEpochDay()
+            else -> runCatching { app.hisn.android.nativeshell.UnrotTrees.dayOf(context, sealed) }
+                .getOrDefault(Instant.ofEpochMilli(sealed).atZone(zone).toLocalDate().toEpochDay())
+        }
+        GlassState.at(now, p.getLong(CRACKED, 0L), sealed, p.getLong(BROKEN, 0L), sealedDay, personDay(context))
     }.getOrDefault(GlassState.at(0, 0, 0, 0, 0, 0))
 }

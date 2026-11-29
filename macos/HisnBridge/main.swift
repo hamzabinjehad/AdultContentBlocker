@@ -157,7 +157,7 @@ func enclosingApp() -> URL? {
 
 /// `{"op":"open","what":"app"|"focus"|"breathe"|"rules"|"pass","minutes":25}`.
 ///
-/// A browser can open a custom address only behind its own "Open Unrot?"
+/// A browser can open a custom address only behind its own "Open Unlure?"
 /// prompt, and only from a page the person clicked in. The bridge instead asks
 /// macOS to open one of `AppLink`'s fixed addresses with exactly this app
 /// bundle (`open -a`), so no other app that claims `unrot://` can receive it.

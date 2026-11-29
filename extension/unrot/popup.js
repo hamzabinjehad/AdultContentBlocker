@@ -120,7 +120,7 @@ function needsSection() {
   }
   if (needs.some((n) => n.kind === "private")) {
     rows.push(h("div", { class: "u-lit warn" }, row({ lead: obj("incognito"), title: "Private windows are not covered",
-      sub: "Unrot can’t see inside them",
+      sub: "Unlure can’t see inside them",
       trail: h("button", { type: "button", id: "need-private", class: "u-btn stone small", onclick: openExtensionPage }, "Allow") })));
   }
   return rows;
@@ -144,8 +144,8 @@ function checksView(web) {
     return [
       group("Adult checks", web ? "This page" : "Safari", () => go("main")),
       card(
-        row({ lead: obj("shield"), title: "Adult sites", sub: "Closed by the Unrot app’s Safari blockers. Check them in the app." }),
-        row({ lead: obj("book"), title: "Words on the page", sub: "Unrot’s list, checked on this device", trail: layer(true) }),
+        row({ lead: obj("shield"), title: "Adult sites", sub: "Closed by the Unlure app’s Safari blockers. Check them in the app." }),
+        row({ lead: obj("book"), title: "Words on the page", sub: "Unlure’s list, checked on this device", trail: layer(true) }),
         row({ lead: obj("eye"), title: "Pictures and video", sub: "Checked on this device, nothing uploaded", trail: layer(pics) }),
       ),
       note({ text: "Picture checks and hiding people are set in the extension’s settings." }),
@@ -155,7 +155,7 @@ function checksView(web) {
     group("Adult checks", web ? "This page" : "This browser", () => go("main")),
     card(
       row({ lead: obj("shield"), title: "Site list", sub: sitesText(shield?.sites), trail: layer(true) }),
-      row({ lead: obj("book"), title: "Words on the page", sub: "Unrot’s list and your own words",
+      row({ lead: obj("book"), title: "Words on the page", sub: "Unlure’s list and your own words",
             trail: layer(shield?.words ?? state?.inspectText !== false) }),
       row({ lead: obj("eye"), title: "Pictures and video", sub: "Checked on this device, nothing uploaded", trail: picturesTrail }),
       row({ id: "go-people", lead: obj("people"), title: "Hide people", sub: peopleSummary(people), trail: chev(),
@@ -213,7 +213,7 @@ function rulesSection() {
     if (ruleAdded) {
       const q = APP_RULES.find((x) => x.kind === ruleAdded);
       return [group("Add a rule", "Stricter only"),
-        card(h("div", { class: "u-row done" }, obj("medal"), txt(`${q.done}: added`, "Unrot puts it in place in a moment. Change it in the app.")))];
+        card(h("div", { class: "u-row done" }, obj("medal"), txt(`${q.done}: added`, "Unlure puts it in place in a moment. Change it in the app.")))];
     }
     return [group("Add a rule", "Stricter only"),
       card(...APP_RULES.map((q) => row({ id: `q-${q.kind}`, lead: obj(q.icon), title: q.title, trail: chev(), disabled: busy,
@@ -304,7 +304,7 @@ function foot() {
   return [h("div", { class: "foot" },
     h("button", { type: "button", id: "open-day", class: "u-btn stone", onclick: () => openPage("unrot/day.html") }, obj("chart"), "Your day"),
     connected()
-      ? h("button", { type: "button", id: "open-app", class: "u-btn stone", disabled: busy, onclick: () => openApp("app") }, "Open Unrot", chev())
+      ? h("button", { type: "button", id: "open-app", class: "u-btn stone", disabled: busy, onclick: () => openApp("app") }, "Open Unlure", chev())
       : h("button", { type: "button", id: "open-settings", class: "u-btn stone", onclick: openSettings }, "Settings", chev()))];
 }
 
@@ -390,7 +390,7 @@ async function blockSite() {
     state = result.state ?? state;
     blockNote = { text: `${target.host} is on your block list.`, tone: "ok" };
   } else {
-    blockNote = { text: result?.reason === "app-managed" ? "Your block list is kept in the Unrot app."
+    blockNote = { text: result?.reason === "app-managed" ? "Your block list is kept in the Unlure app."
       : result?.reason === "locked" ? "Your block list can’t change during a lock."
       : "Could not block this site. Try again.", tone: "warn" };
   }
@@ -401,7 +401,7 @@ async function addRule(kind, minutes) {
   if (busy || !reply?.tab?.host) return;
   const own = ruleKeeper(reply) === "own";
   busy = true;
-  ruleNote = { text: own ? "Adding…" : "Asking Unrot…", tone: "" };
+  ruleNote = { text: own ? "Adding…" : "Asking Unlure…", tone: "" };
   render();
   const result = await send({ type: "unrotQuickRule", host: reply.tab.host, kind, ...(minutes ? { minutes } : {}), ...(own ? { own: true } : {}) });
   if (result?.ok) {
@@ -471,7 +471,7 @@ async function breatheNow() {
   if (busy) return;
   if (!connected()) { openPage("unrot/breathe.html"); return; }
   busy = true;
-  appNote = { text: "Opening Unrot…", tone: "" };
+  appNote = { text: "Opening Unlure…", tone: "" };
   render();
   const result = await send({ type: "unrotOpenApp", what: "breathe" });
   busy = false;
@@ -487,7 +487,7 @@ async function startFocus() {
   const result = await send({ type: "unrotOpenApp", what: "focus", minutes: focusMinutes });
   if (!result?.ok) {
     busy = false;
-    appNote = { text: result?.reason === "no-app" ? "Unrot did not answer. Nothing was started." : "Focus could not be started from here.", tone: "warn" };
+    appNote = { text: result?.reason === "no-app" ? "Unlure did not answer. Nothing was started." : "Focus could not be started from here.", tone: "warn" };
     render();
     return;
   }
@@ -498,7 +498,7 @@ async function startFocus() {
     if (reply?.focus) break;
   }
   busy = false;
-  appNote = reply?.focus ? { text: "", tone: "" } : { text: "Unrot has the request. Focus shows here once it starts.", tone: "" };
+  appNote = reply?.focus ? { text: "", tone: "" } : { text: "Unlure has the request. Focus shows here once it starts.", tone: "" };
   if (reply?.focus) joy();
   render();
 }
@@ -516,12 +516,12 @@ async function endFocus() {
 async function openApp(what) {
   if (busy) return;
   busy = true;
-  appNote = { text: "Opening Unrot…", tone: "" };
+  appNote = { text: "Opening Unlure…", tone: "" };
   render();
   const result = await send({ type: "unrotOpenApp", what });
   busy = false;
   if (result?.ok) { window.close(); return; }
-  appNote = { text: result?.reason === "no-app" ? "Unrot did not answer." : "Unrot could not be opened from here.", tone: "warn" };
+  appNote = { text: result?.reason === "no-app" ? "Unlure did not answer." : "Unlure could not be opened from here.", tone: "warn" };
   render();
 }
 
@@ -570,7 +570,7 @@ async function ask(msg, timeout, tries = 3) {
   }
 }
 
-let settled = false;       // both the state and the Unrot reply have come back (or failed for good)
+let settled = false;       // both the state and the Unlure reply have come back (or failed for good)
 async function load(force = false) {
   if (force) { reply = null; render(); }
   const [gotState, gotReply, gotVisual] = await Promise.all([

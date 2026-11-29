@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,17 +49,65 @@ import app.hisn.android.StepIns
 import app.hisn.core.TreeRuns
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /*
- * Unrot's tree runs (design/unrot-concept-2026-11-28): one tree grows under the glass across a run
- * of clean days; a slip dries it, a tree that stood 30 days is planted alive. The rule lives in
- * core ([TreeRuns]); this reads it from what the phone already keeps, and draws its moments.
- * Unrot only.
+ * Unrot's tree a day (design/unrot-daily-tree-2026-11-28): every day a new seed goes under the glass
+ * and grows with the clock; when the person's day ends a clean day's tree is planted in the forest.
+ * A slip dries only that day's tree. The rule lives in core ([TreeRuns]); this reads it from what
+ * the phone already keeps, and draws its moments. Unrot only.
  */
 
 internal object UnrotTrees {
     private const val EVENTS = "unrot-glass-events"
+    private const val DAY_PREFS = "unrot-day"
+    private const val DAY_END = "endHour"
+    /** Bumped when the day end changes, so screens read the day again. */
+    val dayEndVersion = mutableIntStateOf(0)
+
+    /** The hour the person's day ends: 0 (midnight) to [TreeRuns.MAX_DAY_END_HOUR] in the morning. */
+    fun dayEndHour(context: Context): Int = runCatching {
+        context.applicationContext.getSharedPreferences(DAY_PREFS, Context.MODE_PRIVATE).getInt(DAY_END, 0)
+    }.getOrDefault(0).coerceIn(0, TreeRuns.MAX_DAY_END_HOUR)
+
+    fun setDayEndHour(context: Context, hour: Int) {
+        runCatching {
+            context.applicationContext.getSharedPreferences(DAY_PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(DAY_END, hour.coerceIn(0, TreeRuns.MAX_DAY_END_HOUR)).apply()
+        }
+        dayEndVersion.intValue++
+    }
+
+    /**
+     * The clock the tree grows by. A debug build may set the time of day for screenshots with
+     * `adb shell settings put global unrot_debug_clock 13:15` (delete the setting to go back).
+     */
+    fun now(context: Context): LocalDateTime {
+        val real = LocalDateTime.now()
+        if (!app.hisn.android.BuildConfig.DEBUG) return real
+        val fake = runCatching {
+            android.provider.Settings.Global.getString(context.contentResolver, "unrot_debug_clock")
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: return real
+        return runCatching { real.toLocalDate().atTime(java.time.LocalTime.parse(fake.trim())) }.getOrDefault(real)
+    }
+
+    fun minuteNow(context: Context): Int = now(context).let { it.hour * 60 + it.minute }
+
+    /** The person's day (epoch day): before their day ends, it is still yesterday. */
+    fun today(context: Context): Long {
+        val now = now(context)
+        return TreeRuns.dayOf(now.toLocalDate().toEpochDay(), now.hour * 60 + now.minute, dayEndHour(context))
+    }
+
+    /** The person's day (epoch day) a moment [ms] belongs to. */
+    fun dayOf(context: Context, ms: Long): Long {
+        val t = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDateTime()
+        return TreeRuns.dayOf(t.toLocalDate().toEpochDay(), t.hour * 60 + t.minute, dayEndHour(context))
+    }
+
+    /** Today's stage by the clock: 0 seed, 1 sprout, 2 sapling, 3 young tree, 4 full tree. */
+    fun stage(context: Context): Int = TreeRuns.stageAt(minuteNow(context), dayEndHour(context))
 
     /**
      * The forest as of today. The first day is the saved `plantedAt`; on a phone that never saved
@@ -66,22 +115,25 @@ internal object UnrotTrees {
      */
     fun read(context: Context, day: Int = 1): TreeRuns.Forest {
         val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone).toEpochDay()
+        val today = today(context)
         val plantedAt = runCatching {
             context.getSharedPreferences(EVENTS, Context.MODE_PRIVATE).getLong("plantedAt", 0L)
         }.getOrDefault(0L)
         val start = if (plantedAt > 0L) Instant.ofEpochMilli(plantedAt).atZone(zone).toLocalDate().toEpochDay()
             else today - (day.coerceAtLeast(1) - 1)
-        val forest = TreeRuns.read(start, today, GlassMoments.brokenDays(context))
-        // A seed the person chose for their next tree is given to the run that has just started.
-        UnrotSeeds.applyNext(context, forest)
+        // Days the app was not opened take the person's own seed, as they would have that morning.
+        UnrotSeeds.fillGaps(context, today)
+        val forest = TreeRuns.read(start, today, GlassMoments.brokenDays(context), GlassMoments.sealedDays(context),
+            UnrotSeeds.kinds(context), UnrotSeeds.mine(context))
+        // Today's kind is kept the first time the day is seen, so a later choice never changes a past tree.
+        UnrotSeeds.keep(context, forest.today, forest.todayKind)
         return forest
     }
 
     /** Today's acts, the same ones the old water counted: walking away, a breath, planning the hard hours. */
     fun actsToday(context: Context): Int = runCatching {
-        val today = LocalDate.now()
-        val counts = StepIns.day(context, today)
+        val today = LocalDate.ofEpochDay(today(context))
+        val counts = StepIns.today(context)
         (counts[StepIns.WALKED] ?: 0) + (counts[StepIns.BREATHED] ?: 0) + (if (Ahead.planned(context, today)) 1 else 0)
     }.getOrDefault(0)
 
@@ -98,15 +150,29 @@ internal object UnrotTrees {
     /** Set when the person reports that adult content got through; the shell shows the slip. */
     val slip = mutableStateOf<Slip?>(null)
 
-    class Slip(val lived: Int, val safeTrees: Int, val cleanDays: Int)
+    class Slip(val planted: Int, val dry: Int)
 
-    /** Breaks the glass and keeps what the slip moment says: the days the tree lived, and what stays. */
-    fun broke(context: Context, day: Int) {
-        val before = runCatching { read(context, day) }.getOrNull()
-        GlassMoments.broke(context)
+    /** Breaks the glass on the person's own day: that day's tree dries, and the slip moment says what stays. */
+    fun broke(context: Context, day: Int, personDay: Long = today(context)) {
+        GlassMoments.broke(context, personDay)
         val after = runCatching { read(context, day) }.getOrNull() ?: return
-        val dried = after.trees.lastOrNull()?.takeIf { !it.safe && before != null && it.start == before.currentStart }
-        slip.value = Slip(dried?.days ?: 0, after.safeTrees, after.cleanDays)
+        slip.value = Slip(after.planted, after.dryTrees + 1)
+    }
+
+    /** "Yes, I did", held for [UNDO_MS] so it can be undone; the shell shows Undo and then [commitSlip]. */
+    class PendingSlip(val day: Int, val personDay: Long)
+    const val UNDO_MS = 5_000L
+    val pendingSlip = mutableStateOf<PendingSlip?>(null)
+
+    fun brokeSoon(context: Context, day: Int) { pendingSlip.value = PendingSlip(day, today(context)) }
+
+    /** The five seconds are over: the tree dries, and the evening question counts as answered. */
+    fun commitSlip(context: Context, pending: PendingSlip) {
+        if (pendingSlip.value !== pending) return
+        pendingSlip.value = null
+        broke(context, pending.day, pending.personDay)
+        UnrotEvening.answer(context)
+        GlassUi.changed()
     }
 }
 
@@ -122,13 +188,14 @@ internal object UnrotRings {
     val version = mutableIntStateOf(0)
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    private fun today() = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+    /** The person's own day, as the tree counts it. */
+    private fun personDay(context: Context) = GlassMoments.personDay(context)
 
-    /** What Unrot saw just now: true when all three counted panes were closed. */
+    /** What Unrot saw just now: true when all three counted lines were on. */
     fun record(context: Context, closed: Boolean) {
         runCatching {
             val p = prefs(context)
-            val day = today()
+            val day = personDay(context)
             val key = day.toString()
             val was = if (p.contains(key)) p.getBoolean(key, false) else null
             // an open look stays; a closed look only writes the day's first record
@@ -141,7 +208,7 @@ internal object UnrotRings {
     }
 
     /** True when today is so far a ring day. */
-    fun today(context: Context): Boolean = on(context, today())
+    fun today(context: Context): Boolean = on(context, personDay(context))
 
     fun on(context: Context, day: Long): Boolean =
         runCatching { prefs(context).getBoolean(day.toString(), false) }.getOrDefault(false)
@@ -153,64 +220,79 @@ internal object UnrotRings {
 }
 
 /**
- * Seeds the person chose (TreeRuns.seedKinds): one waiting for the next tree, and the kind each
- * run was given, by the run's first day. Without an entry a tree keeps the rule's kind.
+ * Seeds (TreeRuns.seedKinds): the kind each day was given, by its day, and the person's own seed,
+ * a sticky default every new day takes. A willow after a dry day wins over both (the rule).
  */
 internal object UnrotSeeds {
     private const val PREFS = "unrot-seeds"
-    private const val NEXT = "next"
-    private const val NEXT_FROM = "nextFrom"
-    private const val RUN = "run:"
-    /** A tree may still change its kind while it is a seed: up to its second day. */
-    const val CHANGE_UNTIL_DAY = 2
+    private const val MINE = "mine"
+    /** The old "seed for the next tree" (one tree per run): read as the person's seed until one is chosen. */
+    private const val LEGACY_NEXT = "next"
+    private const val DAY = "day:"
+    private const val KEEP_DAYS = 800L
     val version = mutableIntStateOf(0)
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** The seed waiting for the next tree, or null. */
-    fun next(context: Context): String? = runCatching {
-        prefs(context).getString(NEXT, null)?.takeIf { TreeRuns.seedMinutes(it) >= 0 }
+    /** The person's own seed for new days, or null (the rule's kinds in turn). */
+    fun mine(context: Context): String? = runCatching {
+        val p = prefs(context)
+        (p.getString(MINE, null) ?: p.getString(LEGACY_NEXT, null))?.takeIf { TreeRuns.seedMinutes(it) >= 0 }
     }.getOrNull()
 
-    /** Saves [kind] for the next tree; [currentStart] is the run under the glass now, which keeps its own kind. */
-    fun chooseNext(context: Context, kind: String, currentStart: Long) {
-        runCatching { prefs(context).edit().putString(NEXT, kind).putLong(NEXT_FROM, currentStart).apply() }
+    /** Saves the seed new days take, from tomorrow on (today keeps the kind it has). */
+    fun setMine(context: Context, kind: String) {
+        runCatching { prefs(context).edit().putString(MINE, kind).remove(LEGACY_NEXT).apply() }
         version.intValue++
     }
 
-    /** Gives the tree under the glass this kind (allowed while it is still a seed). */
-    fun setRunKind(context: Context, start: Long, kind: String) {
-        runCatching { prefs(context).edit().putString(RUN + start, kind).apply() }
+    /** Gives today's tree this kind (allowed while it is still a seed); it also becomes the person's seed. */
+    fun setToday(context: Context, today: Long, kind: String) {
+        runCatching { prefs(context).edit().putString(DAY + today, kind).putString(MINE, kind).remove(LEGACY_NEXT).apply() }
         version.intValue++
     }
 
-    /** Every run's chosen kind, by its first day. */
-    fun runKinds(context: Context): Map<Long, String> = runCatching {
+    /** Every day's kind, by its day. */
+    fun kinds(context: Context): Map<Long, String> = runCatching {
         prefs(context).all.mapNotNull { (k, v) ->
-            val start = k.takeIf { it.startsWith(RUN) }?.removePrefix(RUN)?.toLongOrNull() ?: return@mapNotNull null
-            (v as? String)?.let { start to it }
+            val day = k.takeIf { it.startsWith(DAY) }?.removePrefix(DAY)?.toLongOrNull() ?: return@mapNotNull null
+            (v as? String)?.let { day to it }
         }.toMap()
     }.getOrDefault(emptyMap())
 
-    fun kindOf(kinds: Map<Long, String>, start: Long, ruleKind: String): String = kinds[start] ?: ruleKind
-
-    fun canChangeNow(forest: TreeRuns.Forest): Boolean = forest.currentDay <= CHANGE_UNTIL_DAY
-
-    /**
-     * When a new run has started and the person saved a seed for it, the run takes it and the
-     * choice is cleared. A willow (the tree after a dry one) stays a willow: the saved seed waits
-     * for the tree after it, unless the person changes the willow itself.
-     */
-    fun applyNext(context: Context, forest: TreeRuns.Forest) {
+    /** Keeps [kind] for [day] the first time the day is seen. */
+    fun keep(context: Context, day: Long, kind: String) {
         runCatching {
             val p = prefs(context)
-            val next = next(context) ?: return
-            if (p.contains(RUN + forest.currentStart)) return
-            if (p.getLong(NEXT_FROM, Long.MIN_VALUE) == forest.currentStart) return
-            if (forest.currentKind == TreeRuns.WILLOW) return
-            p.edit().putString(RUN + forest.currentStart, next).remove(NEXT).remove(NEXT_FROM).apply()
-            version.intValue++
+            if (p.contains(DAY + day)) return
+            val edit = p.edit().putString(DAY + day, kind)
+            p.all.keys.forEach { k -> k.removePrefix(DAY).toLongOrNull()?.let { if (k.startsWith(DAY) && it < day - KEEP_DAYS) edit.remove(k) } }
+            edit.apply()
         }
+    }
+
+    /** Days after the last one seen and before today get the person's seed, as they would have that morning. */
+    fun fillGaps(context: Context, today: Long) {
+        runCatching {
+            val mine = mine(context) ?: return
+            val last = kinds(context).keys.filter { it < today }.maxOrNull() ?: return
+            if (today - last <= 1) return
+            val edit = prefs(context).edit()
+            for (d in maxOf(last + 1, today - 60) until today) edit.putString(DAY + d, mine)
+            edit.apply()
+        }
+    }
+
+    /** Today's seed may still change while it is a seed, unless it is a willow (or the day has dried). */
+    fun canChangeToday(context: Context, forest: TreeRuns.Forest): Boolean =
+        !forest.todayDry && forest.todayKind != TreeRuns.WILLOW && UnrotTrees.stage(context) == 0
+
+    /** The seed tomorrow brings: a willow after a dry day, else the person's seed, else the rule's next kind. */
+    fun tomorrow(context: Context, forest: TreeRuns.Forest): String {
+        if (forest.todayDry) return TreeRuns.WILLOW
+        mine(context)?.let { return it }
+        val free = TreeRuns.seedKinds().filter { TreeRuns.seedMinutes(it) == 0L }
+        return free[(forest.planted + 1) % free.size]
     }
 }
 
@@ -233,26 +315,26 @@ internal object UnrotEvening {
         version.intValue++
     }
 
-    /** True when the question is on for today, it is evening, and today has not been answered. */
-    fun due(context: Context, now: java.time.LocalDateTime = java.time.LocalDateTime.now()): Boolean {
+    /**
+     * True when the question is on for today, it is evening (or past midnight before the person's
+     * day ends), and today has not been answered. Days are the person's own.
+     */
+    fun due(context: Context): Boolean {
         val mode = mode(context)
-        if (mode == OFF || now.hour < FROM_HOUR) return false
-        if (mode == WEEKLY && now.dayOfWeek != java.time.DayOfWeek.SUNDAY) return false
-        return runCatching { prefs(context).getLong("answered", Long.MIN_VALUE) }.getOrDefault(Long.MIN_VALUE) != now.toLocalDate().toEpochDay()
+        if (mode == OFF) return false
+        val now = UnrotTrees.now(context)
+        val day = UnrotTrees.today(context)
+        val late = day != now.toLocalDate().toEpochDay()
+        if (now.hour < FROM_HOUR && !late) return false
+        if (mode == WEEKLY && LocalDate.ofEpochDay(day).dayOfWeek != java.time.DayOfWeek.SUNDAY) return false
+        return runCatching { prefs(context).getLong("answered", Long.MIN_VALUE) }.getOrDefault(Long.MIN_VALUE) != day
     }
 
     /** Today is answered (either way), so the card goes away until tomorrow. */
     fun answer(context: Context) {
-        runCatching { prefs(context).edit().putLong("answered", LocalDate.now(ZoneId.systemDefault()).toEpochDay()).apply() }
+        runCatching { prefs(context).edit().putLong("answered", UnrotTrees.today(context)).apply() }
         version.intValue++
     }
-}
-
-/** The painted jar for a tree stage: seed, then the sprout for sprout to young tree, then the tree. */
-internal fun treeGlassArt(stage: Int): Int = when {
-    stage <= 0 -> R.drawable.unrot_glass_seed
-    stage >= TreeRuns.LAST_STAGE -> R.drawable.unrot_glass_tree
-    else -> R.drawable.unrot_glass_sprout
 }
 
 internal fun treeStageName(stage: Int): Int = when (stage.coerceIn(0, TreeRuns.LAST_STAGE)) {
@@ -263,12 +345,54 @@ internal fun treeStageName(stage: Int): Int = when (stage.coerceIn(0, TreeRuns.L
     else -> R.string.tr_stage_full
 }
 
-/** "young tree on day %d" for the stage that comes next after [stage]. */
+/** "Sprouts at %s" for the stage that comes next after [stage]. */
 internal fun treeNextName(stage: Int): Int = when (stage.coerceIn(0, TreeRuns.LAST_STAGE - 1)) {
     0 -> R.string.tr_next_sprout
     1 -> R.string.tr_next_sapling
     2 -> R.string.tr_next_young
     else -> R.string.tr_next_full
+}
+
+/** The painting of a day's tree at a stage: soil with a seed, the sapling while it grows, then its own kind; dry when it dried. */
+internal fun treeStageArt(stage: Int, kind: String, dry: Boolean): Int = when {
+    dry -> R.drawable.unrot_tree_dry
+    stage <= 0 -> R.drawable.unrot_tree_soil
+    stage < TreeRuns.LAST_STAGE -> R.drawable.unrot_tree_sapling
+    else -> treeKindArt(kind)
+}
+
+/** How big today's tree stands in the jar, as a share of the jar: it grows through the day. */
+internal fun treeStageSize(stage: Int, dry: Boolean): Float = when {
+    dry -> .40f
+    else -> when (stage.coerceIn(0, TreeRuns.LAST_STAGE)) { 0 -> .30f; 1 -> .26f; 2 -> .32f; 3 -> .38f; else -> .44f }
+}
+
+/** "Lemon seed", "Lemon sprout", "Young lemon tree", "Lemon tree", "Dry cherry". */
+@Composable
+internal fun treePlaqueWords(stage: Int, kind: String, dry: Boolean): String {
+    val locale = appLocale()
+    val name = stringResource(treeKindName(kind)).lowercase(locale)
+    val words = when {
+        dry -> stringResource(R.string.tr_plaque_dry, name)
+        else -> when (stage.coerceIn(0, TreeRuns.LAST_STAGE)) {
+            0 -> stringResource(R.string.tr_plaque_seed, name)
+            1 -> stringResource(R.string.tr_plaque_sprout, name)
+            2 -> stringResource(R.string.tr_plaque_sapling, name)
+            3 -> stringResource(R.string.tr_plaque_young, name)
+            else -> stringResource(R.string.tr_plaque_full, name)
+        }
+    }
+    return words.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+}
+
+/** "9 am", "1 pm", "midnight", or "13:00" on a 24-hour phone. */
+internal fun treeHourWords(context: Context, hour: Int): String {
+    val h = Math.floorMod(hour, 24)
+    if (h == 0) return context.getString(R.string.tr_midnight)
+    val locale = androidx.core.os.ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: java.util.Locale.ENGLISH
+    val time = java.time.LocalTime.of(h, 0)
+    return if (android.text.format.DateFormat.is24HourFormat(context)) time.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", locale))
+        else time.format(java.time.format.DateTimeFormatter.ofPattern("h a", locale)).lowercase(locale)
 }
 
 internal fun treeKindArt(kind: String): Int = when (kind) {
@@ -309,6 +433,9 @@ internal fun UnrotTreeMoment(
     onStone: () -> Unit = {},
     kicker: String? = null,
     dim: Boolean = false,
+    chips: List<String> = emptyList(),
+    link: String? = null,
+    onLink: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val reduce = LocalReduceMotion.current
@@ -351,69 +478,87 @@ internal fun UnrotTreeMoment(
                 Text(
                     body,
                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp), color = Color(0xFFA9A399),
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = 26.dp)
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = if (chips.isEmpty()) 26.dp else 14.dp)
                 )
+                if (chips.isNotEmpty()) @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) androidx.compose.foundation.layout.FlowRow(
+                    Modifier.fillMaxWidth().padding(bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    chips.forEach { chip ->
+                        Text(chip, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = TGoldHi,
+                            maxLines = 1,
+                            modifier = Modifier.background(Color.White.copy(alpha = .07f), androidx.compose.foundation.shape.CircleShape)
+                                .padding(horizontal = 12.dp, vertical = 6.dp))
+                    }
+                }
                 UnrotGoldButton(gold, Modifier.width(290.dp), onClick = onGold)
                 if (stone != null) UnrotStoneButton(stone, Modifier.width(290.dp).padding(top = 10.dp), onClick = onStone)
+                if (link != null) Box(
+                    Modifier.padding(top = 6.dp).heightIn(min = 48.dp)
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onLink).padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) { Text(link, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp), color = Color(0xFFA9A399), textAlign = TextAlign.Center) }
             }
         }
     }
 }
 
-/** "This tree has dried": shown once, right after the person said adult content got through. */
+/** "Today's tree has dried": shown once, right after the person said adult content got through. */
 @Composable
-internal fun UnrotSlipMoment(slip: UnrotTrees.Slip, onShield: () -> Unit, onDismiss: () -> Unit) {
-    val lived = if (slip.lived > 0) pluralStringResource(R.plurals.tr_slip_lived, slip.lived, slip.lived) + " " + stringResource(R.string.tr_slip_body)
-        else stringResource(R.string.tr_slip_seed)
-    val kept = when {
-        slip.safeTrees > 0 -> pluralStringResource(R.plurals.tr_slip_safe, slip.safeTrees, slip.safeTrees)
-        slip.cleanDays > 0 -> pluralStringResource(R.plurals.tr_slip_clean, slip.cleanDays, slip.cleanDays)
-        else -> null
-    }
+internal fun UnrotSlipMoment(slip: UnrotTrees.Slip, onBreathe: () -> Unit, onNote: () -> Unit, onShield: () -> Unit, onDismiss: () -> Unit) {
     UnrotTreeMoment(
         art = R.drawable.unrot_tree_dry,
         title = stringResource(R.string.tr_slip_title),
-        body = if (kept != null) "$lived $kept" else lived,
-        gold = stringResource(R.string.tr_slip_plant), onGold = onDismiss,
-        stone = stringResource(R.string.tr_slip_close), onStone = { onDismiss(); onShield() },
+        body = stringResource(R.string.tr_slip_body) + (if (slip.planted > 0) " " + pluralStringResource(R.plurals.tr_slip_safe, slip.planted, slip.planted) else ""),
+        chips = listOfNotNull(
+            if (slip.planted > 0) pluralStringResource(R.plurals.tr_chip_trees, slip.planted, slip.planted) else null,
+            pluralStringResource(R.plurals.tr_chip_dry, slip.dry, slip.dry)
+        ),
+        gold = stringResource(R.string.tr_slip_breathe), onGold = { onDismiss(); onBreathe() },
+        stone = stringResource(R.string.tr_slip_note), onStone = { onDismiss(); onNote() },
+        link = stringResource(R.string.tr_slip_close), onLink = { onDismiss(); onShield() },
         dim = true, onDismiss = onDismiss
     )
 }
 
-/** The five stages by day, opened by tapping the jar: what is reached, where the tree is, when each comes. */
+/** The day's stages by the clock, opened by tapping the jar: what is reached, where the tree is, when each comes. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun UnrotTreeStagesSheet(forest: TreeRuns.Forest, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scheme = MaterialTheme.colorScheme
-    val at = forest.stage()
-    val from = intArrayOf(1, 3, 7, 14, TreeRuns.SAFE_DAYS)
+    val at = UnrotTrees.stage(context)
+    val end = UnrotTrees.dayEndHour(context)
+    val planted = TreeRuns.LAST_STAGE + 1
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = scheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, bottom = 28.dp)) {
             Text(stringResource(R.string.tr_stages_title), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 25.sp, lineHeight = 30.sp),
                 modifier = Modifier.semantics { heading() })
             Text(stringResource(R.string.tr_stages_body), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, lineHeight = 21.sp),
                 color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
-            for (i in 0..TreeRuns.LAST_STAGE) {
-                val got = i < at; val now = i == at
+            for (i in 0..planted) {
+                val dry = forest.todayDry
+                val got = !dry && i < at; val now = !dry && i == at
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 44.dp).drawBehind {
                         val x = 13.dp.toPx(); val cy = size.height / 2f
                         if (i > 0) drawLine(if (got || now) TGold else Color.White.copy(alpha = .12f), Offset(x, 0f), Offset(x, cy), strokeWidth = 2.dp.toPx())
-                        if (i < TreeRuns.LAST_STAGE) drawLine(if (got) TGold else Color.White.copy(alpha = .12f), Offset(x, cy), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+                        if (i < planted) drawLine(if (got) TGold else Color.White.copy(alpha = .12f), Offset(x, cy), Offset(x, size.height), strokeWidth = 2.dp.toPx())
                         if (now) drawCircle(TGold.copy(alpha = .22f), 11.dp.toPx(), Offset(x, cy))
                         if (got || now) drawCircle(if (now) TGoldHi else TGold, 6.dp.toPx(), Offset(x, cy))
                         else { drawCircle(Color(0xFF141415), 6.dp.toPx(), Offset(x, cy)); drawCircle(Color.White.copy(alpha = .25f), 6.dp.toPx(), Offset(x, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())) }
                     },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(treeStageName(i)), modifier = Modifier.padding(start = 38.dp).weight(1f),
+                    Text(if (i == planted) stringResource(R.string.tr_stage_planted) else stringResource(treeStageName(i)), modifier = Modifier.padding(start = 38.dp).weight(1f),
                         style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp, fontWeight = if (now) FontWeight.SemiBold else FontWeight.Normal),
                         color = if (got || now) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = .75f))
                     Text(
                         when {
                             now -> stringResource(R.string.ut_stages_here)
-                            got -> stringResource(R.string.ut_stages_reached)
-                            else -> stringResource(R.string.tr_stages_day, from[i])
+                            i == 0 -> stringResource(R.string.tr_stages_morning)
+                            i == planted -> stringResource(R.string.tr_stages_day_end, treeHourWords(context, end))
+                            else -> treeHourWords(context, TreeRuns.stageHour(i))
                         },
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = if (now) TGold else scheme.onSurfaceVariant
                     )
@@ -421,7 +566,7 @@ internal fun UnrotTreeStagesSheet(forest: TreeRuns.Forest, onDismiss: () -> Unit
             }
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Image(painterResource(R.drawable.unrot_3d_shield), contentDescription = null, modifier = Modifier.size(34.dp))
-                Text(stringResource(R.string.tr_stages_rule, TreeRuns.SAFE_DAYS), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                Text(stringResource(R.string.tr_stages_rule, TreeRuns.GREAT_RUN), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
                     color = scheme.onSurface, modifier = Modifier.weight(1f))
             }
         }

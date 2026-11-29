@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unlure premium pass (design/unrot-premium-2026-11-29). Unrot only. -->
+<resources>
+    <string name="up3_cracked_at">تشقّق عند %1$s</string>
+    <string name="up3_cer_planted">زُرعت الشجرة %1$d</string>
+    <string name="up3_cer_dry">بذرة جديدة: الصفصاف، شجرة العودة</string>
+    <string name="up3_forest_tonight">الليلة</string>
+    <string name="up3_day1_title">ابقَ نظيفًا اليوم</string>
+    <string name="up3_day1_body">حين ينتهي يومك، تُزرع شجرة %1$s هنا، وتبقى.</string>
+</resources>

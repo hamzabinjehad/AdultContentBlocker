@@ -144,14 +144,6 @@ internal fun Float3D(res: Int, size: androidx.compose.ui.unit.Dp, modifier: Modi
 /** True for the general edition, where the Unrot styles apply. */
 internal val unrotEdition: Boolean get() = !Edition.islamic
 
-/** Hairline that separates the bottom bar from paper in the general edition. */
-@Composable
-internal fun unrotHairline(): Color =
-    if (LocalDarkTheme.current) Color.White.copy(alpha = 0.08f) else UnrotInk.copy(alpha = 0.12f)
-
-@Composable
-internal fun unrotBarColor(): Color = MaterialTheme.colorScheme.background
-
 /**
  * Story headings are serif in both editions. Unrot's type scale already sets Fraunces, so keep it;
  * the Islamic edition (and Unrot in Arabic, which uses system fonts) gets the system serif.

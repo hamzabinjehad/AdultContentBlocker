@@ -1248,13 +1248,11 @@
     <string name="unrot_promise_adult_detail">In every browser</string>
     <string name="unrot_welcome_art">A phone feed that runs out, with a pause mark</string>
     <string name="today_day_label">With Hisn</string>
-    <string name="today_day_since">since %1$s</string>
     <string name="today_day_never_resets">This number never resets.</string>
     <string name="today_day_start_title">Start your day count</string>
     <string name="today_day_start_body">Add your reason and Day 1 starts today. It only goes up.</string>
     <string name="today_tool_breathe">Breathe</string>
     <string name="today_tool_note">My notes</string>
-    <string name="today_tool_check_site">Check a site</string>
     <string name="today_tool_lock">Lock</string>
     <string name="breathe_in">Breathe in…</string>
     <string name="breathe_in_hint">Slowly, through your nose</string>
@@ -1341,7 +1339,7 @@
     <string name="unrot_setup_switches_body">Android asks for these. Each one does one job, and nothing leaves your phone.</string>
     <string name="unrot_setup_not_saved">Your choices could not be saved because a protection lock is running. You can change them in Rules when it ends.</string>
     <string name="unrot_setup_switch_apps">See which app is open</string>
-    <string name="unrot_setup_switch_apps_body">To pause, limit and close feeds. Reads app names and feed screens only.</string>
+    <string name="unrot_setup_switch_apps_body">To pause, limit and close feeds. It reads the app on screen and its visible text, on this phone only, never what you type.</string>
     <string name="unrot_setup_switch_sites">Filter websites</string>
     <string name="unrot_setup_switch_sites_body">A local filter for adult sites. No browsing leaves the phone.</string>
     <string name="unrot_setup_switch_words">Adult words in apps</string>
@@ -1412,8 +1410,6 @@
         <item quantity="one">The first one today. Walking away still counts.</item>
         <item quantity="other">%1$d today. Each time you walk away, the habit gets weaker.</item>
     </plurals>
-    <string name="you_title_default">You</string>
-    <string name="you_no_note">No note yet. A line from you to you, shown when it matters.</string>
     <string name="you_edit">Edit</string>
     <string name="limit_intro">Give each app its own daily limit. When today’s time is used up, the app closes until tomorrow. Hisn reads Android’s own screen-time record; nothing leaves the phone.</string>
     <string name="widget_day_description">Your day count and a one-tap breathing pause</string>
@@ -1427,7 +1423,6 @@
     <string name="today_open_shield">Open Shield</string>
     <string name="today_see_shield">See what’s wrong</string>
     <string name="today_num_feeds">in feed apps today</string>
-    <string name="today_num_blocked">blocked since the filter started</string>
     <string name="rules_all">All rules</string>
     <plurals name="shield_apps">
         <item quantity="one">%1$d app</item>
@@ -1483,9 +1478,7 @@
     <string name="progress_hard_chart">Pauses by hour of the day</string>
     <string name="you_commitment">Commitment</string>
     <string name="you_keep_running">Keep it running</string>
-    <string name="you_more">More</string>
     <string name="you_more_title">Tools and help</string>
-    <string name="you_more_body">Health check, your lists, theme, how it works</string>
     <string name="you_phone_setup">%1$s setup</string>
     <string name="part_feeds">Feeds in apps</string>
     <string name="part_sites">Website filter</string>
@@ -1563,14 +1556,8 @@
     <string name="explain_progress_title">How to read this page</string>
     <string name="explain_progress_feed">Feed time</string>
     <string name="explain_progress_feed_body">Minutes in the apps you picked plus short-video apps, from Android’s own screen time. This week is compared with last only when both are complete enough to be fair.</string>
-    <string name="explain_progress_walked">Walked away</string>
-    <string name="explain_progress_walked_body">Times you closed an app at the wait screen instead of opening it. Research on wait screens found this is the number that changes habits.</string>
-    <string name="explain_progress_stickers">Milestones</string>
-    <string name="explain_progress_stickers_body">One per milestone (7, 14, 30…). The day count never resets, so they are never taken away.</string>
-    <string name="explain_progress_hard">Hard hours</string>
-    <string name="explain_progress_hard_body">When your pauses happen. Only the hour is saved, on this phone.</string>
     <string name="explain_progress_not">What isn’t measured</string>
-    <string name="explain_progress_not_body">Mood, willpower, “recovery %%” or a risk score. The phone can’t know those, so we don’t guess.</string>
+    <string name="explain_progress_not_body">Mood, willpower, a recovery percentage or a risk score. The phone can’t know those, so we don’t guess.</string>
     <string name="explain_feeds">Shorts, Reels, Spotlight and the TikTok feed close as soon as they open. Search, messages and the rest of each app keep working.</string>
     <string name="explain_wait">Before an app you chose opens, you get a few seconds to breathe. Closing it is the easy button; opening it is still yours.</string>
     <string name="explain_limits">Each app gets minutes a day, counted from midnight by Android’s screen time. When they run out, the app closes until tomorrow.</string>
@@ -1601,19 +1588,19 @@
     <string name="answers_and">\u0020and\u0020</string>
     <string name="answers_feel_line">You said long feeds leave you %1$s.</string>
     <string name="answers_instead_line">Instead: %1$s</string>
-    <string name="demo_1_eyebrow">See it work · 1 of 3</string>
+    <string name="demo_1_eyebrow">See it work · 2 of 4</string>
     <string name="demo_1_title">You open TikTok. The feed closes.</string>
     <string name="demo_1_word">feed</string>
     <string name="demo_1_a">You tap For You</string>
     <string name="demo_1_b">Hisn closes it in a second, with your note</string>
     <string name="demo_1_c">Messages and search still work</string>
-    <string name="demo_2_eyebrow">See it work · 2 of 3</string>
+    <string name="demo_2_eyebrow">See it work · 3 of 4</string>
     <string name="demo_2_title">You open YouTube. A breath first.</string>
     <string name="demo_2_word">breath</string>
     <string name="demo_2_a">You tap YouTube</string>
     <string name="demo_2_b">10 seconds to breathe, longer each time today</string>
     <string name="demo_2_c">Closing is the big button</string>
-    <string name="demo_3_eyebrow">See it work · 3 of 3</string>
+    <string name="demo_3_eyebrow">See it work · 4 of 4</string>
     <string name="demo_3_title">At night, your apps sleep too.</string>
     <string name="demo_3_word">sleep</string>
     <string name="demo_3_a">Quiet hours start on your clock</string>
@@ -1751,8 +1738,8 @@
     <string name="plan_extra_note">your note on every pause</string>
     <string name="plan_next">Make it live</string>
     <string name="notify_eyebrow">Notifications</string>
-    <string name="notify_title">Three notifications. Never more.</string>
-    <string name="notify_word">Never more.</string>
+    <string name="notify_title">A few quiet notifications. Never about what was closed.</string>
+    <string name="notify_word">quiet</string>
     <string name="notify_body">Android will ask. Here they are, exactly as they’ll look.</string>
     <string name="notify_when_1">Hisn · before your hard hours, if you turn it on</string>
     <string name="notify_when_2">Hisn · on day 7, 14, 30…</string>
@@ -2366,8 +2353,8 @@
     <string name="age_55">55 or older</string>
     <string name="age_used">Shows what this pace adds up to in your life.</string>
     <string name="year_lifetime">Kept up until 75, that’s about %1$s years of your life.</string>
-    <string name="solve_next">What does Unrot do?</string>
-    <string name="solve_eyebrow">What Unrot does</string>
+    <string name="solve_next">What does Unlure do?</string>
+    <string name="solve_eyebrow">What Unlure does</string>
     <string name="solve_title">Every part of it gets an answer.</string>
     <string name="solve_title_mark">answer</string>
     <string name="solve_feed_problem">Feeds never end.</string>
@@ -2384,7 +2371,7 @@
     <string name="done_quiet_window">%1$s – %2$s</string>
     <string name="done_adult_title">Adult sites and images</string>
     <string name="done_adult_body">Blocked</string>
-    <string name="unrot_welcome_what">Unrot · Blocks brainrot, not your phone</string>
+    <string name="unrot_welcome_what">Unlure · Blocks brainrot, not your phone</string>
     <!-- Setup checklist (UnrotSetupGuide.kt) -->
     <string name="setup_title">Finish setup</string>
     <string name="setup_progress">%1$d of %2$d done</string>
@@ -2465,9 +2452,9 @@
     <string name="glass_timer_desc">%1$s given back</string>
     <string name="glass_image_desc">Your sprout under glass: %1$s</string>
     <string name="glass_info">What is time given back?</string>
-    <string name="glass_info_body">Minutes you did not spend in endless feeds today, against your own usual day before. It comes from Android\'s usage record on this phone and only goes up. It grows your sprout.</string>
+    <string name="glass_info_body">Minutes you did not spend in endless feeds today, against your own usual day before. It comes from Android\'s usage record on this phone and only goes up. It opens new seeds.</string>
     <string name="glass_cracked">The glass cracked</string>
-    <string name="glass_cracked_sub">Breathe in the next %1$s to seal it with gold</string>
+    <string name="glass_cracked_sub">Finish one breathing pause in the next %1$s to seal it with gold</string>
     <string name="glass_gold">Sealed with gold</string>
     <string name="glass_gold_sub">You came back. The gold seam stays on your glass.</string>
     <string name="glass_broken">The glass broke</string>
@@ -2488,7 +2475,7 @@
     <string name="three_under">Stay under your before</string>
     <string name="three_under_body_left">%1$s left before your usual %2$s of feeds.</string>
     <string name="three_under_body_over">Over your usual %1$s today. Tomorrow is a new day.</string>
-    <string name="three_under_body_unknown">Unrot needs a few days of usage to know your before.</string>
+    <string name="three_under_body_unknown">Unlure needs a few days of usage to know your before.</string>
     <string name="three_start">Start</string>
     <string name="three_see">See</string>
     <string name="checkin_title">How is today?</string>
@@ -2510,8 +2497,8 @@
     <string name="fab_more_choices">More choices</string>
     <string name="an_less_feed">Less feed time</string>
     <string name="an_less_feed_body">than your before. %1$s → %2$s a day</string>
-    <string name="an_less_feed_wait">Unrot needs a few days of usage to compare with your before.</string>
-    <string name="an_with_unrot">With Unrot</string>
+    <string name="an_less_feed_wait">Unlure needs a few days of usage to compare with your before.</string>
+    <string name="an_with_unrot">With Unlure</string>
     <string name="an_day">Day %1$d</string>
     <string name="an_today_feel">Today you feel</string>
     <string name="an_calm">Calm</string>
@@ -2519,7 +2506,7 @@
     <string name="an_kept">Kept out</string>
     <string name="an_kept_body">%1$d this week · private</string>
     <string name="an_explain">Understanding your progress</string>
-    <string name="an_explain_less">Less feed time is today\'s feeds against your own usual day before Unrot, from Android\'s usage record on this phone only. Time given back is the minutes you did not spend in endless feeds; it grows your sprout and only goes up.</string>
+    <string name="an_explain_less">Less feed time is today\'s feeds against your own usual day before Unlure, from Android\'s usage record on this phone only. Time given back is the minutes you did not spend in endless feeds; it opens new seeds and only goes up.</string>
     <string name="an_slip_title">If you slip</string>
     <string name="an_slip_body">A heavy day just grows a smaller tree. If adult content gets through, the glass breaks and new glass goes in. Everything given back before stays exactly where it is.</string>
     <string name="an_got_it">Got it</string>
@@ -2535,7 +2522,7 @@
     <string name="more_progress">Progress</string>
     <string name="more_about_you">About you</string>
     <string name="more_health">Health check</string>
-    <string name="more_how">How Unrot works</string>
+    <string name="more_how">How Unlure works</string>
     <string name="shield_tab_all">All</string>
     <string name="shield_tab_feeds">Feeds and apps</string>
     <string name="shield_tab_adult">Adult</string>
@@ -2543,11 +2530,11 @@
     <string name="home_checked_in">Checked in today</string>
     <string name="home_breathe_seal">Breathe to seal it</string>
     <string name="instead_sheet_title">Instead, for ten minutes</string>
-    <string name="instead_sheet_body">Your own ideas from setup. Pick one: Unrot closes your feed apps for ten minutes so it has room.</string>
+    <string name="instead_sheet_body">Your own ideas from setup. Pick one: Unlure closes your feed apps for ten minutes so it has room.</string>
     <string name="instead_ten">10 min</string>
     <string name="instead_go">Go: %1$s</string>
     <string name="instead_go_closed">Your feed apps are closed for ten minutes. Come back when you are done.</string>
-    <string name="instead_go_open">Your feeds stay open: Unrot needs “See which app is open” to close them. The idea still counts.</string>
+    <string name="instead_go_open">Your feeds stay open: Unlure needs “See which app is open” to close them. The idea still counts.</string>
     <string name="instead_go_done">Off I go</string>
     <string name="glass_nothing_lost">Nothing is lost</string>
     <string name="glass_stays_yours">%1$s given back stays yours</string>
@@ -2629,7 +2616,7 @@
 
     <!-- What helps: how Unrot works -->
     <string name="obg_helps_eyebrow">What helps</string>
-    <string name="obg_helps_title">How Unrot helps.</string>
+    <string name="obg_helps_title">How Unlure helps.</string>
     <string name="obg_helps_title_mark">helps</string>
     <string name="obg_helps_body">It doesn’t ask you for more willpower. It changes what’s in front of you.</string>
     <string name="obg_help_feeds_title">Closes the feeds</string>
@@ -2639,7 +2626,7 @@
     <string name="obg_help_quiet_title">Quiet hours</string>
     <string name="obg_help_quiet_body">In the hours you choose, the apps you picked sleep. Calls still work.</string>
     <string name="obg_help_glass_title">The glass</string>
-    <string name="obg_help_glass_body">Your sprout grows under glass. If adult content is tried, the glass cracks. Breathe with Unrot and the crack is sealed with gold.</string>
+    <string name="obg_help_glass_body">Your sprout grows under glass. If adult content is tried, the glass cracks. Breathe with Unlure and the crack is sealed with gold.</string>
     <string name="obg_help_glass_art">Cracked glass, then the same glass sealed with gold</string>
     <string name="obg_helps_foot">You choose how firm each part is in a moment, and you can change it any time.</string>
 
@@ -2680,15 +2667,15 @@
     <string name="obg_expect_eyebrow">What to expect</string>
     <string name="obg_expect_title">The first weeks, honestly.</string>
     <string name="obg_expect_title_mark">honestly</string>
-    <string name="obg_expect_body">What many people notice. Yours may differ.</string>
-    <string name="obg_expect_1">Days 1–3</string>
-    <string name="obg_expect_1_body">Your thumb reaches for feeds without asking you. Each time, the glass is there.</string>
-    <string name="obg_expect_2">Weeks 1–2</string>
-    <string name="obg_expect_2_body">Evenings feel long, even boring. That’s room coming back.</string>
-    <string name="obg_expect_3">Weeks 3–4</string>
-    <string name="obg_expect_3_body">Bedtime moves earlier. Long tasks get easier to start.</string>
-    <string name="obg_expect_4">Month 2</string>
-    <string name="obg_expect_4_body">The pull is quieter. You open apps when you choose to.</string>
+    <string name="obg_expect_body">What many people notice, counted in trees. Yours may differ.</string>
+    <string name="obg_expect_1">Week 1</string>
+    <string name="obg_expect_1_body">Your first trees, often a dry one. Your thumb reaches for feeds without asking; each time, the glass is there.</string>
+    <string name="obg_expect_2">Weeks 2–3</string>
+    <string name="obg_expect_2_body">More clean days than dry ones. Evenings feel long, even boring. That’s room coming back.</string>
+    <string name="obg_expect_3">Week 4</string>
+    <string name="obg_expect_3_body">A run of clean days starts to feel normal. Bedtime moves earlier.</string>
+    <string name="obg_expect_4">Day 30 and on</string>
+    <string name="obg_expect_4_body">Thirty clean days in a row grow your first great tree. The pull is quieter; you open apps when you choose to.</string>
     <plurals name="shield_panes_open">
         <item quantity="one">Your one pane is open</item>
         <item quantity="other">%1$d of %2$d panes are open</item>
@@ -2697,55 +2684,35 @@
         <item quantity="one">Your one pane is closed</item>
         <item quantity="other">All %1$d panes are closed</item>
     </plurals>
-    <string name="glass_touch">Touch your sprout</string>
+    <string name="glass_touch">Touch your tree</string>
     <string name="hisn_look_title">Choose your look</string>
     <string name="hisn_diagnosis_title">What is happening</string>
     <string name="hisn_way_out_title">The way out</string>
-    <string name="you_day_since">Day %1$d with Unrot · since %2$s</string>
-    <string name="you_reason_label">Your reason</string>
+    <string name="you_day_since">Day %1$d with Unlure · since %2$s</string>
     <string name="you_add_name">Add your name</string>
     <string name="you_gardener_today">Gardener since today, %1$s</string>
-    <string name="you_ask_label">The one thing this page asks</string>
     <string name="you_ask_title">Why are you doing this?</string>
     <string name="you_ask_body">One line. You will see it when it is hard.</string>
     <string name="you_ask_go">Write my reason</string>
-    <string name="you_record_given">given back</string>
-    <plurals name="you_record_trees">
-        <item quantity="one">tree in your wood</item>
-        <item quantity="other">trees in your wood</item>
-    </plurals>
-    <plurals name="you_record_jars">
-        <item quantity="one">tree grown under glass</item>
-        <item quantity="other">trees grown under glass</item>
-    </plurals>
-    <plurals name="you_record_seams">
-        <item quantity="one">gold seam</item>
-        <item quantity="other">gold seams</item>
-    </plurals>
-    <string name="you_record_stage">your sprout now</string>
-    <string name="share_sprout">Share your sprout</string>
-    <string name="share_sprout_sub">Your plant and your time back. Never anything about adult content.</string>
     <string name="share_sprout_line">given back from endless feeds</string>
-    <string name="widget_given_label">UNROT · GIVEN BACK</string>
+    <string name="widget_given_label">Given back %1$s</string>
     <string name="glass_channel">Your glass</string>
     <string name="glass_notice_title">Your glass cracked</string>
-    <string name="glass_notice_body">%1$s to seal it in gold. One slow breath is enough to start.</string>
-    <string name="plus_title">Unrot Plus</string>
-    <string name="plus_lede">For your rules and your wood. The protection is already yours.</string>
+    <string name="glass_notice_body">Finish one breathing pause in the next %1$s to seal it with gold.</string>
+    <string name="plus_title">Unlure Plus</string>
+    <string name="plus_lede">For as many rules as you need. The protection is already yours.</string>
     <string name="plus_owned">Plus is on. Thank you.</string>
     <string name="plus_with">With Plus</string>
     <string name="plus_rules">As many app rules as you need</string>
     <string name="plus_rules_sub">Free keeps three waits or limits</string>
     <string name="plus_support">An app with no ads</string>
     <string name="plus_support_sub">Nothing is sold and nothing leaves your phone. Plus is how this is paid for</string>
-    <string name="plus_soon">Coming to Plus</string>
-    <string name="plus_soon_sub">More kinds of tree and more than one wood</string>
     <string name="plus_free">Free, for ever</string>
-    <string name="plus_free_block">Blocking adult content, every pane</string>
-    <string name="plus_free_breathe">Breathe, Help now and the glass</string>
+    <string name="plus_free_block">Blocking adult content, all of it</string>
+    <string name="plus_free_breathe">Breathe, Help now and your forest</string>
     <string name="plus_free_lock">The lock</string>
     <string name="plus_free_rules">Quiet hours and your first three app rules</string>
-    <string name="plus_no_store">Plus is sold through Google Play, and this copy of the app has no shop.</string>
+    <string name="plus_no_store">This copy of Unlure has no shop, so nothing in it is closed to you.</string>
     <string name="plus_loading">Asking Google Play for the prices…</string>
     <string name="plus_yearly">Yearly</string>
     <string name="plus_monthly">Monthly</string>
@@ -2755,7 +2722,7 @@
     <string name="plus_start">Start Plus</string>
     <string name="plus_restore">Restore purchases</string>
     <string name="plus_note">Cancel any time in Google Play. Blocking an app is always free.</string>
-    <string name="plus_row_sub">More rules now, more trees soon</string>
+    <string name="plus_row_sub">Every rule you need</string>
     <string name="plus_row_owned">Plus is on</string>
     <string name="plus_rules_limit">Free keeps %1$d waits or limits. Blocking an app is always free.</string>
     <string name="plus_unlock">Unlock with Plus</string>

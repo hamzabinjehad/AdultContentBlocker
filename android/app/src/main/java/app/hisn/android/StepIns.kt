@@ -45,7 +45,8 @@ object StepIns {
     private fun add(context: Context, kind: String, amount: Int) {
         runCatching {
             val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val today = LocalDate.now().toEpochDay()
+            // Unrot counts on the person's own day (before their day end it is still yesterday).
+            val today = GlassMoments.personDay(context)
             val key = "$today:$kind"
             val edit = prefs.edit().putInt(key, prefs.getInt(key, 0) + amount)
             prefs.all.keys.forEach { stored ->
@@ -62,9 +63,12 @@ object StepIns {
      */
     @JvmStatic
     fun keptOutToday(context: Context): Int {
-        val today = day(context, LocalDate.now())
+        val today = today(context)
         return (today[SITES] ?: 0) + (today[ADULT] ?: 0) + pendingSites.get()
     }
+
+    /** Counts per kind for the person's own day, the day Today shows. */
+    fun today(context: Context): Map<String, Int> = day(context, LocalDate.ofEpochDay(GlassMoments.personDay(context)))
 
     /** Counts per kind for one local day. */
     fun day(context: Context, day: LocalDate): Map<String, Int> = runCatching {

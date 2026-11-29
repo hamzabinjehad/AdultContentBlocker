@@ -27,7 +27,7 @@ export function statusLine(reply, state) {
       ? { tone: "wait", text: "Checking protection" }
       : { tone: "warn", text: "Status unavailable" };
   }
-  if (shield.status === "limited") return { tone: "warn", text: "Unrot can’t see every site" };
+  if (shield.status === "limited") return { tone: "warn", text: "Unlure can’t see every site" };
   if (shield.status === "failed") return { tone: "warn", text: "Adult protection needs repair" };
   const needs = (reply.needs ?? []).map((n) => n.kind);
   if (needs.includes("app")) return { tone: "warn", text: "Page checks need the app" };
@@ -128,7 +128,7 @@ export function peopleSummary(people) {
 
 /** "458,000 adult sites", rounded down so it never claims more. */
 export function sitesText(sites) {
-  if (!Number.isFinite(sites) || sites <= 0) return "Unrot’s adult site list";
+  if (!Number.isFinite(sites) || sites <= 0) return "Unlure’s adult site list";
   const rounded = sites >= 10000 ? Math.floor(sites / 1000) * 1000 : sites;
   return `${rounded.toLocaleString("en-US")} adult sites`;
 }
@@ -143,11 +143,11 @@ export function hiddenText(count, picturesOn) {
 
 /** The message under the quick rules after the app answered. */
 export function quickRuleError(reason) {
-  if (reason === "no-feed") return "This site has no feed Unrot can hide.";
+  if (reason === "no-feed") return "This site has no feed Unlure can hide.";
   if (reason === "too-many") return "This browser keeps 40 rules at most. Remove one first.";
   if (reason === "bad-minutes") return "A limit needs 5 minutes or more.";
-  if (reason === "no-app" || reason === "unavailable") return "Unrot did not answer. Nothing was added.";
-  return "Unrot could not add that rule.";
+  if (reason === "no-app" || reason === "unavailable") return "Unlure did not answer. Nothing was added.";
+  return "Unlure could not add that rule.";
 }
 
 /** The popup's `?tab=<id>` override, for testing a page from a tab of its own. */
@@ -193,8 +193,8 @@ export function ruleKeeper(reply) {
 export function plainSummary(reply) {
   const site = reply?.site;
   const today = site?.todaySeconds;
-  if (!site?.distracting) return { title: null, detail: "Not counted. Add a rule and Unrot starts counting." };
-  const where = reply?.app?.connected && !site.local ? "Counted by Unrot" : "Counted in this browser";
+  if (!site?.distracting) return { title: null, detail: "Not counted. Add a rule and Unlure starts counting." };
+  const where = reply?.app?.connected && !site.local ? "Counted by Unlure" : "Counted in this browser";
   if (!Number.isFinite(today) || today < 60) return { title: "Under a minute here today", detail: where };
   return { title: `${duration(today)} here today`, detail: where };
 }

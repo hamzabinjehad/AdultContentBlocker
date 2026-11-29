@@ -88,7 +88,7 @@ struct UnrotProgressPage: View {
             gauge(summary)
             HStack(spacing: 12) {
                 stat("\u{23F3}", RuleSummary.duration(minutes: Int(summary.givenBack / 60)), "Given back")
-                stat("\u{1F331}", "\(summary.daysWithUnrot)", "Days with Unrot")
+                stat("\u{1F331}", "\(summary.daysWithUnrot)", "Days with Unlure")
                 stat("\u{1F32C}", "\(summary.pauses)", "Pauses this week")
                 stat("\u{1F6AB}", "\(summary.closed)", "Closed this week")
             }
@@ -243,7 +243,7 @@ struct UnrotProgressPage: View {
                 }
                 .accessibilityHidden(true)
                 if top.isEmpty {
-                    Text("Nothing counted yet today. Unrot counts only which app is in front, never what is in it.")
+                    Text("Nothing counted yet today. Unlure counts only which app is in front, never what is in it.")
                         .font(.system(size: 12)).foregroundStyle(HnPalette.faint)
                 } else {
                     ForEach(Array(top.enumerated()), id: \.offset) { _, item in

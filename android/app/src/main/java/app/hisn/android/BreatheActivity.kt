@@ -130,6 +130,8 @@ class BreatheActivity : ComponentActivity() {
         val savedRounds = prefs.getInt(ROUNDS_KEY, BreathPattern.BREATHS).takeIf { it in RoundChoices } ?: BreathPattern.BREATHS
         // Opened from a block screen in a hard moment: no choices, straight into 3 · 2 · 1.
         val quick = intent?.getBooleanExtra(EXTRA_QUICK, false) == true
+        // Opened from "only an urge": riding it out to the end seals today's tree with gold.
+        val urge = intent?.getBooleanExtra(EXTRA_URGE, false) == true
         setContent {
             HisnTheme(darkTheme = true) {
                 BreatheScreen(
@@ -138,6 +140,7 @@ class BreatheActivity : ComponentActivity() {
                     initialPattern = saved,
                     initialRounds = savedRounds,
                     quick = quick,
+                    urge = urge,
                     onPatternChosen = { prefs.edit { putString(PATTERN_KEY, it.key) } },
                     onRoundsChosen = { prefs.edit { putInt(ROUNDS_KEY, it) } },
                     onBreathing = { breathing ->
@@ -156,6 +159,8 @@ class BreatheActivity : ComponentActivity() {
          * screen and goes straight to the get-ready count with the saved rounds and pattern.
          */
         const val EXTRA_QUICK = "app.hisn.android.extra.BREATHE_QUICK"
+        /** Set by Unrot's hard-moment sheet: an urge, not a slip. A finished breath seals today's tree with gold. */
+        const val EXTRA_URGE = "app.hisn.android.extra.BREATHE_URGE"
         private const val PATTERN_KEY = "pattern"
         private const val ROUNDS_KEY = "rounds"
     }
@@ -186,6 +191,7 @@ private fun BreatheScreen(
     initialPattern: BreathPattern,
     initialRounds: Int,
     quick: Boolean,
+    urge: Boolean = false,
     onPatternChosen: (BreathPattern) -> Unit,
     onRoundsChosen: (Int) -> Unit,
     onBreathing: (Boolean) -> Unit,
@@ -260,7 +266,12 @@ private fun BreatheScreen(
                     }
                 },
                 // A finished breath, not an opened screen, is what seals a crack with gold.
-                onFinished = { GlassMoments.breathed(glassContext); done = true },
+                onFinished = {
+                    GlassMoments.breathed(glassContext)
+                    // An urge ridden out, on a day without a slip, gives today's tree a gold band.
+                    if (urge && unrot && GlassMoments.personDay(glassContext) !in GlassMoments.brokenDays(glassContext)) GlassMoments.sealToday(glassContext)
+                    done = true
+                },
                 onClose = onClose
             )
         }
@@ -459,6 +470,8 @@ private fun StartBreathing(
             Spacer(Modifier.height(28.dp))
             // The flower waits closed: it only opens once the first breath begins.
             Box(Modifier.size(290.dp).coachTarget("breathe-flower")) { BreathRing(scale = BreathPattern.REST, progress = 0f) }
+            // Unrot: the person's own words from a clean day come back when they help most.
+            if (!app.hisn.android.Edition.islamic) app.hisn.android.nativeshell.GoodDayNote(Modifier.padding(top = 6.dp))
         }
         // The choice sits by the Start button, so the flower has the page to itself.
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) {

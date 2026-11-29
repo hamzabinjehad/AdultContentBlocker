@@ -190,15 +190,25 @@ struct UnrotBreatheView: View {
         VStack(spacing: 16) {
             topBar(title: nil)
             Spacer()
-            Image(sealed ? "glass_gold" : TreeRuns.jarArt(stage: store.forest().stage,
-                                                         look: store.glass().look, night: false))
-                .resizable().scaledToFit().frame(maxWidth: 260)
+            Group {
+                // Today's own tree stays in the glass; a seal is drawn on it in gold.
+                let look = store.glass().look
+                let f = store.forest()
+                if !sealed && look == .broken, let jar = TreeRuns.glassArt(look: look, night: false) {
+                    Image(jar).resizable().scaledToFit()
+                } else {
+                    TreeJarPicture(tree: .init(kind: f.todayKind, stage: store.treeStage(), dry: f.todayDry),
+                                   marks: sealed || look == .gold ? .sealed : look == .cracked ? .cracked : .none)
+                }
+            }
+                .frame(maxWidth: 260, maxHeight: 260)
                 .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 130))
                 .accessibilityHidden(true)
             Text(sealed ? "u.breathe.sealed" : "u.breathe.passed")
                 .font(.uDisplay(34)).foregroundStyle(UPalette.ink).multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
-            Text(sealed ? "u.glass.goldSub" : "u.breathe.passedSub")
+            // A sealed urge leaves the glass clear: the gold band goes on today's tree instead.
+            Text(sealed ? (store.glass().look == .gold ? "u.glass.goldSub" : "u.breathe.sealedUrge") : "u.breathe.passedSub")
                 .font(.subheadline).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
             Text("u.breathe.today \(store.breathsToday())")

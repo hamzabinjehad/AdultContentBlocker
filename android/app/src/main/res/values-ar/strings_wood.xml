@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wood_title">غابتك</string>
-    <string name="wood_sub">%1$d شجرة: واحدة لكل يوم مع Unrot. اضغط على أي شجرة.</string>
     <string name="wood_desc">غابتك: %1$d شجرة، و%2$s استعدته في المجموع</string>
     <string name="wood_today">اليوم: شتلة ما زالت تنمو</string>
     <string name="wood_day1">شجرتك الأولى تنمو تحت الزجاج. بعد 30 يومًا نظيفًا تُزرع هنا.</string>
@@ -18,19 +17,7 @@
     <string name="pr_week">أسبوع</string>
     <string name="pr_month">شهر</string>
     <string name="pr_all">الكل</string>
-    <string name="pr_earned">ما كسبته</string>
-    <string name="pr_first_tree">أول شجرة</string>
     <string name="pr_range_empty">تظهر الأيام هنا عند انتهائها.</string>
-    <plurals name="pr_days">
-        <item quantity="zero">%d يوم</item>
-        <item quantity="one">يوم واحد</item>
-        <item quantity="two">يومان</item>
-        <item quantity="few">%d أيام</item>
-        <item quantity="many">%d يوماً</item>
-        <item quantity="other">%d يوم</item>
-    </plurals>
-    <string name="pr_less_headline">تتصفّح أقل بنسبة %1$d%% من قبل.</string>
-    <string name="pw_avg_day">%1$s في اليوم هذا الأسبوع، الخط المتقطع.</string>
     <string name="pr_than_before">من قبل</string>
     <string name="anp_sleep_unit">ليالٍ هادئة في الأسبوع</string>
     <string name="anp_focus_unit">باقٍ في هذا التركيز</string>

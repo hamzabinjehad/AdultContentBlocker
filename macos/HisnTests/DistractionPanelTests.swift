@@ -155,8 +155,8 @@ final class DistractionPanelTests: XCTestCase {
                                       passed: passed, screenLocked: locked, decide: decide)
         }
         XCTAssertEqual(verdict("com.hnc.Discord"), .block(rule: rule.id, reason: .blocked, until: nil))
-        XCTAssertNil(verdict("app.hisn.Hisn"), "Unrot's own windows are never covered")
-        XCTAssertNil(verdict("com.hnc.Discord", pid: 10), "nor anything in Unrot's own process")
+        XCTAssertNil(verdict("app.hisn.Hisn"), "Unlure's own windows are never covered")
+        XCTAssertNil(verdict("com.hnc.Discord", pid: 10), "nor anything in Unlure's own process")
         XCTAssertNil(verdict("com.hnc.Discord", passed: [501]), "let through for this activation")
         XCTAssertNil(verdict("com.hnc.Discord", locked: true), "nothing is laid over the lock screen")
         XCTAssertEqual(verdict("com.apple.Music"), .allow)

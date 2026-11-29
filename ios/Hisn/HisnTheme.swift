@@ -536,17 +536,35 @@ struct HnStepper: View {
 }
 
 /// One tappable option in a rule editor: icon, name, one honest line.
+/// Painted images an edition draws in place of symbols on shared rows, by symbol name. Empty
+/// (symbols) unless an edition sets it; Unlure sets it for its rule editor.
+private struct HnArtKey: EnvironmentKey { static let defaultValue: [String: String] = [:] }
+
+extension EnvironmentValues {
+    var hnArt: [String: String] {
+        get { self[HnArtKey.self] }
+        set { self[HnArtKey.self] = newValue }
+    }
+}
+
 struct HnOptionRow: View {
     let systemImage: String
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
     let selected: Bool
     let action: () -> Void
+    @Environment(\.hnArt) private var art
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 13) {
-                Image(systemName: systemImage)
+                Group {
+                    if let painted = art[systemImage] {
+                        Image(painted).resizable().scaledToFit().padding(4)
+                    } else {
+                        Image(systemName: systemImage)
+                    }
+                }
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(selected ? .white : HnPalette.accent)
                     .frame(width: 40, height: 40)

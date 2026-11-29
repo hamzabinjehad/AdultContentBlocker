@@ -54,10 +54,10 @@ def copyVisual = tasks.register('copyAndroidVisual', Sync) {
 
 // Each edition's name, in English and Arabic copy. src/main's strings say "Hisn" / "حصن" (and
 // "حِصن"); for any other edition the build writes overrides of only the strings that name the
-// app, so the copy is kept in one place. "Unrot" / "أنروت" are working names.
+// app, so the copy is kept in one place. "Unlure" / "أنلور" is the general edition's name (chosen 2026-11-28; "Unrot" was taken).
 def editions = [
         hisn   : [en: 'Hisn', ar: 'حصن'],
-        general: [en: 'Unrot', ar: 'أنروت'],
+        general: [en: 'Unlure', ar: 'أنلور'],
 ]
 def editionStrings = tasks.register('generateEditionStrings') {
     def resRoot = file('src/main/res')
@@ -228,7 +228,7 @@ dependencies {
         implementation 'org.conscrypt:conscrypt-android:2.5.3'
     }
     // Unrot Plus (general edition only): the Islamic edition ships without billing.
-    generalImplementation 'com.android.billingclient:billing:7.1.1'
+    generalImplementation 'com.android.billingclient:billing:8.0.0'
 
     // UI and UX tests for the shell. Test-only; nothing here reaches a release build.
     androidTestImplementation platform('androidx.compose:compose-bom:2026.09.00')

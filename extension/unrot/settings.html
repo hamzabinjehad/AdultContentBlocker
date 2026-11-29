@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unrot settings</title>
+<title>Unlure settings</title>
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="settings.css">
 </head>
 <body>
 <div class="shell">
 <nav class="side" aria-label="Settings">
-  <div class="brand"><img src="icons/sprout.webp" alt="">Unrot</div>
+  <div class="brand"><img src="icons/sprout.webp" alt="">Unlure</div>
   <a href="#browser" data-view="browser">This browser</a>
   <a href="#places" data-view="places">Your places</a>
   <a href="#calm" data-view="calm">Calm pages</a>
@@ -20,7 +20,7 @@
 <!-- This browser -->
 <section class="view" id="browser" aria-labelledby="browserTitle">
   <h1 id="browserTitle">This browser</h1>
-  <p class="lead" id="browserLead">What Unrot does here. Rules, lists and checks are edited in the Mac app.</p>
+  <p class="lead" id="browserLead">What Unlure does here. Rules, lists and checks are edited in the Mac app.</p>
   <div class="rows">
     <div class="row">
       <img class="e" src="icons/shield.webp" alt="">
@@ -29,7 +29,7 @@
     </div>
     <div class="row">
       <img class="e" src="icons/bolt.webp" alt="">
-      <div class="txt"><b>Connected to the Unrot app</b><small id="appDetail">Checking…</small></div>
+      <div class="txt"><b>Connected to the Unlure app</b><small id="appDetail">Checking…</small></div>
       <span class="u-status" id="appState" hidden></span>
     </div>
     <a class="row link" href="#places">
@@ -66,7 +66,7 @@
       <input type="checkbox" class="u-switch" id="blockShortVideo" disabled>
     </label>
     <p class="msg" id="msgBrowser" role="status"></p>
-    <div class="dashed" id="aloneNote">Unrot works here with or without the Mac app. Alone, this browser keeps its own limits, pauses and Focus (add them from the Unrot button on any site), and this page shows your block list, words and strictness.</div>
+    <div class="dashed" id="aloneNote">Unlure works here with or without the Mac app. Alone, this browser keeps its own limits, pauses and Focus (add them from the Unlure button on any site), and this page shows your block list, words and strictness.</div>
   </div>
 
   <!-- Only while no app has ever connected: this browser authors its own lists. -->
@@ -111,7 +111,7 @@
       <div class="row col">
         <div class="head">
           <img class="e" src="icons/notebook.webp" alt="">
-          <div class="txt"><b>Your words</b><small>One word or phrase per line, 4 to 100 characters. Checked with Unrot’s own list.</small></div>
+          <div class="txt"><b>Your words</b><small>One word or phrase per line, 4 to 100 characters. Checked with Unlure’s own list.</small></div>
         </div>
         <textarea id="customTerms" spellcheck="false" rows="4" aria-label="Your words"></textarea>
         <div class="acts"><button type="button" class="u-btn gold small" data-save="customTerms">Save words</button><span class="msg" id="msgCustomTerms" role="status"></span></div>
@@ -152,7 +152,7 @@
 <!-- Calm pages -->
 <section class="view" id="calm" hidden aria-labelledby="calmTitle">
   <h1 id="calmTitle">Calm pages</h1>
-  <p class="lead">Parts of a site Unrot hides for you, set per site from the Unrot button. Switching one off brings it back at once. The video or post you came for always stays.</p>
+  <p class="lead">Parts of a site Unlure hides for you, set per site from the Unlure button. Switching one off brings it back at once. The video or post you came for always stays.</p>
   <div class="calm-list" id="calmList"></div>
   <form class="add-site" id="addSite">
     <input type="text" id="addSiteHost" dir="ltr" spellcheck="false" autocomplete="off" placeholder="Add a site, like youtube.com" aria-label="Add a site">
@@ -165,7 +165,7 @@
 <!-- Language -->
 <section class="view" id="language" hidden aria-labelledby="languageTitle">
   <h1 id="languageTitle">Language</h1>
-  <p class="lead">For Unrot’s pages in this browser.</p>
+  <p class="lead">For Unlure’s pages in this browser.</p>
   <div class="rows">
     <div class="row">
       <img class="e" src="icons/globe.webp" alt="">
@@ -177,21 +177,21 @@
       </div>
     </div>
   </div>
-  <p class="quiet-line">Unrot’s own words are in English for now. With العربية the pages already read from right to left.</p>
+  <p class="quiet-line">Unlure’s own words are in English for now. With العربية the pages already read from right to left.</p>
 </section>
 
 <!-- About -->
 <section class="view" id="about" hidden aria-labelledby="aboutTitle">
   <h1 id="aboutTitle">About</h1>
-  <p class="lead">Unrot for this browser. The Unrot app on your Mac decides every rule; this extension sees and acts inside the page.</p>
+  <p class="lead">Unlure for this browser. The Unlure app on your Mac decides every rule; this extension sees and acts inside the page.</p>
   <div class="rows">
     <div class="row">
       <img class="e" src="icons/sprout.webp" alt="">
-      <div class="txt"><b>Unrot extension</b><small>Version <span id="version">—</span></small></div>
+      <div class="txt"><b>Unlure extension</b><small>Version <span id="version">—</span></small></div>
     </div>
     <div class="row">
       <img class="e" src="icons/lock.webp" alt="">
-      <div class="txt"><b>No page text, title or history leaves this browser</b><small>Pictures are checked on this Mac. Only a site’s name is shared, and only with the Unrot app on this Mac, to count time and apply your rules.</small></div>
+      <div class="txt"><b>No page text, title or history leaves this browser</b><small>Pictures are checked on this Mac. Only a site’s name is shared, and only with the Unlure app on this Mac, to count time and apply your rules.</small></div>
     </div>
   </div>
 </section>

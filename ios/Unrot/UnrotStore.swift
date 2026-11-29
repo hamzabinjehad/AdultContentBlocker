@@ -1,6 +1,14 @@
 import Foundation
 import SwiftUI
 
+extension TreeRuns {
+    /// The start of a day number's date (the inverse of `dayNumber`).
+    static func date(ofDay day: Int, calendar: Calendar = .current) -> Date {
+        let origin = calendar.startOfDay(for: calendar.date(from: DateComponents(year: 2020, month: 1, day: 1)) ?? Date(timeIntervalSince1970: 0))
+        return calendar.date(byAdding: .day, value: day, to: origin) ?? origin
+    }
+}
+
 /// Everything Unrot remembers about the person, on this iPhone only. Kept in
 /// the App Group so the DeviceActivity monitor can add the day's feed time.
 /// Nothing here leaves the phone; adult numbers never go on a share card.
@@ -98,14 +106,25 @@ final class UnrotStore: ObservableObject {
         /// "day|count" of today's watering acts already shown on Today.
         static let seenActs = "unrot.water.seenActs"
         static let seenTrees = "unrot.water.seenTrees"
-        static let treeSeenSafe = "unrot.tree.seenSafe"
-        static let treeSeenWillow = "unrot.tree.seenWillow"
-        static let treeCelebrated = "unrot.tree.celebrated"
+        /// The last person's day the morning moment looked at (a TreeRuns day number).
+        static let treeSeenDay = "unrot.tree.seenDay"
         static let treeRings = "unrot.tree.rings"
-        static let treeKinds = "unrot.tree.kinds"
+        /// Day number -> kind of that day's tree.
+        static let treeDayKinds = "unrot.tree.dayKinds"
+        /// The person's own seed, for every new day.
         static let treeNextSeed = "unrot.tree.nextSeed"
+        /// Day keys on which a crack (or an urge) was sealed with a breath.
+        static let sealedDays = "unrot.tree.sealedDays"
+        /// When the person last said "only an urge" (seconds since 1970).
+        static let urgeAt = "unrot.tree.urgeAt"
+        /// The hour the person's day ends, 0 to 4.
+        static let dayEnd = "unrot.tree.dayEnd"
         static let eveningMode = "unrot.evening.mode"
         static let eveningAnswered = "unrot.evening.answered"
+        /// "day|stage" of the last tree stage Today has shown (the stage-reached moment).
+        static let stageSeen = "unrot.tree.stageSeen"
+        /// "open", "due" or "shown": the fully-protected moment on Protect.
+        static let fullyProtected = "unrot.protect.full"
     }
 
     /// Tests get a throwaway suite; the app the shared App Group.
@@ -248,60 +267,128 @@ final class UnrotStore: ObservableObject {
         return last[1] == "walk" ? .walked : .breath
     }
 
-    // MARK: - The tree (TreeRuns)
+    // MARK: - The tree (TreeRuns): a tree a day
 
-    /// The forest and the tree under the glass, from the first day and the days the glass broke.
+    /// The hour the person's day ends: 0 midnight, up to 4 in the morning.
+    var dayEndHour: Int { max(0, min(TreeRuns.maxDayEndHour, defaults.integer(forKey: Key.dayEnd))) }
+    func setDayEndHour(_ hour: Int) {
+        defaults.set(max(0, min(TreeRuns.maxDayEndHour, hour)), forKey: Key.dayEnd)
+        objectWillChange.send()
+    }
+
+    #if DEBUG
+    /// Screenshots: `-unrot-hour 13` draws today as if it were a quarter past one.
+    static let debugHour: Int? = {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-unrot-hour"), args.indices.contains(i + 1), let h = Int(args[i + 1]) else { return nil }
+        return max(0, min(23, h))
+    }()
+    #endif
+
+    /// The minute of the clock day (0 to 1439).
+    func clockMinute(_ now: Date = Date()) -> Int {
+        #if DEBUG
+        if let hour = Self.debugHour { return hour * 60 + 15 }
+        #endif
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: now)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    /// The person's own day (a TreeRuns day number): before their day ends it is still yesterday.
+    func treeDay(_ now: Date = Date()) -> Int {
+        TreeRuns.dayOf(calendarDay: TreeRuns.dayNumber(now), minute: clockMinute(now), dayEndHour: dayEndHour)
+    }
+
+    /// The person's own day as a day key ("2026-11-28").
+    func treeDayKey(_ now: Date = Date()) -> String { UnrotFormat.dayKey(TreeRuns.date(ofDay: treeDay(now))) }
+
+    /// Today's stage by the clock: 0 seed, 1 sprout, 2 sapling, 3 young tree, 4 full tree.
+    func treeStage(_ now: Date = Date()) -> Int { TreeRuns.stageAt(minute: clockMinute(now), dayEndHour: dayEndHour) }
+
+    /// Minutes until the person's day ends and today's tree is planted.
+    func minutesToDayEnd(_ now: Date = Date()) -> Int {
+        let minute = clockMinute(now), end = dayEndHour * 60
+        return minute < end ? end - minute : 24 * 60 - minute + end
+    }
+
+    /// The forest and today's tree, from the first day, the days the glass broke, the days a
+    /// crack was sealed and the kinds the person chose.
     func forest(now: Date = Date()) -> TreeRuns.Forest {
-        let today = TreeRuns.dayNumber(now)
+        let today = treeDay(now)
         let start = startedAt.map { TreeRuns.dayNumber($0) } ?? today
-        let broken = Set(allBrokenDays.compactMap { UnrotFormat.date(fromKey: $0).map { TreeRuns.dayNumber($0) } })
-        var forest = TreeRuns.read(startDay: start, today: today, brokenDays: broken)
-        // A seed the person chose for a run replaces the kind the rule would give it.
-        let chosen = chosenKinds
-        if !chosen.isEmpty {
-            forest.trees = forest.trees.map { tree in
-                chosen[String(tree.start)].map { TreeRuns.Tree(start: tree.start, days: tree.days, safe: tree.safe, kind: $0) } ?? tree
-            }
-            if let kind = chosen[String(forest.currentStart)] { forest.currentKind = kind }
-        }
-        return forest
+        return TreeRuns.read(startDay: start, today: today, brokenDays: Self.dayNumbers(allBrokenDays),
+                             sealedDays: Self.dayNumbers(sealedDays), chosen: dayKinds, todayChoice: mySeed)
+    }
+
+    private static func dayNumbers(_ keys: Set<String>) -> Set<Int> {
+        Set(keys.compactMap { UnrotFormat.date(fromKey: $0).map { TreeRuns.dayNumber($0) } })
     }
 
     // MARK: Seeds
 
-    /// Run start (day number) -> the kind the person chose for that tree.
-    private var chosenKinds: [String: String] { defaults.dictionary(forKey: Key.treeKinds) as? [String: String] ?? [:] }
-    /// The seed waiting for the next tree, if one was picked.
-    var nextSeed: String? { defaults.string(forKey: Key.treeNextSeed) }
+    /// Day number -> the kind that day's tree took, kept the first time a day is seen.
+    private var dayKinds: [Int: String] {
+        let saved = defaults.dictionary(forKey: Key.treeDayKinds) as? [String: String] ?? [:]
+        return Dictionary(uniqueKeysWithValues: saved.compactMap { k, v in Int(k).map { ($0, v) } })
+    }
 
-    /// Whether the tree under the glass is still a seed, so its kind may still be changed.
-    func canChangeCurrentSeed(now: Date = Date()) -> Bool { forest(now: now).currentDay <= 2 }
+    private func saveDayKind(_ kind: String, day: Int) {
+        var saved = defaults.dictionary(forKey: Key.treeDayKinds) as? [String: String] ?? [:]
+        saved[String(day)] = kind
+        if saved.count > 800 { for old in saved.keys.compactMap(Int.init).sorted().prefix(saved.count - 800) { saved[String(old)] = nil } }
+        defaults.set(saved, forKey: Key.treeDayKinds)
+    }
 
-    /// Picks an open seed: for the tree under the glass while it is still a seed, else for the next tree.
+    /// The person's own seed: every new day starts with it (a willow comes first after a dry day).
+    var mySeed: String? { defaults.string(forKey: Key.treeNextSeed) }
+
+    /// Whether today's tree is still a seed, so its kind may still be changed.
+    func canChangeCurrentSeed(now: Date = Date()) -> Bool {
+        let f = forest(now: now)
+        return treeStage(now) == 0 && !f.todayDry && f.yesterday?.dry != true
+    }
+
+    /// The kind tomorrow's seed will be.
+    func tomorrowKind(now: Date = Date()) -> String {
+        let f = forest(now: now)
+        if f.todayDry { return TreeRuns.willow }
+        return mySeed ?? TreeRuns.kind(f.planted + 1)
+    }
+
+    /// Picks an open seed as the person's own: for today too while it is still a seed.
     func chooseSeed(_ kind: String, now: Date = Date()) {
         guard TreeRuns.seedOpen(kind, givenBack: givenBackMinutes) else { return }
-        let f = forest(now: now)
-        if f.currentDay <= 2 {
-            var kinds = chosenKinds
-            kinds[String(f.currentStart)] = kind
-            defaults.set(kinds, forKey: Key.treeKinds)
-            defaults.removeObject(forKey: Key.treeNextSeed)
-        } else {
-            defaults.set(kind, forKey: Key.treeNextSeed)
-        }
+        if canChangeCurrentSeed(now: now) { saveDayKind(kind, day: treeDay(now)) }
+        defaults.set(kind, forKey: Key.treeNextSeed)
         objectWillChange.send()
     }
 
-    /// Gives a waiting seed to a run that has just started. Called on refresh, never while drawing.
-    func settleSeeds(now: Date = Date()) {
-        guard let waiting = nextSeed else { return }
-        let f = forest(now: now)
-        var kinds = chosenKinds
-        guard kinds[String(f.currentStart)] == nil, f.currentDay <= 2 else { return }
-        kinds[String(f.currentStart)] = waiting
-        defaults.set(kinds, forKey: Key.treeKinds)
-        defaults.removeObject(forKey: Key.treeNextSeed)
+    /// The first run's pick: no tree has grown yet, so it is today's kind and the person's own seed.
+    func chooseFirstSeed(_ kind: String, now: Date = Date()) {
+        guard TreeRuns.seedOpen(kind, givenBack: 0) else { return }
+        saveDayKind(kind, day: treeDay(now))
+        defaults.set(kind, forKey: Key.treeNextSeed)
         objectWillChange.send()
+    }
+
+    /// Keeps today's kind for good the first time the day is seen. Called on refresh, never while drawing.
+    func settleSeeds(now: Date = Date()) {
+        let f = forest(now: now)
+        guard dayKinds[f.today] == nil else { return }
+        saveDayKind(f.todayKind, day: f.today)
+    }
+
+    // MARK: Sealed days
+
+    /// Every day a crack (or an urge) was sealed with a breath.
+    private(set) var sealedDays: Set<String> {
+        get { Set(defaults.stringArray(forKey: Key.sealedDays) ?? []) }
+        set { defaults.set(Array(Array(newValue).sorted().suffix(800)), forKey: Key.sealedDays) }
+    }
+
+    /// The person said it was only an urge: a breath soon after seals today with gold.
+    func noteUrge(now: Date = Date()) {
+        defaults.set(now.timeIntervalSince1970, forKey: Key.urgeAt)
     }
 
     // MARK: Gold rings
@@ -321,19 +408,43 @@ final class UnrotStore: ObservableObject {
         objectWillChange.send()
     }
 
+    /// Where the three adult switches stand for the fully-protected moment: "open" while one is
+    /// off, "due" when they all came on since, "shown" once Protect has played it. The first
+    /// look ever stores quietly, so someone already protected is not shown it out of nowhere.
+    func noteAdultProtection(allOn: Bool) {
+        let state = defaults.string(forKey: Key.fullyProtected)
+        let next: String
+        if !allOn { next = "open" } else if state == "open" { next = "due" } else if state == nil { next = "shown" } else { return }
+        guard next != state else { return }
+        defaults.set(next, forKey: Key.fullyProtected)
+        objectWillChange.send()
+    }
+
+    /// Protect should play the fully-protected moment now (once, until a switch goes off again).
+    var fullyProtectedMomentDue: Bool { defaults.string(forKey: Key.fullyProtected) == "due" }
+
+    func markFullyProtectedShown() {
+        guard defaults.string(forKey: Key.fullyProtected) != "shown" else { return }
+        defaults.set("shown", forKey: Key.fullyProtected)
+    }
+
+    /// The stage today's tree just reached, once per stage per day: the clock passed 9, 11, 1 or 6
+    /// since the last look on this day. The first look ever stores quietly; a seed, a dry tree and
+    /// the late night before the day ends never celebrate.
+    func stageMomentToShow(now: Date = Date()) -> Int? {
+        let stage = treeStage(now), key = treeDayKey(now)
+        let saved = defaults.string(forKey: Key.stageSeen)?.split(separator: "|")
+        guard saved.map({ $0.count == 2 && String($0[0]) == key && (Int($0[1]) ?? 0) >= stage }) != true else { return nil }
+        defaults.set("\(key)|\(stage)", forKey: Key.stageSeen)
+        guard saved != nil, stage > 0, !forest(now: now).todayDry, clockMinute(now) >= dayEndHour * 60 else { return nil }
+        return stage
+    }
+
     /// Whether today is so far a gold-ring day.
     func ringToday(now: Date = Date()) -> Bool { ringRecord[today(now)] == true }
 
-    /// Gold rings among the days from `start` (a TreeRuns day number) for `days` days; all of them when `days` is nil.
-    func rings(start: Int? = nil, days: Int? = nil) -> Int {
-        let record = ringRecord
-        guard let start, let days else { return record.values.filter { $0 }.count }
-        return record.filter { entry in
-            guard entry.value, let date = UnrotFormat.date(fromKey: entry.key) else { return false }
-            let n = TreeRuns.dayNumber(date)
-            return n >= start && n < start + days
-        }.count
-    }
+    /// Gold-ring days in all.
+    func rings() -> Int { ringRecord.values.filter { $0 }.count }
 
     // MARK: The evening question
 
@@ -344,28 +455,33 @@ final class UnrotStore: ObservableObject {
         objectWillChange.send()
     }
 
-    /// Whether to ask "Was today clean?" now: only if switched on, in the evening, not yet
-    /// answered today, and not on a day the tree already dried. No answer counts as yes.
+    /// Whether to ask "How was today?" now: only if switched on, in the evening (or the late
+    /// night before the person's day ends), not yet answered today, and not on a day the tree
+    /// already dried. No answer counts as clean.
     func eveningDue(now: Date = Date(), calendar: Calendar = .current) -> Bool {
         let mode = eveningMode
-        guard mode > 0, calendar.component(.hour, from: now) >= 20 else { return false }
-        if mode == 2, calendar.component(.weekday, from: now) != 1 { return false }
-        let key = today(now)
+        let minute = clockMinute(now)
+        guard mode > 0, minute >= 20 * 60 || minute < dayEndHour * 60 else { return false }
+        if mode == 2, calendar.component(.weekday, from: TreeRuns.date(ofDay: treeDay(now), calendar: calendar)) != 1 { return false }
+        let key = treeDayKey(now)
         return defaults.string(forKey: Key.eveningAnswered) != key && !allBrokenDays.contains(key)
     }
 
     func answerEvening(now: Date = Date()) {
-        defaults.set(today(now), forKey: Key.eveningAnswered)
+        defaults.set(treeDayKey(now), forKey: Key.eveningAnswered)
         objectWillChange.send()
     }
 
-    /// Notes written during a tree's days, newest first.
-    func notes(start: Int, days: Int) -> [Note] {
-        journal.filter { note in
-            guard let date = UnrotFormat.date(fromKey: note.day) else { return false }
-            let n = TreeRuns.dayNumber(date)
-            return n >= start && n < start + max(1, days)
-        }
+    /// Notes written for one day's tree, newest first.
+    func notes(treeDay day: Int) -> [Note] {
+        let key = UnrotFormat.dayKey(TreeRuns.date(ofDay: day))
+        return journal.filter { $0.day == key }
+    }
+
+    /// The newest note from a finished clean day, for Help now; nil when there is none.
+    func goodDayNote(now: Date = Date()) -> Note? {
+        let todayKey = treeDayKey(now), broken = allBrokenDays
+        return journal.first { $0.day < todayKey && !broken.contains($0.day) }
     }
 
     /// How full today is, 0 to 1: time taken back against the person's own usual day, and acts.
@@ -375,12 +491,12 @@ final class UnrotStore: ObservableObject {
     }
 
     enum TreeMoment: Equatable, Identifiable {
-        /// The tree under the glass dried today after `days` clean days; `safe` trees are untouched.
-        case dried(days: Int, safe: Int)
-        /// The morning after: a willow has started.
-        case willow
-        /// A tree stood 30 days and was planted alive.
-        case planted(kind: String)
+        /// Today's tree dried. `planted` clean trees are untouched; `dry` dry trees in all, today's too.
+        case dried(planted: Int, dry: Int)
+        /// The morning after a dry day: a willow seed, the tree of coming back.
+        case willow(planted: Int)
+        /// Yesterday was clean: its tree is planted in the forest.
+        case planted(kind: String, planted: Int, inARow: Int, great: Bool)
         var id: String {
             switch self {
             case .dried: return "dried"
@@ -390,43 +506,37 @@ final class UnrotStore: ObservableObject {
         }
     }
 
-    /// What just happened to the tree, for the screen shown right after the glass broke.
+    /// What just happened to the tree, for the screen shown right after the person said so.
     func driedMoment(now: Date = Date()) -> TreeMoment {
         let f = forest(now: now)
-        let today = TreeRuns.dayNumber(now)
-        let lived = f.trees.last.flatMap { !$0.safe && $0.start + $0.days == today ? $0.days : nil } ?? 0
-        return .dried(days: lived, safe: f.safeTrees)
+        return .dried(planted: f.planted, dry: f.dryTrees + (f.todayDry ? 1 : 0))
     }
 
-    /// A tree moment for Today, shown once: a tree planted alive since the last look, or the
-    /// willow's first morning. The first look ever stores quietly and shows nothing.
+    /// The morning moment for Today, once a day: yesterday's tree planted, or after a dry day
+    /// the willow seed. The first look ever stores quietly and shows nothing.
     func treeMomentToShow(now: Date = Date()) -> TreeMoment? {
         let f = forest(now: now)
-        let seenSafe = defaults.object(forKey: Key.treeSeenSafe) as? Int
-        defaults.set(f.safeTrees, forKey: Key.treeSeenSafe)
-        if let seenSafe, f.safeTrees > seenSafe, let last = f.trees.last(where: \.safe) { return .planted(kind: last.kind) }
-        if f.currentDay == 1, f.currentKind == TreeRuns.willow,
-           (defaults.object(forKey: Key.treeSeenWillow) as? Int) != f.currentStart {
-            defaults.set(f.currentStart, forKey: Key.treeSeenWillow)
-            return .willow
-        }
-        return nil
+        let seen = defaults.object(forKey: Key.treeSeenDay) as? Int
+        defaults.set(f.today, forKey: Key.treeSeenDay)
+        guard let seen, seen < f.today else { return nil }
+        return morningMoment(f)
     }
 
-    /// The tree stage to celebrate now, if it grew since the last look (sprout, sapling, young
-    /// tree, full tree). Counted in steps across trees, so every tree's stages celebrate once.
-    func treeStageToCelebrate(now: Date = Date()) -> Int? {
-        let f = forest(now: now)
-        let step = f.trees.count * (TreeRuns.lastStage + 1) + f.stage
-        let seen = defaults.object(forKey: Key.treeCelebrated) as? Int
-        defaults.set(max(step, seen ?? step), forKey: Key.treeCelebrated)
-        guard let seen else { return nil }
-        return step > seen && f.stage > 0 ? f.stage : nil
+    /// The morning moment for a forest, whether or not it was seen.
+    func morningMoment(_ f: TreeRuns.Forest) -> TreeMoment? {
+        guard let y = f.yesterday else { return nil }
+        if y.dry { return .willow(planted: f.planted) }
+        return .planted(kind: y.kind, planted: f.planted, inARow: f.inARow, great: y.great)
     }
 
     // MARK: - Derived
 
-    func today(_ now: Date = Date()) -> String { UnrotFormat.dayKey(now) }
+    /// The person's own day ("2026-11-28"): acts, breaths, check-ins, cracks and the sealed day all
+    /// count on it, so a breath at 1 am before their day ends belongs to the same day as its tree.
+    func today(_ now: Date = Date()) -> String { treeDayKey(now) }
+
+    /// The calendar day Screen Time counts feed time on (its schedule runs midnight to midnight).
+    func feedDay(_ now: Date = Date()) -> String { UnrotFormat.dayKey(now) }
 
     func day(_ now: Date = Date()) -> Int {
         startedAt.map { UnrotFormat.dayNumber(start: $0, now: now) } ?? 1
@@ -435,7 +545,7 @@ final class UnrotStore: ObservableObject {
     var gains: [String: Int] {
         guard let startedAt else { return [:] }
         return GivenBack.gains(beforeMinutes: answers.beforeMinutes, measured: feed,
-                               startDay: UnrotFormat.dayKey(startedAt), today: today())
+                               startDay: UnrotFormat.dayKey(startedAt), today: feedDay())
     }
 
     var givenBackMinutes: Int { GivenBack.total(gains) }
@@ -455,6 +565,8 @@ final class UnrotStore: ObservableObject {
         UnrotFormat.lastDays(7, now: now).reduce(0) { $0 + (blockedTries[UnrotFormat.dayKey($1)] ?? 0) }
     }
     var checkedInToday: CheckIn? { checkIns[today()] }
+    /// Every finished breath with Unlure, on any day.
+    var breathsEver: Int { breaths.values.reduce(0, +) }
     var focusActive: Bool { focusUntil > Date().timeIntervalSince1970 }
 
     // MARK: - Changes
@@ -490,13 +602,14 @@ final class UnrotStore: ObservableObject {
     func breakGlass(now: Date = Date()) {
         brokenAt = now.timeIntervalSince1970
         defaults.set(brokenAt, forKey: Key.broken)
-        brokenDays.insert(today(now))
+        // The person's own day: a slip at 1 am before their day ends belongs to the day before.
+        brokenDays.insert(treeDayKey(now))
         defaults.set(Array(brokenDays).sorted(), forKey: Key.brokenDays)
         refreshWater(now: now)
     }
 
-    /// A finished Breathe: counts the pause and seals a fresh crack with gold.
-    /// Returns true when it sealed one.
+    /// A finished Breathe: counts the pause and seals a fresh crack with gold, or an urge the
+    /// person just told of (today's tree gets a gold band). Returns true when it sealed one.
     @discardableResult
     func finishedBreath(now: Date = Date()) -> Bool {
         let key = today(now)
@@ -508,7 +621,16 @@ final class UnrotStore: ObservableObject {
         PauseStore.record(now: now)
         refreshWater(now: now)
         let t = now.timeIntervalSince1970
-        guard GlassState.breathSeals(now: t, crackedAt: crackedAt, sealedAt: sealedAt) else { return false }
+        let urgeAt = defaults.double(forKey: Key.urgeAt)
+        guard GlassState.breathSeals(now: t, crackedAt: crackedAt, sealedAt: sealedAt) else {
+            guard urgeAt > 0, t >= urgeAt, t - urgeAt < GlassState.sealWindow else { return false }
+            defaults.removeObject(forKey: Key.urgeAt)
+            sealedDays.insert(treeDayKey(now))
+            objectWillChange.send()
+            return true
+        }
+        defaults.removeObject(forKey: Key.urgeAt)
+        sealedDays.insert(treeDayKey(now))
         sealedAt = t
         sealedDay = key
         seams += 1
@@ -530,6 +652,14 @@ final class UnrotStore: ObservableObject {
         guard !trimmed.isEmpty, key <= UnrotFormat.dayKey(now) else { return }
         journal = (journal + [Note(text: trimmed, day: key, at: now)])
             .sorted { NotesCalendar.newestFirst(($0.day, $0.at), ($1.day, $1.at)) }
+        save(journal, Key.journal)
+    }
+
+    /// Changes a note's words; an emptied note is removed.
+    func editNote(id: UUID, text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let i = journal.firstIndex(where: { $0.id == id }) else { return }
+        if trimmed.isEmpty { journal.remove(at: i) } else { journal[i].text = trimmed }
         save(journal, Key.journal)
     }
 
@@ -654,7 +784,7 @@ final class UnrotStore: ObservableObject {
         for (offset, used) in demoDays.enumerated() {
             if let d = cal.date(byAdding: .day, value: -(demoDays.count - offset), to: now) { demoFeed[UnrotFormat.dayKey(d)] = used }
         }
-        demoFeed[today(now)] = 40
+        demoFeed[feedDay(now)] = 40
         feed = demoFeed
         defaults.set(demoFeed, forKey: Key.feed)
         // Pauses over two weeks, most in the early afternoon; each one a finished breath.
@@ -670,7 +800,9 @@ final class UnrotStore: ObservableObject {
         walkAways = [:]
         brokenDays = []
         // Water is worked out again from these records; moments start unseen.
-        for key in [Key.waterLedger, Key.lastAct, Key.seenActs, Key.seenTrees, Key.walkAways, Key.brokenDays, Key.celebrated] {
+        for key in [Key.waterLedger, Key.lastAct, Key.seenActs, Key.seenTrees, Key.walkAways, Key.brokenDays, Key.celebrated,
+                    Key.treeSeenDay, Key.treeDayKinds, Key.treeNextSeed, Key.sealedDays, Key.urgeAt, Key.eveningAnswered,
+                    Key.stageSeen, Key.fullyProtected] {
             defaults.removeObject(forKey: key)
         }
         blockedTries = [today(now): 1]
@@ -702,10 +834,39 @@ final class UnrotStore: ObservableObject {
             defaults.set(0, forKey: Key.seenTrees)
             defaults.set(GlassStage.last, forKey: Key.celebrated)
         case "recap": recapSeen = nil
+        // A few weeks of trees for the forest calendar: a dry day with a willow after it,
+        // two days sealed with gold, chosen kinds, and lemon as the person's own seed.
+        case "day":
+            startedAt = cal.date(byAdding: .day, value: -24, to: now)
+            let todayNumber = treeDay(now)
+            func key(_ back: Int) -> String { UnrotFormat.dayKey(TreeRuns.date(ofDay: todayNumber - back)) }
+            brokenDays = [key(9)]
+            defaults.set(Array(brokenDays).sorted(), forKey: Key.brokenDays)
+            sealedDays = [key(16), key(3)]
+            var kinds: [String: String] = [:]
+            for (back, kind) in [(20, "cherry"), (19, "cherry"), (13, "maple"), (12, "lemon"), (6, "cherry"), (5, "lemon"), (4, "lemon"), (2, "lemon"), (1, "lemon")] {
+                kinds[String(todayNumber - back)] = kind
+            }
+            defaults.set(kinds, forKey: Key.treeDayKinds)
+            defaults.set("lemon", forKey: Key.treeNextSeed)
+            journal.append(Note(text: "Walked to the bakery instead of opening my phone in bed. The urge was gone before I got back.",
+                                day: key(11), at: TreeRuns.date(ofDay: todayNumber - 11).addingTimeInterval(22 * 3600 + 48 * 60)))
+            journal.append(Note(text: "Tired, alone, phone in bed. Next time: charge it outside.",
+                                day: key(9), at: TreeRuns.date(ofDay: todayNumber - 9).addingTimeInterval(23 * 3600)))
+            journal.sort { NotesCalendar.newestFirst(($0.day, $0.at), ($1.day, $1.at)) }
         case "focus": focusUntil = now.timeIntervalSince1970 + 18 * 60 + 42; focusLength = 25
         case "onboarding": onboarded = false
+        case "first":
+            // The first days: started today, nothing done yet but the reason.
+            startedAt = now; pauseTimes = []; breaths = [:]; journal = []; checkIns = [:]; blockedTries = [:]
+            feed = [:]; defaults.removeObject(forKey: Key.feed)
         case "tour": tourSeen = false
         default: break
+        }
+        // `-unrot-evening` switches the evening question on, unanswered.
+        if args.contains("-unrot-evening") {
+            defaults.set(1, forKey: Key.eveningMode)
+            defaults.removeObject(forKey: Key.eveningAnswered)
         }
         #endif
     }

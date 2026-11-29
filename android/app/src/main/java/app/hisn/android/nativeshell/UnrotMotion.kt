@@ -81,12 +81,6 @@ internal fun EnterRise(index: Int, content: @Composable () -> Unit) {
     }
 }
 
-/** Wraps a whole block so it rises in; for list items that have no modifier of their own. */
-@Composable
-internal fun Rise(index: Int, content: @Composable () -> Unit) {
-    Box(Modifier.riseIn(index)) { content() }
-}
-
 /** A value from 0 to [target] that grows once on first show and follows later changes. */
 @Composable
 internal fun grow(target: Float, delayMs: Int = 0): Float {

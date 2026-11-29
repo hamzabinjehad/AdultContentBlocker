@@ -113,9 +113,24 @@ private data class NavItem(
     val unselectedIcon: ImageVector
 )
 
-/** Unrot's five tabs, in order: Today 0, Shield 1, Rules 2, Progress 3, You 4. */
-internal const val UNROT_TAB_RULES = 2
-internal const val UNROT_TAB_PROGRESS = 3
+/** Unrot's four tabs, in order: Today 0, Forest 1, Protect 2 (Shield and Rules together), You 3. */
+internal const val UNROT_TAB_FOREST = 1
+internal const val UNROT_TAB_PROTECT = 2
+internal const val UNROT_TAB_YOU = 3
+/** The old names: Rules and the adult protection both live on Protect now, Progress is Forest. */
+internal const val UNROT_TAB_RULES = UNROT_TAB_PROTECT
+internal const val UNROT_TAB_PROGRESS = UNROT_TAB_FOREST
+
+/**
+ * The general edition's tab for a "page" extra written before the four tabs (Today 0, Shield 1,
+ * Rules 2, Progress 3, You 4), as pinned shortcuts and old notifications still carry it.
+ */
+internal fun unrotTabFromLegacyPage(page: Int): Int = when (page) {
+    1, 2 -> UNROT_TAB_PROTECT
+    3 -> UNROT_TAB_FOREST
+    4 -> UNROT_TAB_YOU
+    else -> 0
+}
 
 @Composable
 fun NativeShell(state: HisnState, initialTab: Int = 0, tabRequest: Int = 0, initialDetail: String? = null) {

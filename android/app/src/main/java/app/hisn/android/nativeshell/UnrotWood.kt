@@ -1,6 +1,8 @@
 package app.hisn.android.nativeshell
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.Image
@@ -16,6 +18,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -115,24 +121,6 @@ internal fun UnrotWoodCard(w: WinsSummary) {
     // One tree for every day with Unrot, even the days Android no longer remembers; gains count from their own first day.
     UnrotWoodCard(trees, w.day, w.base.feedMs, w.givenBackMs, treeCount = maxOf(all.size, w.day),
         gainDays = if (w.gains.isNotEmpty()) w.gains.size else w.day - 1)
-}
-
-/**
- * The wood when Android has given no usage numbers yet: still a tree for every day with Unrot,
- * all one size, so the top of Progress is never empty. The dry tree and today's sapling are real.
- */
-@Composable
-internal fun UnrotWoodCardByDays(day: Int) {
-    val context = LocalContext.current
-    val broken = remember { GlassMoments.brokenDay(context) }
-    val trees = remember(day, broken) {
-        val today = LocalDate.now()
-        (day - 1 downTo 1).map { back ->
-            val date = today.minusDays(back.toLong())
-            WoodTree(date, 30 * 60_000L, treeKindFor(date, day - back), date.toEpochDay() == broken, false)
-        }.takeLast(MAX_TREES - 1) + WoodTree(today, 0L, null, today.toEpochDay() == broken, true)
-    }
-    UnrotWoodCard(trees, day, 60 * 60_000L, 0L, treeCount = maxOf(trees.size, day))
 }
 
 /** A wood of sample days, for looking at the trees on a phone with no history (debug builds only). */
@@ -329,193 +317,9 @@ private fun easeBack(t: Float): Float {
 
 
 /** One tree in the paintings' style: dark outline round the whole crown, flat colour, a light edge. */
-/**
- * The hill, drawn (not a generated picture), in the picture's own 360 × 300 units like the
- * prototype's: a glow behind the crest, a far hill, the grass slope, the sandy path down the
- * middle (trees keep off it, see [placeTrees]), grass tufts, flowers and stars that twinkle.
- */
-private fun DrawScope.drawHill(phase: Float) {
-    val k = size.width / 360f
-    fun o(x: Float, y: Float) = Offset(x * k, y * k)
-    fun wave(speed: Float, shift: Float = 0f) = .5f + .5f * sin(phase * speed + shift)
-    fun oval(c: Color, cx: Float, cy: Float, rx: Float, ry: Float, alpha: Float = 1f) =
-        drawOval(c, Offset((cx - rx) * k, (cy - ry) * k), androidx.compose.ui.geometry.Size(rx * 2 * k, ry * 2 * k), alpha)
-    fun glow(c: Color, cx: Float, cy: Float, r: Float, alpha: Float) =
-        drawCircle(Brush.radialGradient(listOf(c.copy(alpha = alpha), Color.Transparent), center = o(cx, cy), radius = r * k), r * k, o(cx, cy))
-    val brass = Color(0xFFB98F45); val lampLight = Color(0xFFFFDF96); val wood = Color(0xFF6B5836)
-    val turn = phase / (2 * PI).toFloat() // 0..1 once per loop
-
-    // the night sky, warm at the horizon
-    drawRect(
-        Brush.verticalGradient(listOf(Color(0xFF05070D), Color(0xFF0B1220), Color(0xFF1A1710)), startY = 0f, endY = 200f * k),
-        size = androidx.compose.ui.geometry.Size(size.width, 200f * k)
-    )
-    drawCircle(
-        Brush.radialGradient(listOf(Color(0xFFFFE2A0).copy(alpha = .55f), Color(0xFFE7C684).copy(alpha = .16f), Color.Transparent), center = o(180f, 124f), radius = 150f * k),
-        150f * k, o(180f, 124f)
-    )
-    for (i in 0 until 26) {
-        val tw = .25f + .7f * wave(2f, i * 1.7f)
-        drawCircle(Color(0xFFFFE9B0).copy(alpha = tw), (if (i % 4 == 0) 1.4f else .8f) * k, o(fieldRnd(i) * 360f, 4f + fieldRnd(i + 40) * 100f))
-    }
-    // the moon
-    drawCircle(Color(0xFFF6E6B8).copy(alpha = .07f), 30f * k, o(300f, 46f))
-    drawCircle(Color(0xFFF6E6B8).copy(alpha = .09f), 21f * k, o(300f, 46f))
-    drawCircle(Color(0xFFF7ECC9), 13f * k, o(300f, 46f))
-    drawCircle(Color(0xFFE3D4A6).copy(alpha = .7f), 3f * k, o(295f, 42f)); drawCircle(Color(0xFFE3D4A6).copy(alpha = .6f), 2f * k, o(304f, 51f))
-    // two clouds, drifting
-    val drift = (wave(1f) - .5f) * 46f
-    for ((cx, cy, c) in listOf(Triple(258f + drift, 56f, Color(0xFF141C2C)), Triple(58f - drift * .6f, 40f, Color(0xFF111827)))) {
-        oval(c, cx, cy + 3f, 22f, 5f, .9f); oval(c, cx - 8f, cy, 9f, 6f, .9f); oval(c, cx + 5f, cy - 2f, 11f, 7f, .9f)
-    }
-    // the far ridge, its pines, a lit glasshouse and an owl
-    drawPath(Path().apply {
-        moveTo(-20f * k, 138f * k); quadraticTo(26f * k, 92f * k, 92f * k, 134f * k); lineTo(262f * k, 136f * k)
-        quadraticTo(326f * k, 90f * k, 380f * k, 120f * k); lineTo(380f * k, 300f * k); lineTo(-20f * k, 300f * k); close()
-    }, Color(0xFF0B1811))
-    val pines = floatArrayOf(18f, 112f, 34f, 104f, 52f, 112f, 300f, 104f, 318f, 98f, 336f, 106f, 354f, 114f)
-    for (i in 0 until pines.size / 2) {
-        val x = pines[i * 2]; val y = pines[i * 2 + 1]
-        for (d in listOf(0f, 6f)) drawPath(Path().apply {
-            moveTo(x * k, (y + d) * k); lineTo((x - 5f - d * .16f) * k, (y + d + 13f) * k); lineTo((x + 5f + d * .16f) * k, (y + d + 13f) * k); close()
-        }, Color(0xFF08130D))
-    }
-    glow(lampLight, 64f, 102f, 16f, .35f + .2f * wave(3f))
-    drawPath(Path().apply {
-        moveTo(56f * k, 110f * k); lineTo(56f * k, 102f * k); lineTo(64f * k, 96f * k); lineTo(72f * k, 102f * k); lineTo(72f * k, 110f * k); close()
-    }, Color(0xFF0B1811))
-    drawRect(lampLight.copy(alpha = .85f), o(59f, 103f), androidx.compose.ui.geometry.Size(10f * k, 6f * k))
-    drawPath(Path().apply {
-        moveTo(56f * k, 110f * k); lineTo(56f * k, 102f * k); lineTo(64f * k, 96f * k); lineTo(72f * k, 102f * k); lineTo(72f * k, 110f * k)
-        moveTo(64f * k, 103f * k); lineTo(64f * k, 109f * k); moveTo(59f * k, 106f * k); lineTo(69f * k, 106f * k)
-    }, brass, style = Stroke(.8f * k))
-    oval(Color(0xFF1C2A22), 318f, 93f, 3.2f, 4.2f)
-    if (wave(1f, 2f) < .97f) { drawCircle(lampLight, .9f * k, o(316.8f, 92f)); drawCircle(lampLight, .9f * k, o(319.2f, 92f)) }
-    // mist over the valley
-    oval(Color(0xFFCFE3C4), 120f + (wave(1f) - .5f) * 60f, 150f, 150f, 13f, .08f)
-    oval(Color(0xFFCFE3C4), 260f - (wave(1f, 1f) - .5f) * 50f, 170f, 130f, 10f, .06f)
-    // the back hill and the slope
-    drawPath(Path().apply {
-        moveTo(-20f * k, 178f * k); quadraticTo(70f * k, 128f * k, 150f * k, 150f * k); quadraticTo(230f * k, 172f * k, 380f * k, 160f * k)
-        lineTo(380f * k, 300f * k); lineTo(-20f * k, 300f * k); close()
-    }, Color(0xFF10241A).copy(alpha = .85f))
-    val slope = Path().apply {
-        moveTo(-10f * k, 150f * k); quadraticTo(180f * k, 98f * k, 370f * k, 150f * k)
-        lineTo(370f * k, 300f * k); lineTo(-10f * k, 300f * k); close()
-    }
-    drawPath(slope, Brush.verticalGradient(0f to Color(0xFF6B9650), .22f to Color(0xFF3A6B3A), .6f to Color(0xFF1B4027), 1f to Color(0xFF081710), startY = 120f * k, endY = 300f * k))
-    // the fields: mown rows that follow the hill, and a little grain so the grass is not flat
-    clipPath(slope) {
-        for (r in 0 until 7) {
-            drawPath(Path().apply {
-                moveTo(-10f * k, (166f + r * 21f) * k); quadraticTo(180f * k, (112f + r * 25f) * k, 370f * k, (166f + r * 21f) * k)
-            }, if (r % 2 == 1) Color(0xFF0A1A10).copy(alpha = .35f) else Color(0xFF9FC77C).copy(alpha = .10f), style = Stroke((7f + r * 1.5f) * k))
-        }
-        for (i in 0 until 180) {
-            drawCircle(if (i % 2 == 0) Color.White.copy(alpha = .04f) else Color.Black.copy(alpha = .08f), .8f * k, o(fieldRnd(i + 900) * 360f, 108f + fieldRnd(i + 1300) * 192f))
-        }
-    }
-    drawPath(Path().apply {
-        moveTo(30f * k, 140f * k); quadraticTo(180f * k, 104f * k, 330f * k, 140f * k); quadraticTo(180f * k, 118f * k, 30f * k, 140f * k); close()
-    }, Color(0xFFFFF0B0).copy(alpha = .34f))
-    // the path and its stepping stones
-    drawPath(Path().apply {
-        moveTo(184f * k, 126f * k)
-        cubicTo(172f * k, 152f * k, 206f * k, 172f * k, 186f * k, 204f * k)
-        cubicTo(170f * k, 230f * k, 136f * k, 250f * k, 140f * k, 300f * k)
-        lineTo(190f * k, 300f * k)
-        cubicTo(186f * k, 258f * k, 212f * k, 238f * k, 224f * k, 208f * k)
-        cubicTo(238f * k, 172f * k, 198f * k, 152f * k, 190f * k, 126f * k)
-        close()
-    }, Brush.verticalGradient(listOf(Color(0xFFBFA56F), Color(0xFF3C301F)), startY = 126f * k, endY = 300f * k), alpha = .55f)
-    val stones = floatArrayOf(183f, 148f, 5f, 192f, 166f, 6f, 198f, 186f, 7f, 190f, 208f, 8f, 176f, 228f, 9f, 164f, 250f, 10f, 158f, 274f, 11f)
-    for (i in 0 until stones.size / 3) {
-        val x = stones[i * 3]; val y = stones[i * 3 + 1]; val r = stones[i * 3 + 2]
-        oval(Color(0xFFD9C08A), x, y, r, r * .42f, .5f); oval(Color(0xFFF3E2B4), x, y - .8f, r - 1.2f, r * .3f, .35f)
-    }
-    // the gate at the top of the path
-    glow(lampLight, 187f, 116f, 9f, .4f + .15f * wave(3f, 1f))
-    drawPath(Path().apply {
-        moveTo(178f * k, 133f * k); lineTo(178f * k, 122f * k)
-        arcTo(androidx.compose.ui.geometry.Rect(178f * k, 113f * k, 196f * k, 131f * k), 180f, 180f, false)
-        lineTo(196f * k, 133f * k)
-    }, brass, style = Stroke(1.7f * k, cap = StrokeCap.Round))
-    drawCircle(Color(0xFFFFE7A6), 1.5f * k, o(187f, 115.5f))
-    // the fence along the back of the hill
-    for (i in 0 until 8) { val x = 26f + i * 13f; val y = crest(x) + 24f; drawLine(Color(0xFF5B4A2E), o(x, y), o(x, y - 9f), 1.7f * k, StrokeCap.Round) }
-    for (d in listOf(18f, 21.5f)) drawPath(Path().apply {
-        moveTo(26f * k, (crest(26f) + d) * k); quadraticTo(72f * k, (crest(72f) + d - 3f) * k, 117f * k, (crest(117f) + d) * k)
-    }, wood, style = Stroke(1.1f * k))
-    // the pond: the moon on the water, lily pads, a ripple, reeds and a bench
-    oval(Color(0xFF06100C), 310f, 222f, 34f, 9.5f)
-    drawOval(Brush.verticalGradient(listOf(Color(0xFF2B4A63), Color(0xFF0B1A26)), startY = 212.5f * k, endY = 229.5f * k), Offset(278f * k, 212.5f * k), androidx.compose.ui.geometry.Size(64f * k, 17f * k))
-    oval(Color(0xFFF7ECC9), 318f, 220f, 7f * (.55f + .45f * wave(1.7f)), 1.4f, .35f + .45f * wave(1.7f))
-    oval(Color(0xFFF7ECC9), 304f, 223f, 11f * (.6f + .4f * wave(1.7f, 2f)), 1f, .35f)
-    oval(Color(0xFF2F5A38), 296f, 219f, 4f, 1.5f); oval(Color(0xFF2F5A38), 325f, 224f, 3.4f, 1.3f); drawCircle(Color(0xFFF7D7DC), 1f * k, o(297f, 218.4f))
-    drawOval(Color(0xFFCFE3FF).copy(alpha = (1f - turn) * .6f), Offset((312f - 6f * (.3f + 2.3f * turn)) * k, (222f - 1.8f * (.3f + 2.3f * turn)) * k),
-        androidx.compose.ui.geometry.Size(12f * (.3f + 2.3f * turn) * k, 3.6f * (.3f + 2.3f * turn) * k), style = Stroke(.6f * k))
-    for ((x, h) in listOf(280f to 12f, 283f to 9f, 340f to 11f, 337f to 7f)) drawLine(Color(0xFF86B565).copy(alpha = .8f), o(x, 222f), o(x, 222f - h), 1.1f * k, StrokeCap.Round)
-    for ((a, b) in listOf(o(260f, 210f) to o(276f, 210f), o(260f, 206f) to o(276f, 206f), o(262f, 210f) to o(262f, 214f), o(274f, 210f) to o(274f, 214f), o(261f, 210f) to o(261f, 204f), o(275f, 210f) to o(275f, 204f)))
-        drawLine(wood, a, b, 1.4f * k, StrokeCap.Round)
-    // grass that sways, wildflowers, mushrooms and dew
-    for (i in 0 until 34) {
-        val x = 8f + fieldRnd(i + 3) * 344f; if (x > 150f && x < 226f) continue
-        val y = crest(x) + 34f + fieldRnd(i + 70) * 150f; val h = 6f + fieldRnd(i + 9) * 5f; val lean = sin(phase + i * .7f) * 1.6f
-        for (dx in listOf(-3.5f, 0f, 3.5f)) drawLine(Color(0xFF8FBD6C).copy(alpha = .7f), o(x, y), o(x + dx + lean, y - h - (if (dx == 0f) 2f else 0f)), 1.2f * k, StrokeCap.Round)
-    }
-    val petals = listOf(Color(0xFFFFF6D8), Color(0xFFF7E6BB), Color(0xFFE7C684), Color(0xFFCFE3FF))
-    for (i in 0 until 30) {
-        val x = 6f + fieldRnd(i + 200) * 348f; if (x > 150f && x < 226f) continue
-        val y = crest(x) + 40f + fieldRnd(i + 260) * 150f; val lean = sin(phase + i * 1.1f) * 1.2f
-        drawLine(Color(0xFF86B565).copy(alpha = .7f), o(x, y), o(x + lean, y - 5f), .9f * k)
-        drawCircle(petals[i % 4], (if (i % 3 == 0) 2.1f else 1.5f) * k, o(x + lean, y - 6f))
-    }
-    for ((x, y, c) in listOf(Triple(84f, 268f, Color(0xFFD9805C)), Triple(90f, 271f, Color(0xFFE7C684)), Triple(262f, 276f, Color(0xFFD9805C)))) {
-        drawLine(Color(0xFFE9DFC8), o(x, y), o(x, y - 4f), 1.3f * k, StrokeCap.Round)
-        drawArc(c, 180f, 180f, true, Offset((x - 3.2f) * k, (y - 6.6f) * k), androidx.compose.ui.geometry.Size(6.4f * k, 5.2f * k))
-    }
-    for (i in 0 until 16) {
-        val x = 10f + fieldRnd(i + 700) * 340f; if (x > 150f && x < 226f) continue
-        val tw = wave(1.5f, i * .9f)
-        drawCircle(Color(0xFFFFF6D8).copy(alpha = .2f + .7f * tw), (1f + .8f * tw) * k, o(x, crest(x) + 46f + fieldRnd(i + 740) * 130f))
-    }
-    // three lanterns on the path, with moths
-    val lamps = floatArrayOf(170f, 156f, 214f, 200f, 146f, 250f)
-    for (i in 0 until 3) {
-        val x = lamps[i * 2]; val y = lamps[i * 2 + 1]
-        glow(lampLight, x, y - 15f, 20f, .34f + .2f * wave(3f, i * 1.1f))
-        drawLine(Color(0xFF3A2F1C), o(x, y), o(x, y - 13f), 1.6f * k, StrokeCap.Round)
-        drawRoundRect(Color(0xFFFFE7A6), o(x - 3.2f, y - 21f), androidx.compose.ui.geometry.Size(6.4f * k, 8f * k), androidx.compose.ui.geometry.CornerRadius(1.6f * k))
-        drawPath(Path().apply { moveTo((x - 4.2f) * k, (y - 21f) * k); lineTo((x + 4.2f) * k, (y - 21f) * k); lineTo((x + 2f) * k, (y - 24.4f) * k); lineTo((x - 2f) * k, (y - 24.4f) * k); close() }, brass)
-        drawRect(brass, o(x - 4f, y - 13.5f), androidx.compose.ui.geometry.Size(8f * k, 1.6f * k))
-        for (j in 0 until 2) { val a = phase * (2f + j) + i * 2f + j * 3f; drawCircle(Color(0xFFFFF3CF), .9f * k, o(x + cos(a) * 6f, y - 17f + sin(a) * 4.5f)) }
-    }
-    // a rabbit in the grass: two small hops at the start of each loop
-    val hop = if (turn < .16f) -abs(sin(turn / .16f * 2f * PI.toFloat())) * 5f else 0f
-    val ear = if (turn > .5f && turn < .58f) -2f else 0f
-    val rx = 112f; val ry = 236f + hop
-    oval(Color.Black, rx, 238.5f, 8f, 2f, .4f)
-    oval(Color(0xFFCFC6B4), rx, ry - 3f, 6.5f, 4.8f); drawCircle(Color(0xFFF1EBDC), 2f * k, o(rx - 6.5f, ry - 1.5f))
-    drawCircle(Color(0xFFD9D0BE), 3.4f * k, o(rx + 5.5f, ry - 7f))
-    oval(Color(0xFFD9D0BE), rx + 4.2f + ear, ry - 12.5f, 1.2f, 3.8f); oval(Color(0xFFC3B9A6), rx + 6.8f + ear, ry - 12.2f, 1.2f, 3.6f)
-    drawCircle(Color(0xFF1A1612), .7f * k, o(rx + 6.8f, ry - 7.4f))
-    // rocks, and the dark grass at the front edge
-    oval(Color(0xFF1C2A20), 72f, 282f, 7f, 3.5f); oval(Color(0xFF3A4C3E), 68f, 280.5f, 4f, 1.6f); oval(Color(0xFF1C2A20), 250f, 286f, 9f, 4f)
-    drawPath(Path().apply {
-        moveTo(-10f * k, size.height + 4f * k)
-        var x = -10f
-        for (i in 0 until 48) { val h = 7f + fieldRnd(i + 500) * 13f; lineTo((x + 4f) * k, size.height + (4f - h) * k); lineTo((x + 7.9f) * k, size.height + 4f * k); x += 7.9f }
-        lineTo(x * k, size.height + 10f * k); lineTo(-10f * k, size.height + 10f * k); close()
-    }, Color(0xFF040A07))
-    // the slope sinks into the card
-    drawRect(Brush.verticalGradient(listOf(Color.Transparent, WoodCard), startY = size.height * .84f, endY = size.height), topLeft = Offset(0f, size.height * .84f))
-}
 
 /** The card the wood sits in: the onyx ground, a shade lifted. */
 private val WoodCard = Color(0xFF0B0B0C)
-
-/** A steady pseudo-random 0..1 for [i], so the field is the same field every time it is drawn. */
-private fun fieldRnd(i: Int): Float { val v = kotlin.math.sin(i * 127.1 + 311.7) * 43758.5453; return (v - kotlin.math.floor(v)).toFloat() }
 
 /**
  * The painted trees (one family for Android, iPhone and Mac), each on its own patch of grass.
@@ -574,16 +378,38 @@ private fun DrawScope.drawTree(t: WoodTree, root: Offset, h: Float, sway: Float,
 
 
 
-private const val FOREST_SHOWN = 7
+/** Finished trees on the hill: the newest nine, and today's at the front makes ten. */
+private const val FOREST_SHOWN = 9
 
 /** One tree of the forest as the hill draws it: its painting, its height (1 is full), and its small label. */
 private class ForestPlace(val art: ImageBitmap, val factor: Float, val label: String, val line: String, val now: Boolean, val view: TreeView)
 
 /**
- * Forest (design/unrot-concept-2026-11-28): the painted hill carries the trees that left the glass,
- * oldest at the back. A tree planted alive stands full size in its own kind; a dry one is as tall
- * as the days it lived, each with its days; today's tree stands at the front by its stage. Over the
- * lower edge, the one number of the page: every clean day, which never goes down.
+ * Where the forest's trees stand (premium pass, 04): two rows with depth. The older half stands in
+ * the back row, smaller and higher up the hill; the newer half, today's last, in the front row,
+ * bigger and lower. Up to four trees stand in one front row. The path down the middle stays clear.
+ */
+private fun placeForest(n: Int): List<Spot> {
+    val back = if (n <= 4) 0 else n / 2
+    val front = n - back
+    fun bank(u: Float) = if (u < .5f) 40f + u * 2f * 112f else 228f + (u - .5f) * 2f * 98f
+    return List(n) { i ->
+        val inBack = i < back
+        val c = if (inBack) i else i - back
+        val inRow = if (inBack) back else front
+        val u = (c + (if (inBack) .62f else .5f)) / (inRow + (if (inBack) .24f else 0f))
+        // one place alone (day one) stands on the open grass right of the path
+        val x = if (n == 1) 292f else bank(u.coerceIn(0f, 1f))
+        val y = crest(x) + when { back == 0 -> 62f; inBack -> 22f; else -> 78f }
+        Spot(x / 360f, y / 300f, if (inBack) 0 else 1, when { back == 0 -> 1.5f; inBack -> .92f; else -> 1.38f })
+    }
+}
+
+/**
+ * Forest (design/unrot-daily-tree-2026-11-28): one tree for every day. Over the top, the trees
+ * planted (a count that only goes up), days in a row and days sealed with gold, and the forest's
+ * level; the painted hill carries the last week's trees, today's at the front by its stage; under
+ * it a month calendar of trees. Tapping a tree opens its day.
  */
 @Composable
 internal fun UnrotForestCard(forest: app.hisn.core.TreeRuns.Forest, givenBackMs: Long, onOpen: (String) -> Unit = {}) {
@@ -604,57 +430,42 @@ internal fun UnrotForestCard(forest: app.hisn.core.TreeRuns.Forest, givenBackMs:
     val saplingArt = ImageBitmap.imageResource(R.drawable.unrot_tree_sapling)
     val soilArt = ImageBitmap.imageResource(R.drawable.unrot_tree_soil)
     val context = LocalContext.current
-    // The kind the person chose for a run, else the rule's kind (UnrotSeeds).
-    val chosen = remember(forest, UnrotSeeds.version.intValue) { UnrotSeeds.runKinds(context) }
+    val locale = appLocale()
     val rings = remember(forest, UnrotRings.version.intValue) { UnrotRings.count(context) }
+    val stage = remember(forest) { UnrotTrees.stage(context) }
     var sheetFor by remember { mutableStateOf<TreeView?>(null) }
-    val places = remember(forest, chosen) {
+    val places = remember(forest, stage, locale) {
         val res = context.resources
-        // the newest seven that left the glass, as the iPhone draws them
+        val short = DateTimeFormatter.ofPattern("d MMM", locale)
+        // the last week's trees, as the iPhone draws them, and today's at the front
         val finished = forest.trees.takeLast(FOREST_SHOWN).map { t ->
-            val view = treeViewOf(t, chosen)
-            val art = if (t.safe) kinds[view.kind] ?: kinds.getValue("oak") else dryArt
-            // a dry tree is as tall as the days it lived, never so small it cannot be seen
-            val factor = if (t.safe) 1f else (t.days / app.hisn.core.TreeRuns.SAFE_DAYS.toFloat()).coerceIn(.38f, 1f)
-            val line = if (t.safe) res.getString(R.string.tr_pick_safe, res.getString(treeKindName(view.kind)), t.days)
-                else res.getQuantityString(R.plurals.tr_pick_dry, t.days, t.days)
-            ForestPlace(art, factor, res.getString(R.string.tr_tree_days, t.days), line, false, view)
+            val view = treeViewOf(t, stage)
+            val art = if (t.dry) dryArt else kinds[t.kind] ?: kinds.getValue("oak")
+            val factor = when { t.dry -> .82f; t.great -> 1.3f; else -> 1f }
+            val date = LocalDate.ofEpochDay(t.day)
+            ForestPlace(art, factor, date.dayOfMonth.toString(), treeLine(res, view, locale) + " · " + date.format(short), false, view)
         }
-        val stage = forest.stage()
         val nowArt = when {
-            forest.currentDay <= 0 || stage == 0 -> soilArt
-            stage <= 2 -> saplingArt
-            else -> kinds[UnrotSeeds.kindOf(chosen, forest.currentStart, forest.currentKind)] ?: kinds.getValue("oak")
+            forest.todayDry -> dryArt
+            stage == 0 -> soilArt
+            stage < app.hisn.core.TreeRuns.LAST_STAGE -> saplingArt
+            else -> kinds[forest.todayKind] ?: kinds.getValue("oak")
         }
-        val nowFactor = when { forest.currentDay <= 0 || stage == 0 -> .55f; stage <= 2 -> .7f; stage == 3 -> .8f; else -> 1f }
-        finished + ForestPlace(nowArt, nowFactor, res.getString(R.string.tr_tree_now),
-            res.getString(R.string.tr_pick_now, forest.currentDay), true, currentTreeView(forest, chosen))
+        val nowFactor = when { forest.todayDry -> .82f; stage == 0 -> .55f; stage <= 2 -> .7f; stage == 3 -> .8f; else -> 1f }
+        val today = currentTreeView(forest, stage)
+        finished + ForestPlace(nowArt, nowFactor, res.getString(R.string.tr_tree_now), treeLine(res, today, locale), true, today)
     }
     var picked by remember(places) { mutableIntStateOf(places.lastIndex) }
-    val desc = stringResource(R.string.tr_forest_desc, forest.cleanDays, forest.safeTrees, forest.dryTrees)
+    val desc = stringResource(R.string.tr_forest_desc, forest.planted, forest.dryTrees)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFF8E8C0))
 
     Column(Modifier.fillMaxWidth().background(WoodCard).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        // The one number of the page first: every clean day, which never goes down.
-        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f)) {
-                Text(forest.cleanDays.toString(), style = MaterialTheme.typography.displayLarge.storySerif().copy(
-                    fontSize = 54.sp, lineHeight = 58.sp, fontWeight = FontWeight.Light,
-                    brush = Brush.verticalGradient(listOf(Color(0xFFFFF6DC), Color(0xFFF8E8C0), Color(0xFFE7C684)))),
-                    maxLines = 1, modifier = Modifier.semantics { heading() })
-                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.tr_clean_days_label, forest.cleanDays),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), color = Color.White, maxLines = 1)
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (forest.safeTrees > 0) WoodChip { Image(bitmap = kinds.getValue("oak"), contentDescription = null, modifier = Modifier.size(18.dp)); Text(forest.safeTrees.toString(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White) }
-                if (givenBackMs >= 60_000L) WoodChip {
-                    Image(androidx.compose.ui.res.painterResource(R.drawable.unrot_3d_hourglass), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(Wins.short(givenBackMs), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Color.White)
-                }
-            }
-        }
-        val layout = remember(places) { placeTrees(places.size) }
+        val layout = remember(places) { placeForest(places.size) }
+        // Day one: no tree is finished yet, so today's place on the hill is a dashed spot for tonight.
+        val dayOne = forest.trees.isEmpty()
+        val tonight = stringResource(R.string.up3_forest_tonight)
+        val tonightStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = GlassGoldW)
         Box(Modifier.fillMaxWidth()) {
             Canvas(
                 Modifier.fillMaxWidth().aspectRatio(1080f / 864f).clipToBounds()
@@ -666,7 +477,7 @@ internal fun UnrotForestCard(forest: app.hisn.core.TreeRuns.Forest, givenBackMs:
                                 val (x, y) = layout[i].pos(wpx, hpx)
                                 abs(x - tap.x) + abs(y - hpx * .05f - tap.y) * .6f
                             }
-                            // a tap picks the tree and opens its page
+                            // a tap picks the tree and opens its day
                             if (best != null) { picked = best; haptics.tick(); sheetFor = places.getOrNull(best)?.view }
                         }
                     }
@@ -681,15 +492,47 @@ internal fun UnrotForestCard(forest: app.hisn.core.TreeRuns.Forest, givenBackMs:
                     val grow = easeBack(((appear.value - i * (.7f / layout.size)) / .3f).coerceIn(0f, 1f))
                     if (grow <= 0f) return@forEach
                     val h = size.width * .105f * spot.scale * t.factor * grow
+                    if (dayOne && t.now) {
+                        // the ghost spot: a dashed arch where tonight's tree will stand, breathing slowly
+                        val beat = .5f + .5f * sin(p * 2f)
+                        val gw = size.width * .13f; val gh = gw * 1.25f
+                        val tl = Offset(x - gw / 2, y - gh)
+                        drawCircle(Brush.radialGradient(listOf(GlassGoldW.copy(alpha = .10f + .14f * beat), Color.Transparent), center = Offset(x, y - gh / 2), radius = gh),
+                            gh, Offset(x, y - gh / 2))
+                        val ghost = Path().apply {
+                            addRoundRect(androidx.compose.ui.geometry.RoundRect(tl.x, tl.y, tl.x + gw, tl.y + gh,
+                                topLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(gw / 2), topRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(gw / 2),
+                                bottomLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(gw * .14f), bottomRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(gw * .14f)))
+                        }
+                        drawPath(ghost, GlassGoldW.copy(alpha = .45f + .35f * beat), style = Stroke(1.5.dp.toPx(),
+                            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
+                        val text = measurer.measure(tonight, tonightStyle)
+                        drawText(text, topLeft = Offset(x - text.size.width / 2f, y - gh / 2 - text.size.height / 2f))
+                        return@forEach
+                    }
                     if (i == picked) drawCircle(Brush.radialGradient(listOf(GlassGoldW.copy(alpha = .35f), Color.Transparent), center = Offset(x, y - h * .5f), radius = h * .9f), h * .9f, Offset(x, y - h * .5f))
                     drawOval(Color.Black.copy(alpha = .42f), Offset(x - h * .42f, y - h * .08f), androidx.compose.ui.geometry.Size(h * .9f, h * .24f))
+                    // a great tree stands in a soft halo of its own
+                    if (t.view.great) {
+                        val hc = Offset(x, y - h * .6f); val hr = h * 1.2f
+                        drawCircle(Brush.radialGradient(0f to Color(0xFFFFF4D6).copy(alpha = .75f), .45f to Color(0xFFF8E8C0).copy(alpha = .38f),
+                            .75f to Color(0xFFE7C684).copy(alpha = .12f), 1f to Color.Transparent, center = hc, radius = hr), hr, hc)
+                    }
+                    // today's tree breathes with a slow light
                     if (t.now) drawCircle(Brush.radialGradient(listOf(Color(0xFFFFDF96).copy(alpha = .30f + .25f * (.5f + .5f * sin(p * 2f))), Color.Transparent), center = Offset(x, y - h * .5f), radius = h), h, Offset(x, y - h * .5f))
                     val side = (h * 1.3f).toInt().coerceAtLeast(1)
                     rotate(sin(p + i * .8f) * 2.2f * .6f, pivot = Offset(x, y)) {
                         drawImage(t.art, dstOffset = androidx.compose.ui.unit.IntOffset((x - side / 2f).toInt(), (y - side * .9f).toInt()),
                             dstSize = androidx.compose.ui.unit.IntSize(side, side), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
                     }
-                    // its days, small, just under its foot
+                    // a day sealed with gold wears a thin gold ring round the grass at its foot
+                    if (t.view.sealed) {
+                        val rw = side * .78f; val rh = rw * .28f
+                        val tl = Offset(x - rw / 2, y - side * .02f - rh / 2)
+                        drawOval(GlassGoldW.copy(alpha = .30f), tl, androidx.compose.ui.geometry.Size(rw, rh), style = Stroke(4.dp.toPx()))
+                        drawOval(GlassGoldW, tl, androidx.compose.ui.geometry.Size(rw, rh), style = Stroke(1.5.dp.toPx()))
+                    }
+                    // its day of the month, small, just under its foot
                     if (grow >= 1f) {
                         val text = measurer.measure(t.label, labelStyle)
                         val tl = Offset(x - text.size.width / 2f, y + 2.dp.toPx())
@@ -702,20 +545,220 @@ internal fun UnrotForestCard(forest: app.hisn.core.TreeRuns.Forest, givenBackMs:
             }
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, .78f to Color.Transparent, 1f to WoodCard)))
         }
-        places.getOrNull(picked)?.let { t ->
+        if (dayOne) {
+            // "Stay clean today": what tonight brings, in gold, where the first tree's line will be.
+            val kind = stringResource(treeKindName(forest.todayKind)).lowercase(locale)
+            val cardShape = RoundedCornerShape(16.dp)
+            Column(
+                Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(cardShape).background(Color(0xFF1C1A16))
+                    .border(1.dp, GlassGoldW.copy(alpha = .55f), cardShape).padding(horizontal = 14.dp, vertical = 11.dp)
+            ) {
+                Text(stringResource(R.string.up3_day1_title), style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                    color = Color(0xFFF5F1E9), modifier = Modifier.semantics { heading() })
+                Text(stringResource(R.string.up3_day1_body, kind), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
+                    color = Color(0xFFB9AE9A), modifier = Modifier.padding(top = 2.dp))
+            }
+        } else places.getOrNull(picked)?.let { t ->
             Text(t.line, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 18.dp))
         }
-        // Days the shield stayed closed all day, of all time. A zero is not a record: hidden until the first ring.
-        if (rings > 0) Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GoldRingMark(Modifier.size(16.dp), lit = rings > 0)
-            Text(stringResource(R.string.tr_rings_count, rings), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFF8E8C0))
+        // Three counts: trees planted (it never goes down), days in a row, and days sealed with gold.
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ForestCount(forest.planted.toString(), androidx.compose.ui.res.pluralStringResource(R.plurals.tr_stat_planted, forest.planted), Modifier.weight(1f))
+            ForestCount(forest.inARow.toString(), androidx.compose.ui.res.pluralStringResource(R.plurals.fr2_in_a_row, forest.inARow), Modifier.weight(1f))
+            ForestCount(forest.sealedTrees.toString(), stringResource(R.string.tr_cal_sealed), Modifier.weight(1f))
         }
+        // Days the shield stayed closed all day, of all time. A zero is not a record: hidden until the first.
+        if (rings > 0) Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GoldRingMark(Modifier.size(16.dp), lit = rings > 0)
+            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.fr2_closed_days, rings, rings), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFF8E8C0))
+        }
+        ForestCalendar(forest, stage, Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp)) { view -> haptics.tick(); sheetFor = view }
     }
     sheetFor?.let { view ->
         UnrotTreeSheet(
             view,
-            onSeedBox = if (view.status == TreeView.GROWING && UnrotSeeds.canChangeNow(forest)) ({ onOpen("seedbox") }) else null,
+            onSeedBox = if (view.today && UnrotSeeds.canChangeToday(context, forest)) ({ onOpen("seedbox") }) else null,
             onDismiss = { sheetFor = null }
+        )
+    }
+}
+
+/** One of Forest's three counts: a number in the serif and what it counts. */
+@Composable
+private fun ForestCount(value: String, label: String, modifier: Modifier) {
+    Column(
+        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = .05f))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(value, style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 24.sp), color = Color(0xFFF8E8C0), maxLines = 1)
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp), color = Color(0xFFB9AE9A), maxLines = 2)
+    }
+}
+
+/**
+ * Forest's title is its level (design/unrot-app-v2-2026-11-29): "A grove", "19 trees · a wood at
+ * 30", and a thin bar to the next level.
+ */
+@Composable
+internal fun ForestLevelTitle(planted: Int, onShare: (() -> Unit)? = null, onHelp: () -> Unit) {
+    val level = app.hisn.core.TreeRuns.level(planted)
+    val next = app.hisn.core.TreeRuns.nextLevelAt(planted)
+    val from = app.hisn.core.TreeRuns.levelStartAt(planted)
+    val part = if (next <= 0) 1f else ((planted - from).toFloat() / (next - from)).coerceIn(0f, 1f)
+    val trees = androidx.compose.ui.res.pluralStringResource(R.plurals.tr_chip_trees, planted, planted)
+    val sub = if (next <= 0) trees else trees + " · " + stringResource(R.string.tr_level_next,
+        stringResource(forestLevelName(app.hisn.core.TreeRuns.level(next))).replaceFirstChar { it.lowercase(appLocale()) }, next)
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(forestLevelName(level)), style = MaterialTheme.typography.headlineLarge.storySerif().copy(fontSize = 32.sp, lineHeight = 38.sp),
+                modifier = Modifier.weight(1f).semantics { heading() })
+            // Share sits in the title bar again, beside "?" (BEST-OF-BOTH 10). Only the trees go out.
+            if (onShare != null) androidx.compose.material3.IconButton(onClick = onShare) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Share,
+                    contentDescription = stringResource(R.string.fr2_share), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            androidx.compose.material3.IconButton(onClick = onHelp) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.HelpOutline,
+                    contentDescription = stringResource(R.string.explain_progress_title), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val gold = MaterialTheme.colorScheme.primary
+        val shown = grow(part, 300)
+        Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = .10f))) {
+            Box(Modifier.fillMaxWidth(shown).height(4.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(Brush.horizontalGradient(listOf(Color(0xFFA57F3E), gold))))
+        }
+    }
+}
+
+/** "Lemon tree", "Dry cherry", "Young olive tree": a day's tree in words, outside composition. */
+private fun treeLine(res: android.content.res.Resources, view: TreeView, locale: java.util.Locale): String {
+    val name = res.getString(treeKindName(view.kind)).lowercase(locale)
+    val words = when {
+        view.dry -> res.getString(R.string.tr_plaque_dry, name)
+        else -> when (view.stage) {
+            0 -> res.getString(R.string.tr_plaque_seed, name)
+            1 -> res.getString(R.string.tr_plaque_sprout, name)
+            2 -> res.getString(R.string.tr_plaque_sapling, name)
+            3 -> res.getString(R.string.tr_plaque_young, name)
+            else -> res.getString(R.string.tr_plaque_full, name)
+        }
+    }
+    return words.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+}
+
+/**
+ * A month of trees, Monday first: each finished day shows the tree it grew (its kind, a willow
+ * after a dry day, a dry tree), a small gold ring on a day sealed with gold and a star on a great
+ * tree; today is outlined in gold at its stage. Days before the first one stay blank.
+ */
+@Composable
+private fun ForestCalendar(forest: app.hisn.core.TreeRuns.Forest, stage: Int, modifier: Modifier = Modifier, onDay: (TreeView) -> Unit) {
+    val locale = appLocale()
+    val haptics = rememberHisnHaptics()
+    val byDay = remember(forest) { forest.trees.associateBy { it.day } }
+    val first = forest.trees.firstOrNull()?.day ?: forest.today
+    val firstMonth = java.time.YearMonth.from(LocalDate.ofEpochDay(first))
+    val lastMonth = java.time.YearMonth.from(LocalDate.ofEpochDay(forest.today))
+    var shown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(lastMonth.toString()) }
+    val month = java.time.YearMonth.parse(shown).let { if (it.isAfter(lastMonth)) lastMonth else if (it.isBefore(firstMonth)) firstMonth else it }
+    val from = month.atDay(1).toEpochDay(); val to = month.atEndOfMonth().toEpochDay()
+    val finished = forest.trees.filter { it.day in from..to }
+    val clean = finished.count { !it.dry }
+    val gold = Color(0xFFE7C684)
+    val muted = Color(0xFFA9A399)
+    val shape = RoundedCornerShape(22.dp)
+    Column(modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = .045f)).padding(horizontal = 10.dp, vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            CalendarArrow(left = true, enabled = month.isAfter(firstMonth), label = stringResource(R.string.tr_cal_prev)) { haptics.tick(); shown = month.minusMonths(1).toString() }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                val title = month.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
+                    .replaceFirstChar { it.titlecase(locale) } + (if (month.year != lastMonth.year) " ${month.year}" else "")
+                Text(title, style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 20.sp), color = Color.White,
+                    modifier = Modifier.semantics { heading() })
+                if (finished.isNotEmpty()) Text(stringResource(R.string.tr_cal_clean, clean, finished.size),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = muted)
+            }
+            CalendarArrow(left = false, enabled = month.isBefore(lastMonth), label = stringResource(R.string.tr_cal_next)) { haptics.tick(); shown = month.plusMonths(1).toString() }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp)) {
+            java.time.DayOfWeek.entries.forEach { d ->
+                Text(d.getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE, locale), style = MaterialTheme.typography.labelSmall,
+                    color = muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
+            }
+        }
+        val lead = month.atDay(1).dayOfWeek.value - 1
+        val cells = lead + month.lengthOfMonth()
+        val dates = DateTimeFormatter.ofPattern("EEEE d MMMM", locale)
+        val res = LocalContext.current.resources
+        for (row in 0 until (cells + 6) / 7) {
+            Row(Modifier.fillMaxWidth()) {
+                for (col in 0 until 7) {
+                    val index = row * 7 + col - lead
+                    Box(Modifier.weight(1f).aspectRatio(.84f).padding(1.5.dp), contentAlignment = Alignment.Center) {
+                        if (index in 0 until month.lengthOfMonth()) {
+                            val day = from + index
+                            val tree = byDay[day]
+                            val today = day == forest.today
+                            val view = when {
+                                tree != null -> treeViewOf(tree, stage)
+                                today -> currentTreeView(forest, stage)
+                                else -> null
+                            }
+                            val cellShape = RoundedCornerShape(12.dp)
+                            val words = view?.let { LocalDate.ofEpochDay(day).format(dates) + ": " + treeLine(res, it, locale) }
+                            Box(
+                                Modifier.fillMaxSize().clip(cellShape)
+                                    .then(if (today) Modifier.border(1.5.dp, gold, cellShape).background(gold.copy(alpha = .08f)) else Modifier)
+                                    .then(if (view != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = words) { onDay(view) }
+                                        .semantics { contentDescription = words ?: "" } else Modifier)
+                            ) {
+                                Text((index + 1).toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                    color = if (view != null) muted else muted.copy(alpha = .35f),
+                                    modifier = Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp))
+                                if (view != null) {
+                                    Image(androidx.compose.ui.res.painterResource(view.art), contentDescription = null,
+                                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(if (view.great) .98f else .80f).aspectRatio(1f))
+                                    if (view.sealed) GoldRingMark(Modifier.align(Alignment.BottomEnd).padding(2.dp).size(12.dp))
+                                    if (view.great) Image(androidx.compose.ui.res.painterResource(R.drawable.unrot_3d_star), contentDescription = null,
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(1.dp).size(14.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // What the marks mean, once.
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Legend({ GoldRingMark(Modifier.size(12.dp)) }, stringResource(R.string.tr_cal_sealed))
+            Legend({ Image(androidx.compose.ui.res.painterResource(R.drawable.unrot_tree_willow), null, Modifier.size(16.dp)) }, stringResource(R.string.tr_cal_willow))
+            Legend({ Image(androidx.compose.ui.res.painterResource(R.drawable.unrot_tree_dry), null, Modifier.size(16.dp)) }, stringResource(R.string.tr_cal_dry))
+            Legend({ Box(Modifier.size(12.dp).border(1.5.dp, gold, RoundedCornerShape(3.dp))) }, stringResource(R.string.tr_cal_today))
+        }
+    }
+}
+
+@Composable
+private fun Legend(mark: @Composable () -> Unit, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        mark()
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp), color = Color(0xFFA9A399), maxLines = 1)
+    }
+}
+
+@Composable
+private fun CalendarArrow(left: Boolean, enabled: Boolean, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.material3.Icon(
+            if (left) androidx.compose.material.icons.Icons.AutoMirrored.Rounded.KeyboardArrowLeft else androidx.compose.material.icons.Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null, tint = Color.White.copy(alpha = if (enabled) .8f else .2f)
         )
     }
 }

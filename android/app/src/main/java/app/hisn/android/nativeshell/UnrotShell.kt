@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -63,6 +64,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -105,48 +108,59 @@ internal fun UnrotScaffold(
     state: HisnState,
     onOpen: (String) -> Unit
 ) {
+    // Four tabs (design/unrot-app-v2-2026-11-29): Shield and Rules are one tab, Protect.
     val titles = listOf(
         stringResource(R.string.tab_today),
-        stringResource(R.string.tab_shield),
-        stringResource(R.string.tab_rules),
         stringResource(R.string.tab_forest),
+        stringResource(R.string.tab_protect),
         stringResource(R.string.tab_you)
     )
     val navItems = listOf(
         UnrotNavItem(titles[0], UnrotGlyphs.today, UnrotGlyphs.today),
-        UnrotNavItem(titles[1], UnrotGlyphs.shield, UnrotGlyphs.shield),
-        UnrotNavItem(titles[2], UnrotGlyphs.rules, UnrotGlyphs.rules),
-        UnrotNavItem(titles[3], UnrotGlyphs.progress, UnrotGlyphs.progress),
-        UnrotNavItem(titles[4], UnrotGlyphs.you, UnrotGlyphs.you)
+        UnrotNavItem(titles[1], UnrotGlyphs.progress, UnrotGlyphs.progress),
+        UnrotNavItem(titles[2], UnrotGlyphs.shield, UnrotGlyphs.shield),
+        UnrotNavItem(titles[3], UnrotGlyphs.you, UnrotGlyphs.you)
     )
     val tagline = todayLine()
-    // The prototype's living colour belongs to a screen: Today and Progress grow green, while Shield,
-    // Rules and You sit in the lamp-lit room. Harder moments (cracked, night, Focus) colour every tab.
+    // The prototype's living colour belongs to a screen: Today and Forest grow green, while Protect
+    // and You sit in the lamp-lit room. Harder moments (cracked, night, Focus) colour every tab.
     val mood = rememberUnrotMood()
-    val restTab = mood == app.hisn.core.GlassMood.GROWING && selectedTab != 0 && selectedTab != UNROT_TAB_PROGRESS
+    val restTab = mood == app.hisn.core.GlassMood.GROWING && selectedTab != 0 && selectedTab != UNROT_TAB_FOREST
     val scheme = if (restTab) UnrotMood.restScheme(MaterialTheme.colorScheme) else MaterialTheme.colorScheme
     MaterialTheme(colorScheme = animateUnrotScheme(scheme)) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    // "+ Add" on Rules opens one sheet for every kind of rule.
+    // "+ Add" on Protect opens one sheet for every kind of rule.
     var addSheet by rememberSaveable { mutableStateOf(false) }
     if (addSheet) UnrotNewRuleSheet(state, onDismiss = { addSheet = false }, onOpen = onOpen)
     var helpSheet by rememberSaveable { mutableStateOf(false) }
     if (helpSheet) ProgressExplainerSheet(onDismiss = { helpSheet = false })
+    // "More tools" on You asks for another tab (a tool that lives on Protect or Forest).
+    YouTabRequest.value?.let { tab ->
+        androidx.compose.runtime.LaunchedEffect(tab) { YouTabRequest.value = null; onSelect(tab) }
+    }
     // "This tree has dried": the hard-moment sheet sets it when adult content got through (UnrotTrees.kt).
     UnrotTrees.slip.value?.let { slip ->
-        UnrotSlipMoment(slip, onShield = { onSelect(1) }, onDismiss = { UnrotTrees.slip.value = null })
+        UnrotSlipMoment(slip, onBreathe = state::openPause, onNote = { onOpen("notes") }, onShield = { onSelect(UNROT_TAB_PROTECT) },
+            onDismiss = { UnrotTrees.slip.value = null })
     }
 
+    val shellContext = androidx.compose.ui.platform.LocalContext.current
+    var ruleTick by remember { mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { ruleTick++; onPauseOrDispose { } }
+    val hasRule = remember(ruleTick, selectedTab, addSheet, state.shortVideos.on, state.blockedApps.size, state.appLimits.size, state.limit.on) {
+        unrotHasRule(shellContext, state)
+    }
     val topBar: @Composable () -> Unit = {
-        if (selectedTab != 0) UnrotTopBar(
+        // Today and Forest carry their own titles (the date and status word, the forest's level).
+        if (selectedTab != 0 && selectedTab != UNROT_TAB_FOREST) UnrotTopBar(
             selectedTab = selectedTab,
             titles = titles,
             tagline = tagline,
             scrollBehavior = scrollBehavior,
             state = state,
-            onBreathe = state::openPause,
-            onAdd = if (selectedTab == UNROT_TAB_RULES) ({ addSheet = true }) else null,
-            onHelp = if (selectedTab == UNROT_TAB_PROGRESS) ({ helpSheet = true }) else null
+            // "+" once a rule exists; before it, the written rule on Protect leads (BEST-OF-BOTH 5).
+            onAdd = if (selectedTab == UNROT_TAB_PROTECT && hasRule) ({ addSheet = true }) else null,
+            onHelp = if (selectedTab == UNROT_TAB_FOREST) ({ helpSheet = true }) else null
         )
     }
 
@@ -173,6 +187,10 @@ internal fun UnrotScaffold(
                             )
                         )
                     }
+                    if (selectedTab != 0) {
+                        Spacer(Modifier.height(16.dp))
+                        HelpNowRing(onClick = state::openPause)
+                    }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.widthIn(max = 840.dp).fillMaxHeight()) {
@@ -191,7 +209,7 @@ internal fun UnrotScaffold(
                     // Android's own navigation bar, in the bar colour of the moment, with a gold pill.
                     val scheme = MaterialTheme.colorScheme
                     NavigationBar(
-                        modifier = Modifier.dockLight(selectedTab, navItems.size, scheme.primary),
+                        modifier = Modifier.dockLight(selectedTab, navItems.size, scheme.primary, trailing = if (selectedTab != 0) 64.dp else 0.dp),
                         containerColor = scheme.surfaceContainerLow,
                         tonalElevation = 0.dp
                     ) {
@@ -212,6 +230,11 @@ internal fun UnrotScaffold(
                                 )
                             )
                         }
+                        // Help now from every other tab: a painted lifebuoy in a gold ring. On Today
+                        // the gold Help now button is already under the thumb.
+                        if (selectedTab != 0) Box(
+                            Modifier.align(Alignment.CenterVertically).padding(start = 2.dp, end = 10.dp)
+                        ) { HelpNowRing(onClick = state::openPause) }
                     }
                 }
             ) { innerPadding ->
@@ -243,7 +266,6 @@ private fun UnrotTopBar(
     tagline: String,
     scrollBehavior: TopAppBarScrollBehavior,
     state: HisnState,
-    onBreathe: () -> Unit,
     onAdd: (() -> Unit)?,
     onHelp: (() -> Unit)?
 ) {
@@ -256,12 +278,8 @@ private fun UnrotTopBar(
                         contentDescription = stringResource(R.string.explain_progress_title))
                 }
             }
-            // Breathe is one tap away on every tab: a round button in the bar.
-            RoundBarButton(onClick = onBreathe, label = stringResource(R.string.ut_breathe), gold = false) {
-                Icon(Icons.Rounded.Air, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            }
+            // Help now is in the dock on every tab but Today; the bar keeps only the page's own action.
             if (onAdd != null) {
-                Spacer(Modifier.width(10.dp))
                 RoundBarButton(onClick = onAdd, label = stringResource(R.string.ut_new_rule), gold = false) {
                     Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                 }
@@ -351,13 +369,65 @@ private fun UnrotTabContent(
         ) { tab ->
             when (tab) {
                 0 -> UnrotTodayScreen(state = state, onOpen = onOpen, onSelectTab = onSelectTab, innerPadding = PaddingValues(0.dp))
-                // Shield is the adult protection alone; app rules have their own tab.
-                1 -> UnrotShieldScreen(state = state, onOpen = onOpen)
-                UNROT_TAB_RULES -> UnrotRulesScreen(state = state, onOpen = onOpen,
+                UNROT_TAB_FOREST -> ProgressContent(state = state, onOpen = onOpen)
+                // Protect: the adult protection first, then the feeds rules (UnrotProtect.kt).
+                UNROT_TAB_PROTECT -> UnrotProtectScreen(state = state, onOpen = onOpen,
                     onFocus = { FocusRequest.open.value = true }, onNewRule = onNewRule)
-                UNROT_TAB_PROGRESS -> ProgressContent(state = state, onOpen = onOpen)
                 else -> SettingsScreen(state = state, onOpen = onOpen)
             }
+        }
+        // "Yes, I did": five seconds to undo before today's tree dries (UnrotTrees.brokeSoon).
+        UnrotTrees.pendingSlip.value?.let { pending ->
+            val context = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.runtime.LaunchedEffect(pending) {
+                kotlinx.coroutines.delay(UnrotTrees.UNDO_MS)
+                UnrotTrees.commitSlip(context, pending)
+            }
+            UndoSlipBar(
+                onUndo = { UnrotTrees.pendingSlip.value = null },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp)
+                    .padding(bottom = if (selectedTab == 0) 150.dp else 16.dp)
+            )
+        }
+    }
+}
+
+/** "Today's tree will dry" with Undo, while the five seconds run. */
+@Composable
+private fun UndoSlipBar(onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(Color(0xFF2A2620)).border(1.dp, Color.White.copy(alpha = .08f), shape)
+            .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(stringResource(R.string.ut2_undo_body), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFF3EAD6),
+            modifier = Modifier.weight(1f))
+        androidx.compose.material3.TextButton(onClick = onUndo, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.ut2_undo), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+/** Help now in the dock: the painted lifebuoy in a thin gold ring, 48 dp to touch. */
+@Composable
+private fun HelpNowRing(onClick: () -> Unit) {
+    val label = stringResource(R.string.ut_help_now)
+    Box(
+        Modifier.size(52.dp).clip(CircleShape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier.size(46.dp).clip(CircleShape)
+                .background(Brush.radialGradient(listOf(Color(0xFF2C2418), Color(0xFF15120D))))
+                .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xFFF8E8C0), Color(0xFFC59A4F))), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.unrot_3d_lifebuoy),
+                contentDescription = null, modifier = Modifier.size(30.dp))
         }
     }
 }

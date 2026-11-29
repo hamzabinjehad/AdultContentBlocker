@@ -168,7 +168,7 @@ struct UnrotWelcomeView: View {
         return VStack(alignment: .leading, spacing: 12) {
             eyebrow("What it adds up to")
             title(Text("About \(RuleSummary.duration(minutes: perDay)) a day is \(days) days a year."))
-            bodyLine("Unrot blocks adult content on this Mac. It also gives back the time that feeds take, with no decision from you. How long do they take on a normal day?")
+            bodyLine("Unlure blocks adult content on this Mac. It also gives back the time that feeds take, with no decision from you. How long do they take on a normal day?")
             HStack(spacing: 12) {
                 Slider(value: $minutes, in: Double(UnrotOnboarding.guessRange.lowerBound)...Double(UnrotOnboarding.guessRange.upperBound),
                        step: Double(UnrotOnboarding.guessStep))
@@ -197,7 +197,7 @@ struct UnrotWelcomeView: View {
         VStack(alignment: .leading, spacing: 10) {
             eyebrow("Why it’s hard")
             title(Text("It isn’t weak willpower."))
-            bodyLine("These are built to keep you. Four traps, and how Unrot answers each.")
+            bodyLine("These are built to keep you. Four traps, and how Unlure answers each.")
             trick(1, "Adult content, the strongest trap", "The same pull as a feed, and much harder to walk away from.",
                   "Blocked in every app and every browser on this Mac.")
             trick(2, "There’s no bottom", "An endless feed never gives you a place to stop.",
@@ -251,7 +251,7 @@ struct UnrotWelcomeView: View {
             HStack(spacing: 12) {
                 UnrotObject("🛡️", size: 30).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("The Shield is what Unrot is for").font(.system(size: 15, weight: .semibold)).foregroundStyle(HnPalette.ink)
+                    Text("The Shield is what Unlure is for").font(.system(size: 15, weight: .semibold)).foregroundStyle(HnPalette.ink)
                     Text("Adult sites, words and images are blocked in every app and browser, private windows included. A lock makes it hard to turn off.")
                         .font(.system(size: 12.5)).foregroundStyle(HnPalette.muted).fixedSize(horizontal: false, vertical: true)
                 }
@@ -261,10 +261,10 @@ struct UnrotWelcomeView: View {
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(HnPalette.accent.opacity(0.10)))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(HnPalette.accent.opacity(0.5), lineWidth: 1))
             .accessibilityElement(children: .combine)
-            Text("Your Mac’s Screen Time can limit an app. Unrot goes where it stops:")
+            Text("Your Mac’s Screen Time can limit an app. Unlure goes where it stops:")
                 .font(.system(size: 12.5)).foregroundStyle(HnPalette.muted)
             HStack(alignment: .top, spacing: 10) {
-                demo(emoji: "📰", heading: "Only the feed closes", lines: ["Screen Time closes the whole site.", "Unrot hides only the feed.", "Search and links still work."]) {
+                demo(emoji: "📰", heading: "Only the feed closes", lines: ["Screen Time closes the whole site.", "Unlure hides only the feed.", "Search and links still work."]) {
                     VStack(spacing: 5) {
                         Text("Feed closed").font(.system(size: 12, weight: .semibold)).foregroundStyle(HnPalette.ink)
                         Capsule().fill(Color.white.opacity(0.12)).frame(width: 96, height: 16)
@@ -306,7 +306,7 @@ struct UnrotWelcomeView: View {
         VStack(alignment: .leading, spacing: 12) {
             eyebrow("Your part")
             title(Text("Why does this matter to you?"))
-            bodyLine("Unrot shows your own words when the pull comes: on the pause, on a closed app and while you breathe.")
+            bodyLine("Unlure shows your own words when the pull comes: on the pause, on a closed app and while you breathe.")
             TextField(String(localized: "I want my evenings back."), text: $reason)
                 .textFieldStyle(.plain).font(.system(size: 18, weight: .medium)).foregroundStyle(HnPalette.ink)
                 .padding(.horizontal, 16).frame(height: 52)
@@ -468,11 +468,11 @@ struct UnrotWelcomeView: View {
                          button: nil) {}
                 } else if browserProtection.installsExtension {
                     todo(3, "🕶️", "Protect your browsers",
-                         "One approval adds Unrot to your browsers and turns off their private windows.",
+                         "One approval adds Unlure to your browsers and turns off their private windows.",
                          button: "Set up") { showBrowserProtection = true }
                 } else {
                     todo(3, "🕶️", "Protect your browsers",
-                         "One approval turns off private windows in your browsers. Unrot is added too once it is in the Chrome Web Store.",
+                         "One approval turns off private windows in your browsers. Unlure is added too once it is in the Chrome Web Store.",
                          button: "Set up") { showBrowserProtection = true }
                 }
             }

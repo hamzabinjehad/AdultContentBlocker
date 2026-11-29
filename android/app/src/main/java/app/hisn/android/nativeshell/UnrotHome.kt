@@ -297,6 +297,8 @@ internal fun GlassSheet(onDismiss: () -> Unit, content: @Composable androidx.com
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = Color.Black.copy(alpha = .6f),
         containerColor = Color(0xFF15120E),
+        // The sheet is always onyx: its words are light, never the theme's dark ink (BEST-OF-BOTH 15).
+        contentColor = Color(0xFFF5F1E9),
         dragHandle = {
             Box(Modifier.padding(vertical = 12.dp).width(36.dp).height(4.dp).background(Color.White.copy(alpha = .24f), CircleShape))
         },

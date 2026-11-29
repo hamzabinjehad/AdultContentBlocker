@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.sp
 
 private val Brass = Color(0xFFE7C684)
 private val BrassHi = Color(0xFFF8E8C0)
-private val BrassLo = Color(0xFFC59A4F)
 
 /**
  * The lamp over the jar and the ledge it stands on. Drawn behind the jar's own box and past the
@@ -106,37 +105,6 @@ internal fun Modifier.roomLedge(bleed: Dp, night: Boolean): Modifier {
             Brush.radialGradient(listOf(lamp.copy(alpha = .34f), Color.Transparent), center = Offset(size.width / 2f, y + top / 2), radius = pool),
             topLeft = Offset(size.width / 2f - pool, y), size = Size(pool * 2, top)
         )
-    }
-}
-
-/** Growth as one thin line with a lit head: the stage now on the left, what the next one takes on the right. */
-@Composable
-internal fun GrowLine(part: Float, stage: String, next: String, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val shown = grow(part.coerceIn(0f, 1f), 200)
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 14.dp, bottom = 4.dp)
-            .clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
-    ) {
-        val track = scheme.onSurface.copy(alpha = .10f)
-        Box(Modifier.fillMaxWidth().height(10.dp).drawBehind {
-            val h = 3.dp.toPx(); val cy = size.height / 2f
-            drawRoundRect(track, Offset(0f, cy - h / 2), Size(size.width, h), CornerRadius(h))
-            // even at nothing there is a lit point, so the line reads as growth and not as a divider
-            val w = (size.width * shown).coerceAtLeast(4.dp.toPx())
-            run {
-                drawRoundRect(Brush.horizontalGradient(listOf(BrassLo, BrassHi), endX = w.coerceAtLeast(1f)), Offset(0f, cy - h / 2), Size(w, h), CornerRadius(h))
-                drawCircle(Brush.radialGradient(listOf(Brass.copy(alpha = .55f), Color.Transparent), center = Offset(w, cy), radius = 9.dp.toPx()), 9.dp.toPx(), Offset(w, cy))
-                drawCircle(BrassHi, 4.dp.toPx(), Offset(w, cy))
-            }
-        })
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stage, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = scheme.onSurface, maxLines = 1)
-            Text(next, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = scheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
-        }
     }
 }
 
@@ -224,45 +192,6 @@ internal fun Modifier.goldSheen(): Modifier {
     }
 }
 
-/** Growth as the ledge's own front edge: a gold line with a lit head that beats slowly. */
-@Composable
-internal fun LedgeLine(part: Float, modifier: Modifier = Modifier) {
-    val shown = grow(part.coerceIn(0f, 1f), 500)
-    val reduce = LocalReduceMotion.current
-    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "ledge")
-    val beat = t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(
-        androidx.compose.animation.core.tween(2400), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
-    Box(modifier.fillMaxWidth().padding(horizontal = 4.dp).height(12.dp).drawBehind {
-        val h = 3.dp.toPx(); val cy = size.height / 2f
-        drawRoundRect(Color.White.copy(alpha = .12f), Offset(0f, cy - h / 2), Size(size.width, h), CornerRadius(h))
-        val w = (size.width * shown).coerceAtLeast(4.dp.toPx())
-        drawRoundRect(Brush.horizontalGradient(listOf(BrassLo, BrassHi), endX = w), Offset(0f, cy - h / 2), Size(w, h), CornerRadius(h))
-        val b = if (reduce) .5f else beat.value
-        val r = (8f + 5f * b).dp.toPx()
-        drawCircle(Brush.radialGradient(listOf(Brass.copy(alpha = .6f - .25f * b), Color.Transparent), center = Offset(w, cy), radius = r), r, Offset(w, cy))
-        drawCircle(BrassHi, 4.dp.toPx(), Offset(w, cy))
-    })
-}
-
-/** The stage on a small brass plaque fixed to the ledge: amber while the glass is cracked, moonlit at night. */
-@Composable
-internal fun Plaque(text: String, warm: Boolean, cool: Boolean, modifier: Modifier = Modifier) {
-    val face = when {
-        warm -> listOf(Color(0xFFFFD9BD), Color(0xFFE89A68), Color(0xFFB96F42))
-        cool -> listOf(Color(0xFFD5DEF5), Color(0xFF8FA3D6), Color(0xFF6D80B3))
-        else -> listOf(Color(0xFFF3DCA6), Color(0xFFC8A05A), Color(0xFFA57F3E))
-    }
-    Text(
-        text, maxLines = 1,
-        style = MaterialTheme.typography.labelMedium.storySerif().copy(fontSize = 12.5.sp, letterSpacing = .6.sp, fontWeight = FontWeight.SemiBold),
-        color = if (cool) Color(0xFF10182E) else Color(0xFF2A1E08),
-        modifier = modifier
-            .drawBehind { drawRoundRect(Color.Black.copy(alpha = .5f), Offset(0f, 2.dp.toPx()), size, CornerRadius(4.dp.toPx())) }
-            .clip(RoundedCornerShape(4.dp)).background(Brush.verticalGradient(face))
-            .padding(horizontal = 14.dp, vertical = 3.dp)
-    )
-}
-
 /** Dew on the dome: one drop for each pause taken today, up to six, each glinting in its own time. */
 @Composable
 internal fun DewDrops(count: Int, modifier: Modifier = Modifier) {
@@ -280,100 +209,5 @@ internal fun DewDrops(count: Int, modifier: Modifier = Modifier) {
             drawOval(Brush.radialGradient(listOf(Color.White.copy(alpha = .95f), BrassHi.copy(alpha = .55f + .3f * k), Color.Transparent),
                 center = Offset(c.x - r * .25f, c.y - r * .35f), radius = r * 1.3f), topLeft = Offset(c.x - r, c.y - r * 1.25f), size = Size(r * 2, r * 2.5f))
         }
-    }
-}
-
-/** One of Today's three as a ring round its object: gold and whole when done, grey and open when not. */
-@Composable
-internal fun RowScope.ThreeRing(icon: Int, done: Boolean, label: String, lead: Boolean = false, wait: Boolean = false, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val part = grow(if (done) 1f else 0f, 200)
-    val grey = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(.1f) }) }
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val doneState = androidx.compose.ui.res.stringResource(if (done) app.hisn.android.R.string.setup_done_label else app.hisn.android.R.string.fxt_not_done)
-    Column(
-        // lead: the one to start with, lit; wait: the others, dimmed until the first is done
-        Modifier.weight(1f).graphicsLayer { alpha = if (wait) .45f else 1f }.touchLift(interaction, 0.94f).clip(RoundedCornerShape(16.dp))
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .semantics { stateDescription = doneState }.padding(horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(Modifier.size(58.dp).drawBehind {
-            val w = 4.dp.toPx(); val inset = w / 2
-            drawArc(if (lead) Brass.copy(alpha = .75f) else Color.White.copy(alpha = .10f), 0f, 360f, false, Offset(inset, inset), Size(size.width - w, size.height - w),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(if (lead) 2.dp.toPx() else w))
-            if (lead) drawCircle(Brush.radialGradient(listOf(Brass.copy(alpha = .22f), Color.Transparent), radius = size.width * .8f), radius = size.width * .8f)
-            if (part > 0f) drawArc(Brass, -90f, 360f * part, false, Offset(inset, inset), Size(size.width - w, size.height - w),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-        }, contentAlignment = Alignment.Center) {
-            Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(32.dp),
-                colorFilter = if (done || lead) null else grey, alpha = if (done || lead) 1f else .6f)
-        }
-        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
-            color = if (done || lead) scheme.onSurface else scheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** The jar's seven stages, opened by tapping the jar: what is reached, where the person is, what each next one takes. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-internal fun UnrotStagesSheet(water: Water, onDismiss: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val at = water.stage
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = scheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, bottom = 28.dp)) {
-            Text(androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_stages_title), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 25.sp, lineHeight = 30.sp))
-            Text(androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_stages_body), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, lineHeight = 21.sp),
-                color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
-            for (i in 0..6) {
-                val got = i < at; val now = i == at
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 40.dp).drawBehind {
-                        val x = 13.dp.toPx(); val cy = size.height / 2f
-                        if (i > 0) drawLine(if (got || now) Brass else Color.White.copy(alpha = .12f), Offset(x, 0f), Offset(x, cy), strokeWidth = 2.dp.toPx())
-                        if (i < 6) drawLine(if (got) Brass else Color.White.copy(alpha = .12f), Offset(x, cy), Offset(x, size.height), strokeWidth = 2.dp.toPx())
-                        if (now) drawCircle(Brass.copy(alpha = .22f), 11.dp.toPx(), Offset(x, cy))
-                        if (got || now) drawCircle(if (now) BrassHi else Brass, 6.dp.toPx(), Offset(x, cy))
-                        else { drawCircle(Color(0xFF141415), 6.dp.toPx(), Offset(x, cy)); drawCircle(Color.White.copy(alpha = .25f), 6.dp.toPx(), Offset(x, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())) }
-                    },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(androidx.compose.ui.res.stringResource(glassStageName(i)), modifier = Modifier.padding(start = 38.dp).weight(1f),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp, fontWeight = if (now) FontWeight.SemiBold else FontWeight.Normal),
-                        color = if (got || now) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = .75f))
-                    Text(
-                        when {
-                            now -> androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_stages_here)
-                            got -> androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_stages_reached)
-                            else -> androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_stages_at, Wins.short(glassStageAt[i]))
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = if (now) Brass else scheme.onSurfaceVariant
-                    )
-                }
-            }
-            // What waters it, with the person's own numbers: three sources, all things the phone records.
-            Text(androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_sources_title), style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 20.sp),
-                modifier = Modifier.padding(top = 20.dp, bottom = 6.dp))
-            WaterSource(app.hisn.android.R.drawable.unrot_3d_hourglass, androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_water_time),
-                androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_water_time_sub), Wins.short(water.time))
-            WaterSource(app.hisn.android.R.drawable.unrot_3d_shield, androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_water_clean),
-                androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_water_clean_sub, Wins.short(app.hisn.core.GlassGrowth.CLEAN_DAY_MS)), water.cleanDays.toString())
-            WaterSource(app.hisn.android.R.drawable.unrot_3d_pause, androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_water_acts),
-                androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_water_acts_sub, Wins.short(app.hisn.core.GlassGrowth.ACT_MS), app.hisn.core.GlassGrowth.ACTS_A_DAY),
-                androidx.compose.ui.res.stringResource(app.hisn.android.R.string.ut_water_acts_today, water.actsToday, app.hisn.core.GlassGrowth.ACTS_A_DAY))
-        }
-    }
-}
-
-@Composable
-private fun WaterSource(icon: Int, title: String, sub: String, value: String) {
-    val scheme = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(34.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
-            Text(sub, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = scheme.onSurfaceVariant)
-        }
-        Text(value, style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 17.sp), color = BrassHi)
     }
 }

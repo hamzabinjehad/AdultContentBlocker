@@ -64,7 +64,7 @@ import app.hisn.android.R
  * deliberately leave out.
  */
 
-/** "How to read this page" for Progress. */
+/** "How to read this page" for Forest: the tree rule, then what is not measured. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ProgressExplainerSheet(onDismiss: () -> Unit) {
@@ -79,16 +79,18 @@ internal fun ProgressExplainerSheet(onDismiss: () -> Unit) {
         ) {
             Text(stringResource(R.string.explain_progress_title), style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() })
+            // The forest's rule in plain words (TreeRuns), then what the page does not measure.
             listOf(
-                R.string.explain_progress_feed to R.string.explain_progress_feed_body,
-                R.string.explain_progress_walked to R.string.explain_progress_walked_body,
-                R.string.explain_progress_stickers to R.string.explain_progress_stickers_body,
-                R.string.explain_progress_hard to R.string.explain_progress_hard_body,
-                R.string.explain_progress_not to R.string.explain_progress_not_body
+                stringResource(R.string.fx_tree_t) to stringResource(R.string.tr_stages_body),
+                stringResource(R.string.fx_dry_t) to stringResource(R.string.tr_stages_rule, app.hisn.core.TreeRuns.GREAT_RUN),
+                stringResource(R.string.tr_tp_sealed) to stringResource(R.string.ut2_seal_rule),
+                stringResource(R.string.tr_tp_ring) to stringResource(R.string.fx_closed_body),
+                stringResource(R.string.explain_progress_feed) to stringResource(R.string.explain_progress_feed_body),
+                stringResource(R.string.explain_progress_not) to stringResource(R.string.explain_progress_not_body)
             ).forEach { (title, body) ->
                 Column {
-                    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(body), style = MaterialTheme.typography.bodyMedium,
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(body, style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -156,12 +158,6 @@ internal object Tour {
 internal fun Modifier.tourTarget(key: String): Modifier =
     onGloballyPositioned { Tour.targets[key] = it.boundsInRoot() }
 
-private val TourStops = listOf(
-    Triple("day", R.string.tour_day_title, R.string.tour_day_body),
-    Triple("pause", R.string.tour_pause_title, R.string.tour_pause_body),
-    Triple("shield", R.string.tour_shield_title, R.string.tour_shield_body)
-)
-
 /**
  * The first visit to Today: the hand shows the one thing that does not look like a button (UnrotCoach.kt).
  * The owner asked on 27 Nov 2026 not to explain everything with the hand, so plain buttons get no hint.
@@ -174,78 +170,4 @@ internal fun UnrotTour(tab: Int = 0) {
     // One hint only: tapping the plant is the one thing on Today that does not look like a button.
     if (tab == 0 && !Tour.done(context)) UnrotCoach("today", listOf(
         CoachHint("today-plant", R.string.co_plant_t, R.string.co_plant_b, CoachMove.Tap, round = true)))
-}
-
-/** The older tour, kept for reference; nothing shows it any more. */
-@Composable
-private fun UnrotTourOld() {
-    val haptics = rememberHisnHaptics()
-    val context = LocalContext.current
-    var show by remember { mutableStateOf(!Tour.done(context)) }
-    var index by remember { mutableIntStateOf(0) }
-    if (!show) return
-    val stops = TourStops.filter { Tour.targets.containsKey(it.first) }
-    if (stops.isEmpty()) return
-    val (key, title, body) = stops[index.coerceAtMost(stops.lastIndex)]
-    // The name from setup, read from the same private file the day count uses.
-    val name = remember {
-        runCatching { context.getSharedPreferences("personal", Context.MODE_PRIVATE).getString("name", "").orEmpty().trim() }
-            .getOrDefault("")
-    }
-    val target = Tour.targets[key] ?: return
-    fun end() { Tour.finish(context); show = false }
-    val density = LocalDensity.current
-    BoxWithConstraints(
-        Modifier
-            .fillMaxSize()
-            // Swallow taps so the page underneath is not used by accident during the tour.
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
-    ) {
-        val pad = with(density) { 8.dp.toPx() }
-        Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-            drawRect(Color.Black.copy(alpha = 0.62f))
-            drawRoundRect(
-                Color.Transparent,
-                topLeft = Offset(target.left - pad, target.top - pad),
-                size = Size(target.width + pad * 2, target.height + pad * 2),
-                cornerRadius = CornerRadius(pad * 3),
-                blendMode = BlendMode.Clear
-            )
-        }
-        val heightPx = with(density) { maxHeight.toPx() }
-        // The card sits on the far side of the stop so it never covers it.
-        val below = target.center.y < heightPx / 2
-        val y = with(density) {
-            if (below) (target.bottom + pad * 2).toDp() else (target.top - pad * 2).toDp() - 190.dp
-        }
-        Column(
-            Modifier
-                .offset(y = y.coerceAtLeast(16.dp))
-                .padding(horizontal = 20.dp)
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraLarge)
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (index == 0 && name.isNotEmpty()) {
-                Text(stringResource(R.string.tour_home_named, name), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary)
-            }
-            Text(stringResource(title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() })
-            Text(stringResource(body), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.tour_step, index + 1, stops.size),
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { haptics.tap(); end() }) { Text(stringResource(R.string.tour_skip)) }
-                Spacer(Modifier.width(4.dp))
-                Button(onClick = { if (index >= stops.lastIndex) { haptics.confirm(); end() } else { haptics.tick(); index++ } }) {
-                    Text(stringResource(if (index >= stops.lastIndex) R.string.tour_done else R.string.tour_next))
-                }
-            }
-        }
-    }
 }

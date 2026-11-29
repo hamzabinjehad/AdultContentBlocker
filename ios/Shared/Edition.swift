@@ -10,7 +10,7 @@ enum Edition {
     static let isUnrot = true
     static let appIdentifier = "app.unrot.mobile"
     static let appGroup = "group.app.unrot.mobile"
-    static let displayName = "Unrot"
+    static let displayName = "Unlure"
     #else
     static let isUnrot = false
     static let appIdentifier = "app.hisn.mobile"
@@ -22,8 +22,8 @@ enum Edition {
     /// shared screens were written for Hisn. A no-op in Hisn.
     static func brand(_ text: String) -> String {
         #if UNROT
-        return text.replacingOccurrences(of: "Hisn", with: "Unrot")
-            .replacingOccurrences(of: "حصن", with: "أنروت")
+        return text.replacingOccurrences(of: "Hisn", with: "Unlure")
+            .replacingOccurrences(of: "حصن", with: "أنلور")
         #else
         return text
         #endif

@@ -138,10 +138,8 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (unrotEdition && you) {
-            item {
-                UnrotYouHero(state = state, onEdit = { onOpen("personal") })
-            }
-            item { UnrotPlusRow(onOpen = { onOpen("plus") }) }
+            // You, app v2: the person, This week, Your day and More (UnrotYou.kt).
+            item { UnrotYouPage(state = state, onOpen = onOpen) }
             // Debug builds only: a wood of sample days, to look at the trees without weeks of history.
             if (app.hisn.android.BuildConfig.DEBUG) item {
                 androidx.compose.material3.TextButton(onClick = { onOpen("wood:preview") }) { Text("Wood preview (debug)") }
@@ -149,7 +147,8 @@ fun SettingsScreen(
                 androidx.compose.material3.TextButton(onClick = { Wins.setDemo(demoContext, !Wins.demo(demoContext)) }) { Text("Sample days on/off (debug, reopen the app)") }
             }
         }
-        if (unrotEdition && you) {
+        // Unrot keeps its commitments and what keeps it running one level down, on More.
+        if (unrotEdition && more) {
             item { SectionHeader(stringResource(R.string.you_commitment)) }
             item {
                 HisnCard {
@@ -214,19 +213,6 @@ fun SettingsScreen(
                 )
                 }
             }
-            item { SectionHeader(stringResource(R.string.you_more)) }
-            item {
-                HisnCard {
-                    SettingRow(
-                        icon = Icons.Rounded.Tune,
-                        title = stringResource(R.string.you_more_title),
-                        supporting = stringResource(R.string.you_more_body),
-                        onClick = { onOpen("more") }
-                    )
-                }
-            }
-            // The tree's optional evening question (UnrotTreePages.kt); off unless the person turns it on.
-            item { UnrotEveningRow() }
         }
         if (!unrotEdition) {
         item { SectionHeader(tr("Protection")) }

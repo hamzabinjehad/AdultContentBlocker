@@ -90,7 +90,7 @@ internal fun UnrotTodaysThree(state: HisnState, wins: WinsSummary?, resumes: Int
     val context = LocalContext.current
     val checkedIn = remember(resumes, CheckIns.version.intValue) { CheckIns.today(context) != null }
     var asking by remember { mutableStateOf(false) }
-    val paused = remember(resumes) { (StepIns.day(context, LocalDate.now())[StepIns.BREATHED] ?: 0) > 0 }
+    val paused = remember(resumes) { (StepIns.today(context)[StepIns.BREATHED] ?: 0) > 0 }
     val feedToday by produceState<Long?>(null, resumes) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {

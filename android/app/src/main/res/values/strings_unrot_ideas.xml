@@ -2,18 +2,6 @@
 <resources>
     <!-- Seed box page -->
     <string name="sb_title">Your seed box</string>
-    <string name="sb_sub">Every kind is earned by days. None can be bought.</string>
-    <string name="sb_day">Day %1$d</string>
-    <plurals name="sb_in_days">
-        <item quantity="one">In %d day</item>
-        <item quantity="other">In %d days</item>
-    </plurals>
-    <string name="sb_winter">Winter pine</string>
-    <string name="sb_winter_when">December to February</string>
-    <string name="sb_yours">Yours since day %1$d. It can grow on any day from now on.</string>
-    <string name="sb_locked">Opens on day %1$d.</string>
-    <string name="sb_winter_body">Your pines wear snow from December to February.</string>
-    <string name="sb_earned">Earned, never bought.</string>
     <!-- A rule as a sentence -->
     <string name="rs_title">A new rule</string>
     <string name="rs_sub">Read it aloud. Tap a gold word to change it.</string>
@@ -32,7 +20,7 @@
     <string name="rs_save">Save this rule</string>
     <string name="rs_saved">Rule saved. It starts now.</string>
     <string name="rs_hours">Only at certain hours</string>
-    <string name="rs_need_watch">Unrot must see which app is open for this rule to work.</string>
+    <string name="rs_need_watch">Unlure must see which app is open for this rule to work.</string>
     <string name="rs_need_usage">A daily limit needs usage access to count the minutes.</string>
     <string name="rs_no_apps">No feed apps found on this phone yet.</string>
     <string name="rs_choose_apps">Choose your apps</string>
@@ -41,12 +29,12 @@
     <string name="cg_title">Close your glass</string>
     <string name="cg_title_done">Your glass is closed</string>
     <string name="cg_sub">Three switches. Each one says what it is for.</string>
-    <string name="cg_why_apps">So a feed can be paused. Unrot reads the app\'s name, never what you type.</string>
+    <string name="cg_why_apps">So feeds can be paused. Unlure reads the app on screen and its visible text, on this phone only, never what you type.</string>
     <string name="cg_why_sites">Closes adult sites in every browser, on this phone.</string>
     <string name="cg_why_words">Stops adult searches inside apps before the results load.</string>
     <string name="cg_also">Also helps</string>
     <string name="cg_usage">Show me my day</string>
-    <string name="cg_usage_why">Usage access lets Unrot count your minutes. Only you see them.</string>
+    <string name="cg_usage_why">Usage access lets Unlure count your minutes. Only you see them.</string>
     <string name="cg_private">Everything stays on this phone. No account.</string>
     <string name="cg_first">Turn on the first switch</string>
     <string name="cg_next">Good. Close the next one</string>
@@ -58,12 +46,12 @@
     <string name="cg_q2">One look, and half an hour is gone.</string>
     <string name="cg_q2_body">A feed is built so there is never a natural place to stop.</string>
     <string name="cg_q2_yes">That is me</string>
-    <string name="cg_q3">Unrot puts a breath between your thumb and the feed.</string>
+    <string name="cg_q3">Unlure puts a breath between your thumb and the feed.</string>
     <string name="cg_q3_body">You still decide. It only makes you choose instead of drift.</string>
     <string name="cg_q3_yes">I need this</string>
     <!-- This is your day -->
     <string name="yd_title">This is your day</string>
-    <string name="yd_sub">Unrot can see it now. Only you can.</string>
+    <string name="yd_sub">Unlure can see it now. Only you can.</string>
     <string name="yd_feeds">Feeds</string>
     <string name="yd_rest">Everything else</string>
     <string name="yd_hours">Hour by hour</string>
@@ -74,7 +62,7 @@
     <string name="yd_yesterday_less">%1$s less in feeds than yesterday.</string>
     <string name="yd_yesterday_more">%1$s more in feeds than yesterday.</string>
     <string name="yd_rule_for">Make a rule for %1$s</string>
-    <string name="yd_no_access">Unrot cannot see your day yet.</string>
+    <string name="yd_no_access">Unlure cannot see your day yet.</string>
     <string name="yd_allow">Allow usage access</string>
     <string name="yd_empty">Nothing used yet today.</string>
     <string name="yd_open">See today, hour by hour</string>
@@ -131,7 +119,6 @@
     <plurals name="rl_wait_many"><item quantity="one">I pause before %d app</item><item quantity="other">I pause before %d apps</item></plurals>
     <string name="rl_closed_one">I keep %1$s closed</string>
     <plurals name="rl_closed_many"><item quantity="one">I keep %d app closed</item><item quantity="other">I keep %d apps closed</item></plurals>
-    <string name="rl_quiet">I rest from %1$s to %2$s</string>
     <string name="rl_feeds">I hide the feeds</string>
     <string name="rl_focus">I am focusing</string>
     <!-- Focus, second pass -->
@@ -144,10 +131,9 @@
     <!-- First run: plant your seed -->
     <string name="op_title">Plant your seed</string>
     <string name="op_sub">Swipe the seed down, into the earth.</string>
-    <string name="op_hint">Swipe down</string>
     <string name="op_plant">Plant the seed</string>
-    <string name="op_grown_title">It grows when you stay away</string>
-    <string name="op_grown_body">Every day without the feeds, the plant under your glass gets bigger.</string>
+    <string name="op_grown_title">Today’s seed</string>
+    <string name="op_grown_body">Stay clean today, and tonight it becomes a tree.</string>
     <string name="op_go">Show me how</string>
     <string name="op_demo1_yes">I will walk away</string>
     <string name="op_demo2_yes">I will breathe</string>
@@ -155,34 +141,10 @@
     <string name="co_step">%1$d of %2$d · tap to go on</string>
     <string name="co_dial_t">Turn the dial</string>
     <string name="co_dial_b">Drag round it, from 10 to 120 minutes.</string>
-    <string name="co_len_t">Or take a usual length</string>
-    <string name="co_len_b">25, 50 or 90 minutes.</string>
-    <string name="co_start_t">Then say it</string>
-    <string name="co_start_b">The button starts one breath, then the ring.</string>
-    <string name="co_ring_t">Now put the phone down</string>
-    <string name="co_ring_b">The plant grows while the ring empties. The feeds stay closed.</string>
-    <string name="co_breathe_t">Breathe with the flower</string>
-    <string name="co_breathe_b">In as it opens, out as it closes. There is nothing to tap.</string>
-    <string name="co_go_t">Start when you are ready</string>
-    <string name="co_go_b">Even one breath counts.</string>
     <string name="co_word_t">Tap a gold word</string>
     <string name="co_word_b">It changes: pause before, limit, close.</string>
-    <string name="co_read_t">Read it aloud</string>
-    <string name="co_read_b">If the sentence sounds right, the rule is right.</string>
-    <string name="co_save_t">Save this rule</string>
-    <string name="co_save_b">It starts at once.</string>
-    <string name="co_tree_t">Your next tree</string>
-    <string name="co_tree_b">The gold frame is the one coming next. Tap any tree to see it.</string>
     <string name="co_plant_t">This is your plant</string>
     <string name="co_plant_b">It grows one day taller with every clean day. Tap it to see the stages.</string>
-    <string name="co_tools_t">Your tools</string>
-    <string name="co_tools_b">Breathe, Focus, Notes. You do not have to wait for an urge.</string>
-    <string name="co_help_t">Help now</string>
-    <string name="co_help_b">For a hard moment. One tap, one breath.</string>
-    <string name="co_shield_t">Three panes keep adult content out</string>
-    <string name="co_shield_b">Each closed pane fills a part of the ring.</string>
-    <string name="co_pane_t">Close the next pane</string>
-    <string name="co_pane_b">One button. Android asks once, then it is done.</string>
     <string name="co_again">Show the hints again</string>
     <string name="co_again_sub">The hand shows each place once more.</string>
     <string name="co_again_done">The hints are back. Open any place to see them.</string>
@@ -204,11 +166,11 @@
     <string name="gl_done_body">The app still opens. Only the endless part is under glass.</string>
     <string name="gl_next">That is what I want</string>
     <string name="dy_eyebrow">What you do</string>
-    <string name="dy_title">Your day with Unrot.</string>
+    <string name="dy_title">Your day with Unlure.</string>
     <string name="dy_body">Four small moments. Tap each one.</string>
     <string name="dy_1_when">Morning</string>
-    <string name="dy_1_do">Water the plant</string>
-    <string name="dy_1_how">Open Unrot once and tap the water row. It takes ten seconds.</string>
+    <string name="dy_1_do">Today’s seed</string>
+    <string name="dy_1_how">A new seed every morning. It grows with the day; stay clean, and tonight it is planted in your forest.</string>
     <string name="dy_2_when">An urge</string>
     <string name="dy_2_do">Take the breath</string>
     <string name="dy_2_how">It appears by itself before the apps you chose. Breathe, then choose.</string>
@@ -248,4 +210,66 @@
     <string name="vo_lives">I want that</string>
     <string name="vo_expect">I am ready for that</string>
     <string name="vo_firm">That feels right</string>
+    <!-- Setup version 2 (design/unrot-onboarding-2026-11-29) -->
+    <string name="op_day_tonight">tonight</string>
+    <string name="op_day_line">Your seed grows through the day: young at %1$s, full at %2$s, planted tonight.</string>
+    <string name="ob2_hello_kicker">Unlure</string>
+    <string name="ob2_hello_title">Block porn.</string>
+    <string name="ob2_hello_title2">Win back your time.</string>
+    <string name="ob2_hello_body">Two jobs, in this order. Your answers stay on this phone.</string>
+    <string name="ob2_hello_adult">First, adult content</string>
+    <string name="ob2_hello_adult_body">Sites closed in every browser, adult searches stopped inside apps, a calm page if something slips through.</string>
+    <string name="ob2_hello_time">Then, your time</string>
+    <string name="ob2_hello_time_body">A breath before the feeds you pick, limits you set, quiet nights.</string>
+    <string name="ob2_hello_tree">A tree for every clean day</string>
+    <string name="ob2_hello_tree_body">Your forest only grows. A bad day costs one tree, never the forest.</string>
+    <string name="ob2_quick">Quick start: just turn on the Shield</string>
+    <string name="demo_0_eyebrow">See it work · 1 of 4</string>
+    <string name="demo_0_title">An adult page opens. It closes before it loads.</string>
+    <string name="demo_0_word">closes</string>
+    <string name="demo_0_a">The page never shows</string>
+    <string name="demo_0_b">Your reason and a breath come up</string>
+    <string name="demo_0_c">Nothing is saved about what it was</string>
+    <string name="demo_0_bar">a page in any browser</string>
+    <string name="demo_0_closed">This page is closed</string>
+    <string name="demo_0_wave">The urge is real, and it is a wave.</string>
+    <string name="demo_0_breathe">Breathe in Unlure</string>
+    <string name="demo_0_yes">That is what I need</string>
+    <string name="ob2_goals_eyebrow">You</string>
+    <string name="ob2_goals_title">What brings you here?</string>
+    <string name="ob2_goals_body">Pick all that fit. Only this phone knows.</string>
+    <string name="ob2_goal_adult">Porn and adult content</string>
+    <string name="ob2_goal_adult_body">I want it out of my life</string>
+    <string name="ob2_goal_feeds">Endless feeds</string>
+    <string name="ob2_goal_feeds_body">TikTok, Reels, Shorts</string>
+    <string name="ob2_goal_time">Too much phone time</string>
+    <string name="ob2_goal_time_body">Hours I don’t get back</string>
+    <string name="ob2_goal_nights">Late nights in bed</string>
+    <string name="ob2_goal_nights_body">Sleep and mornings</string>
+    <string name="ob2_goals_private">This shapes your setup. It is never shown on a share card, a widget or a notification.</string>
+    <string name="ob2_goals_next">Continue</string>
+    <string name="ob2_help_adult_title">Closes adult content</string>
+    <string name="ob2_lives_title">A tree for every clean day.</string>
+    <string name="ob2_lives_mark">clean day</string>
+    <string name="ob2_lives_seed">Morning seed</string>
+    <string name="ob2_lives_young">%1$s young tree</string>
+    <string name="ob2_lives_full">%1$s full tree</string>
+    <string name="ob2_lives_planted">Tonight planted</string>
+    <string name="ob2_lives_dry">A slip dries that day’s tree</string>
+    <string name="ob2_lives_dry_body">Only that one. Tomorrow’s seed is a willow, the tree of coming back.</string>
+    <string name="ob2_lives_seal">A closed page cracks the glass</string>
+    <string name="ob2_lives_seal_body">The tree is fine. Breathe within 10 minutes and the crack is sealed with gold.</string>
+    <string name="ob2_lives_grows">Your forest only grows</string>
+    <string name="ob2_lives_grows_body">%1$d clean days in a row grow a great tree.</string>
+    <string name="ob2_lives_art">A seed in the morning, a young tree at midday, a full tree by evening, planted at night</string>
+    <string name="ob2_switches_title">First, close the door to adult content.</string>
+    <string name="ob2_switches_mark">adult content</string>
+    <string name="ob2_switches_body">Three switches, about a minute. This is what keeps your trees alive.</string>
+    <string name="ob2_switches_then">Then your feeds: which apps, how firm, quiet hours.</string>
+    <string name="ob2_plant_title">Plant your first tree</string>
+    <string name="ob2_plant_body">It grows today. Tonight it is planted for good.</string>
+    <string name="ob2_plant_more">Cherry, maple and lemon open with time you take back.</string>
+    <string name="ob2_plant_eq_body">“Was today clean?” One honest tap.</string>
+    <string name="ob2_plant_go">Plant it</string>
+    <string name="ob2_plant_foot">First tree tonight. First great tree after %1$d clean days in a row.</string>
 </resources>

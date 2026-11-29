@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Best of both (design/unrot-app-v2-2026-11-29/BEST-OF-BOTH.md): what the old app did better, back in the new one. Unrot only. -->
+<resources>
+    <!-- Protect -->
+    <string name="bo_ring_count">%1$d of %2$d switches closed</string>
+    <string name="bo_next_step">Next: %1$s. It takes about a minute.</string>
+    <string name="bo_next">Next</string>
+    <string name="bo_fix_now">Fix it now</string>
+    <string name="bo_not_counted">Not counted: time rules and the lock</string>
+    <string name="bo_own_lists">Your own lists</string>
+    <string name="bo_more_ways">More ways to keep it out</string>
+    <string name="bo_jump_desc">Go to %1$s</string>
+    <string name="bo_access">Your feed rules need “See which app is open”</string>
+    <string name="bo_access_body">Without it nothing here can close an app. Tap to turn it on.</string>
+    <string name="bo_idea_quiet_body">The phone winds down at night. Calls still work.</string>
+
+    <!-- Today -->
+    <string name="bo_three_title">Today’s three</string>
+    <string name="bo_three_count">%1$d of 3</string>
+    <string name="bo_three_checkin">Check in</string>
+    <string name="bo_three_pause">One pause before a feed</string>
+    <string name="bo_three_under">Under your before</string>
+    <plurals name="bo_streak">
+        <item quantity="one">%1$d day in a row</item>
+        <item quantity="other">%1$d days in a row</item>
+    </plurals>
+    <string name="bo_more_seeds">Seed box</string>
+    <string name="bo_more_tool">More</string>
+    <string name="bo_status_count">%1$d of %2$d on</string>
+
+    <!-- Moments: the full tree and the great tree -->
+    <string name="bo_full_kicker">A new stage</string>
+    <string name="bo_full_body">Your %1$s is full. At %2$s it is planted in your forest.</string>
+    <string name="bo_great_title">A great tree</string>
+    <string name="bo_great_body">%1$d clean days in a row. Tonight it stands in your forest, and planted trees never dry.</string>
+    <string name="bo_see_tree">See my tree</string>
+
+    <!-- Forest -->
+    <string name="bo_earned">Earned</string>
+    <string name="bo_earned_first">First tree</string>
+    <plurals name="bo_earned_row">
+        <item quantity="one">%1$d in a row</item>
+        <item quantity="other">%1$d in a row</item>
+    </plurals>
+    <string name="bo_earned_gold">First gold seal</string>
+    <string name="bo_earned_great">First great tree</string>
+    <string name="bo_earned_desc">%1$s, %2$s</string>
+    <string name="bo_earned_yes">earned</string>
+    <string name="bo_earned_not_yet">not yet</string>
+    <string name="bo_kept_off">The adult filter is off. Turn it on in Protect to keep adult sites out.</string>
+
+    <!-- You -->
+    <string name="bo_keep_ready">Ready · battery and permissions</string>
+    <string name="bo_keep_check">%1$d to check · battery and permissions</string>
+</resources>

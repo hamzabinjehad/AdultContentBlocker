@@ -108,8 +108,15 @@ class ShellActivity : ComponentActivity(), ShellActions {
     private fun detailOf(intent: Intent?): String? =
         intent?.getStringExtra(HisnReminders.EXTRA_OPEN)?.takeIf { Edition.islamic && it.startsWith("hisn:") }
 
-    private fun tabOf(intent: Intent?): Int =
-        (intent?.getIntExtra("page", 0) ?: 0).coerceIn(0, if (Edition.islamic) 2 else 4)
+    /**
+     * The tab to open. Unrot asks with "tab" (Today 0, Forest 1, Protect 2, You 3); a "page" from
+     * before the four tabs (a pinned shortcut, an old notification) is read in the old order.
+     */
+    private fun tabOf(intent: Intent?): Int {
+        if (Edition.islamic) return (intent?.getIntExtra("page", 0) ?: 0).coerceIn(0, 2)
+        if (intent?.hasExtra("tab") == true) return intent.getIntExtra("tab", 0).coerceIn(0, 3)
+        return app.hisn.android.nativeshell.unrotTabFromLegacyPage(intent?.getIntExtra("page", 0) ?: 0)
+    }
 
     // ------------------------------------------------------------------ actions
 
@@ -173,14 +180,7 @@ class ShellActivity : ComponentActivity(), ShellActions {
         }
     }
 
-    override fun openAccessibility() {
-        try {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            toast(getString(R.string.perm_access_hint))
-        } catch (unavailable: RuntimeException) {
-            toast(getString(R.string.perm_settings_unavailable))
-        }
-    }
+    override fun openAccessibility() = Disclosure.openAccessibility(this)
 
     override fun permission(key: String): Boolean = when (key) {
         "accessibility" -> Permissions.accessibility(this)

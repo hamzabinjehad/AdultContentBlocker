@@ -19,17 +19,17 @@ function show(popup) {
   const shield = popup?.shield;
   const shieldOn = shield?.on === true;
   $("shieldState").hidden = !shieldOn;
-  if (shield && !shieldOn) $("shieldDetail").textContent = "Unrot is still putting its checks in place. This takes a moment after installing.";
+  if (shield && !shieldOn) $("shieldDetail").textContent = "Unlure is still putting its checks in place. This takes a moment after installing.";
   const needsPrivate = (popup?.needs ?? []).some((n) => n.kind === "private");
   // Null when the browser will not say: then nothing is claimed either way.
   const privateKnown = !!popup?.ok;
   $("privateState").hidden = !(privateKnown && !needsPrivate) || safari;
   $("privateActs").hidden = !needsPrivate || safari;
-  if (safari) $("privateDetail").textContent = "In Safari, open Settings, Safari, Extensions, Unrot and allow it in Private Browsing. Until then Unrot cannot see inside private tabs.";
+  if (safari) $("privateDetail").textContent = "In Safari, open Settings, Safari, Extensions, Unlure and allow it in Private Browsing. Until then Unlure cannot see inside private tabs.";
   $("stepPrivate").classList.toggle("gold", needsPrivate && !safari);
   const connected = popup?.app?.connected === true;
   $("appState").hidden = !connected;
-  if (connected) { $("appTitle").textContent = "Unrot on your Mac"; $("appDetail").textContent = "Connected. Rules, limits and Focus from the app reach this browser by themselves."; }
+  if (connected) { $("appTitle").textContent = "Unlure on your Mac"; $("appDetail").textContent = "Connected. Rules, limits and Focus from the app reach this browser by themselves."; }
   const done = [shieldOn, privateKnown && !needsPrivate, reasonSaved].filter(Boolean).length;
   showJar(done >= 2 ? "glass-sapling.webp" : "glass-seed.webp");
 }

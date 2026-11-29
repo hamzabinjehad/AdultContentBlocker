@@ -1,5 +1,5 @@
 /* Unrot's in-page layer: the only rule Unrot puts in a page's own stylesheet
-   scope. Everything Unrot draws (the time pill, the corner notes, the gray
+   scope. Everything Unlure draws (the time pill, the corner notes, the gray
    veil) lives in a closed shadow root inside <unrot-layer>, styled from
    unrot/page.js, so a page can neither restyle it nor read it. This sheet
    only makes sure the page's CSS cannot hide, shrink, move or blur the host

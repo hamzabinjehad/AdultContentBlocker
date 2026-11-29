@@ -137,10 +137,9 @@ fun SemanticsNode.insideHorizontalScroll(): Boolean {
 
 /*
  * Where the rules and settings live in each edition. Hisn: three tabs (Protection, Rules,
- * Settings). Unrot: four tabs (Today, Shield, Progress, You); the full rules list is the
- * "All rules" page behind Shield.
+ * Settings). Unrot: four tabs (Today, Forest, Protect, You); the rules are on Protect.
  */
-internal const val RulesTab = 1
+internal val RulesTab: Int get() = if (unrotEdition) 2 else 1
 internal val RulesDetail: String? get() = if (unrotEdition) "rules" else null
 internal val SettingsTab: Int get() = if (unrotEdition) 3 else 2
 internal val HomeTabLabel: String get() = if (unrotEdition) "Today" else "Protection"

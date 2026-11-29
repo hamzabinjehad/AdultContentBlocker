@@ -6,22 +6,37 @@ struct DayRef: Identifiable, Equatable {
     var id: String { UnrotFormat.dayKey(date) }
 }
 
-/// One day, opened from Progress: its plant, feed time against before, time
-/// given back, check-in, pauses, notes and (privately) what was stopped.
-/// Swipe or use the arrows to walk through days; days to come are closed.
+/// One day's page, the only one (app v2 merged the tree page and the day page): its tree and
+/// what the day was (growing, clean, sealed with gold, a great tree, dry), the time given back
+/// and breaths, feed time against the usual day, the check-in, its notes and, privately, what
+/// was stopped. Swipe or use the arrows to walk through days; days to come are closed.
 struct UnrotDayView: View {
     @ObservedObject var store: UnrotStore
     @State var date: Date
-    let onOpenNotes: () -> Void
+    let onOpenNotes: (Date) -> Void
     @Environment(\.calendar) private var calendar
 
     private var summary: DaySummary { store.summary(for: date) }
-    private var canGoForward: Bool { !calendar.isDateInToday(date) }
+    private var forest: TreeRuns.Forest { store.forest() }
+    private var number: Int { TreeRuns.dayNumber(date) }
+    private var canGoForward: Bool { number < forest.today }
+
+    /// The day's tree: today's growing one, a finished day's, or none before the first day.
+    private enum TreeState { case growing, clean, dry, none }
+    private var state: TreeState {
+        if number == forest.today { return forest.todayDry ? .dry : .growing }
+        guard let tree = forest.trees.first(where: { $0.day == number }) else { return .none }
+        return tree.dry ? .dry : .clean
+    }
+    private var tree: TreeRuns.Tree? { forest.trees.first { $0.day == number } }
+    private var kind: String { number == forest.today ? forest.todayKind : tree?.kind ?? forest.todayKind }
+    private var sealed: Bool { number == forest.today ? forest.todaySealed : tree?.sealed == true }
+    private var great: Bool { tree?.great == true }
 
     var body: some View {
-        USheet(title: titleKey, tall: true) {
+        USheet(title: number == forest.today ? "u.notes.today" : "u.day.title", tall: true) {
             header
-            plant
+            treeBlock
             numbers
             against
             checkIn
@@ -33,8 +48,6 @@ struct UnrotDayView: View {
         })
     }
 
-    private var titleKey: LocalizedStringKey { calendar.isDateInToday(date) ? "u.notes.today" : "u.day.title" }
-
     // MARK: - Header
 
     private var header: some View {
@@ -44,6 +57,7 @@ struct UnrotDayView: View {
             Spacer()
             Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .font(.headline).foregroundStyle(UPalette.ink)
+                .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             Button { move(1) } label: { Image(systemName: "chevron.forward").frame(width: 44, height: 44) }
@@ -56,21 +70,69 @@ struct UnrotDayView: View {
 
     private func move(_ days: Int) {
         guard let next = calendar.date(byAdding: .day, value: days, to: date),
-              calendar.startOfDay(for: next) <= calendar.startOfDay(for: Date()) else { return }
+              TreeRuns.dayNumber(next) <= forest.today else { return }
         withAnimation(.easeInOut(duration: 0.2)) { date = next }
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
-    // MARK: - The plant
+    // MARK: - The tree
 
-    private var plant: some View {
-        let s = summary
-        let size: Double = s.isToday ? 0.35 : s.gain.map { 0.2 + 0.8 * min(1, Double($0) / Double(max(1, s.before)) * 2) } ?? 0
-        return VStack(spacing: 6) {
-            Pot(size: size).frame(width: 90, height: 110)
-            Text(plantLine(s)).font(.footnote).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
+    private var treeBlock: some View {
+        let name = Text(uKey("u.wood.kind.", kind))
+        let low = Text(uKey("u.tree.low.", kind))
+        let gain = summary.gain ?? 0
+        let breaths = summary.pauses
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 16) {
+                Group {
+                    if state == .none {
+                        Ellipse().strokeBorder(Color.white.opacity(0.16), lineWidth: 1.5).frame(width: 60, height: 18)
+                    } else {
+                        Image(TreeRuns.treeArt(kind: kind, stage: state == .growing ? store.treeStage() : TreeRuns.lastStage, dry: state == .dry))
+                            .resizable().scaledToFit().saturation(state == .dry ? 0.6 : 1)
+                            .shadow(color: great ? UPalette.gold.opacity(0.5) : .clear, radius: 14)
+                    }
+                }
+                .frame(width: 96, height: 96)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Group {
+                        switch state {
+                        case .growing: Text("u.treePage.growing \(name)")
+                        case .clean: sealed ? Text("u.treePage.sealed \(name)") : Text("u.treePage.clean \(name)")
+                        case .dry: Text("u.treePage.dry \(low)")
+                        case .none: Text("u.day.beforeStart")
+                        }
+                    }
+                    .font(.uDisplay(19, weight: .regular)).foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
+                    Group {
+                        if state == .dry { Text("u.treePage.dryBody") }
+                        else if state != .none { Text(plantLine(summary)) }
+                    }
+                    .font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if state != .none {
+                HStack(spacing: 8) {
+                    switch state {
+                    case .growing: TreeChip(text: Text("u.treePage.chip.growing"))
+                    case .clean: TreeChip(text: Text("u.treePage.chip.clean"))
+                    default: TreeChip(text: Text("u.treePage.chip.dry"))
+                    }
+                    if sealed { TreeChip(text: Text("u.treePage.chip.sealed"), gold: true) }
+                    if great { TreeChip(text: Text("u.tree.chip.great"), gold: true) }
+                }
+                if gain > 0 || breaths > 0 {
+                    HStack(spacing: 8) {
+                        if gain > 0 {
+                            let given = UnrotFormat.short(minutes: gain)
+                            TreeChip(text: Text("u.treePage.chip.given \(given)"))
+                        }
+                        if breaths > 0 { TreeChip(text: breaths == 1 ? Text("u.treePage.chip.breathOne") : Text("u.treePage.chip.breaths \(breaths)")) }
+                    }
+                }
+            }
         }
-        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 
@@ -162,8 +224,9 @@ struct UnrotDayView: View {
             if let mood = summary.mood {
                 let entry = UnrotCheckInSheet.moods[max(0, min(4, mood))]
                 HStack(spacing: 12) {
-                    Image(systemName: entry.0).font(.title3).foregroundStyle(UPalette.goldLight)
+                    Image(entry.0).resizable().scaledToFit().padding(6)
                         .frame(width: 44, height: 44).background(UPalette.gold.opacity(0.12), in: Circle())
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(entry.1).font(.headline).foregroundStyle(UPalette.ink)
                         if let pull = summary.pull {
@@ -181,32 +244,42 @@ struct UnrotDayView: View {
     // MARK: - Notes
 
     private var notes: some View {
-        UCard(padding: 14) {
+        let dayNotes = store.notes(on: date)
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                ULabel("u.notes.title")
+                ULabel("u.treePage.notes")
                 Spacer()
-                Button(action: onOpenNotes) {
+                Button { onOpenNotes(date) } label: {
                     Text("u.day.openNotes").font(.caption.weight(.bold)).foregroundStyle(UPalette.goldLight)
                 }
             }
-            if summary.notes.isEmpty {
-                Text("u.notes.emptyDay").font(.footnote).foregroundStyle(UPalette.dim)
-            }
-            ForEach(summary.notes, id: \.self) { note in
-                Text(verbatim: "“\(note)”").font(.uDisplay(.body)).foregroundStyle(UPalette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+            if dayNotes.isEmpty {
+                Text("u.treePage.noNotes").font(.subheadline).foregroundStyle(UPalette.dim)
+            } else {
+                ForEach(dayNotes) { note in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: note.at.formatted(date: .omitted, time: .shortened))
+                            .font(.caption2.weight(.semibold)).foregroundStyle(UPalette.dim)
+                        Text(verbatim: note.text).font(.uDisplay(17, weight: .regular)).foregroundStyle(UPalette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(UPalette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
             }
         }
+        .padding(.top, 4)
     }
 
     // MARK: - Kept out (private)
 
     private var keptOut: some View {
         HStack(spacing: 10) {
-            Image(systemName: "shield.lefthalf.filled").foregroundStyle(UPalette.leaf)
+            Image("obj_shield").resizable().scaledToFit().frame(width: 26, height: 26).accessibilityHidden(true)
             Text("u.day.stopped \(summary.triesStopped)").font(.footnote).foregroundStyle(UPalette.ink)
             Spacer()
-            Image(systemName: "lock.fill").font(.caption).foregroundStyle(UPalette.dim)
+            Image("obj_lock").resizable().scaledToFit().frame(width: 20, height: 20)
                 .accessibilityLabel(Text("u.kept.private"))
         }
         .padding(14)

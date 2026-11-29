@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -105,113 +106,70 @@ internal fun givenShort(minutes: Long): String {
 
 // ───────────────────────── A tree's page ─────────────────────────
 
-/** One tree as its page shows it: a finished one, or the one under the glass. */
+/** One day's tree as its page and the forest show it: a finished day, or today under the glass. */
 internal class TreeView(
-    /** First clean day (epoch day). */
-    val start: Long,
-    /** Last clean day; for the tree under the glass, today. */
-    val end: Long,
-    val days: Int,
-    val status: Int,
+    /** Its day (epoch day, the person's own day). */
+    val day: Long,
     val kind: String,
     val art: Int,
-    /** The day a dry tree dried, or -1. Its notes run to that day. */
-    val driedOn: Long = -1L
-) {
-    companion object {
-        const val SAFE = 0
-        const val DRY = 1
-        const val GROWING = 2
-    }
-}
+    val dry: Boolean,
+    /** A crack was sealed with gold that day. */
+    val sealed: Boolean,
+    /** The 30th (60th, ...) clean day in a row. */
+    val great: Boolean,
+    /** Today, still under the glass. */
+    val today: Boolean,
+    /** Its stage: a finished day's tree is full. */
+    val stage: Int = TreeRuns.LAST_STAGE
+)
 
-/** The picture of the tree under the glass, as the forest draws it: soil, a sapling, then its own kind. */
-internal fun currentTreeArt(forest: TreeRuns.Forest, kind: String): Int {
-    val stage = forest.stage()
-    return when {
-        forest.currentDay <= 0 || stage == 0 -> R.drawable.unrot_tree_soil
-        stage <= 2 -> R.drawable.unrot_tree_sapling
-        else -> treeKindArt(kind)
-    }
-}
+internal fun treeViewOf(tree: TreeRuns.Tree, @Suppress("UNUSED_PARAMETER") todayStage: Int = TreeRuns.LAST_STAGE): TreeView = TreeView(
+    tree.day, tree.kind, if (tree.dry) R.drawable.unrot_tree_dry else treeKindArt(tree.kind),
+    tree.dry, tree.sealed && !tree.dry, tree.great, today = false
+)
 
-internal fun treeViewOf(tree: TreeRuns.Tree, kinds: Map<Long, String>): TreeView {
-    val kind = UnrotSeeds.kindOf(kinds, tree.start, tree.kind)
-    return TreeView(
-        tree.start, tree.start + tree.days - 1, tree.days,
-        if (tree.safe) TreeView.SAFE else TreeView.DRY, kind,
-        if (tree.safe) treeKindArt(kind) else R.drawable.unrot_tree_dry,
-        if (tree.safe) -1L else tree.start + tree.days
-    )
-}
-
-internal fun currentTreeView(forest: TreeRuns.Forest, kinds: Map<Long, String>): TreeView {
-    val kind = UnrotSeeds.kindOf(kinds, forest.currentStart, forest.currentKind)
-    val today = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
-    return TreeView(forest.currentStart, today, forest.currentDay, TreeView.GROWING, kind, currentTreeArt(forest, kind))
-}
+internal fun currentTreeView(forest: TreeRuns.Forest, stage: Int): TreeView = TreeView(
+    forest.today, forest.todayKind, treeStageArt(stage, forest.todayKind, forest.todayDry),
+    forest.todayDry, forest.todaySealed && !forest.todayDry, false, today = true, stage = stage
+)
 
 /**
- * A tree's page, from the forest: its picture, kind, days, dates, whether it was planted alive,
- * dried or is growing, its gold rings, and every note written on its days, newest first. Notes
- * stay in the notebook; this only reads them. [onSeedBox] is offered while the tree under the
- * glass is still a seed and may change its kind.
+ * A day's page, from the forest: its tree, its date, whether it was clean or dry, sealed with gold
+ * or a great tree, the gold ring when the shield stayed closed all day, and the notes written that
+ * day. Notes stay in the notebook; this only reads them. [onSeedBox] is offered while today's tree
+ * is still a seed and may change its kind.
  */
 @Composable
 internal fun UnrotTreeSheet(tree: TreeView, onSeedBox: (() -> Unit)?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val locale = appLocale()
-    val dates = remember(locale) { DateTimeFormatter.ofPattern("d MMM yyyy", locale) }
-    fun date(day: Long) = LocalDate.ofEpochDay(day).format(dates)
-    val notesTo = if (tree.driedOn >= 0) tree.driedOn else tree.end
-    val notes = remember(tree.start, notesTo) {
-        if (notesTo < tree.start) emptyList() else (notesTo downTo tree.start).flatMap { d ->
-            val day = LocalDate.ofEpochDay(d)
-            Notes.day(context, day).sortedByDescending { it.at }.map { day to it }
-        }
-    }
-    val rings = remember(tree.start, tree.end, UnrotRings.version.intValue) {
-        if (tree.end < tree.start) 0 else UnrotRings.count(context, tree.start, tree.end)
-    }
+    val dates = remember(locale) { DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale) }
+    val notes = remember(tree.day) { Notes.day(context, LocalDate.ofEpochDay(tree.day)).sortedByDescending { it.at } }
+    val ring = remember(tree.day, UnrotRings.version.intValue) { UnrotRings.on(context, tree.day) }
     GlassSheet(onDismiss = onDismiss) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = 24.dp).padding(bottom = 26.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Image(painterResource(tree.art), contentDescription = null, modifier = Modifier.size(170.dp))
-            Text(stringResource(treeKindName(tree.kind)), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 27.sp),
+            Image(painterResource(tree.art), contentDescription = null, modifier = Modifier.size(if (tree.great) 190.dp else 170.dp))
+            Text(treePlaqueWords(tree.stage, tree.kind, tree.dry), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 27.sp),
                 color = PInk, modifier = Modifier.semantics { heading() })
-            if (tree.days > 0) Text(
-                pluralStringResource(R.plurals.tr_tp_days, tree.days, tree.days),
-                style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 21.sp), color = PGoldHi,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-            Text(
-                when {
-                    tree.days <= 0 -> stringResource(R.string.tr_new_seed_line)
-                    tree.status == TreeView.GROWING -> stringResource(R.string.tr_tp_since, date(tree.start))
-                    else -> stringResource(R.string.tr_tp_range, date(tree.start), date(tree.end))
-                },
-                style = MaterialTheme.typography.bodyMedium, color = PMuted, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-            Text(
-                when (tree.status) {
-                    TreeView.SAFE -> stringResource(R.string.tr_tp_safe)
-                    TreeView.DRY -> stringResource(R.string.tr_tp_dry, date(tree.driedOn))
-                    else -> stringResource(R.string.tr_tp_growing)
-                },
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                color = if (tree.status == TreeView.DRY) PMuted else PGold, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-            if (tree.days > 0) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GoldRingMark(Modifier.size(18.dp), lit = rings > 0)
-                Text(
-                    if (rings > 0) pluralStringResource(R.plurals.tr_tp_rings, rings, rings) else stringResource(R.string.tr_tp_no_rings),
-                    style = MaterialTheme.typography.bodyMedium, color = PInk
-                )
+            Text(LocalDate.ofEpochDay(tree.day).format(dates), style = MaterialTheme.typography.bodyMedium, color = PMuted,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+            // What the day was, in a few chips: no score, no shame.
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DayChip(stringResource(when {
+                    tree.dry -> R.string.tr_tp_dry
+                    tree.today -> R.string.tr_tp_growing
+                    else -> R.string.tr_tp_clean
+                }), lit = !tree.dry)
+                if (tree.sealed) DayChip(stringResource(R.string.tr_tp_sealed), lit = true, ring = true)
+                if (tree.great) DayChip(stringResource(R.string.tr_tp_great), lit = true)
+            }
+            if (ring) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GoldRingMark(Modifier.size(18.dp))
+                Text(stringResource(R.string.tr_tp_ring), style = MaterialTheme.typography.bodyMedium, color = PInk)
             }
             if (onSeedBox != null) UnrotStoneButton(stringResource(R.string.tr_tp_choose_seed), Modifier.padding(top = 16.dp)) { onDismiss(); onSeedBox() }
 
@@ -219,13 +177,63 @@ internal fun UnrotTreeSheet(tree: TreeView, onSeedBox: (() -> Unit)?, onDismiss:
                 color = PInk, modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 6.dp).semantics { heading() })
             if (notes.isEmpty()) Text(stringResource(R.string.tr_tp_no_notes), style = MaterialTheme.typography.bodyMedium,
                 color = PMuted, modifier = Modifier.fillMaxWidth())
-            notes.forEach { (day, note) ->
+            notes.forEach { note ->
                 val shape = RoundedCornerShape(16.dp)
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(shape).background(Color.White.copy(alpha = .05f)).padding(horizontal = 14.dp, vertical = 11.dp)) {
-                    Text(day.format(dates), style = MaterialTheme.typography.labelMedium, color = PGold)
+                    Text(java.time.Instant.ofEpochMilli(note.at).atZone(ZoneId.systemDefault()).toLocalTime().let { clockWords(context, it.hour * 60 + it.minute) }, style = MaterialTheme.typography.labelMedium, color = PGold)
                     Text(note.text, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp), color = PInk, modifier = Modifier.padding(top = 3.dp))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DayChip(text: String, lit: Boolean, ring: Boolean = false) {
+    Row(
+        Modifier.background(Color.White.copy(alpha = .07f), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (ring) GoldRingMark(Modifier.size(13.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = if (lit) PGoldHi else PMuted, maxLines = 1)
+    }
+}
+
+/**
+ * Help now's "Read a note from a good day": the newest note written on a clean day, folded until
+ * the person opens it. Nothing shows when no such note exists.
+ */
+@Composable
+internal fun GoodDayNote(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val locale = appLocale()
+    val found = remember {
+        runCatching {
+            val dry = GlassMoments.brokenDays(context).toHashSet()
+            Notes.days(context).asSequence().filter { it !in dry }
+                .mapNotNull { d -> Notes.day(context, LocalDate.ofEpochDay(d)).maxByOrNull { it.at }?.let { d to it } }
+                .firstOrNull()
+        }.getOrNull()
+    } ?: return
+    var open by remember { mutableStateOf(false) }
+    val date = LocalDate.ofEpochDay(found.first).format(DateTimeFormatter.ofPattern("d MMM", locale))
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = .06f))
+            .clickable(role = Role.Button) { open = !open }
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Image(painterResource(R.drawable.unrot_3d_notebook), contentDescription = null, modifier = Modifier.size(30.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.tr_good_note), style = MaterialTheme.typography.titleSmall, color = PInk)
+                if (!open) Text("$date · \u201C${found.second.text}\u201D", style = MaterialTheme.typography.bodySmall, color = PMuted,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (open) {
+            Text(date, style = MaterialTheme.typography.labelMedium, color = PGold, modifier = Modifier.padding(top = 10.dp))
+            Text(found.second.text, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp), color = PInk, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -261,10 +269,10 @@ internal fun TreeSeedBoxBody(state: HisnState, onBack: () -> Unit) {
     val given = ((wins?.givenBackMs ?: GlassMoments.lastGiven(context)) / 60_000L).coerceAtLeast(0L)
     val seedsVersion = UnrotSeeds.version.intValue
     val forest = remember(seedsVersion, GlassUi.version.intValue, state.personal.day) { UnrotTrees.read(context, state.personal.day) }
-    val kinds = remember(seedsVersion) { UnrotSeeds.runKinds(context) }
-    val next = remember(seedsVersion) { UnrotSeeds.next(context) }
-    val currentKind = UnrotSeeds.kindOf(kinds, forest.currentStart, forest.currentKind)
-    val canNow = UnrotSeeds.canChangeNow(forest)
+    // "Your seed": the kind every new day takes (a willow still follows a dry day).
+    val next = remember(seedsVersion) { UnrotSeeds.mine(context) }
+    val currentKind = forest.todayKind
+    val canNow = remember(forest) { UnrotSeeds.canChangeToday(context, forest) }
     val nextClosed = TreeRuns.nextSeed(given)
     var picked by remember { mutableStateOf<String?>(null) }
     val grey = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
@@ -291,7 +299,8 @@ internal fun TreeSeedBoxBody(state: HisnState, onBack: () -> Unit) {
                     }
                 }
                 Text(
-                    if (next != null) stringResource(R.string.tr_sb_chosen, stringResource(treeKindName(next)))
+                    if (forest.todayDry) stringResource(R.string.tr_tomorrow_willow)
+                    else if (next != null) stringResource(R.string.tr_sb_chosen, stringResource(treeKindName(next)))
                     else stringResource(R.string.tr_sb_chosen_none),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 10.dp)
@@ -359,10 +368,10 @@ internal fun TreeSeedBoxBody(state: HisnState, onBack: () -> Unit) {
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp)
                 )
                 if (open && kind != next) UnrotGoldButton(stringResource(R.string.tr_sb_pick_next)) {
-                    haptics.confirm(); UnrotSeeds.chooseNext(context, kind, forest.currentStart); picked = null
+                    haptics.confirm(); UnrotSeeds.setMine(context, kind); picked = null
                 }
                 if (open && canNow && kind != currentKind) UnrotStoneButton(stringResource(R.string.tr_sb_plant_now), Modifier.padding(top = 10.dp)) {
-                    haptics.confirm(); UnrotSeeds.setRunKind(context, forest.currentStart, kind); picked = null
+                    haptics.confirm(); UnrotSeeds.setToday(context, forest.today, kind); picked = null
                 }
             }
         }
@@ -391,9 +400,9 @@ internal fun UnrotSeedBoxRow(givenBackMs: Long, onClick: () -> Unit) {
 
 // ───────────────────────── Today's two cards ─────────────────────────
 
-/** "Was today clean?": one quiet card in the evening. No answer counts as yes. */
+/** "How was today?": one quiet card in the evening with two equal answers. No answer counts as clean. */
 @Composable
-internal fun EveningQuestionCard(onYes: () -> Unit, onNo: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EveningQuestionCard(kind: String, dayEnd: String, onYes: () -> Unit, onNo: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(22.dp)
     Column(modifier.fillMaxWidth().unrotFrame(shape).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
         .padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -402,7 +411,7 @@ internal fun EveningQuestionCard(onYes: () -> Unit, onNo: () -> Unit, modifier: 
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.tr_eq_title), style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 18.sp),
                     modifier = Modifier.semantics { heading() })
-                Text(stringResource(R.string.tr_eq_body), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                Text(stringResource(R.string.tr_eq_body, stringResource(treeKindName(kind)).lowercase(appLocale()), dayEnd), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -413,32 +422,11 @@ internal fun EveningQuestionCard(onYes: () -> Unit, onNo: () -> Unit, modifier: 
     }
 }
 
-/** Day one, until a breath is finished: the one thing that makes today's tree fuller. */
-@Composable
-internal fun FirstLeafCard(onBreathe: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(22.dp)
-    Column(modifier.fillMaxWidth().unrotFrame(shape).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
-        .padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Image(painterResource(R.drawable.unrot_3d_leaf), contentDescription = null, modifier = Modifier.size(38.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.tr_leaf_eyebrow), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = PGold)
-                Text(stringResource(R.string.tr_leaf_title), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-                    modifier = Modifier.semantics { heading() })
-                Text(stringResource(R.string.tr_leaf_body), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        // Stone, not gold: Help now is this screen's one gold button.
-        UnrotStoneButton(stringResource(R.string.tr_leaf_breathe), Modifier.padding(top = 12.dp), onClick = onBreathe)
-    }
-}
-
 // ───────────────────────── The evening question, under You ─────────────────────────
 
-/** You's row for the evening question: Off, every day, or once a week on Sundays. */
+/** You's two rows for the day: when it ends, and the evening question (off, every day, or Sundays). */
 @Composable
-internal fun UnrotEveningRow() {
+internal fun UnrotEveningRows() {
     val context = LocalContext.current
     val haptics = rememberHisnHaptics()
     val mode = remember(UnrotEvening.version.intValue) { UnrotEvening.mode(context) }
@@ -448,13 +436,35 @@ internal fun UnrotEveningRow() {
         UnrotEvening.DAILY to stringResource(R.string.tr_eq_daily),
         UnrotEvening.WEEKLY to stringResource(R.string.tr_eq_weekly)
     )
-    HisnCard {
-        SettingRow(
-            icon = Icons.Rounded.DarkMode,
-            title = stringResource(R.string.tr_eq_setting),
-            supporting = words.first { it.first == mode }.second,
-            onClick = { open = true }
-        )
+    val dayEnd = remember(UnrotTrees.dayEndVersion.intValue) { UnrotTrees.dayEndHour(context) }
+    var endOpen by remember { mutableStateOf(false) }
+    // When today's tree is planted: midnight, or later for someone up late (up to 4 am).
+    YouRow(R.drawable.unrot_3d_sun, stringResource(R.string.tr_day_end_setting), treeHourWords(context, dayEnd)) { haptics.tap(); endOpen = true }
+    Box(Modifier.padding(start = 62.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f)))
+    YouRow(R.drawable.unrot_3d_moon, stringResource(R.string.tr_eq_setting),
+        if (mode == UnrotEvening.OFF) words.first { it.first == mode }.second
+        else stringResource(R.string.you2_eq_when, words.first { it.first == mode }.second, treeHourWords(context, UnrotEvening.FROM_HOUR))) { haptics.tap(); open = true }
+    if (endOpen) GlassSheet(onDismiss = { endOpen = false }) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+            Text(stringResource(R.string.tr_day_end_setting), style = MaterialTheme.typography.titleLarge, color = PInk,
+                modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.tr_day_end_body), style = MaterialTheme.typography.bodyMedium, color = PMuted,
+                modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
+            (0..TreeRuns.MAX_DAY_END_HOUR).forEach { hour ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected = dayEnd == hour, role = Role.RadioButton) {
+                            haptics.tick(); UnrotTrees.setDayEndHour(context, hour); GlassUi.changed(); endOpen = false
+                        }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = dayEnd == hour, onClick = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(treeHourWords(context, hour), style = MaterialTheme.typography.bodyLarge, color = PInk)
+                }
+            }
+        }
     }
     if (open) GlassSheet(onDismiss = { open = false }) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {

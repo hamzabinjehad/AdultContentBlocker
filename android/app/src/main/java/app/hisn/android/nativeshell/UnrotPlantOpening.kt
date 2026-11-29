@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -151,19 +153,71 @@ internal fun UnrotPlantOpening(onDone: () -> Unit) {
                             translationY = -size.height * .5f * o
                             alpha = ((1f - o) * 2.4f).coerceIn(0f, 1f) * (1f - sprout)
                         })
-                    if (sprout > 0f) Image(painterResource(glassArt(3)), contentDescription = null,
+                    // Today's seed under the glass (setup v2): the tree a day starts as a seed, not the old sprout.
+                    if (sprout > 0f) Image(painterResource(R.drawable.unrot_glass_seed), contentDescription = null,
                         modifier = Modifier.fillMaxSize().graphicsLayer { alpha = sprout }.jarFade())
                     // One hint only, for the one movement that is not a button: the finger pulls the seed down.
                     if (!planted && lid.value > .9f) CoachHand(CoachMove.Down, Modifier.align(Alignment.TopCenter).offset(x = 17.dp, y = 166.dp), travel = 82f)
                 }
             }
-            Box(Modifier.fillMaxWidth().height(58.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 58.dp), contentAlignment = Alignment.BottomCenter) {
                 // Before the seed is in, the foot of the page says what is ahead, so it is never empty.
-                androidx.compose.animation.AnimatedVisibility(visible = !planted, enter = fadeIn(tween(600, delayMillis = 1500)), exit = fadeOut(tween(200))) {
+                androidx.compose.animation.AnimatedVisibility(visible = !planted, enter = fadeIn(tween(600, delayMillis = 1500)), exit = fadeOut(tween(200)),
+                    modifier = Modifier.align(Alignment.Center)) {
                     Text(stringResource(R.string.op_foot), style = MaterialTheme.typography.bodyMedium, color = OMut, textAlign = TextAlign.Center)
                 }
                 androidx.compose.animation.AnimatedVisibility(visible = grown, enter = fadeIn(tween(700, delayMillis = 700))) {
-                    UnrotGoldButton(stringResource(R.string.op_go), Modifier.fillMaxWidth()) { haptics.nav(); onDone() }
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        // Today's seed grows with the clock and is planted tonight; the mark sits at the start.
+                        SeedDayLine(Modifier.padding(horizontal = 8.dp).padding(bottom = 22.dp))
+                        UnrotGoldButton(stringResource(R.string.op_go), Modifier.fillMaxWidth()) { haptics.nav(); onDone() }
+                        Text(stringResource(R.string.op_foot), style = MaterialTheme.typography.bodySmall, color = OMut, textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 10.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The day line under today's seed: 9 am, 1 pm, 6 pm and tonight on one thin track, with the now-mark
+ * at the start (the seed was just planted). The stage hours come from the tree rule ([app.hisn.core.TreeRuns]).
+ */
+@Composable
+private fun SeedDayLine(modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val young = treeHourWords(context, app.hisn.core.TreeRuns.stageHour(3))
+    val full = treeHourWords(context, app.hisn.core.TreeRuns.stageHour(4))
+    val marks = listOf(
+        .30f to treeHourWords(context, app.hisn.core.TreeRuns.stageHour(1)),
+        .52f to young,
+        .78f to full,
+        .96f to stringResource(R.string.op_day_tonight)
+    )
+    val spoken = stringResource(R.string.op_day_line, young, full)
+    val now = .06f
+    Box(modifier.fillMaxWidth().height(36.dp)
+        .semantics(mergeDescendants = true) { contentDescription = spoken }) {
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(22.dp)) {
+            val y = 11.dp.toPx()
+            val x = { f: Float -> if (rtl) size.width * (1f - f) else size.width * f }
+            drawLine(Color(0xFF2A2722), Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(OGold, Offset(x(0f), y), Offset(x(now), y), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+            drawCircle(OGold.copy(alpha = .35f), 9.dp.toPx(), Offset(x(now), y))
+            drawLine(OGoldHi, Offset(x(now), y - 9.dp.toPx()), Offset(x(now), y + 9.dp.toPx()), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+        androidx.compose.ui.layout.Layout(
+            content = { marks.forEach { (_, label) -> Text(label, style = MaterialTheme.typography.labelSmall, color = OMut, maxLines = 1, softWrap = false) } },
+            modifier = Modifier.fillMaxWidth().offset(y = 22.dp)
+        ) { measurables, constraints ->
+            val placed = measurables.map { it.measure(androidx.compose.ui.unit.Constraints()) }
+            val width = constraints.maxWidth
+            layout(width, placed.maxOfOrNull { it.height } ?: 0) {
+                placed.forEachIndexed { i, p ->
+                    val left = ((width * marks[i].first).toInt() - p.width / 2).coerceIn(0, (width - p.width).coerceAtLeast(0))
+                    p.place(if (rtl) width - left - p.width else left, 0)
                 }
             }
         }

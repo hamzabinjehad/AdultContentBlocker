@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unlure premium pass (design/unrot-premium-2026-11-29). Unrot only. -->
+<resources>
+    <!-- 01: the crack drawn over today's tree -->
+    <string name="up3_cracked_at">Cracked at %1$s</string>
+    <!-- 02: the morning planting -->
+    <string name="up3_cer_planted">Tree %1$d is planted</string>
+    <string name="up3_cer_dry">A new seed — willow, the tree of coming back</string>
+    <!-- 04: Forest on day one -->
+    <string name="up3_forest_tonight">tonight</string>
+    <string name="up3_day1_title">Stay clean today</string>
+    <string name="up3_day1_body">When your day ends, your %1$s is planted here, for good.</string>
+</resources>

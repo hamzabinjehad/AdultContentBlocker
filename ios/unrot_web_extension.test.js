@@ -46,7 +46,7 @@ function ask(message, sender) {
 check(globalThis.UNROT_NO_APP === true, "Safari never looks for a Mac app");
 check(B.senderKind({ id: "other", url: "safari-web-extension://unrot/unrot/popup.html" }, chrome.runtime) === "none", "another extension is nobody");
 check(B.senderKind({ id: "unrot-safari", url: "https://www.reddit.com/" }, chrome.runtime) === "tab", "a web page's script is a tab");
-check(B.senderKind(page("unrot/popup.html"), chrome.runtime) === "page", "Unrot's own page is trusted");
+check(B.senderKind(page("unrot/popup.html"), chrome.runtime) === "page", "Unlure's own page is trusted");
 
 // The popup, on a site that pulls, with no rule yet.
 let popup = await ask({ type: "unrotPopup", tabId: 7 }, page("unrot/popup.html"));
@@ -90,5 +90,5 @@ const day = await ask({ type: "unrotDay" }, page("unrot/day.html"));
 check(day.ok && day.rules.length === 2 && day.reason === "my evenings back" && day.shield.scope === "safari", "Your day reads this browser's book");
 
 check(nativeCalls === 0, "nothing was ever sent towards an app");
-check(Object.keys(chrome.storage.local.data).every((key) => ["unrotOwn", "unrotPrefs", "unrotCalm", "unrotPlaces", "hisnDistraction", "state"].includes(key)), "only Unrot's own keys are stored");
-say(`${checks} Unrot Safari extension checks passed`);
+check(Object.keys(chrome.storage.local.data).every((key) => ["unrotOwn", "unrotPrefs", "unrotCalm", "unrotPlaces", "hisnDistraction", "state"].includes(key)), "only Unlure's own keys are stored");
+say(`${checks} Unlure Safari extension checks passed`);

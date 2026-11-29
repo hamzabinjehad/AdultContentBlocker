@@ -73,8 +73,12 @@ internal object UnrotPlus {
         PlusGate.active(System.currentTimeMillis(), p.getLong(PAID_UNTIL, 0L), p.getBoolean(LIFETIME, false))
     }.getOrDefault(false)
 
+    /**
+     * Whether a paid thing is open. A build with no shop (a direct download) cannot sell Plus, so
+     * it never stops anyone at a gate it cannot open.
+     */
     fun open(context: Context, feature: PlusGate.Feature, have: Int = 0): Boolean =
-        PlusGate.open(feature, active(context), have)
+        !PlusStores.available || PlusGate.open(feature, active(context), have)
 
     /** The store's verdict, written after every check and every purchase. */
     fun record(context: Context, subscribed: Boolean, lifetime: Boolean) {
@@ -110,9 +114,14 @@ internal interface PlusStore {
 }
 
 internal object PlusStores {
+    private const val PLAY = "app.hisn.android.plus.PlayPlusStore"
+
+    /** True when this build has a shop (the Play build); a direct build has none. */
+    val available: Boolean by lazy { runCatching { Class.forName(PLAY); true }.getOrDefault(false) }
+
     /** A new store client, or null where this build has no shop. */
     fun create(): PlusStore? = runCatching {
-        Class.forName("app.hisn.android.plus.PlayPlusStore").getDeclaredConstructor().newInstance() as PlusStore
+        Class.forName(PLAY).getDeclaredConstructor().newInstance() as PlusStore
     }.getOrNull()
 }
 
@@ -161,8 +170,7 @@ internal fun UnrotPlusScreen(onBack: () -> Unit) {
                 // Only what this version really does. Trees and woods join the list when they ship.
                 PlusRows(listOf(
                     Triple(R.drawable.unrot_3d_mobile, R.string.plus_rules, R.string.plus_rules_sub),
-                    Triple(R.drawable.unrot_3d_heart, R.string.plus_support, R.string.plus_support_sub),
-                    Triple(R.drawable.unrot_3d_leaf, R.string.plus_soon, R.string.plus_soon_sub)
+                    Triple(R.drawable.unrot_3d_heart, R.string.plus_support, R.string.plus_support_sub)
                 ))
             }
             item { PlusHeading(R.string.plus_free) }
@@ -174,10 +182,16 @@ internal fun UnrotPlusScreen(onBack: () -> Unit) {
                     Triple(R.drawable.unrot_3d_moon, R.string.plus_free_rules, 0)
                 ))
             }
-            if (!owned) {
+            // A build with no shop: nothing to buy, and nothing here is closed to the person.
+            if (!owned && store == null) item {
+                Text(stringResource(R.string.plus_no_store), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            }
+            if (!owned && store != null) {
                 item {
                     if (offers.isEmpty()) {
-                        Text(stringResource(if (store == null || !reachable) R.string.plus_no_store else R.string.plus_loading),
+                        Text(stringResource(if (!reachable) R.string.plus_offline else R.string.plus_loading),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
                     } else {
@@ -204,7 +218,11 @@ internal fun UnrotPlusScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
-                    TextButton(onClick = { haptics.tap(); store?.refresh(context) }, enabled = store != null,
+                    // What is being bought, before the button is pressed: the period, the trial and the renewal.
+                    if (offer != null) Text(planTerms(offer), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    TextButton(onClick = { haptics.tap(); store.refresh(context) },
                         modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plus_restore)) }
                     Text(stringResource(R.string.plus_note), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
@@ -270,7 +288,14 @@ private fun PlanCard(offer: PlusOffer, selected: Boolean, modifier: Modifier, on
             }),
             style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
         )
-        Text(offer.price, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(when (offer.plan) {
+                PlusPlan.YEARLY -> R.string.plus_price_year
+                PlusPlan.MONTHLY -> R.string.plus_price_month
+                PlusPlan.LIFETIME -> R.string.plus_price_once
+            }, offer.price),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         if (offer.trialDays > 0) {
             Spacer(Modifier.height(2.dp))
             Text(stringResource(R.string.plus_trial_days, offer.trialDays), style = MaterialTheme.typography.labelSmall,
@@ -280,25 +305,12 @@ private fun PlanCard(offer: PlusOffer, selected: Boolean, modifier: Modifier, on
     }
 }
 
-/** A row that opens the Plus page: "Unrot Plus" with what it is for, or "Plus is on". */
+/** "7 days free, then €29.99 a year. Renews until cancelled in Google Play.", or "€59.99 once. Yours for good." */
 @Composable
-internal fun UnrotPlusRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val owned = remember(UnrotPlus.version.intValue) { UnrotPlus.active(context) }
-    val shape = RoundedCornerShape(22.dp)
-    Row(
-        // A quiet row like its neighbours: on You the one gold thing is the person's own reason, not the sale.
-        modifier.fillMaxWidth().unrotFrame(shape).clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Image(painterResource(R.drawable.unrot_tree_maple), null, Modifier.size(48.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.plus_title), style = MaterialTheme.typography.titleMedium.storySerif())
-            Text(stringResource(if (owned) R.string.plus_row_owned else R.string.plus_row_sub),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+private fun planTerms(offer: PlusOffer): String = when (offer.plan) {
+    PlusPlan.LIFETIME -> stringResource(R.string.plus_terms_once, offer.price)
+    PlusPlan.YEARLY -> if (offer.trialDays > 0) stringResource(R.string.plus_terms_year_trial, offer.trialDays, offer.price)
+        else stringResource(R.string.plus_terms_year, offer.price)
+    PlusPlan.MONTHLY -> if (offer.trialDays > 0) stringResource(R.string.plus_terms_month_trial, offer.trialDays, offer.price)
+        else stringResource(R.string.plus_terms_month, offer.price)
 }

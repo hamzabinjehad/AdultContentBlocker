@@ -37,7 +37,7 @@ enum MacEdition: String {
 
     static var isUnrot: Bool { current == .unrot }
 
-    var displayName: String { self == .unrot ? "Unrot" : "Hisn" }
+    var displayName: String { self == .unrot ? "Unlure" : "Hisn" }
 }
 
 enum HnPalette {

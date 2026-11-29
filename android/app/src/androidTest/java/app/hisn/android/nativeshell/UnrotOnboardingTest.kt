@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.hisn.core.SetupPlan
@@ -75,20 +76,44 @@ class UnrotOnboardingTest {
         rule.waitForIdle()
     }
 
+    /** The opening: plant today's seed with the semantics action, then "Show me how". */
+    private fun plantTheSeed() {
+        rule.onNode(androidx.compose.ui.test.SemanticsMatcher("plant the seed") {
+            it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }?.label == "Plant the seed"
+        }).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(5_000)
+        rule.waitForIdle()
+        rule.onNodeWithText("Today’s seed").assertIsDisplayed()
+        rule.onNodeWithText("Stay clean today, and tonight it becomes a tree.").assertIsDisplayed()
+        tap("Show me how")
+    }
+
+    private fun clearSaved() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        UnrotAnswers.clear(context)
+    }
+
     @Test fun skipLeavesSetupWithoutSavingAnything() {
         val actions = FakeUnrotSetup()
         show(actions)
+        plantTheSeed()
+        rule.onNodeWithText("Block porn.", substring = true).assertIsDisplayed()
         tap("Skip for now")
         assertTrue(actions.finished)
         assertEquals(null, actions.plan)
     }
 
-    /** Through the demos and the questions about you, answering the way the test says. */
+    /** Setup v2: the demos open with the adult page, the questions start with what brings you here. */
     private fun throughAboutYou(name: String = "") {
+        clearSaved()
+        plantTheSeed()
         tap("Set it up · 4 min")
+        rule.onNodeWithText("An adult page opens. It closes before it loads.").assertIsDisplayed()
+        rule.onNodeWithText("See it work · 1 of 4".uppercase()).assertIsDisplayed()
+        tap("That is what I need")
         rule.onNodeWithText("You open TikTok. The feed closes.").assertIsDisplayed()
-        tap("Next")
-        tap("Next")
+        tap("I will walk away")
+        tap("I will breathe")
         tap("Set mine up")
         rule.onNodeWithText("What should we call you?").assertIsDisplayed()
         if (name.isNotEmpty()) {
@@ -100,44 +125,54 @@ class UnrotOnboardingTest {
         // Age is optional: skipping it moves on.
         rule.onNodeWithText("How old are you?").assertIsDisplayed()
         tap("Skip")
-        rule.onNodeWithText("What do you want back?").assertIsDisplayed()
-        tap("Sleep")
-        tap("1 picked · Next")
+        rule.onNodeWithText("What brings you here?").assertIsDisplayed()
+        rule.onNodeWithText("It is never shown on a share card", substring = true).assertIsDisplayed()
+        tap("Porn and adult content")
+        tap("Late nights in bed")
+        tap("Continue")
         // One tap answers and moves on.
         tap("Late at night, in bed")
         rule.onNodeWithText("How do you feel after a long scroll?").assertIsDisplayed()
         tap("Tired")
         tap("Next")
+        rule.onNodeWithText("Here is where to start.").assertIsDisplayed()
+        tap("Start me there")
         // With or without usage access on this device.
         if (rule.onAllNodes(hasText("Use my guess") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) {
             tap("Use my guess")
         } else {
             tap("That’s me · Next")
         }
-        // The problem, then why it's hard, before the answer.
         tap("What does it cost me?")
         rule.onNodeWithText("It doesn’t just take time", substring = true).assertIsDisplayed()
+        // Adult content was picked: it is the first card.
+        rule.onNodeWithText("You asked Unlure to block it").assertIsDisplayed()
         tap("Why is it so hard?")
-        // The Glasshouse chapter: the four tricks feeds use, then why it isn't willpower.
         rule.onNodeWithText("Feeds use", substring = true).assertIsDisplayed()
-        tap("Next")
-        rule.onNodeWithText("It’s not willpower", substring = true).assertIsDisplayed()
-        tap("What does Unrot do?")
-        // What helps, with the glass, before every part gets its answer.
-        rule.onNodeWithText("How Unrot", substring = true).assertIsDisplayed()
-        tap("Next")
-        // An urge is a wave, how the sprout lives, and what to expect.
+        tap("I see the tricks")
+        rule.onNodeWithText("It is not willpower.").assertIsDisplayed()
+        tap("What does Unlure do?")
+        tap("That is what I want")
+        rule.onNodeWithText("How Unlure", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Closes adult content").assertIsDisplayed()
+        tap("Show me the tools")
         rule.onNodeWithText("An urge is a wave.").assertIsDisplayed()
-        tap("Next")
-        rule.onNodeWithText("Your sprout lives on what you do.").assertIsDisplayed()
-        tap("Next")
+        tap("I can ride it")
+        rule.onNodeWithText("A tree for every clean day.").assertIsDisplayed()
+        rule.onNodeWithText("A slip dries that day’s tree").assertExists()
+        tap("I want that")
         rule.onNodeWithText("The first weeks, honestly.").assertIsDisplayed()
-        tap("Next")
+        rule.onNodeWithText("Your first trees, often a dry one", substring = true).assertExists()
+        tap("I am ready for that")
         rule.onNodeWithText("Every part of it gets an answer.").assertIsDisplayed()
         tap("Let’s get them back")
+        rule.onNodeWithText("Your day with Unlure.").assertIsDisplayed()
+        rule.onNodeWithText("Today’s seed").assertExists()
+        tap("I can do that")
         tap("Read")
         tap("Next")
-        rule.onNodeWithText("Which apps take more than they give?").assertIsDisplayed()
+        // The plan opens with the adult switches.
+        rule.onNodeWithText("First, close the door to adult content.").assertIsDisplayed()
     }
 
     @Test fun answersAreSavedOnThePhoneAndUsedOnThePauseScreens() {
@@ -147,53 +182,68 @@ class UnrotOnboardingTest {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("You said long feeds leave you tired.", UnrotAnswers.feelLine(context))
         assertEquals("Instead: read 10 pages", UnrotAnswers.insteadLine(context))
+        assertEquals(setOf("adult", "sleep"), UnrotAnswers.goals(context))
     }
 
-    @Test fun noAppsGoesStraightToTheNoteAndSavesThePlanAtTheEnd() {
+    @Test fun adultSwitchesComeFirstThenTheFeedsAndThePlanIsSaved() {
         val actions = FakeUnrotSetup()
         show(actions)
         throughAboutYou()
+        // Adult sites first: its "Turn on" asks for the website filter.
+        rule.onAllNodes(hasText("Turn on") and hasClickAction())[0].performClick()
+        assertEquals("dns", actions.requested.first())
+        tap("Next")
+        rule.onNodeWithText("Which apps take more than they give?").assertIsDisplayed()
         untickApps()
         tap("Next")
         rule.onNode(hasText("You’ll be tired tomorrow.") and hasClickAction()).performClick()
         tap("Save my note")
-        // The plan is drawn from the choices, then saved before the Android switches.
         rule.onNodeWithText("Make it live", substring = true).assertIsDisplayed()
         tap("Make it live")
         assertEquals("You’ll be tired tomorrow.", actions.note)
         assertTrue(actions.plan!!.apps.isEmpty())
-        // "Sleep" and "late at night" set quiet hours to 23:00–07:00.
-        assertEquals(23 * 60, actions.plan!!.quietStart)
-        rule.onNodeWithText("Last step: switch it on.").assertIsDisplayed()
-        rule.onAllNodes(hasText("Turn on") and hasClickAction())[0].performClick()
-        assertEquals("accessibility", actions.requested.first())
+        assertTrue(actions.plan!!.adult)
+        // Quiet hours close the chosen apps; with none chosen the plan has none.
+        assertEquals(-1, actions.plan!!.quietStart)
     }
 
     private fun toTheEnd() {
         throughAboutYou()
+        tap("Next")
         untickApps()
         tap("Next")
         tap("Skip for now")
         tap("Make it live")
-        tap("Next")
         tap("Not now")
         tap("Skip, I’ll just start")
     }
 
-    @Test fun theEndingSaysAlmostWhileAppProtectionIsOff() {
+    @Test fun theEndingSaysWhatIsMissingWhileAppProtectionIsOff() {
         val actions = FakeUnrotSetup()
         show(actions)
         toTheEnd()
-        rule.onNodeWithText("Almost set.").assertIsDisplayed()
-        tap("Go to Home")
-        assertTrue(actions.finished)
+        rule.onNodeWithText("Plant your first tree").assertIsDisplayed()
+        // Nothing is chosen, so no app needs the switch yet: no warning.
+        rule.onNodeWithText("Switch on", substring = true).assertDoesNotExist()
     }
 
-    @Test fun theEndingDatesTheFirstMilestoneOnceAppProtectionRuns() {
+    @Test fun plantingTheFirstTreeSavesTheKindTheDayEndAndTheEveningQuestion() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        UnrotTrees.setDayEndHour(context, 0)
+        UnrotEvening.setMode(context, UnrotEvening.OFF)
         val actions = FakeUnrotSetup(access = OnboardingProtectionState.ON)
         show(actions)
         toTheEnd()
-        rule.onNodeWithText("Your first week starts now.").assertIsDisplayed()
-        rule.onNodeWithText("First milestone:", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Plant your first tree").assertIsDisplayed()
+        rule.onNodeWithText("Cherry, maple and lemon open with time you take back.").assertExists()
+        tap("Pine")
+        tap(treeHourWords(context, 0))
+        tap(treeHourWords(context, 2))
+        tap("Plant it")
+        assertEquals("pine", UnrotSeeds.mine(context))
+        assertEquals(2, UnrotTrees.dayEndHour(context))
+        assertEquals(UnrotEvening.DAILY, UnrotEvening.mode(context))
+        // Leave the emulator's day as it was for the other tests.
+        UnrotTrees.setDayEndHour(context, 0)
     }
 }

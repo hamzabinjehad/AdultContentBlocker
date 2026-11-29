@@ -93,10 +93,7 @@ class OpenWaitSettingsActivity : ComponentActivity() {
                         if (Permissions.accessibility(this) && GuardPause.paused(this)) {
                             GuardPause.set(this, false)
                             pauseChanged++
-                        } else runCatching {
-                            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                            Toast.makeText(this, R.string.perm_access_hint, Toast.LENGTH_LONG).show()
-                        }
+                        } else Disclosure.openAccessibility(this)
                     },
                     onBack = ::finish
                 )

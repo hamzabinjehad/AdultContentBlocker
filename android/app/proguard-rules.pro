@@ -19,3 +19,6 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn io.github.muntashirakon.adb.**
+
+# Unlure Plus: the Play store is found by reflection (UnrotPlus.kt), so keep it and its constructor.
+-keep class app.hisn.android.plus.PlayPlusStore { <init>(); }

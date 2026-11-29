@@ -38,11 +38,9 @@
     <string name="ah_for_gain">استعدت %1$s أمس</string>
     <string name="ah_for_new_day">يوم جديد</string>
     <string name="ah_for_title">لأي شيء وقت اليوم؟</string>
-    <string name="ah_for_skip_water">اسقِها فقط</string>
     <string name="ah_for_skip">ليس اليوم</string>
     <string name="ah_for_set">وقت اليوم لـ %1$s</string>
     <string name="ah_for_set_body">اضغط للتغيير</string>
-    <string name="ah_for_moment">شجرة اليوم لـ %1$s.</string>
     <string name="ah_tree_for">كانت لـ %1$s.</string>
     <string name="ah_went_title">أكثر وقتك ذهب إلى %1$s.</string>
     <plurals name="ah_went_days">
