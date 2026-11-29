@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbf1ec" media="(prefers-color-scheme: light)">
@@ -14,8 +14,9 @@
 <meta property="og:description" content="Guard your gaze. Keep your heart. Free for Android, with iPhone, iPad and Mac coming.">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="assets/hisn/favicon.svg">
-<link rel="stylesheet" href="assets/home.css">
+<link rel="stylesheet" href="assets/home.css?v=4">
 <script type="module" src="lib/home.js"></script>
+<script type="module" src="lib/join.js?v=5"></script>
 </head>
 <body>
 <svg class="u1" width="0" height="0" aria-hidden="true">
@@ -32,6 +33,14 @@
   <symbol id="p-web" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M2 6.5C2 5.1 3.1 4 4.5 4h15C20.9 4 22 5.1 22 6.5v11c0 1.4-1.1 2.5-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5zM4 9v8.5c0 .3.2.5.5.5h15c.3 0 .5-.2.5-.5V9zm1.5-3.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zm2.8 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/></symbol>
 </svg>
 
+<div class="newsbar">
+  <div class="in">
+    <p><b data-i="nbNew">New</b> <span data-i="nbT">A short clip from a scholar every week, on X and YouTube</span></p>
+    <a href="https://x.com/AppHisn" target="_blank" rel="noopener" aria-label="Hisn on X"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.8L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg><span dir="ltr">@AppHisn</span></a>
+    <a href="https://www.youtube.com/@AppHisn" target="_blank" rel="noopener" aria-label="Hisn on YouTube"><svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><span data-i="nbYt">YouTube</span></a>
+  </div>
+</div>
+
 <header class="top" id="top">
   <div class="in">
     <a class="brand" href="#"><svg class="logo"><use href="#gate"/></svg>Hisn <span class="ar">حصن</span></a>
@@ -43,7 +52,7 @@
       <a href="#faq" data-i="navFaq">Questions</a>
     </nav>
     <button class="lang" id="lang" data-lang-button type="button" aria-label="Switch language">العربية</button>
-    <a class="btn small" href="#get" data-i="navGet">Get Hisn</a>
+    <a class="btn small" href="#join" data-i="navGet">Join the waitlist</a>
   </div>
 </header>
 
@@ -53,9 +62,65 @@
     <div class="copy">
       <h1 class="reveal d1" data-i="h1" data-html>Guard your gaze. <em>Keep your heart.</em></h1>
       <p class="lede reveal d2" data-i="lede">Hisn closes adult content on your phone, stays with you through the hard minute, and brings you nearer to Allah every day. No ads and no subscription.</p>
+      <div class="wl reveal d3" id="join">
+        <form class="wl-pane" id="wl-step1" method="post" action="/api/join" novalidate>
+          <div class="wl-head"><img src="assets/hisn/gift-fortress.webp" alt="" width="54" height="54"><div><b data-i="wlH">Be among the first to try Hisn</b><small data-i="wlP">Coming to Android and iPhone on the same day. Leave your email and we will send you a test invite.</small></div></div>
+          <div class="wl-seg" role="radiogroup" aria-label="Your phone">
+            <label><input type="radio" name="platform" value="android" checked><span data-i="wlAndroid">Android</span></label>
+            <label><input type="radio" name="platform" value="ios"><span data-i="wlIphone">iPhone</span></label>
+          </div>
+          <div class="wl-pill">
+            <input type="email" name="email" required autocomplete="email" inputmode="email" maxlength="200" dir="ltr" aria-describedby="wl-hint" data-ph-android="wlPhA" data-ph-ios="wlPhI" placeholder="Your phone's Google account email">
+            <button class="wl-btn" type="submit"><span data-i="wlJoin">Join the waitlist</span></button>
+          </div>
+          <p class="wl-hint" id="wl-hint" data-android="wlHintA" data-ios="wlHintI">The Google account on your Android phone, for the Google Play test.</p>
+          <p class="wl-msg" id="wl-msg1" role="status" aria-live="polite"></p>
+          <label class="wl-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+          <div class="wl-check" id="wl-check" data-sitekey="0x4AAAAAAGXebIbIwcmgKtTl"></div>
+          <div class="wl-trust"><span data-i="wlT1">Completely free</span><span data-i="wlT2">No ads, no tracking</span><span data-i="wlT3">We never share your email</span></div>
+          <div class="wl-count" id="wl-count" hidden><span class="wl-dots"><i></i><i></i><i></i></span><span><span data-i="wlCountA">Joined before you:</span> <b id="wl-count-n"></b></span></div>
+        </form>
+
+        <form class="wl-pane" id="wl-step2" novalidate hidden>
+          <p class="wl-ok"><i>✓</i><span><span data-i="wlIn">You are on the waitlist. Your place:</span> <b class="wl-place-n"></b></span></p>
+          <div class="wl-progress"><span data-i="wlLast">One last step</span><span class="wl-bars"><i class="on"></i><i class="on"></i></span></div>
+          <p class="wl-title" data-i="wlH2">Help us prepare your invite</p>
+          <label class="wl-field"><span><span data-i="wlName">Your name</span> <small data-i="wlNameWhy">to greet you by name</small></span><input name="name" maxlength="80" autocomplete="given-name"></label>
+          <label class="wl-field"><span><span data-i="wlPhone">WhatsApp number</span> <small data-i="wlPhoneWhy">we send the install link here</small></span>
+            <span class="wl-tel"><select name="cc" aria-label="Country code"></select><input name="phone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" dir="ltr" placeholder="791234567"></span></label>
+          <div class="wl-field" data-only="android"><span><span data-i="wlBrand">Your phone</span> <small data-i="wlBrandWhy">so we test Hisn on phones like yours</small></span>
+            <div class="wl-chips" data-name="phone_brand"><button type="button" data-v="samsung">Samsung</button><button type="button" data-v="xiaomi">Xiaomi</button><button type="button" data-v="huawei">Huawei</button><button type="button" data-v="oppo">Oppo</button><button type="button" data-v="pixel">Pixel</button><button type="button" data-v="other" data-i="wlOther">Other</button></div></div>
+          <div class="wl-field"><span data-i="wlHeard">How did you hear about Hisn?</span>
+            <div class="wl-chips" data-name="heard"><button type="button" data-v="instagram">Instagram</button><button type="button" data-v="tiktok">TikTok</button><button type="button" data-v="youtube">YouTube</button><button type="button" data-v="friend" data-i="wlFriend">A friend</button><button type="button" data-v="mosque" data-i="wlMosque">A mosque</button><button type="button" data-v="other" data-i="wlOther2">Other</button></div></div>
+          <p class="wl-msg" id="wl-msg2" role="status" aria-live="polite"></p>
+          <div class="wl-row"><button class="wl-btn" type="submit"><span data-i="wlSave">Save</span></button><button class="wl-skip" type="button" id="wl-skip" data-i="wlLater">Later</button></div>
+        </form>
+
+        <div class="wl-pane wl-done" id="wl-done" hidden>
+          <div class="wl-seal"><img src="assets/hisn/gift-oil-lamp.webp" alt="" width="96" height="96"></div>
+          <p class="wl-placelabel"><span data-i="wlYourPlace">Your place in line</span><span class="wl-hello"></span></p>
+          <p class="wl-rank"><bdi class="wl-place-n"></bdi></p>
+          <div class="wl-up">
+            <b data-i="wlUpH">Move up the line, and the reward is yours</b>
+            <p data-i="wlUpP">Each person who joins through your link moves you up 10 places. “Whoever guides to good gets the reward of the one who does it.”</p>
+            <button type="button" class="wl-link" id="wl-copy"><bdi id="wl-link-text"></bdi><span data-i="wlCopy">Copy</span></button>
+            <a class="wl-btn wl-wa" id="wl-wa" target="_blank" rel="noopener"><span data-i="wlShare">Share on WhatsApp</span></a>
+            <p class="wl-small"><span data-i="wlInvited">Joined through your link:</span> <b id="wl-invited">0</b> · <span data-i="wlNothing">the message says nothing about you</span></p>
+          </div>
+          <ol class="wl-next">
+            <li class="on" data-i="wlN1">You joined the waitlist</li>
+            <li data-android="wlN2A" data-ios="wlN2I">We add your email to the Google Play test</li>
+            <li data-i="wlN3">The link reaches you, you install Hisn</li>
+          </ol>
+          <p class="wl-small"><span data-i="wlQ">Questions?</span> <a href="mailto:info@hisn.me" dir="ltr">info@hisn.me</a></p>
+        </div>
+      </div>
+      <nav class="paths reveal d3" aria-label="Where to start">
+        <a href="#who"><small data-i="pa1s">I have children at home</small><b data-i="pa1">How Hisn guards your family</b></a>
+        <a href="#tour"><small data-i="pa2s">I want to see it first</small><b data-i="pa2">Watch Hisn at work</b></a>
+        <a href="#join"><small data-i="pa3s">I want to help</small><b data-i="pa3">Share Hisn and share the reward</b></a>
+      </nav>
       <div class="stores reveal d3">
-        <a class="store now" data-os="android" href="downloads/hisn-android.apk"><svg><use href="#p-android"/></svg><span><small data-i="stA">Download for</small><b>Android</b></span></a>
-        <a class="store" data-os="ios" href="#get"><svg><use href="#p-apple"/></svg><span><small data-i="stSoon">Coming soon</small><b data-i="ios">iPhone and iPad</b></span></a>
         <a class="store" data-os="mac" href="#get"><svg><use href="#p-mac"/></svg><span><small data-i="stSoon">Coming soon</small><b>Mac</b></span></a>
         <a class="store" data-os="windows" href="#get"><svg><use href="#p-win"/></svg><span><small data-i="stSoon">Coming soon</small><b>Windows</b></span></a>
         <a class="store" data-os="linux" href="#get"><svg><use href="#p-linux"/></svg><span><small data-i="stSoon">Coming soon</small><b>Linux</b></span></a>
@@ -120,7 +185,7 @@
   </div>
 </section>
 
-<section class="who u2">
+<section class="who u2" id="who">
   <div class="in">
     <div class="head"><h2 data-i="whoH">For the one who fears Allah and wants to guard himself</h2><p data-i="whoP">Each of them finds the tools that fit in Hisn.</p></div>
     <div class="people">
@@ -217,11 +282,11 @@
 <section class="u2" id="get">
   <div class="in">
     <div class="head">
-      <h2 data-i="gH">Start on Android today</h2>
+      <h2 data-i="gH">Android and iPhone, on the same day</h2>
     </div>
     <div class="plats">
-      <div class="plat" data-os="android"><span class="pico"><svg><use href="#p-android"/></svg></span><span class="tag now" data-i="now">Available</span><h3>Android</h3><p data-i="pa">Android 6.0 and newer. Phone makers’ extra settings explained inside.</p><a class="btn small" href="downloads/hisn-android.apk"><svg><use href="#i-down"/></svg><span data-i="dlShort">Download</span></a><p class="also"><span data-i="alsoOn">Coming to more stores:</span> <span class="chip">Google Play</span> <span class="chip">Huawei AppGallery</span> <span class="chip" data-i="moreStores">and more</span></p></div>
-      <div class="plat" data-os="ios"><span class="pico"><svg><use href="#p-apple"/></svg></span><span class="tag" data-i="soon">Coming</span><h3 data-i="ios">iPhone and iPad</h3><p data-i="pi">Screen Time and a content filter, with Hisn on top.</p></div>
+      <div class="plat" data-os="android"><span class="pico"><svg><use href="#p-android"/></svg></span><span class="tag now" data-i="testing">Testing now</span><h3>Android</h3><p data-i="pa">Android 6.0 and newer. Phone makers’ extra settings explained inside.</p><a class="btn small" href="#join"><span data-i="joinShort">Join the waitlist</span></a><p class="also"><span data-i="alsoOn">Coming to more stores:</span> <span class="chip">Google Play</span> <span class="chip">Huawei AppGallery</span> <span class="chip" data-i="moreStores">and more</span></p></div>
+      <div class="plat" data-os="ios"><span class="pico"><svg><use href="#p-apple"/></svg></span><span class="tag now" data-i="testing">Testing now</span><h3 data-i="ios">iPhone and iPad</h3><p data-i="pi">Screen Time and a content filter, with Hisn on top.</p><a class="btn small" href="#join"><span data-i="joinShort">Join the waitlist</span></a></div>
       <div class="plat" data-os="mac"><span class="pico"><svg><use href="#p-mac"/></svg></span><span class="tag" data-i="soon">Coming</span><h3>Mac</h3><p data-i="pm">A menu bar shield for every browser on the Mac.</p></div>
       <div class="plat" data-os="windows"><span class="pico"><svg><use href="#p-win"/></svg></span><span class="tag" data-i="soon">Coming</span><h3>Windows</h3><p data-i="pw">A shield for every browser on a Windows PC.</p></div>
       <div class="plat" data-os="linux"><span class="pico"><svg><use href="#p-linux"/></svg></span><span class="tag" data-i="soon">Coming</span><h3>Linux</h3><p data-i="pl">A shield for every browser on Ubuntu, Fedora and other Linux desktops.</p></div>
@@ -248,7 +313,7 @@
     <div class="scene">
       <svg class="logo"><use href="#gate"/></svg>
       <h2 data-i="endH">Start tonight</h2>
-      <a class="btn" href="downloads/hisn-android.apk"><svg><use href="#i-down"/></svg><span data-i="dl">Download for Android</span></a>
+      <a class="btn" href="#join"><span data-i="joinA">Join the waitlist</span></a>
     </div>
   </div>
 </section>
@@ -259,11 +324,10 @@
     <div class="fbrand">
       <a class="brand" href="#"><svg class="logo"><use href="#gate"/></svg>Hisn <span class="ar">حصن</span></a>
       <p data-i="fTag">Guard your gaze. Keep your heart.</p>
-      <div class="social" data-pending="social-links" hidden>
-        <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm5 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm5.3-4a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z"/></svg></a>
-        <a href="#" aria-label="TikTok"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.5 2c.4 2.3 1.9 3.9 4.3 4.1v3.2c-1.6 0-3-.5-4.3-1.3v6.6a6 6 0 1 1-6-6c.3 0 .7 0 1 .1v3.3a2.8 2.8 0 1 0 1.9 2.6V2z"/></svg></a>
-        <a href="#" aria-label="YouTube"><svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg></a>
-        <a href="#" aria-label="X"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.8L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></a>
+      <p class="fmail"><a href="mailto:info@hisn.me" dir="ltr">info@hisn.me</a></p>
+      <div class="social">
+        <a href="https://x.com/AppHisn" target="_blank" rel="noopener" aria-label="Hisn on X"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.8L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></a>
+        <a href="https://www.youtube.com/@AppHisn" target="_blank" rel="noopener" aria-label="Hisn on YouTube"><svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg></a>
       </div>
     </div>
     <nav class="fcol" aria-label="Hisn">
@@ -271,7 +335,7 @@
       <a href="#features" data-i="navFeatures">What it does</a>
       <a href="#minute" data-i="navMinute">The hard minute</a>
       <a href="#looks" data-i="navLooks">Looks</a>
-      <a href="#get" data-i="navGet">Get Hisn</a>
+      <a href="#join" data-i="navGet">Join the waitlist</a>
     </nav>
     <nav class="fcol" aria-label="Read">
       <b data-i="fcRead">Read</b>

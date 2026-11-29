@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Waitlist · Unlure</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0a08">
+<link rel="icon" href="assets/leaf.webp" type="image/webp">
+<link rel="stylesheet" href="site.css?v=13">
+</head>
+<body>
+<main class="wrap adm">
+  <header class="adm-top">
+    <a class="brand" href="./"><img src="assets/leaf.webp" alt="" width="28" height="28">Unlure</a>
+    <span class="adm-tag">Waitlist, owner only</span>
+  </header>
+
+  <form class="adm-login" id="adm-login">
+    <h1>Waitlist numbers</h1>
+    <p class="sub">Paste the admin key you set with <code>npx wrangler secret put ADMIN_TOKEN</code>. It stays in this tab only.</p>
+    <label class="sr" for="adm-key">Admin key</label>
+    <input id="adm-key" type="password" autocomplete="off" placeholder="Admin key" required>
+    <button class="btn" type="submit">Show numbers</button>
+    <p class="msg" id="adm-msg" role="status"></p>
+  </form>
+
+  <section class="adm-out" id="adm-out" hidden>
+    <div class="adm-kpis">
+      <div><b id="k-total">0</b><span>on the list</span></div>
+      <div><b id="k-today">0</b><span>joined today</span></div>
+      <div><b id="k-invited">0</b><span>came through a friend</span></div>
+      <div><b id="k-confirmed">0</b><span>confirmed their email</span></div>
+    </div>
+    <div class="adm-card"><h2>Sign-ups per day, last 60 days</h2><div class="adm-bars" id="adm-days"></div></div>
+    <div class="adm-grid">
+      <div class="adm-card"><h2>Device</h2><table id="t-platform"></table></div>
+      <div class="adm-card"><h2>Where they heard</h2><table id="t-heard"></table></div>
+      <div class="adm-card"><h2>Video or creator tag (?ref=)</h2><table id="t-source"></table></div>
+      <div class="adm-card"><h2>Android phones</h2><table id="t-brand"></table></div>
+      <div class="adm-card"><h2>Language</h2><table id="t-lang"></table></div>
+      <div class="adm-card"><h2>Top inviters (invite code)</h2><table id="t-inviters"></table></div>
+    </div>
+    <p class="note">Counts only, no email addresses. To export the list, use the commands in the README.</p>
+    <button class="btn ghost" type="button" id="adm-out-btn">Forget the key</button>
+  </section>
+</main>
+<script src="admin.js?v=1" defer></script>
+</body>
+</html>
