@@ -44,10 +44,7 @@ struct UnrotRootView: View {
             if store.onboarded {
                 main
             } else {
-                UnrotOnboarding(store: store, protection: protection,
-                                ruleSaved: usage.configuration != nil,
-                                onChooseApps: { sheet = .rule }, onLock: { sheet = .lock },
-                                locked: facts.on[.lock] == true)
+                UnrotOnboarding(store: store, protection: protection, usage: usage)
             }
         }
         .preferredColorScheme(.dark)
@@ -444,6 +441,14 @@ struct UnrotRootView: View {
 
     private func refresh() {
         store.reload()
+        UnrotSafariExtension.shared.refresh()
+        // The link with Safari: the lock reaches it, and its walk-aways water the tree.
+        // A lock still waiting for Apple's time to confirm its end keeps Safari locked meanwhile.
+        let lockUntil = protection.commitmentActive
+            ? max(protection.commitment?.deadline ?? protection.now, protection.now.addingTimeInterval(3600)) : nil
+        UnrotSafariExtension.shared.sync(lockUntil: lockUntil) {
+            store.walkedAway()
+        }
         store.settleSeeds(now: protection.now)
         usage.refresh(trustedNow: protection.trustedNow)
         if store.focusUntil > 0 && !store.focusActive { endFocus() }

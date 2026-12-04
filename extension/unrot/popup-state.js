@@ -216,3 +216,39 @@ export function jarFile(reply) {
   if (reply?.shield && ["failed", "limited"].includes(reply.shield.status)) return "glass-cracked.webp";
   return `glass-${lifeStage(reply?.life?.days)}.webp`;
 }
+
+/** "0 m" under a minute (a "0 s" in big figures reads as letters), then "12 m", "1 h 5 m". */
+export function minutesText(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  return total < 60 ? "0 m" : duration(total);
+}
+
+/**
+ * The one row for the site in front, on the popup's first view: its name, a
+ * line of numbers, and a chip on the right (time left when it has a limit).
+ * The rest of the site (rules, calm, the block list) opens from it.
+ */
+export function siteRow(reply) {
+  const site = reply?.site;
+  if (!site || !reply.tab?.host) return null;
+  const today = Number.isFinite(site.todaySeconds) ? site.todaySeconds : null;
+  const rule = site.rule;
+  if (rule?.kind === "limit" && Number.isFinite(rule.limitSeconds) && rule.limitSeconds > 0) {
+    const left = rule.limitSeconds - (today ?? 0);
+    return { host: reply.tab.host, sub: `${minutesText(today ?? 0)} today · limit ${duration(rule.limitSeconds)}`,
+             chip: left > 0 ? `${minutesText(left)} left` : "Limit reached", lit: left > 0 };
+  }
+  if (rule) {
+    const KIND = { wait: "a pause before it opens", feeds: "feeds hidden", closed: site.local ? "closed until tomorrow" : "closed all day",
+                   schedule: "closed at set hours" };
+    const what = KIND[rule.kind] ?? "a rule";
+    return { host: reply.tab.host, sub: today == null ? what.charAt(0).toUpperCase() + what.slice(1) : `${minutesText(today)} today · ${what}`,
+             chip: "Rule on", lit: true };
+  }
+  if (reply.focus && site.distracting) return { host: reply.tab.host, sub: "Closed while Focus is on", chip: "Focus", lit: true };
+  if (site.distracting) {
+    return { host: reply.tab.host, sub: today == null || today < 60 ? "Under a minute here today" : `${duration(today)} here today`,
+             chip: "Add a rule", lit: false };
+  }
+  return { host: reply.tab.host, sub: "Not counted here", chip: "Add a rule", lit: false };
+}

@@ -1,4 +1,4 @@
-import { enabled, visualPreferences, validateCapture, presentationPreferences } from './decisions.js';
+import { enabled, visualPreferences, validateCapture, presentationPreferences, BACKEND_MEMO_KEY, backendMemo, startingBackend } from './decisions.js';
 import { VisualVerdictCache } from './verdict-cache.js';
 import { captureFromURL, fetchableImageURL } from './fetch-capture.js';
 import { captureVideoFromURL, captureVideoFrameAt } from './video-capture.js';
@@ -60,9 +60,24 @@ function supported() { return typeof document !== 'undefined' || !!api()?.offscr
  *  it to keep the pre-display gate OFF instead of blanking media forever on a
  *  browser that will never produce a verdict. Exposed without touching models. */
 export function visualSupported() { return supported(); }
+const version = () => { try { return api().runtime.getManifest().version; } catch { return ''; } };
+let savedBackend = null;
 async function engine() {
-  if (!localEngine) localEngine = import('./engine.bundle.js').then(module => module.createVisualEngine({ baseURL: api().runtime.getURL('visual/') }));
+  if (!localEngine) localEngine = (async () => {
+    // Skip a backend this build already found unusable here (decisions.js).
+    try { savedBackend = (await api().storage.local.get(BACKEND_MEMO_KEY))?.[BACKEND_MEMO_KEY] ?? null; } catch { savedBackend = null; }
+    const module = await import('./engine.bundle.js');
+    return module.createVisualEngine({ baseURL: api().runtime.getURL('visual/'), backend: startingBackend(savedBackend, version()) });
+  })();
   return localEngine;
+}
+function rememberBackend(instance) {
+  try {
+    const memo = backendMemo(instance.status(), version(), savedBackend);
+    if (!memo) return;
+    savedBackend = memo;
+    void api().storage.local.set({ [BACKEND_MEMO_KEY]: memo }).catch(() => {});
+  } catch { /* Only a faster start next time. */ }
 }
 async function offscreen(request) {
   const chrome = api();
@@ -173,6 +188,7 @@ async function relay(operation, payload = {}) {
         () => { if (!request.cancelled) recoverStalledEngine(request); }) : await work;
     // A closed port or a rejected sender resolves undefined, not an error. Never
     // turn that silence into an "unknown" that the page treats as a verdict.
+    if (instance) rememberBackend(instance);
     if (result == null) throw new Error('engine-unreachable');
     if (!request.cancelled && operation === 'inspect') verdictCache.put(ticket, fingerprint, result, payload.preferences);
     return request.cancelled ? cancelled() : identified(result);

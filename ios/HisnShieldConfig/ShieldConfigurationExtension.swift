@@ -86,6 +86,28 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         static let onGold = UIColor(red: 0.110, green: 0.078, blue: 0.016, alpha: 1)
     }
 
+    /// Safari's websites are closed because Unlure was switched off in Safari ("Keep it on").
+    /// The words were written by the app in the person's language. Keys: UnlureSafariGuard (UnrotCore).
+    private func safariGuardConfiguration() -> ShieldConfiguration? {
+        guard let defaults = UserDefaults(suiteName: AppUsageConfiguration.group),
+              defaults.bool(forKey: "unlure.safariGuard.closed"),
+              let title = defaults.string(forKey: "unlure.safariGuard.title"),
+              let body = defaults.string(forKey: "unlure.safariGuard.body") else { return nil }
+        let symbol = UIImage.SymbolConfiguration(pointSize: 64, weight: .regular)
+        return ShieldConfiguration(
+            backgroundBlurStyle: nil,
+            backgroundColor: Onyx.ground,
+            icon: UIImage(systemName: "safari", withConfiguration: symbol)?
+                .withTintColor(Onyx.gold, renderingMode: .alwaysOriginal),
+            title: ShieldConfiguration.Label(text: title, color: Onyx.ink),
+            subtitle: ShieldConfiguration.Label(text: body, color: Onyx.mut),
+            primaryButtonLabel: ShieldConfiguration.Label(
+                text: ShieldTextPolicy.shieldCopy(defaults: defaults, appName: nil).primaryButton, color: Onyx.onGold),
+            primaryButtonBackgroundColor: Onyx.gold,
+            secondaryButtonLabel: nil
+        )
+    }
+
     private func unrotConfiguration(copy: ShieldTextPolicy.Copy, pauseRule: Bool) -> ShieldConfiguration {
         let symbol = UIImage.SymbolConfiguration(pointSize: 64, weight: .regular)
         let icon = UIImage(systemName: pauseRule ? "pause.circle.fill" : "hourglass", withConfiguration: symbol)?
@@ -115,11 +137,17 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     }
 
     override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration {
-        configuration(appName: webDomain.domain)
+        #if UNROT
+        if let guarded = safariGuardConfiguration() { return guarded }
+        #endif
+        return configuration(appName: webDomain.domain)
     }
 
     override func configuration(shielding webDomain: WebDomain,
                                 in category: ActivityCategory) -> ShieldConfiguration {
-        configuration(appName: webDomain.domain)
+        #if UNROT
+        if let guarded = safariGuardConfiguration() { return guarded }
+        #endif
+        return configuration(appName: webDomain.domain)
     }
 }

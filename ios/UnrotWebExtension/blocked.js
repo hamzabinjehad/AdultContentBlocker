@@ -1,10 +1,23 @@
-// Unrot's closed page in Safari. The gold link opens the app's closed page (unrot://closed),
-// where the person's own reason and Breathe wait. Nothing is recorded or sent from here.
-if (String(navigator.language || "").startsWith("ar")) {
-  document.documentElement.lang = "ar";
-  document.documentElement.dir = "rtl";
-  document.getElementById("heading").textContent = "هذه الصفحة مغلقة";
-  document.getElementById("detail").textContent = "وجد فحص Unlure على هذا الآيفون كلمات إباحية في هذه الصفحة. الرغبة حقيقية، وهي موجة.";
-  document.getElementById("open").textContent = "تنفّس في Unlure";
-  document.getElementById("next").textContent = "أو أغلق علامة التبويب هذه. الفحص يقرأ النص فقط وقد يخطئ.";
+// Unlure's closed page in Safari: what differs from Chrome's. unrot/blocked.js does the page
+// (reason, places, the breath flower, the gold seal); unrot/blocked-life.js wakes the jar.
+// Here: the Safari word check closes a page without a ?reason, so the line says so, and one
+// more way out opens the app's own closed page (unrot://closed). Nothing is recorded or sent.
+import { initLanguage } from "./lib/i18n.js";
+
+const $ = (id) => document.getElementById(id);
+const AR = {
+  safariReason: "وجد فحص Unlure على هذا الجهاز كلمات إباحية في هذه الصفحة.",
+  openApp: "افتح تطبيق Unlure",
+  appNote: "الفحص يقرأ الصفحة على هذا الجهاز وقد يخطئ.",
+};
+
+// No reason in the address: the page came from this extension's own word check.
+const reason = new URLSearchParams(location.search).get("reason");
+if (!reason) {
+  $("reason").hidden = true;
+  $("safariReason").hidden = false;
 }
+if (reason === "shortvideo") $("appNote").hidden = true;
+
+const { language } = await initLanguage(null).catch(() => ({ language: "en" }));
+if (language === "ar") for (const [id, text] of Object.entries(AR)) $(id).textContent = text;

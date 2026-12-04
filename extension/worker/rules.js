@@ -73,9 +73,16 @@ export async function applyRules(state) {
   try {
     // Baseline protection is unconditional: neither an absent app nor an
     // unlocked browser is a request to disable its independent rulesets.
-    await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: BASELINE_RULESETS });
-    phase = "ruleset-readback";
-    const baseline = await chrome.declarativeNetRequest.getEnabledRulesets();
+    // Read first. Safari on iPhone rejects a request to enable the lists that
+    // are already on (seen 2026-12-02: it failed here after 17 seconds on every
+    // start, so the scanners below were never registered and no page was
+    // checked). Only a list that is really off needs the call.
+    let baseline = await chrome.declarativeNetRequest.getEnabledRulesets();
+    if (BASELINE_RULESETS.some(id => !baseline.includes(id))) {
+      await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: BASELINE_RULESETS });
+      phase = "ruleset-readback";
+      baseline = await chrome.declarativeNetRequest.getEnabledRulesets();
+    }
     if (BASELINE_RULESETS.some(id => !baseline.includes(id))) throw new Error("baseline ruleset readback mismatch");
     phase = "policy-snapshot";
     const existing = await chrome.declarativeNetRequest.getDynamicRules();
@@ -147,9 +154,13 @@ export async function applyRules(state) {
     // Chrome persists static ruleset enablement. Retire its legacy catch-all
     // only after the dynamic replacement and registrations are verified.
     phase = "ruleset-retirement";
-    await chrome.declarativeNetRequest.updateEnabledRulesets({
-      enableRulesetIds: shortVideo ? [...BASELINE_RULESETS, RULESET_SHORT_VIDEO] : BASELINE_RULESETS,
-      disableRulesetIds: shortVideo ? [RULESET_LOCKDOWN] : [RULESET_LOCKDOWN, RULESET_SHORT_VIDEO] });
+    // Again only when something has to change (see the first step above).
+    const wantOn = shortVideo ? [...BASELINE_RULESETS, RULESET_SHORT_VIDEO] : BASELINE_RULESETS;
+    const wantOff = shortVideo ? [RULESET_LOCKDOWN] : [RULESET_LOCKDOWN, RULESET_SHORT_VIDEO];
+    const current = await chrome.declarativeNetRequest.getEnabledRulesets();
+    if (wantOn.some(id => !current.includes(id)) || wantOff.some(id => current.includes(id))) {
+      await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: wantOn, disableRulesetIds: wantOff });
+    }
     phase = "ruleset-readback";
     const enabled = await chrome.declarativeNetRequest.getEnabledRulesets();
     if (BASELINE_RULESETS.some(id => !enabled.includes(id)) || enabled.includes(RULESET_LOCKDOWN)

@@ -1,31 +1,36 @@
 /**
- * Unrot's toolbar popup.
+ * Unrot's toolbar popup: Today.
  *
- * The jar and one sentence about adult content lead. Then this site: its time
- * and its rule, the calm chips, a rule to add. Then Focus and Breathe, and the
- * way to Your day. The adult checks and Hide people open as views inside the
- * popup.
+ * Today's tree leads, in its jar at the stage for the hour, with the same day
+ * line as the phones; beside the date, the adult switches as a small ring.
+ * Then the site in front with its time left, the next fix as one opened block,
+ * Focus, Help now (the breath flower), and the ways to Today and the app.
+ * The site's rules and calm parts, the adult checks and Hide people open as
+ * views inside the popup.
  *
  * It works with the Mac app and without it. With the app, rules, time and
  * Focus are the app's. Without it (another computer, an iPhone or iPad, the
  * app closed) this browser keeps its own rule book and the popup offers the
  * same things from there; the worker decides which (worker/own.js).
  *
- * What to show is decided in popup-state.js, where the tests can see it; this
- * file reads the browser and puts the answers on the page. Every action here
- * goes through the worker, which checks it again.
+ * What to show is decided in popup-state.js, protect.js and tree.js, where
+ * the tests can see it; this file reads the browser and puts the answers on
+ * the page. Every action here goes through the worker, which checks it again.
  *
- * Testing: `unrot/popup.html?tab=<id>` reads that tab instead of the active one.
+ * Testing: `unrot/popup.html?tab=<id>` reads that tab instead of the active
+ * one, and `?at=HH:MM` draws the tree at that time of day.
  */
 import { send } from "../lib/messages.js";
 import { quickBlockTarget, restrictionsActive } from "../lib/settings.js";
 import { visualPolicyWeakens } from "../lib/policy.js";
 import {
-  CALM_CHIPS, FOCUS_CHOICES, LIMIT_CHOICES, PEOPLE_CHOICES, chooseView, clockTime, countdown, heroLine, hiddenText,
-  isOwnRule, jarFile, peopleSummary, plainSummary, quickRuleError, ruleKeeper, ruleSummary, ringText, sitesText, tabOverride,
+  CALM_CHIPS, FOCUS_CHOICES, LIMIT_CHOICES, PEOPLE_CHOICES, chooseView, clockTime, countdown, hiddenText,
+  isOwnRule, peopleSummary, plainSummary, quickRuleError, ruleKeeper, ruleSummary, ringText, siteRow, sitesText, tabOverride,
 } from "./popup-state.js";
-
-import { alive, joy, mood, moodFor, show } from "./alive.js";
+import { adultSwitches, ringSummary } from "./protect.js";
+import { clockOverride, forestFor, todayTree } from "./tree.js";
+import { drawDayLine, longDate, ringSvg, showTree } from "./tree-view.js";
+import { alive, joy, mood, moodFor } from "./alive.js";
 
 const main = document.getElementById("main");
 const Calm = globalThis.UnrotCalm;
@@ -39,15 +44,17 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 
 let tab = null;            // { id, url }
 let state = null;          // getState
 let reply = null;          // unrotPopup
+let dayReply = null;       // unrotDay: this browser's kept days, and the app's forest when it sends one
 let visual = null;         // getVisualStatus
 let hidden = null;         // pictures hidden on the page, counted here
-let view = "main";         // main | checks | people
+let view = "main";         // main | site | checks | people
 let blockNote = { text: "", tone: "" };
 let ruleNote = { text: "", tone: "" };
 let calmNote = { text: "", tone: "" };
 let ruleAdded = null;      // the kind the app was just asked for, shown in place of the rows
 let peopleNote = "";
 let appNote = { text: "", tone: "" };
+let fixNote = { text: "", tone: "" };
 let focusMinutes = 25;
 let busy = false;
 
@@ -110,20 +117,75 @@ const connected = () => reply?.app?.connected === true;
 
 // ── Sections ─────────────────────────────────────────────────────────────
 
-function needsSection() {
+/** The adult switches as the worker reports them, and the ring's words. */
+function switchesNow() {
+  const safari = state?.platform === "safari" || reply?.shield?.scope === "safari";
+  const switches = adultSwitches({ shield: reply?.shield ?? null, privateWindows: reply?.privateWindows ?? null, safari,
+                                   appManaged: state?.appPresent === true, loading: !settled });
+  return { switches, sum: ringSummary(switches, { safari }) };
+}
+
+/**
+ * The next fix, opened: the first adult switch that is open, with one gold
+ * button; when every switch is closed, the Mac app that stopped answering.
+ */
+function nextSection() {
+  const { sum } = switchesNow();
+  const next = sum.next;
+  if (next) {
+    const icon = { sites: "shield", page: "eye", private: "incognito", words: "book", pictures: "eye" }[next.id] ?? "shield";
+    const label = next.fix?.kind === "app" ? "Open Unlure" : next.fix?.kind === "retry" ? "Check again" : "Fix it";
+    const action = next.fix ? h("button", { type: "button", id: `fix-${next.id}`, class: "u-btn gold shine fix", disabled: busy,
+                                            onclick: () => fix(next.fix) }, label) : null;
+    return [h("div", { class: "u-lit next", id: "next" }, obj(icon),
+      h("div", { class: "u-txt" }, h("b", {}, next.short), h("small", {}, next.next)), action), note(fixNote)];
+  }
   const needs = reply?.needs ?? [];
-  const rows = [];
   if (needs.some((n) => n.kind === "app")) {
-    rows.push(h("div", { class: "u-lit warn" }, row({ lead: obj("laptop"), title: "The Mac app is not answering",
-      sub: alone() ? "Its rules are paused. This browser carries on alone." : "Rules, limits and Focus are paused",
-      trail: h("button", { type: "button", id: "need-app", class: "u-btn stone small", onclick: () => load(true) }, "Retry") })));
+    return [h("div", { class: "u-lit next quiet", id: "next" }, obj("laptop"),
+      h("div", { class: "u-txt" }, h("b", {}, "The Mac app is not answering"),
+        h("small", {}, alone() ? "Its rules are paused. This browser carries on alone." : "Rules, limits and Focus are paused")),
+      h("button", { type: "button", id: "need-app", class: "u-btn stone small", onclick: () => load(true) }, "Retry")), note(fixNote)];
   }
-  if (needs.some((n) => n.kind === "private")) {
-    rows.push(h("div", { class: "u-lit warn" }, row({ lead: obj("incognito"), title: "Private windows are not covered",
-      sub: "Unlure can’t see inside them",
-      trail: h("button", { type: "button", id: "need-private", class: "u-btn stone small", onclick: openExtensionPage }, "Allow") })));
+  return fixNote.text ? [note(fixNote)] : [];
+}
+
+/** One tap on the gold button of the next fix. */
+async function fix(what) {
+  if (busy || !what) return;
+  if (what.kind === "extensions") {
+    // Safari has no extensions page to open: the switch is in its page menu.
+    if (inSafari()) {
+      fixNote = { text: what.topic === "private" ? "Settings, Safari, Extensions, Unlure, Allow in Private Browsing."
+        : "Page menu, Unlure, Always Allow on Every Website.", tone: "" };
+      render();
+    }
+    else openExtensionPage();
+    return;
   }
-  return rows;
+  if (what.kind === "retry") { await load(true); return; }
+  if (what.kind === "app") { await openApp("app"); return; }
+  if (what.kind !== "turnOn") return;
+  busy = true;
+  fixNote = { text: "Turning it on…", tone: "" };
+  render();
+  const result = await send({ type: "update", patch: what.patch });
+  busy = false;
+  if (result?.ok) { state = result.state ?? state; fixNote = { text: "", tone: "" }; await refresh(); joy(); }
+  else fixNote = { text: result?.reason === "app-managed" ? "The Unlure app manages this. Change it there."
+    : "Could not turn it on. Try again from the settings.", tone: "warn" };
+  render();
+}
+
+/** The site in front: one row, opening the rest of the site. */
+function siteSection() {
+  const row = siteRow(reply);
+  if (!row) return [];
+  return [h("button", { type: "button", id: "go-site", class: "u-lit site-row", onclick: () => go("site"),
+                        "aria-label": `${row.host}: ${row.sub}. ${row.chip}` },
+    obj("globe"),
+    h("div", { class: "u-txt" }, h("b", { dir: "ltr" }, row.host), h("small", {}, row.sub)),
+    h("span", { class: `u-chip small${row.lit ? " lit" : ""}`, "aria-hidden": "true" }, row.chip))];
 }
 
 function checksView(web) {
@@ -149,6 +211,7 @@ function checksView(web) {
         row({ lead: obj("eye"), title: "Pictures and video", sub: "Checked on this device, nothing uploaded", trail: layer(pics) }),
       ),
       note({ text: "Picture checks and hiding people are set in the extension’s settings." }),
+      card(row({ id: "open-settings-all", lead: obj("dial"), title: "All settings", trail: chev(), onclick: openSettings })),
     ];
   }
   return [
@@ -162,6 +225,7 @@ function checksView(web) {
             onclick: () => go("people") }),
     ),
     note({ text: "These run on every page. They are changed in the settings, never switched off from here." }),
+    card(row({ id: "open-settings-all", lead: obj("dial"), title: "All settings", trail: chev(), onclick: openSettings })),
   ];
 }
 
@@ -252,7 +316,9 @@ function calmSection() {
 /** Focus and Breathe work from any page, with the app or alone. */
 function focusSection() {
   if (!connected() && !alone()) return [];
-  const breathe = h("button", { type: "button", id: "act-breathe", class: "u-btn stone tall", disabled: busy, onclick: breatheNow }, "Breathe");
+  // Help now: the breath flower, the app's own when it is there (Breathe, before 29 Nov).
+  const breathe = h("button", { type: "button", id: "act-breathe", class: "u-btn stone tall", disabled: busy, onclick: breatheNow },
+    obj("lifebuoy"), "Help now");
   if (reply.focus) {
     const f = reply.focus;
     return [h("div", { class: "u-lit gold focus-on" },
@@ -299,53 +365,62 @@ function peopleView() {
           note({ text: why, tone: unavailable ? "warn" : "" })];
 }
 
-/** Your day, and the app when it is there or the settings when it is not. */
+/** Today in this browser, and the app when it is there or the settings when it is not. */
 function foot() {
   return [h("div", { class: "foot" },
-    h("button", { type: "button", id: "open-day", class: "u-btn stone", onclick: () => openPage("unrot/day.html") }, obj("chart"), "Your day"),
+    h("button", { type: "button", id: "open-day", class: "link", onclick: () => openPage("unrot/day.html") }, "Today in this browser ›"),
     connected()
-      ? h("button", { type: "button", id: "open-app", class: "u-btn stone", disabled: busy, onclick: () => openApp("app") }, "Open Unlure", chev())
-      : h("button", { type: "button", id: "open-settings", class: "u-btn stone", onclick: openSettings }, "Settings", chev()))];
+      ? h("button", { type: "button", id: "open-app", class: "link", disabled: busy, onclick: () => openApp("app") }, "Open Unlure ›")
+      : h("button", { type: "button", id: "open-settings", class: "link", onclick: openSettings }, "Settings ›"))];
 }
 
 // ── Render ───────────────────────────────────────────────────────────────
 
-function renderHero(web) {
-  const line = !settled && !reply && !state ? { tone: "wait", title: "Checking protection…", sub: "One moment" } : heroLine(reply, state, web);
-  document.getElementById("heroTitle").textContent = line.title;
-  document.getElementById("status").textContent = line.sub;
-  document.getElementById("heroDot").className = `u-dot ${line.tone === "ok" ? "" : line.tone}`;
-  document.querySelector(".hero-sub").className = `hero-sub ${line.tone === "ok" ? "" : line.tone}`;
-  // The plant follows what is true: its age in this browser, a cracked glass when an adult layer
-  // needs repair, a steadier gold while a Focus runs, rest at night.
-  if (reply) {
-    const broken = ["failed", "limited"].includes(reply.shield?.status);
-    show(jarFile(reply));
-    mood(moodFor({ hurt: broken, focus: !!reply.focus }));
-  }
-  const more = document.getElementById("go-checks");
-  more.hidden = !reply && !state;
-  more.textContent = view !== "main" ? "‹ Back to this site"
-    : reply?.shield?.scope === "safari" ? "What is checked ›" : "Sites, words and pictures checked ›";
+/** The clock the tree follows: now, or the `?at=HH:MM` a test asked for. */
+const clock = () => clockOverride(location.search, Date.now()) ?? Date.now();
+
+/** Today's tree, the day line, the date, and the ring of adult switches. */
+function renderToday() {
+  const now = clock();
+  document.getElementById("date").textContent = longDate(now);
+  const { switches, sum } = switchesNow();
+  const known = settled || !!reply;
+  const tone = known ? sum.tone : "wait";
+  const pill = document.getElementById("go-checks");
+  pill.className = `ringpill ${tone}`;
+  document.getElementById("ring").replaceChildren(ringSvg(switches, tone, { size: 20, stroke: 3 }));
+  document.getElementById("ringText").textContent = view === "checks" ? "Back" : known && sum.tone !== "wait" ? sum.count : "Checking…";
+  pill.setAttribute("aria-label", view === "checks" ? "Back to today" : `Adult switches: ${known ? sum.switchesCount : "checking"}. ${sum.verdict}`);
+  pill.setAttribute("aria-expanded", String(view === "checks"));
+
+  const tree = todayTree(forestFor(dayReply ?? { since: reply?.life?.since }, now), now);
+  document.getElementById("treeTitle").textContent = tree.title;
+  document.getElementById("treeLine").textContent = tree.line;
+  showTree(tree, "tree/");
+  drawDayLine(document.getElementById("dayLine"), tree.part, tree.dayEndHour);
+  // The tree follows what is true: steadier gold while a Focus runs, still while an adult layer needs repair, rest at night.
+  if (reply) mood(moodFor({ hurt: ["failed", "limited"].includes(reply.shield?.status), focus: !!reply.focus }));
+  document.body.dataset.view = view;
 }
 
 function render() {
   const kind = chooseView(reply);
   const web = kind !== "nonweb";
-  renderHero(web);
+  renderToday();
   if (!reply && !state) { main.replaceChildren(); return; }
   const focusId = document.activeElement?.id;
   let parts;
   if (view === "people") parts = peopleView();
   else if (view === "checks") parts = checksView(web);
-  else {
-    parts = [...needsSection()];
-    if (reply && web) {
-      parts.push(siteCard(kind));
-      parts.push(note(blockNote));
-      if (!reply.site.rule && kind !== "focus") parts.push(...rulesSection());
-      parts.push(...calmSection());
-    } else if (blockNote.text) parts.push(note(blockNote));   // after a block the tab is the block page
+  else if (view === "site" && reply && web) {
+    parts = [group("This site", null, () => go("main")), siteCard(kind), note(blockNote)];
+    if (!reply.site.rule && kind !== "focus") parts.push(...rulesSection());
+    parts.push(...calmSection());
+  } else {
+    parts = [];
+    if (reply && web) parts.push(...siteSection());
+    if (blockNote.text) parts.push(note(blockNote));   // after a block the tab is the block page
+    parts.push(...nextSection());
     if (reply) parts.push(...focusSection());
     parts.push(...foot());
   }
@@ -355,10 +430,10 @@ function render() {
 
 function go(next) {
   const from = view;
-  view = next;
+  view = next === "site" && chooseView(reply) === "nonweb" ? "main" : next;
   peopleNote = "";
   render();
-  const first = next === "main" ? document.getElementById("go-checks")
+  const first = view === "main" ? document.getElementById(from === "site" ? "go-site" : "go-checks")
     : document.getElementById(from === "people" ? "go-people" : "back");
   first?.focus();
 }
@@ -525,13 +600,13 @@ async function openApp(what) {
   render();
 }
 
+const inSafari = () => { try { return chrome.runtime.getURL("").startsWith("safari-web-extension://"); } catch { return false; } };
 function openExtensionPage() {
   try { chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }, () => void chrome.runtime.lastError); }
   catch { /* The browser's own menu still has it. */ }
 }
 
-document.getElementById("gear").addEventListener("click", openSettings);
-document.getElementById("go-checks").addEventListener("click", () => go(view === "main" ? "checks" : "main"));
+document.getElementById("go-checks").addEventListener("click", () => go(view === "checks" ? "main" : "checks"));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && view !== "main") { event.preventDefault(); go(view === "people" ? "checks" : "main"); }
 });
@@ -573,11 +648,13 @@ async function ask(msg, timeout, tries = 3) {
 let settled = false;       // both the state and the Unlure reply have come back (or failed for good)
 async function load(force = false) {
   if (force) { reply = null; render(); }
-  const [gotState, gotReply, gotVisual] = await Promise.all([
+  const [gotState, gotReply, gotVisual, gotDay] = await Promise.all([
     ask({ type: "getState" }).then((s) => { if (s?.ok !== false) { state = s; render(); } return s; }),
     ask({ type: "unrotPopup", tabId: tab?.id ?? null }, 8000),
     ask({ type: "getVisualStatus" }),
+    ask({ type: "unrotDay" }, 8000),
   ]);
+  dayReply = gotDay?.ok ? gotDay : null;
   state = gotState?.ok === false ? null : gotState;
   reply = gotReply?.ok ? gotReply : null;
   visual = gotVisual?.ok === false ? null : gotVisual;
@@ -587,6 +664,7 @@ async function load(force = false) {
 }
 
 alive();
+renderToday();
 tab = await activeTab();
 if (tab?.id != null && /^https?:/i.test(tab.url || "")) countHidden(tab.id).then((n) => { hidden = n; render(); });
 await load();
@@ -602,6 +680,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   clearTimeout(settle);
   settle = setTimeout(() => { refresh().then(render); }, 700);
 });
+// The tree grows with the clock while the popup stays open.
+setInterval(renderToday, 60 * 1000);
 setInterval(() => {
   const left = document.getElementById("focusLeft");
   if (left && reply?.focus) {

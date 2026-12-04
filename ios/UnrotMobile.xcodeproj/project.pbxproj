@@ -301,12 +301,6 @@
 			path = "HisnTests/UnrotCoreTests.swift";
 			sourceTree = "<group>";
 		};
-		C04E1F33DC7CE7CFD4CD8A41  = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = "HisnWebExtension/SafariWebExtensionHandler.swift";
-			sourceTree = "<group>";
-		};
 		76CFB910A4011D94CDB9761F  = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -397,6 +391,12 @@
 			path = "Shared/ShieldTextPolicy.swift";
 			sourceTree = "<group>";
 		};
+		7D270A5B7FA60410B6F588CA  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnlureSafariLink.swift";
+			sourceTree = "<group>";
+		};
 		F39F44DBA27C2F958D80A7A8  = {
 			isa = PBXFileReference;
 			lastKnownFileType = folder.assetcatalog;
@@ -469,6 +469,42 @@
 			path = "Unrot/UnrotRootView.swift";
 			sourceTree = "<group>";
 		};
+		C7140FFB5D23B659A20F4B21  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotSetup3Kit.swift";
+			sourceTree = "<group>";
+		};
+		B6CC80B0F9676DC1307D930B  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotSetup3PagesA.swift";
+			sourceTree = "<group>";
+		};
+		698A66C0ECE0D97153A3FE69  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotSetup3PagesB.swift";
+			sourceTree = "<group>";
+		};
+		890133E20084DF22BA65F042  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotSetup3PagesC.swift";
+			sourceTree = "<group>";
+		};
+		880BB8CE996A79EB965D4A56  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotSetup3Text.swift";
+			sourceTree = "<group>";
+		};
+		0DE00069770F5C52B3D355B2  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotSetupParts.swift";
+			sourceTree = "<group>";
+		};
 		FDEA10CC82E76283B0E53F3C  = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -509,6 +545,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "Unrot/Widget/UnrotWidget.swift";
+			sourceTree = "<group>";
+		};
+		E808912C5AD3F3F769D5803B  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "UnrotWebExtension/SafariWebExtensionHandler.swift";
 			sourceTree = "<group>";
 		};
 		6A6050B4078DF3D6C6D4F890  = {
@@ -695,7 +737,6 @@
 				AE71E87754EB481546D35CD0,
 				39F3D8B658B10DDA9D974CF3,
 				5C25BCCE29FDFB43995D18E4,
-				C04E1F33DC7CE7CFD4CD8A41,
 				76CFB910A4011D94CDB9761F,
 				DF6CF61D1D4D4026514AD894,
 				7DF9096670FC3E369FFA005C,
@@ -711,6 +752,7 @@
 				D83ACD8756A1B1ABE39CDD3B,
 				24C82CD6B06A4A65F3A2F063,
 				85E4F1747E8749EE39D50512,
+				7D270A5B7FA60410B6F588CA,
 				F39F44DBA27C2F958D80A7A8,
 				810358D14B39D8125B7AE35A,
 				2E17B90DC84D5B9AA08702DC,
@@ -723,6 +765,12 @@
 				E216A04D53A4FDBF7927D7D2,
 				CE4E6608ADC33E1F9ED42A89,
 				37E7447835CC8653E765D84E,
+				C7140FFB5D23B659A20F4B21,
+				B6CC80B0F9676DC1307D930B,
+				698A66C0ECE0D97153A3FE69,
+				890133E20084DF22BA65F042,
+				880BB8CE996A79EB965D4A56,
+				0DE00069770F5C52B3D355B2,
 				FDEA10CC82E76283B0E53F3C,
 				E87BDEEF67D5E57943C3A09F,
 				38309664404BFA404E648EBB,
@@ -730,6 +778,7 @@
 				CAAF065C57FDC6436B4672F9,
 				2CAF3F44230936DB658DBC51,
 				E5EB20A6DF4598B778CDDAD6,
+				E808912C5AD3F3F769D5803B,
 				6A6050B4078DF3D6C6D4F890,
 				ED9BA85BF38759FD67931242,
 				B9A01987720A964863B71216,
@@ -1012,6 +1061,34 @@
 			isa = PBXBuildFile;
 			fileRef = CAAF065C57FDC6436B4672F9;
 		};
+		E5DF39BD1C549A0D22022D36  = {
+			isa = PBXBuildFile;
+			fileRef = 880BB8CE996A79EB965D4A56;
+		};
+		B13C5A2D39CE7F9633700A17  = {
+			isa = PBXBuildFile;
+			fileRef = C7140FFB5D23B659A20F4B21;
+		};
+		5F734DC83E76F4F35788CA83  = {
+			isa = PBXBuildFile;
+			fileRef = 0DE00069770F5C52B3D355B2;
+		};
+		20C37497F052E62618921390  = {
+			isa = PBXBuildFile;
+			fileRef = B6CC80B0F9676DC1307D930B;
+		};
+		95E9E9B0A8EBF003575D9E28  = {
+			isa = PBXBuildFile;
+			fileRef = 698A66C0ECE0D97153A3FE69;
+		};
+		D0C5E62C89299D92ED41F598  = {
+			isa = PBXBuildFile;
+			fileRef = 890133E20084DF22BA65F042;
+		};
+		CE369773B4AEA031AA5899AD  = {
+			isa = PBXBuildFile;
+			fileRef = 7D270A5B7FA60410B6F588CA;
+		};
 		2DB02DFA2989AB99AA238947  = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1085,6 +1162,13 @@
 				599E5948752BF288D44DD4D5,
 				CA7E6E07C5FF40839D2430DC,
 				4659B8504A72F9546A9E8BCE,
+				E5DF39BD1C549A0D22022D36,
+				B13C5A2D39CE7F9633700A17,
+				5F734DC83E76F4F35788CA83,
+				20C37497F052E62618921390,
+				95E9E9B0A8EBF003575D9E28,
+				D0C5E62C89299D92ED41F598,
+				CE369773B4AEA031AA5899AD,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1557,7 +1641,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker1;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 1;
@@ -1587,7 +1671,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker1;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 1;
@@ -1701,7 +1785,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker2;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 2;
@@ -1731,7 +1815,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker2;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 2;
@@ -1845,7 +1929,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker3;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 3;
@@ -1875,7 +1959,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker3;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 3;
@@ -1989,7 +2073,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker4;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 4;
@@ -2019,7 +2103,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker4;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 4;
@@ -2133,7 +2217,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker5;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 5;
@@ -2163,7 +2247,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker5;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 5;
@@ -2277,7 +2361,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker6;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 6;
@@ -2307,7 +2391,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = app.unrot.mobile.blocker6;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
-				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				INFOPLIST_FILE = "Unrot/Blocker-Info.plist";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
 				HISN_PART = 6;
@@ -2495,16 +2579,21 @@
 			isa = PBXBuildFile;
 			fileRef = 0FCF301BA37793E827F2F87F;
 		};
-		4EC8CBF81BA4B39066F43DA1  = {
+		D22721123EC98E999FC49C8A  = {
 			isa = PBXBuildFile;
-			fileRef = C04E1F33DC7CE7CFD4CD8A41;
+			fileRef = E808912C5AD3F3F769D5803B;
+		};
+		63D2F4CC19B2FC8E17EDCEE2  = {
+			isa = PBXBuildFile;
+			fileRef = 7D270A5B7FA60410B6F588CA;
 		};
 		47240EB75ED6545AD0D04E78  = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				ABCD9AF1764C0285DADFC64A,
-				4EC8CBF81BA4B39066F43DA1,
+				D22721123EC98E999FC49C8A,
+				63D2F4CC19B2FC8E17EDCEE2,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2563,6 +2652,7 @@
 				INFOPLIST_FILE = HisnWebExtension/Info.plist;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
+				CODE_SIGN_ENTITLEMENTS = Unrot/Entitlements/UnrotText.entitlements;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				ENABLE_TESTABILITY = YES;
 			};
@@ -2591,6 +2681,7 @@
 				INFOPLIST_FILE = HisnWebExtension/Info.plist;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				SKIP_INSTALL = YES;
+				CODE_SIGN_ENTITLEMENTS = Unrot/Entitlements/UnrotText.entitlements;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				ENABLE_TESTABILITY = NO;
 			};

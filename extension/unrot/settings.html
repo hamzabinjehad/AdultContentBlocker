@@ -8,70 +8,35 @@
 <div class="shell">
 <nav class="side" aria-label="Settings">
   <div class="brand"><img src="icons/sprout.webp" alt="">Unlure</div>
-  <a href="#browser" data-view="browser">This browser</a>
+  <a href="#protect" data-view="protect">Protect</a>
   <a href="#places" data-view="places">Your places</a>
   <a href="#calm" data-view="calm">Calm pages</a>
+  <a href="#look" data-view="look">Pictures and people</a>
   <a href="#language" data-view="language">Language</a>
   <a href="#about" data-view="about">About</a>
   <div class="side-foot"><span class="u-status" id="sideStatus" hidden></span></div>
 </nav>
 
 <main>
-<!-- This browser -->
-<section class="view" id="browser" aria-labelledby="browserTitle">
-  <h1 id="browserTitle">This browser</h1>
-  <p class="lead" id="browserLead">What Unlure does here. Rules, lists and checks are edited in the Mac app.</p>
-  <div class="rows">
-    <div class="row">
-      <img class="e" src="icons/shield.webp" alt="">
-      <div class="txt"><b>Adult content</b><small id="adultDetail">Checking…</small></div>
-      <span class="u-status" id="adultState" hidden></span>
+<!-- Protect: the shield in its ring of switches, the verdict, the first open switch opened, then the rest grouped. -->
+<section class="view" id="protect" aria-labelledby="verdict">
+  <div class="pr-hero">
+    <div class="pr-ring" id="protectRing"><img src="icons/shield.webp" alt=""></div>
+    <div class="pr-say">
+      <p class="pr-count wait" id="ringCount">Checking…</p>
+      <h1 class="u-serif pr-verdict" id="verdict">Checking protection…</h1>
+      <p class="pr-step" id="verdictStep">One moment.</p>
     </div>
-    <div class="row">
-      <img class="e" src="icons/bolt.webp" alt="">
-      <div class="txt"><b>Connected to the Unlure app</b><small id="appDetail">Checking…</small></div>
-      <span class="u-status" id="appState" hidden></span>
-    </div>
-    <a class="row link" href="#places">
-      <img class="e" src="icons/notebook.webp" alt="">
-      <div class="txt"><b>Your places</b><small>Where a closed page sends you. The first one is the gold button.</small></div>
-      <span class="v" id="placesSummary">New tab</span><span class="u-chev" aria-hidden="true">›</span>
-    </a>
-    <label class="row">
-      <img class="e" src="icons/hourglass.webp" alt="">
-      <div class="txt"><b>Time left, in the corner</b><small>On sites that have a limit</small></div>
-      <input type="checkbox" class="u-switch" id="timePill" disabled>
-    </label>
-    <label class="row">
-      <img class="e" src="icons/wave.webp" alt="">
-      <div class="txt"><b>A word at 5 minutes left</b><small>One quiet line on the page, once, before a limit runs out</small></div>
-      <input type="checkbox" class="u-switch" id="nudge" disabled>
-    </label>
-    <div class="row col">
-      <div class="head">
-        <img class="e" src="icons/book.webp" alt="">
-        <div class="txt"><b>Your reason</b><small>One line in your own words. A closed page shows it to you. Kept in this browser.</small></div>
-      </div>
-      <input type="text" id="reason" maxlength="140" autocomplete="off" placeholder="I want my evenings back" aria-label="Your reason">
-      <div class="acts"><button type="button" class="u-btn gold small" id="saveReason">Save reason</button><span class="msg" id="msgReason" role="status"></span></div>
-    </div>
-    <a class="row link" href="day.html">
-      <img class="e" src="icons/chart.webp" alt="">
-      <div class="txt"><b>Your day</b><small>Time on the sites that pull you, and the rules kept in this browser</small></div>
-      <span class="u-chev" aria-hidden="true">›</span>
-    </a>
-    <label class="row">
-      <img class="e" src="icons/phone.webp" alt="">
-      <div class="txt"><b>Short videos</b><small id="shortDetail">Shorts, Reels and Spotlight closed everywhere</small></div>
-      <input type="checkbox" class="u-switch" id="blockShortVideo" disabled>
-    </label>
-    <p class="msg" id="msgBrowser" role="status"></p>
-    <div class="dashed" id="aloneNote">Unlure works here with or without the Mac app. Alone, this browser keeps its own limits, pauses and Focus (add them from the Unlure button on any site), and this page shows your block list, words and strictness.</div>
   </div>
+
+  <h2 class="sec u-serif">Adult content</h2>
+  <div id="nextFix"></div>
+  <div class="rows" id="switchRows"></div>
+  <p class="msg" id="msgFix" role="status"></p>
 
   <!-- Only while no app has ever connected: this browser authors its own lists. -->
   <div class="alone" id="alone" hidden>
-    <div class="u-eb"><span>On this browser alone</span><em id="aloneScope">Saved here</em></div>
+    <div class="u-eb"><span>Lists kept in this browser</span><em id="aloneScope">Saved here</em></div>
     <p class="dashed lock-note" id="lockNote" hidden>A commitment is running. You can add to these lists and make checks stricter, but nothing can be removed until it ends.</p>
     <div class="rows">
       <div class="row">
@@ -82,11 +47,6 @@
           <button type="button" data-mode="strict" aria-pressed="false">Strict</button>
         </div>
       </div>
-      <label class="row">
-        <img class="e" src="icons/eye.webp" alt="">
-        <div class="txt"><b>Pictures and video</b><small>Checked on this Mac, nothing uploaded. Adult media stays covered.</small></div>
-        <input type="checkbox" class="u-switch" id="inspectVisual">
-      </label>
       <div class="row col">
         <div class="head">
           <img class="e" src="icons/book.webp" alt="">
@@ -124,8 +84,102 @@
         <textarea id="allowlist" dir="ltr" spellcheck="false" rows="3" placeholder="example.org" aria-label="Sites always allowed"></textarea>
         <div class="acts"><button type="button" class="u-btn gold small" data-save="allowlist">Save allowed sites</button><span class="msg" id="msgAllowlist" role="status"></span></div>
       </div>
-      <p class="msg" id="msgAlone" role="status"></p>
     </div>
+    <p class="msg" id="msgAlone" role="status"></p>
+  </div>
+
+  <h2 class="sec u-serif">Your feeds</h2>
+  <div class="rows">
+    <label class="row">
+      <img class="e" src="icons/hourglass.webp" alt="">
+      <div class="txt"><b>Time left, in the corner</b><small>On sites that have a limit</small></div>
+      <input type="checkbox" class="u-switch" id="timePill" disabled>
+    </label>
+    <label class="row">
+      <img class="e" src="icons/wave.webp" alt="">
+      <div class="txt"><b>A word at 5 minutes left</b><small>One quiet line on the page, once, before a limit runs out</small></div>
+      <input type="checkbox" class="u-switch" id="nudge" disabled>
+    </label>
+    <div class="row col" id="reasonRow">
+      <div class="head">
+        <img class="e" src="icons/notebook.webp" alt="">
+        <div class="txt"><b>Your reason</b><small id="reasonShown">One line in your own words. A closed page shows it to you. Kept in this browser.</small></div>
+        <button type="button" class="u-btn quiet small" id="editReason" aria-expanded="false" aria-controls="reasonEdit">Edit</button>
+      </div>
+      <div class="reason-edit" id="reasonEdit" hidden>
+        <input type="text" id="reason" maxlength="140" autocomplete="off" placeholder="I want my evenings back" aria-label="Your reason">
+        <div class="acts"><button type="button" class="u-btn gold small" id="saveReason">Save reason</button><span class="msg" id="msgReason" role="status"></span></div>
+      </div>
+    </div>
+    <label class="row">
+      <img class="e" src="icons/pause.webp" alt="">
+      <div class="txt"><b>Short videos</b><small id="shortDetail">Shorts, Reels and Spotlight closed everywhere</small></div>
+      <input type="checkbox" class="u-switch" id="blockShortVideo" disabled>
+    </label>
+  </div>
+
+  <h2 class="sec u-serif">This browser</h2>
+  <div class="rows">
+    <div class="row">
+      <img class="e" src="icons/bolt.webp" alt="">
+      <div class="txt"><b id="appTitle">Connected to the Unlure app</b><small id="appDetail">Checking…</small></div>
+      <span class="u-status" id="appState" hidden></span>
+    </div>
+    <a class="row link" href="#places">
+      <img class="e" src="icons/rocket.webp" alt="">
+      <div class="txt"><b>Your places</b><small>Where a closed page sends you. The first one is the gold button.</small></div>
+      <span class="v" id="placesSummary">New tab</span><span class="u-chev" aria-hidden="true">›</span>
+    </a>
+    <a class="row link" href="day.html">
+      <img class="e" src="icons/chart.webp" alt="">
+      <div class="txt"><b>Today in this browser</b><small>Today’s tree, time on the sites that pull you, and the rules kept here</small></div>
+      <span class="u-chev" aria-hidden="true">›</span>
+    </a>
+  </div>
+  <p class="msg" id="msgBrowser" role="status"></p>
+  <div class="dashed" id="aloneNote">Unlure works here with or without the Mac app. Alone, this browser keeps its own limits, pauses and Focus (add them from the Unlure button on any site), and this page shows your block list, words and strictness.</div>
+</section>
+
+<!-- Pictures and people: the picture check and the viewing choice to hide people. -->
+<section class="view" id="look" hidden aria-labelledby="lookTitle">
+  <h1 id="lookTitle">Pictures and people</h1>
+  <p class="lead" id="lookLead">Pictures and video are checked in this browser, never uploaded. Hiding people is a viewing choice, not an adult check.</p>
+  <div class="alone" id="safariLook">
+    <div class="rows">
+      <label class="row">
+        <img class="e" src="icons/eye.webp" alt="">
+        <div class="txt"><b>Pictures and video</b><small id="lookVisualDetail">Checked on this device, nothing uploaded. Adult media stays covered. Experimental.</small></div>
+        <input type="checkbox" class="u-switch" id="lookVisual">
+      </label>
+      <div class="row col">
+        <div class="head">
+          <img class="e" src="icons/people.webp" alt="">
+          <div class="txt"><b>Hide people</b><small>A viewing choice, not an adult check. A matching face covers its picture or video.</small></div>
+        </div>
+        <div class="u-seg seg-look" role="group" aria-label="Hide people" data-field="personBlur">
+          <button type="button" data-value="off" aria-pressed="false">Off</button>
+          <button type="button" data-value="female" aria-pressed="false">Women</button>
+          <button type="button" data-value="male" aria-pressed="false">Men</button>
+          <button type="button" data-value="all" aria-pressed="false">Everyone</button>
+        </div>
+        <div class="u-seg seg-look" role="group" aria-label="What is covered" data-field="personRegion">
+          <button type="button" data-value="full" aria-pressed="false">Whole picture</button>
+          <button type="button" data-value="faces" aria-pressed="false">Faces only</button>
+        </div>
+        <div class="u-seg seg-look" role="group" aria-label="How it is covered" data-field="personEffect">
+          <button type="button" data-value="blur" aria-pressed="false">Blur</button>
+          <button type="button" data-value="solid" aria-pressed="false">Black</button>
+        </div>
+        <div class="u-seg seg-look" role="group" aria-label="Where" data-field="personMedia">
+          <button type="button" data-value="both" aria-pressed="false">Pictures and video</button>
+          <button type="button" data-value="images" aria-pressed="false">Pictures</button>
+          <button type="button" data-value="videos" aria-pressed="false">Video</button>
+        </div>
+        <small class="hint">Faces are estimated, so some are missed and others hidden too; Everyone covers the most. Faces only works on supported still pictures.</small>
+      </div>
+    </div>
+    <p class="msg" id="lookStatus" role="status" aria-live="polite"></p>
+    <p class="msg" id="msgLook" role="status"></p>
   </div>
 </section>
 
@@ -183,7 +237,7 @@
 <!-- About -->
 <section class="view" id="about" hidden aria-labelledby="aboutTitle">
   <h1 id="aboutTitle">About</h1>
-  <p class="lead">Unlure for this browser. The Unlure app on your Mac decides every rule; this extension sees and acts inside the page.</p>
+  <p class="lead" id="aboutLead">Unlure for this browser. The Unlure app on your Mac decides every rule; this extension sees and acts inside the page.</p>
   <div class="rows">
     <div class="row">
       <img class="e" src="icons/sprout.webp" alt="">
@@ -191,7 +245,7 @@
     </div>
     <div class="row">
       <img class="e" src="icons/lock.webp" alt="">
-      <div class="txt"><b>No page text, title or history leaves this browser</b><small>Pictures are checked on this Mac. Only a site’s name is shared, and only with the Unlure app on this Mac, to count time and apply your rules.</small></div>
+      <div class="txt"><b>No page text, title or history leaves this browser</b><small id="privacyDetail">Pictures are checked on this Mac. Only a site’s name is shared, and only with the Unlure app on this Mac, to count time and apply your rules.</small></div>
     </div>
   </div>
 </section>

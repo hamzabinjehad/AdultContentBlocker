@@ -10,12 +10,13 @@
 </head>
 <body class="mo-page" id="unrot-blocked">
   <main class="mo" id="mo" data-mode="loading">
-    <p class="mo-top"><img src="unrot/icons/sprout.webp" alt=""><span>Unrot</span><em data-i18n="moment.block.eyebrow">Adult protection</em></p>
+    <p class="mo-top"><img src="unrot/icons/sprout.webp" alt=""><span>Unlure</span><em data-i18n="moment.block.eyebrow">Adult protection</em></p>
 
     <section class="mo-txt" aria-labelledby="title">
       <img class="mo-obj" src="unrot/icons/shield.webp" alt="">
       <h1 class="mo-t" id="title" data-i18n="moment.block.title">This page stays closed.</h1>
       <p class="mo-d"><span id="reason"></span> <span data-i18n="moment.block.noWay">There are no extra minutes and no way through.</span></p>
+      <p class="mo-keep" id="keep" hidden></p>
 
       <figure class="mo-own" id="own" hidden>
         <small data-i18n="moment.block.yourReason">Your reason</small>
@@ -24,7 +25,7 @@
 
       <div class="mo-acts">
         <button type="button" class="mo-btn pri" id="goPlace"></button>
-        <button type="button" class="mo-btn" id="breathe" data-i18n="moment.breatheFirst">Breathe first</button>
+        <button type="button" class="mo-btn" id="breathe"><img src="unrot/icons/lifebuoy.webp" alt=""><span data-i18n="moment.helpNow">Help now</span></button>
         <button type="button" class="mo-btn q" id="mistake" aria-expanded="false" aria-controls="mistakePanel" data-i18n="moment.block.mistake" hidden>Was this a mistake?</button>
       </div>
 
@@ -51,9 +52,9 @@
     </section>
 
     <aside class="mo-side" id="side">
-      <span class="mo-stage u-live" id="art"><span class="u-lamp" aria-hidden="true"></span><span class="halo" aria-hidden="true"></span><img class="u-jar" id="jar" src="unrot/glass-cracked.webp" alt=""><span class="glint" aria-hidden="true"></span></span>
+      <span class="mo-stage u-live tree-jar" id="art"><span class="u-lamp" aria-hidden="true"></span><span class="halo" aria-hidden="true"></span><span class="tj-glow" aria-hidden="true"></span><img class="tj-glass" src="unrot/tree/glass_empty.webp" alt=""><img class="tj-tree" id="jar" alt=""><img class="tj-dome" src="unrot/tree/glass_dome.webp" alt=""><span class="glint" aria-hidden="true"></span></span>
+      <small id="caption"></small>
       <b class="mo-walked" id="walked" hidden></b>
-      <small id="seal" data-i18n="moment.block.seal">A breath seals the crack with gold.</small>
     </aside>
   </main>
 <script type="module" src="unrot/blocked.js"></script>

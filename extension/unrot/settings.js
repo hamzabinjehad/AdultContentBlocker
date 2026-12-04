@@ -1,5 +1,9 @@
 /**
- * Unrot settings: this browser only.
+ * Unrot settings: this browser only. It opens on Protect, like the phones
+ * (design/unlure-extension-2026-11-29, piece 4): the shield in its ring of
+ * adult switches, the verdict, the first open switch opened with one gold
+ * "Fix it now", then the rest grouped (adult content, your feeds, this
+ * browser). Pictures and people have a view of their own.
  *
  * Lists and checks say where they are edited, so nothing can be changed in
  * two places. While the Mac app manages the browser (`appPresent`), the
@@ -13,13 +17,21 @@
  * unrotPrefs/unrotPrefsSet, unrotPlaces/unrotPlacesSet, unrotCalmSet; and
  * Hisn's getState/update for the adult switches. Calm switches are read from
  * chrome.storage.local `unrotCalm` and changed only through the worker.
+ *
+ * In Safari on iPhone and iPad (`getState` says `platform: "safari"`) there is
+ * no Mac app and no block list in the extension: the app's own Safari
+ * blockers close adult sites. There the lists are left out, and the picture
+ * and people choices of this device's check are shown instead, saved through
+ * the same `update` (ios/UnrotWebExtension/background.js answers it).
  */
 import { send } from "../lib/messages.js";
 import { appLanguage, resolveLanguage, savePreference, setLanguage, translatePage, initLanguage } from "../lib/i18n.js";
 import { parseDomains, restrictionsActive } from "../lib/settings.js";
+import { visualPolicyWeakens } from "../lib/policy.js";
 import { describeEnforcement } from "../lib/status.js";
 import { MAX_PLACES, NEW_TAB, PLACE_OBJECTS, DEFAULT_PLACES, checkPlaces, checkWords, checkedAgo,
-         placeUrl, placesSummary, siteHost, sitesText } from "./settings-model.js";
+         placeUrl, placesSummary, siteHost } from "./settings-model.js";
+import { adultSwitches, arcPath, ringArcs, ringSummary } from "./protect.js";
 
 const C = globalThis.UnrotCalm;
 const $ = (id) => document.getElementById(id);
@@ -57,9 +69,11 @@ function problem(reply) {
 }
 
 // ── Views ─────────────────────────────────────────────────────────────────
-const VIEWS = ["browser", "places", "calm", "language", "about"];
+const VIEWS = ["protect", "places", "calm", "look", "language", "about"];
 function showView() {
-  const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "browser";
+  // "#browser" was the first view's name before Protect.
+  const asked = location.hash.slice(1);
+  const view = VIEWS.includes(asked) ? asked : "protect";
   for (const id of VIEWS) $(id).hidden = id !== view;
   for (const link of document.querySelectorAll(".side a")) {
     if (link.dataset.view === view) link.setAttribute("aria-current", "page");
@@ -78,6 +92,7 @@ let draft = places.map((p) => ({ ...p }));
 let calmAll = {};
 const addedHosts = new Set();
 let busy = false;
+const safari = () => state?.platform === "safari";
 
 // ── This browser ──────────────────────────────────────────────────────────
 function status(node, kind, text) {
@@ -95,24 +110,100 @@ function shield() {
            words: state.inspectText !== false, pictures: state.inspectVisual === true };
 }
 
-function renderBrowser() {
+const SWITCH_ICON = { sites: "shield", page: "eye", private: "incognito", words: "book", pictures: "eye" };
+
+/** Protect: the ring, the verdict, the first open switch opened with its gold button, the others as rows. */
+function renderProtect() {
   const s = shield();
-  const managed = state?.appPresent === true;
-  if (!s) {
-    status($("adultState"), "warn", "");
-    $("adultDetail").textContent = state ? "Unlure didn’t answer. Reopen this page." : "Checking…";
-  } else {
-    const what = [sitesText(s.sites), s.words ? "your words" : null, s.pictures ? "images" : null].filter(Boolean).join(", ");
-    $("adultDetail").textContent = `${what}. ${managed ? "Edited in Unlure › Block lists." : "Edited below, on this browser."}`;
-    const [kind, word] = s.on ? ["ok", "On"]
-      : s.status === "limited" ? ["warn", "Not on every site"]
-      : s.status === "failed" ? ["warn", "Needs a look"] : ["warn", "Starting"];
-    status($("adultState"), kind, word);
-    status($("sideStatus"), s.on ? "ok" : "warn", s.on ? "Adult content blocked" : "Adult protection needs a look");
+  const switches = adultSwitches({ shield: s, privateWindows: popup?.ok ? popup.privateWindows ?? null : null, safari: safari(),
+                                   appManaged: state?.appPresent === true, loading: !popup || !state });
+  const sum = ringSummary(switches, { safari: safari() });
+
+  // The ring: one arc per switch around the shield.
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 130 130");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("u-switch-ring", sum.tone);
+  const track = document.createElementNS(ns, "circle");
+  for (const [k, v] of [["cx", 65], ["cy", 65], ["r", 56], ["class", "track"]]) track.setAttribute(k, v);
+  svg.append(track);
+  for (const arc of ringArcs(switches, switches.length > 1 ? 12 : 0)) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", arc.to - arc.from >= 359 ? "M 65 9 A 56 56 0 1 1 64.99 9" : arcPath(65, 56, arc.from, arc.to));
+    path.setAttribute("class", arc.lit ? "lit" : "unlit");
+    svg.append(path);
+  }
+  $("protectRing").querySelector("svg")?.remove();
+  $("protectRing").prepend(svg);
+  $("protectRing").setAttribute("aria-label", sum.switchesCount);
+  $("protectRing").setAttribute("role", "img");
+  $("ringCount").textContent = sum.tone === "wait" && !s ? "Checking…" : sum.switchesCount;
+  $("ringCount").className = `pr-count ${sum.tone}`;
+  $("verdict").textContent = sum.verdict;
+  $("verdictStep").textContent = sum.step;
+  status($("sideStatus"), sum.tone === "ok" ? "ok" : "warn", sum.tone === "wait" ? "" : sum.tone === "ok" ? "Adult content blocked" : "Adult protection needs a look");
+
+  // The first open switch, opened.
+  const next = sum.next;
+  const box = $("nextFix");
+  box.replaceChildren();
+  if (next) {
+    const label = next.fix?.kind === "app" ? "Open the Unlure app" : next.fix?.kind === "retry" ? "Check again" : "Fix it now";
+    const button = el("button", { type: "button", class: "u-btn gold shine fix-now", id: "fixNow", text: label, disabled: busy || !next.fix });
+    button.addEventListener("click", () => fixSwitch(next.fix));
+    box.append(el("div", { class: "next" },
+      el("div", { class: "head" }, el("img", { class: "e", src: icon(SWITCH_ICON[next.id] ?? "shield"), alt: "" }),
+        el("div", { class: "txt" }, el("b", { text: next.title }), el("small", { text: next.id === "private" ? next.sub : next.short })),
+        el("span", { class: "tag", text: "Next" })),
+      next.fix ? button : null));
   }
 
+  // The others: what each one is, and whether it is on. In Safari the adult sites row says who closes them.
+  const rows = switches.filter((x) => x.id !== next?.id).map((x) => el("div", { class: "row" },
+    el("img", { class: "e", src: icon(SWITCH_ICON[x.id] ?? "shield"), alt: "" }),
+    el("div", { class: "txt" }, el("b", { text: x.title }), el("small", { text: x.sub })),
+    el("span", { class: `state ${x.on === true ? "on" : x.on === false ? "off" : "wait"}`, text: x.on === true ? "On" : x.on === false ? "Off" : "…" })));
+  if (safari()) {
+    rows.unshift(el("div", { class: "row" }, el("img", { class: "e", src: icon("shield"), alt: "" }),
+      el("div", { class: "txt" }, el("b", { text: "Adult sites" }),
+        el("small", { text: "Closed in all of Safari by the Unlure app’s blockers. Check them in the app." }))));
+  } else if (s) {
+    const managed = state?.appPresent === true;
+    rows.push(el("div", { class: "row quiet" }, el("img", { class: "e", src: icon("book"), alt: "" }),
+      el("div", { class: "txt" }, el("b", { text: "Where the lists are edited" }),
+        el("small", { text: managed ? "In the Unlure app, Block lists. This page shows what holds here." : "Below, on this browser, until the Unlure app is connected." }))));
+  }
+  $("switchRows").replaceChildren(...rows);
+}
+
+/** One tap on "Fix it now". */
+async function fixSwitch(fix) {
+  if (!fix || busy) return;
+  if (fix.kind === "extensions") {
+    try { chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }, () => void chrome.runtime.lastError); }
+    catch { say("msgFix", "Open the browser’s Extensions page and allow Unlure there.", "err"); }
+    return;
+  }
+  if (fix.kind === "retry") { await Promise.all([loadState(), loadPopup()]); return; }
+  if (fix.kind === "app") {
+    const reply = await send({ type: "unrotOpenApp", what: "app" });
+    say("msgFix", reply?.ok ? "" : "The Unlure app didn’t answer. Open it on your Mac.", reply?.ok ? "" : "err");
+    return;
+  }
+  if (fix.kind === "turnOn" && await update(fix.patch, "msgFix")) loadPopup();
+}
+
+function renderBrowser() {
+  const managed = state?.appPresent === true;
+  renderProtect();
+
   const app = popup?.ok ? popup.app : null;
-  if (!app) {
+  if (safari()) {
+    $("appTitle").textContent = "The Unlure app";
+    status($("appState"), "ok", "");
+    $("appDetail").textContent = "On iPhone and iPad the app closes adult sites in all of Safari. Limits, pauses and Focus set here stay in Safari.";
+  } else if (!app) {
     status($("appState"), "warn", "");
     $("appDetail").textContent = popup ? "Unlure didn’t answer. Reopen this page." : "Checking…";
   } else if (app.connected) {
@@ -125,15 +216,15 @@ function renderBrowser() {
       : "This browser is on its own and keeps its own limits, pauses and Focus. The Unlure app adds them across your whole Mac.";
   }
 
-  $("browserLead").textContent = state && state.ok !== false && !managed
-    ? "What Unlure does here. Until the Mac app is connected, this browser keeps its own lists, below."
-    : "What Unlure does here. Rules, lists and checks are edited in the Mac app.";
   $("placesSummary").textContent = placesSummary(places);
   $("timePill").checked = prefs.timePill !== false;
   $("timePill").disabled = busy;
   $("nudge").checked = prefs.nudge !== false;
   $("nudge").disabled = busy;
   if (document.activeElement !== $("reason")) $("reason").value = prefs.reason ?? "";
+  $("reasonShown").textContent = prefs.reason ? `“${prefs.reason}”` : "One line in your own words. A closed page shows it to you. Kept in this browser.";
+  $("reasonShown").classList.toggle("own", !!prefs.reason);
+  $("editReason").textContent = $("reasonEdit").hidden ? (prefs.reason ? "Edit" : "Add") : "Close";
 
   const locked = state ? restrictionsActive(state) : false;
   const shorts = $("blockShortVideo");
@@ -144,6 +235,7 @@ function renderBrowser() {
     : "Shorts, Reels and Spotlight closed everywhere";
 
   renderAlone();
+  renderLook();
 }
 
 $("timePill").addEventListener("change", async () => {
@@ -172,6 +264,13 @@ async function saveReason() {
   else say("msgReason", "Keep it to one line of 140 characters.", "err");
 }
 $("saveReason").addEventListener("click", saveReason);
+$("editReason").addEventListener("click", () => {
+  const open = $("reasonEdit").hidden;
+  $("reasonEdit").hidden = !open;
+  $("editReason").setAttribute("aria-expanded", String(open));
+  renderBrowser();
+  if (open) $("reason").focus();
+});
 $("reason").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); saveReason(); } });
 
 $("blockShortVideo").addEventListener("change", async () => {
@@ -197,7 +296,7 @@ function fillList(key) {
 }
 
 function renderAlone() {
-  const alone = !!state && state.ok !== false && state.appPresent !== true;
+  const alone = !!state && state.ok !== false && state.appPresent !== true && !safari();
   $("alone").hidden = !alone;
   if (!alone) return;
   if (!aloneFilled) {
@@ -215,8 +314,6 @@ function renderAlone() {
   $("modeDetail").textContent = strict
     ? "Strict opens only the sites you allow below. Everything else stays closed."
     : "Standard closes known adult sites and checks the words on a page.";
-  $("inspectVisual").checked = state.inspectVisual === true;
-  $("inspectVisual").disabled = busy || (locked && state.inspectVisual === true);
   $("inspectText").checked = state.inspectText !== false;
   $("inspectText").disabled = busy || (locked && state.inspectText !== false);
   if (document.activeElement !== $("textSensitivity")) $("textSensitivity").value = String(state.textSensitivity ?? 50);
@@ -241,13 +338,69 @@ async function update(patch, messageId) {
   return reply.ok === true;
 }
 
+// ── Pictures and people (Safari) ──────────────────────────────────────────
+const LOOK_DEFAULTS = { personBlur: "off", personRegion: "full", personEffect: "solid", personMedia: "both" };
+const LOOK_STATUS = {
+  disabled: "Picture checks are off.", loading: "Loading the picture models on this device…",
+  waiting: "On. The models load when a page has pictures to check.",
+  ready: "Ready. Not every picture or video can be read, and unreadable is not the same as safe.",
+  failed: "Picture checks are not available here. The word check still runs.",
+};
+let lookStatus = "";
+
+function renderLook() {
+  if (!state || state.ok === false) return;
+  const locked = restrictionsActive(state);
+  const managed = state.appPresent === true && !safari();
+  if (safari()) {
+    $("aloneNote").textContent = "Add limits, pauses and Focus from the Unlure button on any site. They are kept in Safari on this device.";
+    $("aboutLead").textContent = "Unlure for Safari on this device. The Unlure app closes adult sites; this extension checks inside the page and keeps Safari’s own limits, pauses and Focus.";
+    $("privacyDetail").textContent = "Words and pictures are checked on this device and never uploaded. Nothing goes to the app or anywhere else.";
+  }
+  $("lookVisualDetail").textContent = safari() ? "Checked on this device, nothing uploaded. Adult media stays covered. Experimental."
+    : managed ? "Checked in this browser, nothing uploaded. Switched in the Unlure app on your Mac."
+    : locked && state.inspectVisual === true ? "Checked in this browser, nothing uploaded. Stays on until your commitment ends."
+    : "Checked in this browser, nothing uploaded. Adult media stays covered.";
+  $("lookVisual").checked = state.inspectVisual === true;
+  $("lookVisual").disabled = busy || managed || (locked && state.inspectVisual === true);
+  for (const group of document.querySelectorAll(".seg-look")) {
+    const value = state[group.dataset.field] ?? LOOK_DEFAULTS[group.dataset.field];
+    const hiding = (state.personBlur ?? "off") !== "off";
+    group.hidden = group.dataset.field !== "personBlur" && !hiding;
+    for (const button of group.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.value === value));
+      // During a lock people can be hidden more, never less (the worker checks it again).
+      button.disabled = busy || (locked && visualPolicyWeakens(state, { [group.dataset.field]: button.dataset.value }));
+    }
+  }
+  $("lookStatus").textContent = lookStatus;
+}
+
+async function loadLookStatus() {
+  const reply = await send({ type: "getVisualStatus" });
+  lookStatus = LOOK_STATUS[reply?.state] ?? "";
+  renderLook();
+}
+
+async function updateLook(patch) {
+  if (await update(patch, "msgLook")) loadLookStatus();
+}
+$("lookVisual").addEventListener("change", () => updateLook({ inspectVisual: $("lookVisual").checked }));
+for (const group of document.querySelectorAll(".seg-look")) {
+  for (const button of group.querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      if (busy || button.getAttribute("aria-pressed") === "true") return;
+      updateLook({ [group.dataset.field]: button.dataset.value });
+    });
+  }
+}
+
 for (const button of document.querySelectorAll(".seg-mode button")) {
   button.addEventListener("click", () => {
     if (busy || button.getAttribute("aria-pressed") === "true") return;
     update({ mode: button.dataset.mode }, "msgAlone");
   });
 }
-$("inspectVisual").addEventListener("change", () => update({ inspectVisual: $("inspectVisual").checked }, "msgAlone"));
 $("inspectText").addEventListener("change", () => update({ inspectText: $("inspectText").checked }, "msgAlone"));
 $("textSensitivity").addEventListener("input", () => { $("sensitivityValue").textContent = $("textSensitivity").value; });
 $("textSensitivity").addEventListener("change", () =>
@@ -505,6 +658,7 @@ async function loadState() {
   const reply = await send({ type: "getState" });
   state = reply && reply.ok !== false ? reply : { ok: false };
   renderBrowser();
+  loadLookStatus();
 }
 async function loadPopup() {
   popup = await send({ type: "unrotPopup", tabId: null });

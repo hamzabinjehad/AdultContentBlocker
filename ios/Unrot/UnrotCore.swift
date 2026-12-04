@@ -1013,3 +1013,36 @@ enum WoodLayout {
         return open[(dayNumber * 7) % open.count].name
     }
 }
+
+// MARK: - Keep Unlure on in Safari
+
+/// "Keep it on" for Unlure's Safari extension: while the person wants it, Safari's websites are
+/// closed by a Screen Time shield whenever iOS reports the extension switched off, and open again
+/// the moment it is back on. The app and the activity monitor share these keys in the app group.
+enum UnlureSafariGuard {
+    /// The ManagedSettings store that holds only this shield.
+    static let store = "unlure.safariGuard"
+    /// The person chose "Keep it on".
+    static let wantedKey = "unlure.safariGuard.wanted"
+    /// The shield is on right now because the extension was found off.
+    static let closedKey = "unlure.safariGuard.closed"
+    /// The extension's bundle id, written by the app (the monitor has its own bundle id).
+    static let extensionIdKey = "unlure.safariGuard.extensionId"
+    /// The shield's and the notification's words, written by the app in the person's language.
+    static let titleKey = "unlure.safariGuard.title"
+    static let bodyKey = "unlure.safariGuard.body"
+    /// Background checks: iOS wakes the monitor at the start and end of each of these parts of the day.
+    static let activityPrefix = "unlure.safariGuard."
+    static let activityHours = [0, 6, 12, 18]
+
+    /// What to do with the shield, given what iOS said about the extension (nil: it could not say).
+    enum Action: Equatable { case close, open, keep }
+    static func decide(wanted: Bool, screenTimeApproved: Bool, extensionOn: Bool?) -> Action {
+        guard wanted, screenTimeApproved else { return .open }
+        switch extensionOn {
+        case .some(true): return .open
+        case .some(false): return .close
+        case .none: return .keep
+        }
+    }
+}

@@ -452,7 +452,14 @@ r = await message({ type: "forceSync" });
 check(r.ok && state.enforcement.status === "applied" && state.appliedRevision === state.desiredRevision,
       "repair converges on the stored desired revision");
 
+// With every baseline list already on, the worker does not ask the browser to
+// enable them again: Safari on iPhone rejects that request, and it used to
+// stop the scanners from ever being registered.
 rejectEnabled = true;
+r = await message({ type: "forceSync" });
+check(r.ok && state.enforcement.status === "applied", "lists that are already on are not enabled again, so a browser refusing that call changes nothing");
+// A list that is really off still has to be enabled, and a refusal is a failure.
+enabled = enabled.filter(id => id !== "blocklist");
 r = await message({ type: "forceSync" });
 check(!r.ok && r.connected && state.enforcement.failure.code === "baseline-rulesets"
       && dynamic.some(rule => rule.condition.urlFilter === "*"), "ruleset error does not replace existing strict policy");

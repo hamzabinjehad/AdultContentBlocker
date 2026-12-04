@@ -249,7 +249,10 @@ export function createUnrot(deps) {
       tab: { url: url ?? null, host: host ?? null, hidden: null },
       site,
       focus: connected || alone ? focusWithOwner(fromSite, watch.reply, now()) : null,
-      life: { days: Number.isInteger(kept?.days) && kept.days >= 0 ? kept.days : 0 },
+      life: { days: Number.isInteger(kept?.days) && kept.days >= 0 ? kept.days : 0,
+              since: Number.isFinite(kept?.since) && kept.since > 0 ? kept.since : null },
+      // true, false, or null where the browser cannot say (Safari): the ring's third switch.
+      privateWindows: typeof allowedPrivate === "boolean" ? allowedPrivate : null,
       calm: host ? calmFor(calmAll, host) : null,
       people: { personBlur: state.personBlur ?? "off", personRegion: state.personRegion ?? "full",
                 personEffect: state.personEffect ?? "solid", personMedia: state.personMedia ?? "both" },
@@ -353,13 +356,19 @@ export function createUnrot(deps) {
     return reply?.ok === true ? { ok: true } : { ok: false, reason: "refused" };
   }
 
-  /** "Your day": what this browser counted itself. Nothing here comes from or goes to the app. */
+  /**
+   * Today: what this browser counted itself, and the forest. The forest is the
+   * Mac app's when it answers `forest` (read only; nothing is sent to it but
+   * the question); otherwise the page draws this browser's own kept days.
+   */
   async function day() {
     const [reply, state, prefs, watch] = await Promise.all([deps.native({ op: "day" }), deps.getState(),
       stored("unrotPrefs", {}), watchReply()]);
     if (reply?.ok !== true) return { ok: false, reason: "unavailable" };
+    const connected = watch.ok && watch.reply.app !== false;
+    const forest = connected ? await Promise.resolve(deps.native({ op: "forest" })).catch(() => null) : null;
     return { ...reply, shield: shieldFrom(state, null), reason: cleanPrefs(prefs)?.reason ?? "",
-             app: { connected: watch.ok && watch.reply.app !== false } };
+             app: { connected }, forest: forest?.ok === true ? forest : null };
   }
 
   /**

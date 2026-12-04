@@ -114,7 +114,7 @@ button.mo-chip:hover:not([disabled]) { background: rgba(255, 255, 255, .04); }
 .mo-side { align-self: center; justify-self: center; display: grid; justify-items: center; gap: calc(var(--u) * .8); text-align: center; min-width: 0; }
 .mo-art { width: max(200px, calc(var(--u) * 19)); height: max(200px, calc(var(--u) * 19)); object-fit: cover; border-radius: max(18px, calc(var(--u) * 2));
           box-shadow: 0 0 0 1px rgba(231, 198, 132, .3), 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(0, 0, 0, .5); }
-.mo-big { font: 600 max(46px, calc(var(--u) * 5.4))/1 var(--serif); color: var(--gold-text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.mo-big { font: 600 max(46px, calc(var(--u) * 5.4))/1 var(--serif); color: var(--gold-text); letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; }
 .mo-side small { font-size: max(12.5px, calc(var(--u) * 1.05)); color: var(--quiet); }
 
 /* The jar as a scene of its own: large, in lamp light, never cut into a square. */
@@ -131,7 +131,7 @@ button.mo-chip:hover:not([disabled]) { background: rgba(255, 255, 255, .04); }
 .mo-ring circle { fill: none; stroke-width: 5; }
 .mo-ring .tr { stroke: rgba(255, 255, 255, .1); }
 .mo-ring .fi { stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 326.7; stroke-dashoffset: 326.7; transition: stroke-dashoffset 1s linear; }
-.mo-ring span { font: 600 max(46px, calc(var(--u) * 5))/1 var(--serif); font-variant-numeric: tabular-nums; }
+.mo-ring span { font: 600 max(46px, calc(var(--u) * 5))/1 var(--serif); font-variant-numeric: tabular-nums lining-nums; }
 
 /* A breath: the ring fills over the in-breath and empties over the out-breath.
    Its duration is set from the script for each half. */
@@ -165,3 +165,15 @@ button.mo-chip:hover:not([disabled]) { background: rgba(255, 255, 255, .04); }
 @media (prefers-reduced-motion: reduce) {
   .mo-ring .fi, .mo-breath .fi { transition: none !important; }
 }
+
+/* See own-pages.css: big numbers in the round sans, never Georgia's old-style figures. */
+.mo-big { font-family: var(--rounded); }
+
+/* The closed page keeps today's tree (design/unlure-extension-2026-11-29, piece 2):
+   whole, swaying, with one line on why it is safe. */
+.mo-keep { margin: 0; font-size: max(14px, calc(var(--u) * 1.25)); line-height: 1.45; color: var(--body-quiet); max-width: max(320px, calc(var(--u) * 34)); }
+.mo-keep b { color: var(--gold-text); font-weight: 600; }
+.mo-stage.tree-jar { height: auto; }
+.mo-stage .u-lamp { z-index: 0; }
+#caption { margin-top: calc(var(--u) * -1); position: relative; }
+.mo-btn img { width: max(20px, calc(var(--u) * 1.7)); height: max(20px, calc(var(--u) * 1.7)); object-fit: contain; margin-inline-start: calc(var(--u) * -.3); }

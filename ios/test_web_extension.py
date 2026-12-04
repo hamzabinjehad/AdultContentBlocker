@@ -115,8 +115,13 @@ class SafariWebExtensionTests(unittest.TestCase):
                         if not (path.parent / match.group(1)).resolve().is_file(): missing.append((path.name, match.group(1)))
             self.assertEqual(missing, [])
             # Chrome-only machinery never ships to Safari.
-            for name in ["rules", "public_key.hex", "worker/native.js", "worker/rules.js", "unrot/settings.html", "options.html.bak"]:
+            for name in ["rules", "public_key.hex", "worker/native.js", "worker/rules.js", "worker/scanners.js",
+                         "options.html", "options.js", "options.css", "options.html.bak"]:
                 self.assertFalse((output / name).exists(), name)
+            # Unlure's own settings page takes the place of Hisn's options page.
+            for name in ["unrot/settings.html", "unrot/settings.js", "unrot/settings.css", "unrot/settings-model.js",
+                         "unrot/blocked-life.js", "content/short-video.js", "content/short-video-gate.js"]:
+                self.assertTrue((output / name).is_file(), name)
             harness = output / "unrot_web_extension.test.js"
             harness.write_bytes((scanner.ROOT / "ios/unrot_web_extension.test.js").read_bytes())
             jsc = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc"
@@ -124,23 +129,90 @@ class SafariWebExtensionTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("Unlure Safari extension checks passed", result.stdout)
 
-    def test_unrot_manifest_adds_only_the_popup_alarms_and_the_page_script(self):
+    def test_unrot_manifest_adds_only_the_popup_alarms_the_app_link_and_the_page_script(self):
         hisn = json.loads((scanner.ROOT / scanner.RESOURCES["manifest.json"]).read_text())
         unrot = json.loads((scanner.ROOT / scanner.UNROT_OVERRIDES["manifest.json"]).read_text())
         self.assertEqual(unrot["manifest_version"], 3)
         self.assertEqual(unrot["background"], hisn["background"])
-        self.assertEqual(unrot["permissions"], ["storage", "alarms"])
+        # nativeMessaging reaches the Unlure app's own handler on the same phone (UnlureSafariLink).
+        self.assertEqual(unrot["permissions"], ["storage", "alarms", "nativeMessaging"])
         self.assertEqual(unrot["host_permissions"], hisn["host_permissions"])
         self.assertEqual(unrot["content_scripts"][:2], hisn["content_scripts"])
         self.assertEqual(unrot["content_scripts"][2], {"matches": ["http://*/*", "https://*/*"],
             "js": ["unrot/calm-sites.js", "unrot/page.js"], "css": ["unrot/page.css"],
             "run_at": "document_start", "all_frames": False})
         self.assertEqual(unrot["action"]["default_popup"], "unrot/popup.html")
+        self.assertEqual(unrot["options_ui"], {"page": "unrot/settings.html", "open_in_tab": True})
+        # Short videos: a static script on the five sites, held back by its gate until chosen.
+        self.assertEqual(len(unrot["content_scripts"]), 4)
+        self.assertEqual(unrot["content_scripts"][3], {
+            "matches": ["*://*.youtube.com/*", "*://*.instagram.com/*", "*://*.facebook.com/*",
+                        "*://*.snapchat.com/*", "*://*.tiktok.com/*"],
+            "js": ["content/short-video-gate.js", "content/short-video.js"],
+            "run_at": "document_start", "all_frames": False})
+        self.assertIn("blocked.html", unrot["web_accessible_resources"][0]["resources"])
         self.assertEqual(unrot["content_security_policy"], hisn["content_security_policy"])
         for key in ["key", "declarative_net_request"]: self.assertNotIn(key, unrot)
-        for permission in ["nativeMessaging", "offscreen", "scripting", "tabs"]:
+        for permission in ["offscreen", "scripting", "tabs"]:
             self.assertNotIn(permission, unrot["permissions"])
         with self.assertRaises(Rejected): scanner.edition_resources("other")
+
+    def test_unrot_short_video_sites_match_chrome(self):
+        import re
+        unrot = json.loads((scanner.ROOT / scanner.UNROT_OVERRIDES["manifest.json"]).read_text())
+        source = (scanner.ROOT / "extension/worker/scanners.js").read_text()
+        chrome = re.search(r'id: "hisn-short-video".*?matches: \[([^\]]*)\]', source, re.S).group(1)
+        chrome_sites = re.findall(r'"([^"]+)"', chrome)
+        # Chrome's in-page sites, plus TikTok, which Chrome closes with a network rule instead.
+        self.assertEqual(unrot["content_scripts"][3]["matches"], chrome_sites + ["*://*.tiktok.com/*"])
+        gate = (scanner.ROOT / "ios/UnrotWebExtension/short-video-gate.js").read_text()
+        self.assertIn("blockShortVideo === true", gate)
+        self.assertIn('"blocked.html?reason=shortvideo"', gate)
+        self.assertIn("HisnShortVideoGate", (scanner.ROOT / "extension/content/short-video.js").read_text())
+
+    def test_unrot_closed_page_is_chromes_living_page_with_the_app_link(self):
+        class Page(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.ids, self.scripts, self.links = {}, [], []
+
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if "id" in attrs: self.ids[attrs["id"]] = (tag, attrs)
+                if tag == "script": self.scripts.append(attrs.get("src"))
+                if tag == "a": self.links.append(attrs.get("href"))
+
+        safari, chrome = Page(), Page()
+        safari.feed((scanner.ROOT / "ios/UnrotWebExtension/blocked.html").read_text())
+        chrome.feed((scanner.ROOT / "extension/unrot/blocked.page").read_text())
+        # Every element Chrome's page script and the jar's life reach for is here too.
+        self.assertEqual(set(chrome.ids) - set(safari.ids), set())
+        self.assertEqual(safari.ids["unrot-blocked"][0], "body")
+        self.assertIn("u-live", safari.ids["art"][1]["class"])
+        # Today's tree stays whole on a closed page: the apps' jar in layers, never the cracked glass.
+        self.assertIn("tree-jar", safari.ids["art"][1]["class"])
+        self.assertIn("tj-tree", safari.ids["jar"][1]["class"])
+        self.assertNotIn("glass-cracked", (scanner.ROOT / "ios/UnrotWebExtension/blocked.html").read_text())
+        for name in ["unrot/tree.js", "unrot/tree-view.js", "unrot/tree/glass_empty.webp", "unrot/tree/glass_dome.webp",
+                     "unrot/icons/lifebuoy.webp"]:
+            self.assertIn(name, scanner.UNROT_RESOURCES)
+        self.assertEqual(safari.scripts, ["unrot/blocked.js", "unrot/blocked-life.js", "blocked.js"])
+        self.assertIn("unrot://closed", safari.links)
+        # The breath is the app's flower, from the shared script: never a second drawing.
+        self.assertIn("export function drawFlower", (scanner.ROOT / "extension/unrot/blocked.js").read_text())
+        self.assertNotIn("canvas", (scanner.ROOT / "ios/UnrotWebExtension/blocked.js").read_text())
+
+    def test_unrot_settings_page_keeps_safari_to_what_works_there(self):
+        html = (scanner.ROOT / "extension/unrot/settings.html").read_text()
+        script = (scanner.ROOT / "extension/unrot/settings.js").read_text()
+        # Pictures and people have a view of their own on both platforms now.
+        self.assertIn('id="safariLook"', html)
+        self.assertIn('data-view="look"', html)
+        for field in ["personBlur", "personRegion", "personEffect", "personMedia"]:
+            self.assertIn(f'data-field="{field}"', html)
+        # The lists and strictness are the app's on iPhone: never offered in Safari.
+        self.assertIn('state.appPresent !== true && !safari()', script)
+        self.assertIn('state?.platform === "safari"', script)
 
     def test_manifest_is_minimal_static_mv3_scanner_without_chrome_policies(self):
         manifest = json.loads((scanner.ROOT / scanner.RESOURCES["manifest.json"]).read_text())

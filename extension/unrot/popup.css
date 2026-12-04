@@ -1,25 +1,30 @@
-/* Unrot's toolbar popup (prototype 2026-11-27). The jar and one sentence about
-   adult content lead; then this site, calm chips, Focus and the way to the
-   day. Shared pieces are in common.css. No text under 11px. */
+/* Unrot's toolbar popup: Today (design/unlure-extension-2026-11-29, piece 1).
+   Today's tree in its jar leads, with the day line and the ring of adult
+   switches beside the date; then the site in front, the next fix, Focus and
+   Help now. Shared pieces are in common.css. No text under 10.5px. */
 html { background: var(--popup); }
-body.pp { width: 360px; min-height: 160px; background: var(--popup); padding: 0 14px 14px; display: grid; gap: 10px; align-content: start; overflow-x: hidden; }
+body.pp { width: 380px; min-height: 160px; padding: 14px 16px 14px; display: grid; gap: 10px; align-content: start; overflow-x: hidden;
+          background: radial-gradient(130% 330px at 50% 0%, #211a10 0%, var(--popup) 100%) var(--popup) no-repeat; }
 main { display: grid; gap: 10px; }
 main:empty { display: none; }
 
-/* The hero: the jar in lamp light, the sentence, the settings dial. */
-.hero { position: relative; min-height: 136px; margin: 0 -14px; padding: 18px 50px 10px 150px; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
-.hero .u-lamp { left: -60px; top: -90px; width: 280px; height: 280px; }
-.hero .jar-box { position: absolute; left: 2px; top: -8px; width: 156px; height: 156px; }
-.hero .u-jar { width: 156px; height: 156px; }
-.hero h1 { margin: 0; font-size: 21px; line-height: 1.12; text-wrap: balance; }
-.hero-sub { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 620; color: var(--safe); }
-.hero-sub.warn { color: var(--needs); }
-.hero-sub.wait { color: var(--quiet); }
-.hero-more { all: unset; cursor: pointer; font-size: 11.5px; color: var(--quiet); border-radius: 4px; }
-.hero-more:hover { color: var(--text); }
-.hero-more:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.gear { position: absolute; right: 12px; top: 12px; width: 32px; height: 32px; border-radius: 10px; border: 0; padding: 5px; background: rgba(255, 255, 255, .06); cursor: pointer; }
-.gear:hover { background: rgba(255, 255, 255, .1); }
+/* Today: the date and the ring, the title, the jar, the day line. */
+.today { display: grid; justify-items: center; }
+.ptop { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--quiet); }
+.ringpill { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 650; color: var(--needs);
+            border-radius: 8px; padding: 2px 4px; margin: -2px -4px; }
+.ringpill.ok { color: var(--safe); }
+.ringpill.wait { color: var(--quiet); }
+.ringpill:hover { background: rgba(255, 255, 255, .05); }
+.ringpill:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ringpill #ring { display: grid; }
+.ttl { text-align: center; margin-top: 6px; }
+.ttl h1 { margin: 0; font-size: 34px; line-height: 1.05; }
+.ttl p { margin: 3px 0 0; font-size: 12.5px; color: var(--quiet); min-height: 1.2em; }
+.today .tree-jar { width: 186px; margin-top: 2px; }
+.today .u-dayline { width: calc(100% - 12px); margin-top: 0; }
+/* Away from the first view the tree steps aside for the list. */
+body:not([data-view="main"]) .today :is(.ttl, .tree-jar, .u-dayline) { display: none; }
 
 /* Group labels. */
 .u-eb { font-size: 11px; margin-top: 2px; }
@@ -39,7 +44,29 @@ button.u-row:disabled:hover { background: none; }
 .u-row.col > .lbl { color: var(--quiet); font-size: 11px; }
 .u-seg button:disabled { opacity: .4; cursor: default; }
 
-/* This site: the ring or an object, the host, the one sentence. */
+/* The site in front: one row; the rest opens from it. */
+.site-row { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+            background: linear-gradient(180deg, #1c1c1e, #131314); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 10px 24px rgba(0, 0, 0, .32); }
+.site-row:hover { background: linear-gradient(180deg, #222224, #161617); }
+.site-row:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.site-row .u-ic { width: 34px; height: 34px; }
+.site-row .u-txt { flex: 1; min-width: 0; }
+.site-row b { display: block; font-size: 14px; font-weight: 680; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-row small { display: block; font-size: 12px; color: var(--quiet); }
+.site-row .u-chip { cursor: pointer; flex: none; }
+.u-chip.lit { background: rgba(231, 198, 132, .12); color: var(--gold-text); box-shadow: inset 0 0 0 1px rgba(231, 198, 132, .55); font-weight: 650; }
+
+/* The next fix: the one block that is open, with its gold button. */
+.next { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: linear-gradient(180deg, rgba(231, 198, 132, .10), rgba(231, 198, 132, .03));
+        box-shadow: inset 0 0 0 1px rgba(231, 198, 132, .5); }
+.next.quiet { background: linear-gradient(180deg, #1c1c1e, #131314); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09); }
+.next .u-ic { width: 34px; height: 34px; }
+.next .u-txt { flex: 1; min-width: 0; }
+.next b { display: block; font-size: 13.5px; font-weight: 680; }
+.next small { display: block; font-size: 12px; color: var(--quiet); }
+.next .fix { height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; flex: none; }
+
+/* This site, opened: the ring or an object, the host, the one sentence. */
 .site { padding: 14px; display: grid; gap: 10px; }
 .site-top { display: flex; align-items: center; gap: 14px; }
 .site-top .u-ring { width: 62px; height: 62px; }
@@ -57,8 +84,10 @@ button.u-row:disabled:hover { background: none; }
 
 /* Chips in a wrapping row. */
 .chips { display: flex; flex-wrap: wrap; gap: 7px; }
-.minutes { display: flex; align-items: center; gap: 7px; }
-.minutes .u-eb { margin: 0 4px 0 0; padding: 0; }
+.minutes { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.minutes .u-eb { margin: 0 6px 0 0; padding: 0; font-size: 10.5px; letter-spacing: .14em; }
+.minutes .u-chip { border-radius: 999px; padding: 0 12px; color: var(--text); font-weight: 650; }
+.minutes .u-chip[aria-pressed="true"] { color: var(--gold-text); }
 
 /* A short line under a card: a confirmation, an error, why something is off. */
 .note { margin: -3px 2px 0; font-size: 11.5px; color: var(--quiet); }
@@ -67,18 +96,21 @@ button.u-row:disabled:hover { background: none; }
 .note:empty { display: none; }
 .done b { color: var(--safe); }
 
-/* Focus and Breathe: gold first. */
-.btns { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; }
+/* Focus and Help now: gold first. */
+.btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
 .btns.one { grid-template-columns: 1fr; }
+.btns .u-btn { border-radius: 999px; }
 .btns .u-btn:disabled { opacity: .5; cursor: default; }
 .btns .u-ic { width: 22px; height: 22px; }
 .focus-on { padding: 12px 14px; display: grid; gap: 10px; }
 .focus-on .top { display: flex; align-items: center; gap: 12px; }
 .focus-on .u-ic { width: 34px; height: 34px; }
-.focus-on .u-num { font: 400 24px var(--serif); margin-inline-start: auto; }
+.focus-on .u-num { font: 300 24px var(--rounded); letter-spacing: -.02em; margin-inline-start: auto; }
 .focus-on small { display: block; color: var(--quiet); font-size: 11.5px; }
 
-/* The foot: Your day, and the app or the settings. */
-.foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
-.foot .u-btn { height: 40px; border-radius: 12px; }
-.foot .u-ic { width: 20px; height: 20px; }
+/* The foot: two quiet links. */
+.foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.foot .link { all: unset; cursor: pointer; font-size: 12.5px; font-weight: 650; color: var(--gold-text); border-radius: 4px; }
+.foot .link:hover { color: #fff3d6; }
+.foot .link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.foot .link[disabled] { opacity: .5; cursor: default; }

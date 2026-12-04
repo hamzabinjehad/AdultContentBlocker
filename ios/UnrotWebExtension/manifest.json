@@ -3,9 +3,9 @@
   "name": "Unlure",
   "version": "1.2.0",
   "description": "On-device checks of a page's words and pictures, and calmer browsing: limits, a pause before a site, Focus and quieter feeds, kept in Safari.",
-  "icons": {"32": "unrot/icons/toolbar-32.png", "128": "unrot/icons/toolbar-128.png"},
+  "icons": {"16": "unrot/icons/toolbar-16.png", "32": "unrot/icons/toolbar-32.png", "48": "unrot/icons/toolbar-48.png", "128": "unrot/icons/toolbar-128.png"},
   "host_permissions": ["http://*/*", "https://*/*"],
-  "permissions": ["storage", "alarms"],
+  "permissions": ["storage", "alarms", "nativeMessaging"],
   "background": {"page": "background.html", "persistent": false},
   "content_scripts": [{
     "matches": ["http://*/*", "https://*/*"],
@@ -27,12 +27,18 @@
     "css": ["unrot/page.css"],
     "run_at": "document_start",
     "all_frames": false
+  }, {
+    "matches": ["*://*.youtube.com/*", "*://*.instagram.com/*", "*://*.facebook.com/*", "*://*.snapchat.com/*", "*://*.tiktok.com/*"],
+    "js": ["content/short-video-gate.js", "content/short-video.js"],
+    "run_at": "document_start",
+    "all_frames": false
   }],
   "web_accessible_resources": [{
     "resources": ["blocked.html", "blocked.js", "unrot/icons/*.webp"],
     "matches": ["http://*/*", "https://*/*"]
   }],
-  "options_ui": {"page": "options.html", "open_in_tab": true},
-  "action": {"default_title": "Unlure", "default_popup": "unrot/popup.html"},
+  "options_ui": {"page": "unrot/settings.html", "open_in_tab": true},
+  "action": {"default_title": "Unlure", "default_popup": "unrot/popup.html",
+             "default_icon": {"16": "unrot/icons/toolbar-16.png", "32": "unrot/icons/toolbar-32.png"}},
   "content_security_policy": {"extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"}
 }

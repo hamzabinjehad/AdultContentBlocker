@@ -183,4 +183,123 @@ for (const malformed of [[.5,.5], [.9,.9], [NaN,.9], []]) {
   check(result.state === 'unknown' && result.reason === 'invalid-appearance-output'
     && result.adult.inspected && !result.adult.block, 'indeterminate appearance cannot turn a partial clean adult result into a complete clean verdict');
 }
+// Pictures that wait together are judged in one model call on the GPU backend.
+function groupHarness({ backend = 'webgl', pornRow = 1, groupWarmDelayMs = 0 } = {}) {
+  const calls = { classify: 0, predict: 0, shapes: [], disposed: 0 };
+  class Tensor {
+    constructor(shape, data = null) { this.shape = shape; this.values = data; }
+    slice(_begin, size) { return new Tensor(this.shape.map((edge, index) => size[index] < 0 ? edge : size[index])); }
+    toFloat() { return this; } div() { return this; }
+    data() { return Promise.resolve(this.values); }
+    dispose() { calls.disposed++; }
+  }
+  const tf = { setBackend: async () => true, getBackend: () => backend, ready: async () => {}, tidy: fn => fn(),
+    tensor3d: (_bytes, shape) => new Tensor(shape), tensor4d: (_bytes, shape) => new Tensor(shape), zeros: shape => new Tensor(shape) };
+  // Model order: Drawing, Hentai, Neutral, Porn, Sexy.
+  const clean = [.01, .01, .96, .01, .01], porn = [.01, .02, .05, .9, .02];
+  const loadNSFW = async () => ({
+    classify: async () => { calls.classify++; return classes.map((className, index) => ({ className, probability: [.01, .01, .01, .96, .01][index] })); },
+    model: { predict: input => { calls.predict++; calls.shapes.push(input.shape);
+      const rows = []; for (let row = 0; row < input.shape[0]; row++) rows.push(...(row === pornRow ? porn : clean));
+      return new Tensor([input.shape[0], 5], rows); } } });
+  const createVisualEngine = sourceFactory({ tf, Human: class {}, loadNSFW, MobileNetV2Model: {}, setWasmPaths: () => {},
+    adultDecision, appearancePrediction, needsAppearanceConfirmation, confirmAppearance, faceDetections, personDecision, squareFrame, unpadFaces,
+    visualPreferences, PERSON_MODES, validateCapture, decodeCapture, needsFaceres, needsOarriaga, faceresPrediction, LocalInferenceQueue });
+  return { engine: createVisualEngine({ baseURL: 'https://local.test/', backend, gatherMs: 0, groupWarmDelayMs }), calls, sourceCreate: createVisualEngine };
+}
+{
+  const h = groupHarness(), prefs = { inspectVisual: true };
+  await h.engine.prepare(prefs);
+  check(h.calls.predict === 1 && h.calls.shapes[0].join() === '4,224,224,3', 'the group shape is compiled once at load');
+  const results = await Promise.all(['a', 'b', 'c', 'd'].map(key => h.engine.inspect(key, capture(224, 224), prefs)));
+  check(results.every(result => result.state === 'ready' && result.adult.inspected), 'every picture of a group gets its own verdict');
+  // The first starts alone; the three that arrived meanwhile share one call.
+  check(h.calls.classify === 2 && h.calls.predict === 2, 'pictures waiting together use one model call');
+  check(h.calls.shapes[1].join() === '4,224,224,3', 'a group of three still uses the one compiled shape');
+  check(results.map(result => result.adult.block).join() === 'false,false,true,false',
+    'each row of the group answer goes to its own picture, in the model\'s class order');
+  check(Math.abs(results[2].adult.scores.Porn - .9) < 1e-9 && Math.abs(results[1].adult.scores.Neutral - .96) < 1e-9,
+    'group scores are read by class name');
+}
+{
+  const h = groupHarness({ backend: 'wasm' }), prefs = { inspectVisual: true };
+  const results = await Promise.all(['a', 'b', 'c'].map(key => h.engine.inspect(key, capture(224, 224), prefs)));
+  check(h.calls.predict === 0 && h.calls.classify === 4 && results.every(result => result.state === 'ready'),
+    'without the GPU backend pictures are judged one by one');
+}
+{
+  const h = groupHarness(), prefs = { inspectVisual: true };
+  const results = await Promise.all([h.engine.inspect('a', capture(224, 224), prefs), h.engine.inspect('b', capture(224, 224), prefs),
+    h.engine.inspect('c', capture(224, 224), {}), h.engine.inspect('d', capture(3, 3), prefs)]);
+  check(results[2].state === 'disabled', 'a picture whose check is off never joins a group');
+  check(results[3].state === 'ready' && h.calls.predict === 1, 'a lone eligible picture in a group is judged on its own');
+}
+{
+  // The queue itself: grouping, cancellation inside a group, a wrong-sized answer.
+  const seen = [];
+  const queue = new LocalInferenceQueue(async payload => { seen.push([payload]); return { one: payload }; },
+    { batch: 3, inferMany: async payloads => { seen.push(payloads.slice()); return payloads.map(payload => ({ many: payload })); } });
+  const first = queue.submit('k1', 1), rest = [queue.submit('k2', 2), queue.submit('k3', 3), queue.submit('k4', 4), queue.submit('k5', 5)];
+  queue.cancel('k3');
+  const results = await Promise.all([first, ...rest]);
+  check(seen.map(group => group.join('+')).join() === '1,2+4+5', 'waiting jobs go together, up to the group size, without a cancelled one');
+  check(results[0].one === 1 && results[1].many === 2 && results[2].reason === 'cancelled' && results[4].many === 5, 'each job gets its own answer');
+  const broken = new LocalInferenceQueue(async () => ({ ok: true }), { batch: 2, inferMany: async () => [{ ok: true }] });
+  const lone = broken.submit('a', 1), pair = [broken.submit('b', 2), broken.submit('c', 3)];
+  await lone;
+  check((await Promise.all(pair)).every(result => result.state === 'failed'), 'a group answer of the wrong size certifies nothing');
+  let clock = 0;
+  const aged = new LocalInferenceQueue(async () => ({ ok: true }), { batch: 2, maxAgeMs: 10, now: () => clock,
+    inferMany: async payloads => payloads.map(() => ({ ok: true })) });
+  const head = aged.submit('a', 1), old = aged.submit('b', 2); clock = 50; const late = aged.submit('c', 3);
+  await head;
+  check((await old).reason === 'expired' && (await late).ok === true, 'a job that waited too long expires inside a group');
+}
+{
+  // A backend that is handed out and then cannot load the models is dropped for the next one.
+  const tried = []; let active = null;
+  const tf = { setBackend: async name => { active = name; tried.push(name); return true; }, getBackend: () => active, ready: async () => {},
+    tidy: fn => fn(), zeros: shape => ({ shape, slice() { return this; }, dispose() {} }),
+    tensor3d: (_bytes, shape) => ({ shape, slice() { return this; }, dispose() {} }) };
+  const loadNSFW = async () => { if (active === 'webgl') throw new Error('Failed to link vertex and fragment shaders.');
+    return { classify: async () => classes.map((className, index) => ({ className, probability: [.01, .01, .01, .96, .01][index] })) }; };
+  const createVisualEngine = sourceFactory({ tf, Human: class {}, loadNSFW, MobileNetV2Model: {}, setWasmPaths: () => {},
+    adultDecision, appearancePrediction, needsAppearanceConfirmation, confirmAppearance, faceDetections, personDecision, squareFrame, unpadFaces,
+    visualPreferences, PERSON_MODES, validateCapture, decodeCapture, needsFaceres, needsOarriaga, faceresPrediction, LocalInferenceQueue });
+  const engine = createVisualEngine({ baseURL: 'https://local.test/' }), prefs = { inspectVisual: true };
+  await engine.prepare(prefs);
+  const status = engine.status(prefs);
+  check(tried.join() === 'webgl,wasm' && status.state === 'ready' && status.backend === 'wasm' && status.refused.join() === 'webgl',
+    'a backend that cannot load the models gives way to the next one');
+  check((await engine.inspect('after', capture(), prefs)).state === 'ready', 'pictures are checked on the backend that works');
+}
+{
+  const tf = { setBackend: async () => true, getBackend: () => 'cpu', ready: async () => {}, tidy: fn => fn() };
+  const createVisualEngine = sourceFactory({ tf, Human: class {}, loadNSFW: async () => { throw new Error('missing weights'); }, MobileNetV2Model: {}, setWasmPaths: () => {},
+    adultDecision, appearancePrediction, needsAppearanceConfirmation, confirmAppearance, faceDetections, personDecision, squareFrame, unpadFaces,
+    visualPreferences, PERSON_MODES, validateCapture, decodeCapture, needsFaceres, needsOarriaga, faceresPrediction, LocalInferenceQueue });
+  const engine = createVisualEngine({ baseURL: 'https://local.test/', backend: 'cpu' });
+  let failed = false; try { await engine.prepare({ inspectVisual: true }); } catch { failed = true; }
+  const status = engine.status({ inspectVisual: true });
+  check(failed && status.state === 'failed' && /missing weights/.test(status.detail), 'when no backend is left the load fails and says why');
+}
+{
+  // The group shape is compiled after the first pictures, not before them.
+  const pending = []; const realTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = (run, delay) => { pending.push({ run, delay }); return pending.length; };
+  try {
+    const h = groupHarness({ groupWarmDelayMs: 1500 }), prefs = { inspectVisual: true };
+    await h.engine.prepare(prefs);
+    check(h.engine.status(prefs).state === 'ready' && h.calls.predict === 0, 'the engine is ready before the group shape is compiled');
+    const early = await Promise.all(['a', 'b', 'c'].map(key => h.engine.inspect(key, capture(224, 224), prefs)));
+    check(early.every(result => result.state === 'ready') && h.calls.predict === 0 && h.calls.classify === 4,
+      'until the group shape is ready pictures are judged one by one');
+    const warm = pending.find(timer => timer.delay === 1500);
+    check(!!warm, 'the group shape is scheduled for after the start');
+    warm.run(); for (let i = 0; i < 20; i++) await Promise.resolve();
+    check(h.calls.predict === 1, 'the group shape is compiled once');
+    await Promise.all(['d', 'e', 'f'].map(key => h.engine.inspect(key, capture(224, 224), prefs)));
+    check(h.calls.predict === 2, 'afterwards waiting pictures share a call');
+  } finally { globalThis.setTimeout = realTimeout; }
+}
 print(`  ${checks}/${checks} canonical visual engine checks passed`);

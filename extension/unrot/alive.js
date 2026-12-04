@@ -19,6 +19,11 @@
  *
  * With "reduce motion" on, everything here is still; the moods remain as
  * light and colour only.
+ *
+ * Today's tree (a `.tree-jar`: the empty glass, the tree, the dome, as the
+ * apps layer them) sways as one painting on its own: the tree leans with the
+ * wind from its foot (`.tj-tree.sway`, a CSS animation), never the glass.
+ * `plant()` stands a tree in it. A seed under soil holds still.
  */
 
 const still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -65,6 +70,8 @@ function dress(box) {
   boxes.add(box);
   const jar = box.querySelector(".u-jar");
   if (jar && !still()) { swayFilter(); fit(jar, jar.getAttribute("src") ?? ""); }
+  const tree = box.querySelector(".tj-tree");
+  if (tree) fitTree(tree, box);
   for (const [left, top, delay] of MOTES) {
     const mote = document.createElement("i");
     mote.className = "mote";
@@ -81,6 +88,12 @@ function fit(jar, file) {
   const seed = /seed/.test(file);
   jar.classList.toggle("sway", !seed && !still());
   jar.classList.toggle("tree", /tree/.test(file));
+}
+
+/** Today's tree sways unless it is a seed, the page asks for stillness, or the jar is hurt. */
+function fitTree(tree, box) {
+  const seed = /tree_soil/.test(tree.getAttribute("src") ?? "");
+  tree.classList.toggle("sway", !seed && !still() && box.dataset.mood !== "hurt");
 }
 
 /** The jar leans a few degrees towards a mouse. Touch screens have no hover, so they keep still. */
@@ -112,6 +125,24 @@ export function mood(name) {
     // A cracked jar holds still: nothing sways behind broken glass.
     const jar = box.querySelector(".u-jar");
     if (jar) { if (next === "hurt") jar.classList.remove("sway"); else fit(jar, jar.getAttribute("src") ?? ""); }
+    const tree = box.querySelector(".tj-tree");
+    if (tree) fitTree(tree, box);
+  }
+}
+
+/**
+ * Stand a tree in every tree jar: its painting and its width in the jar (a
+ * share, 0 to 1). A new stage fades in, it does not jump.
+ */
+export function plant(src, scale) {
+  for (const box of boxes) {
+    const tree = box.querySelector(".tj-tree");
+    if (!tree) continue;
+    if (Number.isFinite(scale)) tree.style.setProperty("--s", String(scale));
+    if (tree.getAttribute("src") === src) { fitTree(tree, box); continue; }
+    if (still() || !tree.getAttribute("src")) { tree.src = src; fitTree(tree, box); continue; }
+    tree.style.opacity = "0";
+    setTimeout(() => { tree.src = src; tree.style.opacity = ""; fitTree(tree, box); }, 260);
   }
 }
 

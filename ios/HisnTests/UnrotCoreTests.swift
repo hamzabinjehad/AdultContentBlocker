@@ -741,4 +741,77 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertEqual(TreeRuns.fullness(givenBack: -5, before: 0, acts: -1), 0)
         XCTAssertEqual(TreeRuns.fullDayMinutes(before: 20), 10); XCTAssertEqual(TreeRuns.fullDayMinutes(before: 0), 30)
     }
+
+    /// Keep Unlure on in Safari: close only when wanted, allowed and seen off; never guess.
+    func testSafariGuardDecides() {
+        XCTAssertEqual(UnlureSafariGuard.decide(wanted: true, screenTimeApproved: true, extensionOn: false), .close)
+        XCTAssertEqual(UnlureSafariGuard.decide(wanted: true, screenTimeApproved: true, extensionOn: true), .open)
+        XCTAssertEqual(UnlureSafariGuard.decide(wanted: true, screenTimeApproved: true, extensionOn: nil), .keep)
+        XCTAssertEqual(UnlureSafariGuard.decide(wanted: false, screenTimeApproved: true, extensionOn: false), .open)
+        XCTAssertEqual(UnlureSafariGuard.decide(wanted: true, screenTimeApproved: false, extensionOn: false), .open)
+    }
+
+    // MARK: - The link with Unlure in Safari
+
+    private func linkDefaults() -> UserDefaults {
+        let name = "unlure.link.tests.\(UUID().uuidString)"
+        return UserDefaults(suiteName: name)!
+    }
+
+    func testLinkReadsTheAppsOwnKeys() {
+        XCTAssertEqual(UnlureSafariLink.focusKey, UnrotStore.Key.focusUntil)
+        XCTAssertEqual(UnlureSafariLink.startedKey, UnrotStore.Key.started)
+        XCTAssertEqual(UnlureSafariLink.answersKey, UnrotStore.Key.answers)
+    }
+
+    func testLinkAnswersFocusLockReasonAndStartDay() throws {
+        let defaults = linkDefaults()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var answers = UnrotStore.Answers()
+        answers.reason = "  Time for my kids \nmore"
+        defaults.set(try JSONEncoder().encode(answers), forKey: UnrotStore.Key.answers)
+        defaults.set(now.addingTimeInterval(-86400 * 3), forKey: UnrotStore.Key.started)
+        defaults.set(now.timeIntervalSince1970 + 600, forKey: UnrotStore.Key.focusUntil)
+        UnlureSafariLink.publishLock(until: now.addingTimeInterval(3600), defaults: defaults)
+
+        let link = try XCTUnwrap(UnlureSafariLink.answer(["op": "link", "version": "1.2.0", "access": "some",
+                                                          "day": "2027-01-15", "walked": 2], defaults: defaults, now: now))
+        XCTAssertEqual(link["ok"] as? Bool, true)
+        XCTAssertEqual(link["reason"] as? String, "Time for my kids")
+        XCTAssertEqual(link["focusUntil"] as? Double, (now.timeIntervalSince1970 + 600) * 1000)
+        XCTAssertEqual(link["lockUntil"] as? Double, (now.timeIntervalSince1970 + 3600) * 1000)
+        XCTAssertEqual(link["since"] as? Double, (now.timeIntervalSince1970 - 86400 * 3) * 1000)
+
+        XCTAssertNil(UnlureSafariLink.answer(["op": "decide", "url": "https://example.com/"], defaults: defaults, now: now),
+                     "Safari never asks about a page")
+        XCTAssertNil(UnlureSafariLink.answer(["op": "removeRule"], defaults: defaults, now: now))
+
+        // After Focus and the lock, Safari is told so.
+        let later = UnlureSafariLink.answer(["op": "link"], defaults: defaults, now: now.addingTimeInterval(7200))
+        XCTAssertEqual(later?["focusUntil"] as? Double, 0)
+        XCTAssertEqual(later?["lockUntil"] as? Double, 0)
+    }
+
+    func testLinkRecordsCheckInsAndWatersOncePerWalkAway() {
+        let defaults = linkDefaults()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertFalse(UnlureSafariLink.fresh(defaults, now: now))
+        _ = UnlureSafariLink.answer(["op": "link", "version": "1.2.0", "access": "some", "day": "2027-01-15", "walked": 2],
+                                    defaults: defaults, now: now)
+        XCTAssertTrue(UnlureSafariLink.fresh(defaults, now: now.addingTimeInterval(3600)))
+        XCTAssertFalse(UnlureSafariLink.fresh(defaults, now: now.addingTimeInterval(2 * 86400)))
+        XCTAssertTrue(UnlureSafariLink.limitedAccess(defaults))
+        XCTAssertEqual(UnlureSafariLink.takeWalkAways(defaults: defaults), 2)
+        XCTAssertEqual(UnlureSafariLink.takeWalkAways(defaults: defaults), 0, "each walk-away waters once")
+        // A count that went down (a cleared book in Safari) never takes water back or waters twice.
+        _ = UnlureSafariLink.answer(["op": "link", "day": "2027-01-15", "walked": 1], defaults: defaults, now: now)
+        XCTAssertEqual(UnlureSafariLink.takeWalkAways(defaults: defaults), 0)
+        _ = UnlureSafariLink.answer(["op": "link", "day": "2027-01-15", "walked": 3, "access": "all"], defaults: defaults, now: now)
+        XCTAssertEqual(UnlureSafariLink.takeWalkAways(defaults: defaults), 1)
+        XCTAssertFalse(UnlureSafariLink.limitedAccess(defaults))
+        // Nonsense is not kept.
+        _ = UnlureSafariLink.answer(["op": "link", "day": "../x", "walked": 900, "access": "everything"], defaults: defaults, now: now)
+        XCTAssertEqual((defaults.dictionary(forKey: UnlureSafariLink.walkedKey) as? [String: Int])?.keys.sorted(), ["2027-01-15"])
+        XCTAssertEqual(defaults.string(forKey: UnlureSafariLink.accessKey), "all")
+    }
 }

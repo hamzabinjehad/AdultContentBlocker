@@ -153,3 +153,26 @@ The plant grows with real days: the book records `since` once, `unrotPopup.life.
 The time pill opens on a press or Enter into a card: time left, used of the limit, "Close
 this site" (`unrotLeave`: one walk-away, the tab goes to Your day) and "Breathe"
 (`unrotBreathe`). Both come from the page's own script and act only on the tab that asked.
+
+## A tree a day, like the apps (2026-11-29)
+
+Built from `design/unlure-extension-2026-11-29` (approved). The plant that grew over a week
+and the cracked jar are gone from the popup, Today and the closed page; the first-run page
+(`welcome.html`) still uses the old `glass-*.webp`.
+
+| Piece | Files |
+|---|---|
+| Tree rule | `unrot/tree.js`: a port of `TreeRuns` (stages at 0, 9, 11, 13, 18; the day's end up to 4 am; oak, pine, olive in turn; a willow after a dry day), the day line, the words. Pure; `test/unrot-tree.test.js` |
+| Adult ring | `unrot/protect.js`: adult sites, words and pictures, private windows (Safari: words and pictures only), the verdict and the next fix |
+| Drawing | `unrot/tree-view.js` (day line, ring, `showTree`), `alive.js` `plant()`, `.tree-jar` / `.u-dayline` in `common.css`; paintings in `unrot/tree/` (the apps' `glass_empty`, `glass_dome`, `tree_*`) |
+| Popup | Today: tree, day line, ring beside the date, site row (opens the old site card, rules and calm), the next fix, Focus, Help now |
+| Closed page | `blocked.page` + `blocked-life.js`: today's tree whole and swaying, "a closed page never costs a tree", Help now; no seal |
+| Today | `day.html`: tree left; forest, time with hours and last week, where it went, rules kept, Start Focus |
+| Settings | opens on Protect (`#protect`, `#browser` still works); Pictures and people (`#look`) on both platforms |
+
+The forest is this browser's own days (`since` in the book; every kept day a clean tree,
+since only the app hears of a slip) unless the Mac app answers `{op: "forest"}` with
+`{ok, today, todayKind, inARow, dayEndHour, trees: [{day, kind, dry}]}` (days as
+`calendarDay`). The Mac app does not answer that question yet. `unrotPopup` adds
+`privateWindows` (true, false, or null where unknown) and `life.since`; `unrotDay` adds
+`since` and `forest`. Pages take `?at=HH:MM` to draw the tree at another hour, for tests.

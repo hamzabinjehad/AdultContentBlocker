@@ -1,3 +1,7 @@
+import DeviceActivity
+import FamilyControls
+import ManagedSettings
+import SafariServices
 import SwiftUI
 
 /// The daily check-in: mood and what pulls. Only on this phone.
@@ -1000,5 +1004,396 @@ struct UHoldButton: View {
             .accessibilityLabel(Text(title))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { action() }
+    }
+}
+
+
+// MARK: - Unlure in Safari (design/unlure-safari-extension-2026-11-29)
+
+/// The Safari web extension that ships inside the app (the `HisnText` target, staged from
+/// `extension/` by prepare_web_extension.py): adult words and pictures covered on the page, a
+/// breath before feed sites, the person's limits and Focus in Safari. Only the person can switch
+/// it on, in Settings. From iOS 26.2 the app can read whether it is on and open Settings right on
+/// its switch; before that the app opens Settings and trusts the person's own "I turned it on".
+@MainActor
+final class UnrotSafariExtension: ObservableObject {
+    static let shared = UnrotSafariExtension()
+
+    enum State { case unknown, off, on }
+    @Published private(set) var state: State = .unknown
+
+    /// The extension's bundle id: the app's own id plus the web extension target's suffix.
+    static var identifier: String { (Bundle.main.bundleIdentifier ?? "app.unrot.mobile") + ".HisnText" }
+    /// On older iOS, set when the person comes back and says it is on.
+    private static let saidKey = "unrot.safariExtension.said"
+
+    /// iOS can say whether it is on (26.2 and later).
+    var canRead: Bool { if #available(iOS 26.2, *) { return true } else { return false } }
+    var isOn: Bool {
+        switch state {
+        case .on: return true
+        case .off: return false
+        // Older iOS cannot say; Unlure checking in from Safari lately (the link) says it for it.
+        case .unknown: return UserDefaults.standard.bool(forKey: Self.saidKey) || linked
+        }
+    }
+
+    // MARK: The link with Safari (UnlureSafariLink)
+
+    /// When Unlure in Safari last checked in with the app, if it ever did.
+    var lastSeen: Date? { group.flatMap(UnlureSafariLink.seenAt) }
+    /// Checked in within the last day: it is on and talking to the app.
+    var linked: Bool { group.map { UnlureSafariLink.fresh($0) } ?? false }
+    /// Safari lets Unlure read only some websites: pictures and pauses miss the rest.
+    var limitedAccess: Bool { linked && (group.map(UnlureSafariLink.limitedAccess) ?? false) }
+
+    /// The app's side of the link, on every refresh: tells Safari the lock's end, and waters the
+    /// tree for every walk-away Safari counted since the last look.
+    func sync(lockUntil: Date?, walkedAway: () -> Void) {
+        guard let group else { return }
+        UnlureSafariLink.publishLock(until: lockUntil, defaults: group)
+        let walks = UnlureSafariLink.takeWalkAways(defaults: group)
+        for _ in 0..<walks { walkedAway() }
+        objectWillChange.send()
+    }
+
+    func refresh() {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-unrot-safari-ext-on") { state = .on; applyGuard(); return }
+        if args.contains("-unrot-safari-ext-off") { state = .off; applyGuard(); return }
+        #endif
+        guard #available(iOS 26.2, *) else { applyGuard(); return }
+        Task {
+            do {
+                let found = try await SFSafariExtensionManager.stateOfExtension(withIdentifier: Self.identifier)
+                state = found.isEnabled ? .on : .off
+            } catch {
+                state = .unknown
+            }
+            applyGuard()
+        }
+    }
+
+    // MARK: Keep it on
+
+    private var group: UserDefaults? { UserDefaults(suiteName: AppUsageConfiguration.group) }
+    /// The person asked to keep Unlure on in Safari.
+    var keepOn: Bool { group?.bool(forKey: UnlureSafariGuard.wantedKey) ?? false }
+    /// Safari's websites are closed right now because Unlure was found off.
+    var closedNow: Bool { group?.bool(forKey: UnlureSafariGuard.closedKey) ?? false }
+    /// Screen Time is what closes Safari's sites, so it needs the person's Screen Time OK.
+    var screenTimeApproved: Bool { AuthorizationCenter.shared.authorizationStatus == .approved }
+
+    /// Turns "Keep it on" on or off. Off is refused while the lock holds every rule in place.
+    @discardableResult
+    func setKeepOn(_ on: Bool, locked: Bool) -> Bool {
+        if !on && locked { return false }
+        group?.set(on, forKey: UnlureSafariGuard.wantedKey)
+        group?.set(Self.identifier, forKey: UnlureSafariGuard.extensionIdKey)
+        group?.set(String(localized: "u.sx.guard.shieldTitle"), forKey: UnlureSafariGuard.titleKey)
+        group?.set(String(localized: "u.sx.guard.shieldBody"), forKey: UnlureSafariGuard.bodyKey)
+        scheduleChecks(on)
+        objectWillChange.send()
+        applyGuard()
+        return true
+    }
+
+    /// Closes or opens Safari's websites from what iOS just said. Unknown keeps what is there.
+    func applyGuard() {
+        let store = ManagedSettingsStore(named: .init(UnlureSafariGuard.store))
+        let on: Bool? = state == .unknown ? nil : state == .on
+        switch UnlureSafariGuard.decide(wanted: keepOn, screenTimeApproved: screenTimeApproved, extensionOn: on) {
+        case .close:
+            store.shield.webDomainCategories = .all()
+            group?.set(true, forKey: UnlureSafariGuard.closedKey)
+        case .open:
+            store.clearAllSettings()
+            group?.set(false, forKey: UnlureSafariGuard.closedKey)
+        case .keep:
+            break
+        }
+        objectWillChange.send()
+    }
+
+    /// iOS wakes the activity monitor at the start and end of four parts of the day to look again,
+    /// so switching Unlure off in Settings closes Safari's sites within hours even if the app stays shut.
+    private func scheduleChecks(_ on: Bool) {
+        #if !targetEnvironment(simulator)
+        let center = DeviceActivityCenter()
+        let names = UnlureSafariGuard.activityHours.map { DeviceActivityName(UnlureSafariGuard.activityPrefix + "\($0)") }
+        center.stopMonitoring(names)
+        guard on else { return }
+        for (hour, name) in zip(UnlureSafariGuard.activityHours, names) {
+            let schedule = DeviceActivitySchedule(intervalStart: DateComponents(hour: hour, minute: 0),
+                                                  intervalEnd: DateComponents(hour: hour + 5, minute: 59), repeats: true)
+            try? center.startMonitoring(name, during: schedule)
+        }
+        #endif
+    }
+
+    /// Settings, on Unlure's own switch when iOS allows it.
+    func openSettings() {
+        if #available(iOS 26.2, *) {
+            SFSafariSettings.openExtensionsSettings(forIdentifiers: [Self.identifier]) { error in
+                if error != nil { Self.openAppSettings() }
+            }
+        } else {
+            Self.openAppSettings()
+        }
+    }
+
+    func markTurnedOn() {
+        UserDefaults.standard.set(true, forKey: Self.saidKey)
+        objectWillChange.send()
+    }
+
+    private static func openAppSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+    }
+}
+
+/// "Add Unlure to Safari": what it does, two steps, one button straight to its switch. Ticks
+/// itself when iOS reports it on; "Show me where it is" draws Safari's own settings screen.
+struct UnrotSafariExtensionSheet: View {
+    /// The lock holds every rule: "Keep it on" cannot be turned off while it runs.
+    var locked = false
+    /// Asks for Screen Time, which is what closes Safari's sites.
+    var askScreenTime: (() -> Void)? = nil
+    @ObservedObject private var safari = UnrotSafariExtension.shared
+    @State private var refusedOff = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var showWhere = false
+    /// After the person went to Settings on an iOS that cannot report back.
+    @State private var wentToSettings = false
+
+    var body: some View {
+        USheet(title: safari.isOn ? "u.sx.titleOn" : "u.sx.title", tall: true) {
+            statusPill
+            VStack(alignment: .leading, spacing: 14) {
+                benefit("obj_eye", "u.sx.b1", "u.sx.b1Body")
+                benefit("obj_pause", "u.sx.b2", "u.sx.b2Body")
+                benefit("obj_lock", "u.sx.b3", "u.sx.b3Body")
+            }
+            .padding(.top, 4)
+            if safari.closedNow && !safari.isOn { closedCard }
+            if safari.isOn { onCard } else { stepsCard }
+            if safari.isOn || safari.keepOn { keepOnCard }
+            if showWhere || safari.isOn { UnrotSafariSettingsDrawing().padding(.top, 2) }
+            Text("u.sx.askLater").font(.footnote).foregroundStyle(UPalette.dim)
+                .fixedSize(horizontal: false, vertical: true)
+            if !safari.isOn {
+                UGoldButton(title: "u.sx.open", wide: true) {
+                    wentToSettings = true
+                    safari.openSettings()
+                }
+                .padding(.top, 4)
+                if wentToSettings && !safari.canRead {
+                    UPillButton(title: "u.sx.itsOn", systemImage: "checkmark", tint: UPalette.leaf) { safari.markTurnedOn() }
+                }
+                if !showWhere {
+                    Button { withAnimation(.easeOut(duration: 0.25)) { showWhere = true } } label: {
+                        Text("u.sx.where").font(.subheadline.weight(.bold)).foregroundStyle(UPalette.goldLight)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                }
+            }
+        }
+        .onAppear { safari.refresh() }
+        .onChange(of: scenePhase) { phase in if phase == .active { safari.refresh() } }
+    }
+
+    private var statusPill: some View {
+        let on = safari.isOn
+        let tint = on ? UPalette.leaf : UPalette.warn
+        return HStack(spacing: 6) {
+            Image("obj_globe").resizable().scaledToFit().frame(width: 44, height: 44)
+                .accessibilityHidden(true)
+            Label {
+                Text(on ? "u.sx.stateOn" : (safari.state == .off ? "u.sx.stateOff" : "u.sx.stateNotYet"))
+            } icon: {
+                Circle().fill(tint).frame(width: 7, height: 7)
+            }
+            .font(.footnote.weight(.bold)).foregroundStyle(tint)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(tint.opacity(0.13), in: Capsule())
+        }
+    }
+
+    private func benefit(_ art: String, _ title: LocalizedStringKey, _ body: LocalizedStringKey) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(art).resizable().scaledToFit().frame(width: 34, height: 34)
+                .shadow(color: .black.opacity(0.45), radius: 2, y: 3).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
+                Text(body).font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var stepsCard: some View {
+        UCard(padding: 14) {
+            step(1, "u.sx.step1")
+            step(2, "u.sx.step2")
+            step(3, safari.canRead ? "u.sx.step3" : "u.sx.step3Say")
+        }
+    }
+
+    private func step(_ n: Int, _ key: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(verbatim: "\(n)").font(.footnote.weight(.heavy)).foregroundStyle(UPalette.goldLight)
+                .frame(width: 22, height: 22)
+                .overlay { Circle().strokeBorder(UPalette.gold, lineWidth: 1.5) }
+            Text(key).font(.subheadline).foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// "Keep it on": Safari's websites close whenever iOS reports Unlure off, and open when it is back.
+    private var keepOnCard: some View {
+        UCard(padding: 14, highlight: UPalette.gold.opacity(0.5)) {
+            HStack(alignment: .top, spacing: 12) {
+                Image("obj_shield").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("u.sx.guard.title").font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
+                    Text("u.sx.guard.body").font(.footnote).foregroundStyle(UPalette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 6)
+                Toggle("u.sx.guard.title", isOn: Binding(
+                    get: { safari.keepOn },
+                    set: { on in refusedOff = !safari.setKeepOn(on, locked: locked) }))
+                    .labelsHidden().tint(UPalette.gold)
+                    .accessibilityIdentifier("safari.keepOn")
+            }
+            if safari.keepOn && !safari.screenTimeApproved {
+                Button { askScreenTime?() } label: {
+                    Text("u.sx.guard.needsScreenTime").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.warn)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .disabled(askScreenTime == nil)
+            }
+            if safari.keepOn && locked {
+                Text("u.sx.guard.locked").font(.caption).foregroundStyle(UPalette.goldLight)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if refusedOff {
+                Text("u.sx.guard.refused").font(.caption).foregroundStyle(UPalette.warn)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if safari.keepOn && !safari.canRead {
+                Text("u.sx.guard.oldIOS").font(.caption).foregroundStyle(UPalette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Unlure was found off while "Keep it on" holds: Safari's websites are closed until it is back.
+    private var closedCard: some View {
+        UCard(padding: 14, highlight: UPalette.warn.opacity(0.6)) {
+            HStack(alignment: .top, spacing: 12) {
+                Image("obj_lock").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("u.sx.guard.closedTitle").font(.subheadline.weight(.bold)).foregroundStyle(UPalette.warn)
+                    Text("u.sx.guard.closedBody").font(.footnote).foregroundStyle(UPalette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var onCard: some View {
+        UCard(padding: 14, highlight: UPalette.leaf.opacity(0.45)) {
+            HStack(alignment: .top, spacing: 12) {
+                Image("obj_leaf").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("u.sx.onTitle").font(.subheadline.weight(.bold)).foregroundStyle(UPalette.leaf)
+                    Text("u.sx.onBody").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+                    if let seen = safari.lastSeen {
+                        // English only for now (Arabic is parked): plain words, not the string tables.
+                        Text(verbatim: UnlureSafariLinkText.linked(seen))
+                            .font(.caption.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("safari.linked")
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
+            if safari.limitedAccess {
+                Text(verbatim: UnlureSafariLinkText.limited)
+                    .font(.caption).foregroundStyle(UPalette.warn)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("safari.limited")
+            }
+        }
+    }
+}
+
+/// A drawn copy of Safari's settings for Unlure, the two switches that matter lit in gold.
+/// Labels follow iOS's own words so the person finds the same thing in Settings.
+struct UnrotSafariSettingsDrawing: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("u.sx.path").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.dim)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 6) {
+                group {
+                    row(Text("u.sx.ios.allow")) { toggle }
+                    rule
+                    row(Text("u.sx.ios.private")) { toggle }
+                }
+                Text("u.sx.ios.permissions").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    .textCase(.uppercase).padding(.leading, 12).padding(.top, 6)
+                group {
+                    row(Text("u.sx.ios.allSites")) {
+                        HStack(spacing: 4) {
+                            Text("u.sx.ios.allowWord").foregroundStyle(.secondary)
+                            Image(systemName: "chevron.forward").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
+                        }
+                    }
+                }
+            }
+            .padding(10)
+            .background(Color(red: 0.11, green: 0.11, blue: 0.118), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("u.sx.drawingA11y"))
+    }
+
+    private func group<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        VStack(spacing: 0) { content() }
+            .background(Color(red: 0.173, green: 0.173, blue: 0.180), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(UPalette.gold.opacity(0.55), lineWidth: 1) }
+    }
+
+    private func row<T: View>(_ title: Text, @ViewBuilder trailing: () -> T) -> some View {
+        HStack {
+            title.font(.subheadline).foregroundStyle(.white)
+            Spacer()
+            trailing()
+        }
+        .padding(.horizontal, 12).frame(minHeight: 42)
+    }
+
+    private var rule: some View { Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1).padding(.leading, 12) }
+
+    private var toggle: some View {
+        Capsule().fill(Color(red: 0.204, green: 0.78, blue: 0.349)).frame(width: 46, height: 28)
+            .overlay(alignment: .trailing) { Circle().fill(.white).frame(width: 24, height: 24).padding(2) }
+    }
+}
+
+/// The link's words in the Safari sheet (English only while Arabic is parked).
+enum UnlureSafariLinkText {
+    static let limited = "Safari lets Unlure see only some websites. In Settings › Apps › Safari › Extensions › Unlure, set Other Websites to Allow."
+
+    /// "Linked with the app · checked in 3 min ago".
+    static func linked(_ seen: Date, now: Date = Date()) -> String {
+        let minutes = max(0, Int(now.timeIntervalSince(seen) / 60))
+        let when = minutes < 1 ? "just now" : minutes < 60 ? "\(minutes) min ago"
+            : minutes < 48 * 60 ? "\(minutes / 60) h ago" : "\(minutes / 1440) days ago"
+        return "Linked with the app · checked in \(when)"
     }
 }

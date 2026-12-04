@@ -105,6 +105,9 @@ struct UnrotProtectPage: View {
     @State private var shieldLight = false
     @State private var sentenceClosed = true
     @State private var visible = false
+    /// Unlure's Safari extension: whether iOS says it is on, and its add sheet.
+    @ObservedObject private var safariExtension = UnrotSafariExtension.shared
+    @State private var safariSheet = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -158,6 +161,7 @@ struct UnrotProtectPage: View {
                         let spot = args[i + 1]
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { scroller.scrollTo(spot, anchor: .top) }
                     }
+                    if args.contains("-unrot-safari-sheet") { safariSheet = true }
                     // `-unrot-protected-moment` plays the fully-protected moment each time Protect opens.
                     if args.contains("-unrot-protected-moment") {
                         visible = true
@@ -169,6 +173,12 @@ struct UnrotProtectPage: View {
                     if allOn && store.fullyProtectedMomentDue { playProtected() }
                 }
                 .onDisappear { visible = false }
+                .task { safariExtension.refresh() }
+                .sheet(isPresented: $safariSheet) {
+                    UnrotSafariExtensionSheet(locked: protection.commitmentActive) {
+                        Task { await protection.enablePersonalScreenTime() }
+                    }
+                }
                 .onChange(of: allOn) { on in
                     if visible && on && store.fullyProtectedMomentDue { playProtected() }
                 }
@@ -383,9 +393,20 @@ struct UnrotProtectPage: View {
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    /// SafeSearch, a guardian and every detail.
+    /// Unlure in Safari, SafeSearch, a guardian and every detail.
     private var moreWays: some View {
         card {
+            Button { safariSheet = true } label: {
+                line(art: "obj_globe", title: Text("u.sx.row"), sub: Text("u.sx.rowBody")) {
+                    if safariExtension.closedNow && !safariExtension.isOn { statePill(Text("u.sx.closedPill"), tint: amber) }
+                    else if safariExtension.isOn && safariExtension.keepOn { statePill(Text("u.sx.keptPill"), tint: green) }
+                    else if safariExtension.isOn { statePill(Text("u.pane.on"), tint: green) }
+                    else { statePill(Text("u.sx.add"), tint: t.gold) }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("protect.safariExtension")
+            divider
             line(art: "obj_bulb", title: Text("u.sh.safeSearch"), sub: Text("u.sh.safeSearchBody")) {
                 Toggle("u.sh.safeSearch", isOn: Binding(
                     get: { protection.dnsRewrites.safeSearch },

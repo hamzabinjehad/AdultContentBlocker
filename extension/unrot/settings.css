@@ -145,8 +145,67 @@ textarea:disabled, input:disabled { opacity: .55; }
   .place { grid-template-columns: 44px minmax(0, 1fr); }
   .place .field.url, .place .tools { grid-column: 2; }
   .range { padding-inline-start: 0; }
+  /* 16px text, so a phone's browser does not zoom the page when a field is tapped. */
+  textarea, input[type="text"], input[type="url"] { font-size: 16px; }
 }
 
 /* Your reason: one line, in the serif the closed page shows it in. */
 #reason { width: 100%; height: 42px; border: 0; border-radius: 11px; padding: 0 13px; background: rgba(255, 255, 255, .07); color: var(--text); font: 400 16px var(--serif); }
 #reason::placeholder { color: rgba(246, 243, 237, .38); }
+
+/* ── Protect (design/unlure-extension-2026-11-29, piece 4): the shield in its
+   ring, the verdict, the first open switch opened, the rest grouped under
+   serif titles. Rows sit together in one card, a hairline between them. */
+main { background: radial-gradient(700px 300px at 20% -60px, rgba(231, 198, 132, .10), transparent 70%); }
+.view { max-width: 780px; }
+.pr-hero { display: flex; gap: 22px; align-items: center; margin-bottom: 6px; }
+.pr-ring { position: relative; width: 130px; height: 130px; flex: none; }
+.pr-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pr-ring svg circle.track { fill: none; stroke: #2b2a28; stroke-width: 7; }
+.pr-ring svg path { fill: none; stroke-width: 7; stroke-linecap: round; }
+.pr-ring svg path.unlit { stroke: transparent; }
+.pr-ring svg.warn path.lit { stroke: #d9a35c; }
+.pr-ring img { position: absolute; left: 30px; top: 30px; width: 70px; height: 70px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }
+.pr-say { min-width: 0; }
+.pr-count { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--needs); }
+.pr-count.ok { color: var(--safe); }
+.pr-count.wait { color: var(--quiet); }
+.pr-verdict { margin: 4px 0 0; font-size: 30px; font-weight: 400; line-height: 1.12; text-wrap: balance; }
+.pr-step { margin: 5px 0 0; font-size: 13px; color: var(--quiet); }
+h2.sec { margin: 18px 0 0; font-size: 20px; font-weight: 400; letter-spacing: -.01em; }
+
+.rows { gap: 0; background: var(--card); border-radius: 18px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.rows > .row { border-radius: 0; background: none; }
+.rows > .row + .row { box-shadow: inset 0 1px 0 var(--hair); }
+.rows > a.row:hover, .rows > label.row:hover { background: rgba(255, 255, 255, .03); }
+.row .e { width: 32px; height: 32px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .45)); }
+.row b { font-weight: 650; font-size: 13.5px; }
+.row.quiet b { font-weight: 560; color: var(--body-quiet); }
+.state { margin-inline-start: auto; flex: none; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 4px 10px; }
+.state.on { color: #8fd39a; background: rgba(143, 211, 154, .13); }
+.state.off { color: var(--needs); background: rgba(242, 166, 90, .13); }
+.state.wait { color: var(--quiet); background: rgba(255, 255, 255, .06); }
+
+/* The first open switch, opened, with its one gold button. */
+.next { border: 1px solid rgba(231, 198, 132, .5); background: linear-gradient(180deg, rgba(231, 198, 132, .10), rgba(231, 198, 132, .03));
+        border-radius: 16px; padding: 14px; margin-bottom: 8px; display: grid; gap: 12px; }
+.next .head { display: flex; align-items: center; gap: 12px; }
+.next .e { width: 34px; height: 34px; object-fit: contain; flex: none; }
+.next .txt { flex: 1; min-width: 0; }
+.next b { display: block; font-weight: 700; font-size: 14px; }
+.next small { display: block; color: var(--quiet); font-size: 12px; }
+.next .tag { font-size: 12px; font-weight: 700; color: var(--needs); }
+.fix-now { width: 100%; height: 42px; border-radius: 999px; font-size: 14px; }
+
+/* Your reason: shown in the serif, edited in place. */
+#reasonShown.own { font: 400 14px var(--serif); color: var(--gold-text); }
+.reason-edit { display: grid; gap: 8px; padding-inline-start: 44px; }
+#editReason { flex: none; }
+
+@media (max-width: 720px) {
+  .pr-hero { gap: 14px; }
+  .pr-ring { width: 96px; height: 96px; }
+  .pr-ring img { left: 22px; top: 22px; width: 52px; height: 52px; }
+  .pr-verdict { font-size: 24px; }
+  .reason-edit { padding-inline-start: 0; }
+}

@@ -142,8 +142,9 @@ check(faceDetections({ face: [{ boxScore: .9, box: face.box, gender: 'male', gen
   'Human FaceRes output travels with the face');
 // FaceRes decisions: asymmetric thresholds, no small-face exception.
 const fr = (gender, score, size = 40) => ({ faceScore: .9, box: [0, 0, size, size], ...faceresPrediction({ gender, score }) });
-check(!personDecision([fr('male', .6)], [], 'female', 100, 100).blur, 'women setting shows a face FaceRes rates 0.80 male');
-check(personDecision([fr('male', .56)], [], 'female', 100, 100).blur, 'women setting covers a face FaceRes rates only 0.78 male');
+check(!personDecision([fr('male', .5)], [], 'female', 100, 100).blur, 'women setting shows a face FaceRes rates 0.75 male');
+check(personDecision([fr('male', .48)], [], 'female', 100, 100).blur, 'women setting covers a face FaceRes rates only 0.74 male');
+check(personDecision([fr('male', .36)], [], 'female', 100, 100).blur, 'women setting still covers the most man-like woman of the 2026-12-02 set (0.68)');
 check(!personDecision([fr('female', .2)], [], 'male', 100, 100).blur, 'men setting shows a face FaceRes rates 0.60 female');
 check(personDecision([fr('female', .18)], [], 'male', 100, 100).blur, 'men setting covers a face FaceRes rates 0.59 female');
 check(personDecision([fr('male', .1, 12)], [], 'female', 100, 100).blur, 'a small FaceRes face still needs a confident estimate to be shown');
@@ -176,5 +177,17 @@ check(personDecision([fr('female', .9)], [], 'female', 100, 100).blur, 'a matchi
     check(decodeCapture('not base64!') === null, 'the portable decoder rejects text that is not base64');
     check(decodeCapture(null) === null && decodeCapture(12) === null, 'only text is decoded');
   } finally { Uint8Array.fromBase64 = native; globalThis.atob = portableAtob; }
+}
+{
+  const { backendMemo, startingBackend } = await import('../visual/decisions.js');
+  check(backendMemo({ refused: [] }, '1.0') === null && backendMemo({}, '1.0') === null, 'nothing is saved while every backend works');
+  const memo = backendMemo({ refused: ['webgl', 'made-up'] }, '1.0');
+  check(memo.version === '1.0' && memo.refused.join() === 'webgl', 'an unusable backend is saved with the build that found it');
+  check(backendMemo({ refused: ['webgl'] }, '1.0', memo) === null, 'the same finding is not saved again');
+  check(backendMemo({ refused: ['webgl'] }, '', null) === null, 'nothing is saved without a build version');
+  check(startingBackend(memo, '1.0') === 'wasm', 'the next start skips the unusable backend');
+  check(startingBackend(memo, '1.1') === 'auto', 'an updated build tries the fast backend again');
+  check(startingBackend(null, '1.0') === 'auto' && startingBackend({ version: '1.0', refused: 'webgl' }, '1.0') === 'auto', 'a missing or malformed note changes nothing');
+  check(startingBackend({ version: '1.0', refused: ['webgl', 'wasm'] }, '1.0') === 'cpu', 'with both refused only the plain backend is left');
 }
 print(`  ${checks}/${checks} visual checks passed`);

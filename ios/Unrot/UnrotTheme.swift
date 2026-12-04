@@ -342,7 +342,7 @@ struct UOption: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 if let art {
-                    Image(art).resizable().scaledToFit().frame(width: 32, height: 32).accessibilityHidden(true)
+                    UStoneWell(art: art)
                 } else if let systemImage {
                     Image(systemName: systemImage).font(.body.weight(.semibold))
                         .foregroundStyle(selected ? UPalette.goldLight : UPalette.ink)

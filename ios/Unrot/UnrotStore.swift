@@ -27,6 +27,57 @@ final class UnrotStore: ObservableObject {
         var reason = ""
         /// Instead ideas: "sleep", "read", "train", "friends", "study", "make", "outside", "family".
         var instead: [String] = []
+
+        // Setup v3 (3 Dec), Android's questions. Every field below decodes as its default from data
+        // saved before it existed (see the decoder below), so an old install keeps its answers.
+
+        /// Android's goal keys as picked: "adult", "less", "evenings", "sleep". `lessOf` keeps the
+        /// older meaning the rest of the app reads (see `lessOf(goals:)`).
+        var goals: [String] = []
+        /// "first", "few", "many", or "" when skipped.
+        var tried = ""
+        /// Android's hard moments as picked: "night", "morning", "bored", "stressed", "between".
+        /// `when` keeps the reminder-slot keys ReminderPlan reads (see `reminderSlots(for:)`).
+        var whenPicks: [String] = []
+        /// Bed and wake time in minutes after midnight; `sleepSet` is false when the page was skipped.
+        var bedMinutes = 23 * 60
+        var wakeMinutes = 7 * 60
+        var sleepSet = false
+        /// The person's own word for how a long scroll leaves them (`feel` holds the picked keys:
+        /// "tired", "guilty", "behind", "anxious", "numb", "lonely", "fine").
+        var feelOwn = ""
+        /// The person's own "instead" entries, comma separated.
+        var insteadOwn = ""
+        /// The one rule for the picked apps: "pause", "limit", "quiet", "closed", or "" when no app was picked.
+        var firm = ""
+        /// Quiet hours in minutes after midnight when `firm` is "quiet"; -1 otherwise.
+        var quietStart = -1
+        var quietEnd = -1
+
+        /// The older "less of" keys for Android's goals: adult stays adult, endless feeds are
+        /// "feeds" and "short", phone time is "phone", late nights are "night".
+        static func lessOf(goals: [String]) -> [String] {
+            var out: [String] = []
+            for goal in goals {
+                switch goal {
+                case "adult": out.append("adult")
+                case "less": out += ["feeds", "short"]
+                case "evenings": out.append("phone")
+                case "sleep": out.append("night")
+                default: break
+                }
+            }
+            return out
+        }
+
+        /// The reminder slots (ReminderPlan.slots) for Android's hard moments, in pick order, once each:
+        /// late at night is "bed", the morning "morning", boredom and stress "evening", in-between "work".
+        static func reminderSlots(for picks: [String]) -> [String] {
+            let map = ["night": "bed", "morning": "morning", "bored": "evening", "stressed": "evening", "between": "work"]
+            var out: [String] = []
+            for pick in picks { if let slot = map[pick], !out.contains(slot) { out.append(slot) } }
+            return out
+        }
     }
 
     struct CheckIn: Codable, Equatable { var mood: Int; var pull: String }
@@ -869,5 +920,59 @@ final class UnrotStore: ObservableObject {
             defaults.removeObject(forKey: Key.eveningAnswered)
         }
         #endif
+    }
+}
+
+/// Answers saved by any earlier version decode: every key is optional and falls back to its default.
+/// (In an extension, so the memberwise initialiser the app and the tests use stays.)
+extension UnrotStore.Answers {
+    private enum CodingKeys: String, CodingKey {
+        case name, lessOf, beforeMinutes, when, feel, reason, instead
+        case goals, tried, whenPicks, bedMinutes, wakeMinutes, sleepSet, feelOwn, insteadOwn, firm, quietStart, quietEnd
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? name
+        lessOf = try c.decodeIfPresent([String].self, forKey: .lessOf) ?? lessOf
+        beforeMinutes = try c.decodeIfPresent(Int.self, forKey: .beforeMinutes) ?? beforeMinutes
+        when = try c.decodeIfPresent([String].self, forKey: .when) ?? when
+        feel = try c.decodeIfPresent([String].self, forKey: .feel) ?? feel
+        reason = try c.decodeIfPresent(String.self, forKey: .reason) ?? reason
+        instead = try c.decodeIfPresent([String].self, forKey: .instead) ?? instead
+        goals = try c.decodeIfPresent([String].self, forKey: .goals) ?? goals
+        tried = try c.decodeIfPresent(String.self, forKey: .tried) ?? tried
+        whenPicks = try c.decodeIfPresent([String].self, forKey: .whenPicks) ?? whenPicks
+        bedMinutes = try c.decodeIfPresent(Int.self, forKey: .bedMinutes) ?? bedMinutes
+        wakeMinutes = try c.decodeIfPresent(Int.self, forKey: .wakeMinutes) ?? wakeMinutes
+        sleepSet = try c.decodeIfPresent(Bool.self, forKey: .sleepSet) ?? sleepSet
+        feelOwn = try c.decodeIfPresent(String.self, forKey: .feelOwn) ?? feelOwn
+        insteadOwn = try c.decodeIfPresent(String.self, forKey: .insteadOwn) ?? insteadOwn
+        firm = try c.decodeIfPresent(String.self, forKey: .firm) ?? firm
+        quietStart = try c.decodeIfPresent(Int.self, forKey: .quietStart) ?? quietStart
+        quietEnd = try c.decodeIfPresent(Int.self, forKey: .quietEnd) ?? quietEnd
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(lessOf, forKey: .lessOf)
+        try c.encode(beforeMinutes, forKey: .beforeMinutes)
+        try c.encode(when, forKey: .when)
+        try c.encode(feel, forKey: .feel)
+        try c.encode(reason, forKey: .reason)
+        try c.encode(instead, forKey: .instead)
+        try c.encode(goals, forKey: .goals)
+        try c.encode(tried, forKey: .tried)
+        try c.encode(whenPicks, forKey: .whenPicks)
+        try c.encode(bedMinutes, forKey: .bedMinutes)
+        try c.encode(wakeMinutes, forKey: .wakeMinutes)
+        try c.encode(sleepSet, forKey: .sleepSet)
+        try c.encode(feelOwn, forKey: .feelOwn)
+        try c.encode(insteadOwn, forKey: .insteadOwn)
+        try c.encode(firm, forKey: .firm)
+        try c.encode(quietStart, forKey: .quietStart)
+        try c.encode(quietEnd, forKey: .quietEnd)
     }
 }

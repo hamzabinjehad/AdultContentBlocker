@@ -1,27 +1,74 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Unlure</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title data-i18n="moment.block.docTitle">Closed</title>
+<link rel="stylesheet" href="unrot/common.css">
+<link rel="stylesheet" href="unrot/pages.css">
 <style>
-  /* Unrot's closed page in Safari: the Onyx look, the full gold ring, and one gold way into the app. */
-  :root { color-scheme: dark; --ground: #09090a; --ink: #f6f3ed; --mut: #a29e96; --gold: #e7c684; --on-gold: #1c1404; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--ground); color: var(--ink);
-    font: 16px/1.5 -apple-system, system-ui, sans-serif;
-    background-image: radial-gradient(60% 40% at 50% 26%, rgba(231, 198, 132, .16), transparent 70%); }
-  main { width: 100%; max-width: 30rem; padding: 3rem 1.5rem calc(2rem + env(safe-area-inset-bottom)); text-align: center; }
-  .ring { width: 9.5rem; height: 9.5rem; margin: 0 auto 1.5rem; border-radius: 50%; border: 4px solid var(--gold);
-    display: grid; place-items: center; box-shadow: 0 0 60px rgba(231, 198, 132, .22); }
-  .ring img { width: 5.4rem; height: 5.4rem; object-fit: contain; }
-  h1 { font: 400 2rem/1.15 ui-serif, "New York", Georgia, serif; margin: 0 0 .6rem; letter-spacing: -.01em; }
-  p { color: var(--mut); margin: 0 auto; max-width: 26rem; }
-  .actions { display: grid; gap: .7rem; margin-top: 2.2rem; }
-  a.gold { display: block; padding: 1rem; border-radius: 999px; background: linear-gradient(180deg, #f5e1b0, #e7c684 55%, #cfa558);
-    color: var(--on-gold); font-weight: 700; text-decoration: none; box-shadow: 0 12px 26px -12px rgba(231, 198, 132, .55); }
-  .note { font-size: .85rem; margin-top: 1.4rem; }
-</style></head><body><main>
-<div class="ring"><img src="unrot/icons/shield.webp" alt=""></div>
-<h1 id="heading">This page is closed</h1>
-<p id="detail">Unlure's check on this iPhone found adult words on this page. The urge is real, and it is a wave.</p>
-<div class="actions"><a class="gold" id="open" href="unrot://closed">Breathe in Unlure</a></div>
-<p class="note" id="next">Or close this tab. The check reads text only and can make mistakes.</p>
-</main><script src="blocked.js"></script></body></html>
+  /* Safari on iPhone and iPad: room for the home indicator, and the way into the app. */
+  .mo { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .mo-app { text-decoration: none; }
+</style>
+</head>
+<!-- Unlure's closed page in Safari: Chrome's closed page (extension/unrot/blocked.page, the
+     same unrot/blocked.js and unrot/blocked-life.js: the cracked jar, the app's breath flower,
+     the gold seal, the person's reason and places) with one more way out, into the app's own
+     closed page (unrot://closed). -->
+<body class="mo-page" id="unrot-blocked">
+  <main class="mo" id="mo" data-mode="loading">
+    <p class="mo-top"><img src="unrot/icons/sprout.webp" alt=""><span>Unlure</span><em data-i18n="moment.block.eyebrow">Adult protection</em></p>
+
+    <section class="mo-txt" aria-labelledby="title">
+      <img class="mo-obj" src="unrot/icons/shield.webp" alt="">
+      <h1 class="mo-t" id="title" data-i18n="moment.block.title">This page stays closed.</h1>
+      <p class="mo-d"><span id="reason"></span><span id="safariReason" hidden>Unlure’s check on this device found adult words on this page.</span> <span data-i18n="moment.block.noWay">There are no extra minutes and no way through.</span></p>
+      <p class="mo-keep" id="keep" hidden></p>
+
+      <figure class="mo-own" id="own" hidden>
+        <small data-i18n="moment.block.yourReason">Your reason</small>
+        <q id="ownText" dir="auto"></q>
+      </figure>
+
+      <div class="mo-acts">
+        <button type="button" class="mo-btn pri" id="goPlace"></button>
+        <button type="button" class="mo-btn" id="breathe"><img src="unrot/icons/lifebuoy.webp" alt=""><span data-i18n="moment.helpNow">Help now</span></button>
+        <a class="mo-btn mo-app" id="openApp" href="unrot://closed">Open the Unlure app</a>
+        <button type="button" class="mo-btn q" id="mistake" aria-expanded="false" aria-controls="mistakePanel" data-i18n="moment.block.mistake" hidden>Was this a mistake?</button>
+      </div>
+
+      <div class="mo-panel" id="mistakePanel" hidden>
+        <p id="mistakeText"></p>
+        <button type="button" class="mo-btn" id="siteFine" data-i18n="moment.block.siteFine" hidden>This whole site is fine</button>
+        <button type="button" class="mo-btn" id="openSettings" data-i18n="moment.block.openSettings" hidden>Open settings</button>
+      </div>
+
+      <div class="mo-row words" id="words" role="group" aria-labelledby="wordsLabel" hidden>
+        <small id="wordsLabel" data-i18n="moment.block.matched">Matched here · tap a word that is fine</small>
+      </div>
+      <p class="mo-status" id="status" role="status" hidden></p>
+
+      <nav class="mo-row go" id="places" aria-labelledby="placesLabel" hidden>
+        <small id="placesLabel"></small>
+      </nav>
+
+      <div class="mo-row why" id="why" role="list" aria-labelledby="whyLabel" hidden>
+        <small id="whyLabel" data-i18n="moment.block.why">Which check closed it</small>
+      </div>
+
+      <p class="mo-f"><span id="foot" role="status"></span> <button type="button" id="closeTab" data-i18n="moment.block.closeTab">Close this tab</button> <span id="appNote">The check reads the page on this device and can make mistakes.</span></p>
+    </section>
+
+    <aside class="mo-side" id="side">
+      <span class="mo-stage u-live tree-jar" id="art"><span class="u-lamp" aria-hidden="true"></span><span class="halo" aria-hidden="true"></span><span class="tj-glow" aria-hidden="true"></span><img class="tj-glass" src="unrot/tree/glass_empty.webp" alt=""><img class="tj-tree" id="jar" alt=""><img class="tj-dome" src="unrot/tree/glass_dome.webp" alt=""><span class="glint" aria-hidden="true"></span></span>
+      <small id="caption"></small>
+      <b class="mo-walked" id="walked" hidden></b>
+    </aside>
+  </main>
+<script type="module" src="unrot/blocked.js"></script>
+<script type="module" src="unrot/blocked-life.js"></script>
+<script type="module" src="blocked.js"></script>
+</body>
+</html>

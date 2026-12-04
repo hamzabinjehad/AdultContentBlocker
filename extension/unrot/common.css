@@ -156,3 +156,40 @@ button.u-row:hover, a.u-row:hover { background: rgba(255, 255, 255, .035); }
 @keyframes u-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.2%); } }
 @keyframes u-halo { 0%, 100% { opacity: .5; transform: scale(.93); } 50% { opacity: 1; transform: scale(1.06); } }
 @keyframes u-glint { 0%, 60% { left: -60%; } 82%, 100% { left: 125%; } }
+
+/* ── Today's tree (design/unlure-extension-2026-11-29): the apps' jar in three
+   layers, the empty glass, today's tree standing on the moss, the dome over it
+   in screen light. The glass painting has a square background of its own; the
+   round mask lets the page's dark through around it. */
+.tree-jar { position: relative; display: block; aspect-ratio: 1; flex: none; }
+.tree-jar > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.tree-jar .tj-glow { position: absolute; inset: 8% 10%; border-radius: 50%; background: radial-gradient(closest-side, rgba(231, 198, 132, .28), transparent); filter: blur(6px); pointer-events: none; }
+.tree-jar .tj-glass { -webkit-mask-image: radial-gradient(circle at 50% 56%, #000 52%, transparent 71%); mask-image: radial-gradient(circle at 50% 56%, #000 52%, transparent 71%); }
+.tree-jar .tj-tree { inset: auto; left: calc((1 - var(--s, .58)) * 50%); bottom: 26.5%; width: calc(var(--s, .58) * 100%); height: auto;
+  transform-origin: 50% 100%; transition: opacity .26s ease; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.tree-jar .tj-tree:not([src]) { visibility: hidden; }
+.tree-jar .tj-dome { opacity: .55; mix-blend-mode: screen; }
+.tree-jar .tj-tree.sway { animation: tj-sway 6s ease-in-out infinite; }
+.u-live.joy .tj-tree { animation: u-joy-lift 1.2s cubic-bezier(.2, .9, .3, 1); }
+.u-live[data-mood="night"] .tj-tree.sway { animation-duration: 9s; }
+@keyframes tj-sway { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1.2deg); } }
+@media (prefers-reduced-motion: reduce) { .tree-jar .tj-tree { animation: none !important; transition: none !important; } }
+
+/* The day line under the jar: 9 am, 1 pm, 6 pm, the day's end, and now. */
+.u-dayline { position: relative; height: 30px; margin: 6px 8px 0; direction: ltr; }
+.u-dayline .bar, .u-dayline .fill { position: absolute; left: 0; top: 7px; height: 3px; border-radius: 3px; }
+.u-dayline .bar { right: 0; background: #2b2a28; }
+.u-dayline .fill { background: linear-gradient(90deg, #8a7445, var(--gold)); }
+.u-dayline .dot { position: absolute; top: 3px; width: 11px; height: 11px; border-radius: 50%; background: #3a3834; border: 2px solid var(--page); transform: translateX(-50%); }
+.u-dayline .dot.done { background: var(--gold); }
+.u-dayline .now { position: absolute; top: 0; width: 17px; height: 17px; border-radius: 50%; background: #fff8e6; box-shadow: 0 0 0 4px rgba(247, 230, 187, .25), 0 0 14px rgba(247, 230, 187, .6); transform: translateX(-50%); }
+.u-dayline span { position: absolute; top: 19px; font-size: 10.5px; color: var(--quiet); transform: translateX(-50%); white-space: nowrap; }
+.u-dayline span.past { color: var(--body-quiet); }
+.u-dayline span.end { transform: translateX(-100%); }
+
+/* The ring of adult switches: lit arcs for closed switches, green when all are, amber when one is open. */
+.u-switch-ring { flex: none; display: block; }
+.u-switch-ring .unlit { stroke: #3a3834; }
+.u-switch-ring.ok .lit { stroke: var(--safe); }
+.u-switch-ring.warn .lit { stroke: var(--needs); }
+.u-switch-ring.wait .lit { stroke: var(--quiet); }

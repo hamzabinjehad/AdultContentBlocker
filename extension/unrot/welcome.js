@@ -19,7 +19,17 @@ function show(popup) {
   const shield = popup?.shield;
   const shieldOn = shield?.on === true;
   $("shieldState").hidden = !shieldOn;
-  if (shield && !shieldOn) $("shieldDetail").textContent = "Unlure is still putting its checks in place. This takes a moment after installing.";
+  // Without access to every site nothing on a page can be checked, so that
+  // switch comes first and nothing is called closed before it is given.
+  const limited = shield?.status === "limited";
+  $("stepShield").classList.toggle("gold", limited);
+  $("shieldTitle").textContent = limited ? "Let Unlure see every site" : "Adult content is closed";
+  $("lead").textContent = limited ? "One switch first. Then adult content is closed."
+    : "Adult content is already closed. Three small things make it whole. About a minute.";
+  if (limited) $("shieldDetail").textContent = safari ? "Page menu, Unlure, Always Allow on Every Website."
+    : "On the browser's extensions page, give Unlure access on all sites.";
+  else if (shield && !shieldOn) $("shieldDetail").textContent = "Unlure is still putting its checks in place. This takes a moment after installing.";
+  else if (shieldOn) $("shieldDetail").textContent = "Known adult sites, the words on a page, pictures and video. Nothing to switch on.";
   const needsPrivate = (popup?.needs ?? []).some((n) => n.kind === "private");
   // Null when the browser will not say: then nothing is claimed either way.
   const privateKnown = !!popup?.ok;

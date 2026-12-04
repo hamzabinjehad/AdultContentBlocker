@@ -604,3 +604,166 @@
     media.clear();
   } };
 })();
+
+// Background pictures.
+//
+// The scanner above checks <img> and <video>. A picture set as a CSS
+// background was never looked at, in this extension or in HaramBlur, and photo
+// sites, cards and banners use them all the time. This finds large elements
+// with a background picture near the screen, has the extension fetch the same
+// address (visual/fetch-capture.js) and judge it like any picture, and takes
+// the background away while it waits and for good when the verdict says so.
+//
+// Deliberately narrower than the image path: only http(s) addresses, only the
+// first picture of a background, and only elements at least BACKGROUND_EDGE
+// wide and high, because icons and sprites are not pictures the models can
+// judge. No verdict keeps the background away, as everywhere else.
+(() => {
+  if (globalThis.__hisnBackgroundScanner) return;
+  const api = globalThis.browser ?? globalThis.chrome;
+  if (!api?.runtime?.sendMessage || typeof getComputedStyle !== 'function' || typeof MutationObserver !== 'function'
+      || typeof document?.querySelectorAll !== 'function') return;
+  const BACKGROUND_EDGE = 96, AHEAD_PX = 700, MAX_INFLIGHT = 2, PASS_BUDGET_MS = 8, MAX_RETRIES = 2, RETRY_MS = 3000;
+  const now = () => (typeof performance?.now === 'function' ? performance.now() : Date.now());
+  let prefs = null, stopped = false, inflight = 0, scanTimer, settingsTimer, sequence = 0, cursor = null;
+  // address -> 'clean' | 'cover' | { tries, retryAt } while it has no verdict yet
+  const verdicts = new Map();
+  const queue = [];
+  // element -> { url, value, priority }: the inline background it had before.
+  const masked = new Map();
+  const active = () => !!prefs && prefs.available !== false && (prefs.inspectVisual || prefs.personBlur !== 'off');
+
+  function addressOf(element) {
+    let image;
+    try { image = getComputedStyle(element).backgroundImage; } catch { return null; }
+    if (!image || image === 'none') return null;
+    const match = /url\(\s*(["']?)(https?:\/\/[^"')\s]+)\1\s*\)/i.exec(image);
+    return match && match[2].length <= 4096 ? match[2] : null;
+  }
+  function mask(element, url, state) {
+    if (!masked.has(element)) {
+      masked.set(element, { url, value: element.style.getPropertyValue('background-image'),
+        priority: element.style.getPropertyPriority('background-image') });
+      element.style.setProperty('background-image', 'none', 'important');
+    }
+    if (element.dataset) element.dataset.hisnBackground = state;
+  }
+  function unmask(element) {
+    const record = masked.get(element);
+    if (!record) return;
+    masked.delete(element);
+    if (element.style.getPropertyValue('background-image') === 'none') {
+      if (record.value) element.style.setProperty('background-image', record.value, record.priority);
+      else element.style.removeProperty('background-image');
+    }
+    if (element.dataset) delete element.dataset.hisnBackground;
+  }
+  function settle(url, verdict) {
+    verdicts.set(url, verdict);
+    for (const [element, record] of [...masked]) {
+      if (record.url !== url) continue;
+      if (verdict === 'clean') unmask(element);
+      else if (element.dataset) element.dataset.hisnBackground = 'covered';
+    }
+  }
+  async function judge(url) {
+    inflight++;
+    let result, timeout;
+    try {
+      const id = `b_${Date.now().toString(36)}_${++sequence}`;
+      result = await Promise.race([
+        api.runtime.sendMessage({ type: 'inspectVisualMedia', id, mediaKind: 'image', url }),
+        new Promise(resolve => { timeout = setTimeout(() => {
+          api.runtime.sendMessage({ type: 'cancelVisualMedia', id }).catch(() => {});
+          resolve({ state: 'unknown', reason: 'timeout' });
+        }, 20000); }),
+      ]);
+    } catch { result = null; }
+    finally { clearTimeout(timeout); inflight--; }
+    if (stopped) return;
+    const adult = prefs?.inspectVisual && result?.adult?.block === true;
+    const verified = result?.state === 'ready' && (!prefs?.inspectVisual || typeof result.adult?.block === 'boolean')
+      && (adult || prefs?.personBlur === 'off' || typeof result.persons?.blur === 'boolean');
+    if (verified) settle(url, adult || (prefs.personBlur !== 'off' && result.persons?.blur === true) ? 'cover' : 'clean');
+    else if (result?.state === 'disabled') settle(url, 'clean');
+    else {
+      // No verdict: the background stays away, and the address is tried again a few times.
+      const waiting = verdicts.get(url);
+      const tries = (typeof waiting === 'object' && waiting ? waiting.tries : 0) + 1;
+      verdicts.set(url, { tries, retryAt: Date.now() + RETRY_MS * tries });
+      if (tries <= MAX_RETRIES) setTimeout(() => { if (!stopped && active()) { queue.push(url); pump(); } }, RETRY_MS * tries);
+    }
+    pump();
+  }
+  function pump() {
+    while (!stopped && active() && inflight < MAX_INFLIGHT && queue.length) void judge(queue.shift());
+  }
+  function consider(element) {
+    if (masked.has(element) || !(element.offsetWidth >= BACKGROUND_EDGE && element.offsetHeight >= BACKGROUND_EDGE)) return;
+    const rect = element.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > innerHeight + AHEAD_PX || rect.right < 0 || rect.left > innerWidth) return;
+    const url = addressOf(element);
+    if (!url) return;
+    const verdict = verdicts.get(url);
+    if (verdict === 'clean') return;
+    if (verdict === 'cover') { mask(element, url, 'covered'); return; }
+    mask(element, url, 'pending');
+    if (verdict === undefined) { verdicts.set(url, { tries: 0, retryAt: 0 }); queue.push(url); }
+  }
+  // One pass looks at as many elements as fit in a few milliseconds and picks
+  // up where it stopped, so a page with ten thousand nodes never stalls.
+  function scan() {
+    scanTimer = undefined;
+    if (stopped || !active() || document.hidden) return;
+    const all = cursor?.all ?? document.querySelectorAll('body *');
+    let index = cursor?.index ?? 0;
+    const started = now();
+    for (; index < all.length; index++) {
+      const element = all[index];
+      if (element.isConnected === false || element.tagName === 'IMG' || element.tagName === 'VIDEO') continue;
+      try { consider(element); } catch { /* A node that changed under us is seen on the next pass. */ }
+      if ((index & 31) === 31 && now() - started > PASS_BUDGET_MS) { index++; break; }
+    }
+    cursor = index < all.length ? { all, index } : null;
+    pump();
+    if (cursor) schedule(16);
+  }
+  function schedule(delay = 300) {
+    if (stopped || scanTimer !== undefined) return;
+    scanTimer = setTimeout(scan, delay);
+  }
+  function restoreAll() {
+    queue.length = 0; verdicts.clear(); cursor = null;
+    for (const element of [...masked.keys()]) unmask(element);
+  }
+  function update(next) {
+    if (typeof next?.inspectVisual !== 'boolean') return;
+    const available = typeof next.available === 'boolean' ? next.available : prefs?.available;
+    const changed = !prefs || prefs.inspectVisual !== next.inspectVisual || prefs.personBlur !== (next.personBlur ?? 'off');
+    prefs = { inspectVisual: next.inspectVisual, personBlur: ['all', 'female', 'male'].includes(next.personBlur) ? next.personBlur : 'off', available };
+    // A verdict belongs to the settings it was made under.
+    if (changed) restoreAll();
+    if (active()) schedule(0);
+  }
+  async function askSettings() {
+    if (stopped || prefs) return;
+    try { update(await api.runtime.sendMessage({ type: 'getVisualSettings' })); } catch { /* asked again below */ }
+    if (!prefs && !stopped) settingsTimer = setTimeout(askSettings, 3000);
+  }
+  api.storage?.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && changes.state?.newValue) update(changes.state.newValue);
+  });
+  const observer = new MutationObserver(() => { cursor = null; schedule(); });
+  const observe = () => { if (document.documentElement) observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] }); };
+  observe();
+  if (typeof addEventListener === 'function') {
+    addEventListener('scroll', () => schedule(150), { capture: true, passive: true });
+    addEventListener('resize', () => schedule(150));
+    addEventListener('load', () => schedule(0));
+  }
+  document.addEventListener?.('visibilitychange', () => { if (!document.hidden) schedule(0); });
+  void askSettings();
+  globalThis.__hisnBackgroundScanner = { scan, update, stop() {
+    stopped = true; clearTimeout(scanTimer); clearTimeout(settingsTimer); observer.disconnect(); restoreAll();
+  } };
+})();

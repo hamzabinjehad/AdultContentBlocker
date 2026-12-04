@@ -1,17 +1,21 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=360">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=380">
 <title>Unlure</title>
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="popup.css">
 </head>
 <body class="pp">
-  <header class="hero">
-    <span class="u-lamp" aria-hidden="true"></span>
-    <span class="u-live jar-box" aria-hidden="true"><span class="halo"></span><img class="u-jar" id="jar" src="glass-seed.webp" alt=""><span class="glint"></span></span>
-    <button type="button" class="gear" id="gear" aria-label="Browser settings" title="Browser settings"><img class="u-obj" src="icons/dial.webp" alt=""></button>
-    <h1 class="u-serif" id="heroTitle">Checking protection…</h1>
-    <p class="hero-sub"><span class="u-dot wait" id="heroDot" aria-hidden="true"></span><span id="status" role="status">One moment</span></p>
-    <button type="button" class="hero-more" id="go-checks" hidden>Sites, words and pictures checked ›</button>
+  <header class="today">
+    <div class="ptop">
+      <span id="date"></span>
+      <button type="button" class="ringpill wait" id="go-checks" aria-label="Adult switches"><span id="ring"></span><span id="ringText">Checking…</span></button>
+    </div>
+    <div class="ttl">
+      <h1 class="u-serif" id="treeTitle">Today</h1>
+      <p id="treeLine" role="status"></p>
+    </div>
+    <span class="u-live tree-jar" id="jarBox" aria-hidden="true"><span class="halo"></span><span class="tj-glow"></span><img class="tj-glass" src="tree/glass_empty.webp" alt=""><img class="tj-tree" alt=""><img class="tj-dome" src="tree/glass_dome.webp" alt=""><span class="glint"></span></span>
+    <div class="u-dayline" id="dayLine"></div>
   </header>
   <main id="main"></main>
   <script src="calm-sites.js"></script>

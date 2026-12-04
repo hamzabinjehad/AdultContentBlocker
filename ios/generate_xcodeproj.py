@@ -26,7 +26,10 @@ UNROT_APP_SOURCES = ["Unrot/UnrotCore.swift", "Unrot/UnrotStore.swift", "Unrot/U
                      "Unrot/UnrotSheets.swift", "Unrot/UnrotBreatheView.swift", "Unrot/UnrotShieldView.swift",
                      "Unrot/UnrotProgressView.swift", "Unrot/UnrotYouView.swift", "Unrot/UnrotOnboarding.swift",
                      "Unrot/UnrotLockView.swift", "Unrot/UnrotMoments.swift", "Unrot/UnrotReminders.swift",
-                     "Unrot/UnrotDayView.swift", "Unrot/UnrotPlus.swift", "Unrot/UnrotWood.swift"]
+                     "Unrot/UnrotDayView.swift", "Unrot/UnrotPlus.swift", "Unrot/UnrotWood.swift",
+                     "Unrot/UnrotSetup3Text.swift", "Unrot/UnrotSetup3Kit.swift", "Unrot/UnrotSetupParts.swift",
+                     "Unrot/UnrotSetup3PagesA.swift", "Unrot/UnrotSetup3PagesB.swift", "Unrot/UnrotSetup3PagesC.swift",
+                     "Unrot/UnlureSafariLink.swift"]
 # Android's reviewed reminder pack, shared as-is so both phones show the same lines.
 # The Islamic edition's own face (first run, looks, Help now) on the shared protection.
 HISN_ISLAMIC_SOURCES = ["Hisn/Islamic/HisnLook.swift", "Hisn/Islamic/HisnContent.swift",
@@ -172,6 +175,9 @@ def main(safari_only: bool = False, domain_only: bool = False,
         sources[monitor] += ["Unrot/UnrotCore.swift"]
         sources[widget] = ["Shared/Edition.swift", "Unrot/Widget/UnrotWidget.swift", "Unrot/UnrotCore.swift"]
         sources[tests] = UNROT_TEST_SOURCES
+        # Unlure in Safari answers its extension's native messages from the app group (the link).
+        sources[scanner] = ["Shared/Edition.swift", "UnrotWebExtension/SafariWebExtensionHandler.swift",
+                            "Unrot/UnlureSafariLink.swift"]
     # The Safari-only candidate has no Family Controls entitlement, so it does
     # not build or embed Hisn's shield extensions.
     sources = {name: sources[name] for name in names} if safari_only else sources
@@ -342,6 +348,9 @@ def main(safari_only: bool = False, domain_only: bool = False,
         elif name == scanner:
             extra.update({"INFOPLIST_FILE": "UnrotSafariOnly/Extension-Info.plist" if unrot_safari else "HisnWebExtension/Info.plist",
                           "APPLICATION_EXTENSION_API_ONLY": "YES", "SKIP_INSTALL": "YES"})
+            if general:
+                # The link reads and writes the app group the app shares.
+                extra["CODE_SIGN_ENTITLEMENTS"] = "Unrot/Entitlements/UnrotText.entitlements"
             script = ('set -eu\nPYTHON="${HISN_PYTHON:-python3}"\n'
                       '"$PYTHON" "$SRCROOT/prepare_web_extension.py" '
                       + ('--edition unlure ' if unrot_safari else '--edition unrot ' if general else '')
@@ -386,6 +395,9 @@ def main(safari_only: bool = False, domain_only: bool = False,
         else:
             extra.update({"APPLICATION_EXTENSION_API_ONLY": "YES", "SKIP_INSTALL": "YES"})
             extra["HISN_PART"] = str(blockers.index(name) + 1)
+            # Unlure's blockers carry its own name in Settings › Safari › Extensions (the plist differs only in that name).
+            if general and name in blockers:
+                extra["INFOPLIST_FILE"] = q("Unrot/Blocker-Info.plist")
             if name in blockers and not safari_only:
                 extra["CODE_SIGN_ENTITLEMENTS"] = "HisnBlocker/HisnBlocker.entitlements"
         if general and "CODE_SIGN_ENTITLEMENTS" in extra:

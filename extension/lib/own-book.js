@@ -88,7 +88,8 @@ export function cleanBook(raw) {
   }
   book.nextId = Number.isInteger(raw.nextId) && raw.nextId > 0 ? raw.nextId : book.rules.length + 1;
   if (raw.focus && Number.isFinite(raw.focus.until) && Number.isFinite(raw.focus.startedAt)) {
-    book.focus = { until: raw.focus.until, startedAt: raw.focus.startedAt, minutes: Number(raw.focus.minutes) || 0 };
+    book.focus = { until: raw.focus.until, startedAt: raw.focus.startedAt, minutes: Number(raw.focus.minutes) || 0,
+                   ...(raw.focus.app === true ? { app: true } : {}) };
   }
   if (typeof raw.day === "string") book.day = raw.day.slice(0, 10);
   if (Number.isFinite(raw.since) && raw.since > 0) book.since = raw.since;
@@ -251,7 +252,7 @@ export function dayView(book, now) {
   const answers = { ...book.today.answers };
   for (const h of book.history.slice(-6)) for (const key of ANSWERS) if (h.answers?.[key]) answers[key] = (answers[key] ?? 0) + h.answers[key];
   return {
-    ok: true, day: book.day, days: daysKept(book, now), totalSeconds: Math.round(total(book.today)), sites, hours,
+    ok: true, day: book.day, days: daysKept(book, now), since: Number.isFinite(book.since) ? book.since : null, totalSeconds: Math.round(total(book.today)), sites, hours,
     peakHour: hours[peak] > 0 ? peak : null, walked: book.today.walked,
     focusSeconds: Math.round(book.today.focusSeconds), focusCount: book.today.focusCount,
     weekAgoSeconds: before ? before.total : null, answers7: answers,
@@ -276,7 +277,7 @@ export function handle(input, message, now) {
       return { book, reply: { ok: true, local: true, all: false,
         hosts: focusOn ? [...new Set([...hosts, ...PULL_HOSTS])] : hosts,
         usageHosts: [...new Set([...hosts, ...PULL_HOSTS])],
-        ...(focusOn ? { focusUntil: book.focus.until } : {}) } };
+        ...(focusOn ? { focusUntil: book.focus.until } : {}), ...(focusOn && book.focus.app ? { focusApp: true } : {}) } };
     }
     case "decide": {
       const match = /^https?:\/\/(?:[^\/?#@]*@)?([^\/?#:]+)/i.exec(String(message.url ?? ""));
@@ -336,6 +337,28 @@ export function handle(input, message, now) {
         focusCount: book.today.focusCount + 1 } }, reply: { ok: true } };
     }
     case "day": return { book, reply: dayView(book, now) };
+    case "appFocus": {
+      // The phone app's Focus (iPhone and iPad), mirrored here with its own end: the same sites close.
+      const until = Number(message.until);
+      const running = book.focus && book.focus.until > now;
+      if (Number.isFinite(until) && until > now) {
+        if (running && !book.focus.app && book.focus.until >= until) return { book, reply: { ok: true, until: book.focus.until } };
+        if (running && book.focus.app && book.focus.until === until) return { book, reply: { ok: true, until } };
+        const startedAt = running ? book.focus.startedAt : now;
+        return { book: { ...book, focus: { startedAt, until, minutes: Math.round((until - startedAt) / 60000), app: true } },
+                 reply: { ok: true, until } };
+      }
+      // Ended in the app: its copy here ends too; a Focus started in Safari runs on.
+      if (!running || !book.focus.app) return { book, reply: { ok: true } };
+      return handle(book, { op: "endFocus" }, now);
+    }
+    case "since": {
+      // The phone app's start day (iPhone and iPad): the tree counts from the earlier of the two.
+      const at = Number(message.at);
+      if (!Number.isFinite(at) || at <= 0 || at > now) return { book, reply: { ok: false, reason: "bad-since" } };
+      if (Number.isFinite(book.since) && book.since <= at) return { book, reply: { ok: true, since: book.since } };
+      return { book: { ...book, since: at }, reply: { ok: true, since: at } };
+    }
     default: return { book, reply: { ok: false, reason: "unknown-op" } };
   }
 }

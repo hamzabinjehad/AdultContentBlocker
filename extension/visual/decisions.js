@@ -20,7 +20,13 @@ export const SMALL_FACE_PIXELS = 32;
 // FaceRes never rated a man more likely a woman, while it reads many veiled women as men, so the
 // women setting needs a high bar before showing a face and the men setting can show earlier.
 // No small-face exception: FaceRes still separates faces under 32 px (AUC 0.85 there).
-export const FACERES_OPPOSITE = Object.freeze({ female: 0.80, male: 0.60 });
+// 2026-12-02: the women bar went from 0.80 to 0.75. Side by side with HaramBlur
+// on 40 Commons portraits, 0.80 covered 6 of 20 men (their estimates sat at
+// 0.68 to 0.78) where HaramBlur covered 2; at 0.75 it is 3, and none of the 18
+// covered women is lost (the most man-like covered woman reads 0.68). Lower
+// than 0.75 leaves no margin. The Android app still uses 0.80
+// (HybridRuntime.WOMEN_SHOW_MALE).
+export const FACERES_OPPOSITE = Object.freeze({ female: 0.75, male: 0.60 });
 
 // Which model estimates appearance for the women/men settings. 'oarriaga' is the 64x64
 // greyscale classifier; 'faceres' is Human's HSE FaceRes description model run on Human's
@@ -207,4 +213,25 @@ function normalizedRegion(box, width, height) {
 
 function validBox(box) {
   return Array.isArray(box) && box.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0;
+}
+
+// A backend that was handed out and then could not run the models (the GPU in
+// Safari on iPhone can fail when its programs are built) costs the whole load
+// time again on every start, and Safari restarts its background page often.
+// So the refusal is remembered, until the extension is updated: a new build
+// tries the faster backend once more.
+export const BACKEND_MEMO_KEY = 'visualBackendMemo';
+const MEMO_BACKENDS = ['webgl', 'wasm'];
+/** What to save after the engine reported its state; null when there is nothing new to save. */
+export function backendMemo(status, version, saved = null) {
+  const refused = Array.isArray(status?.refused) ? MEMO_BACKENDS.filter(name => status.refused.includes(name)) : [];
+  if (!refused.length || typeof version !== 'string' || !version) return null;
+  if (saved?.version === version && Array.isArray(saved.refused) && refused.every(name => saved.refused.includes(name))) return null;
+  return { version, refused };
+}
+/** The backend to ask for first, given what was saved by this same version. */
+export function startingBackend(saved, version) {
+  if (!saved || saved.version !== version || !Array.isArray(saved.refused)) return 'auto';
+  if (!saved.refused.includes('webgl')) return 'auto';
+  return saved.refused.includes('wasm') ? 'cpu' : 'wasm';
 }

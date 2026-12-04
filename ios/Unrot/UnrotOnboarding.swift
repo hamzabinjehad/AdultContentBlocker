@@ -1,1365 +1,929 @@
+import FamilyControls
 import SwiftUI
+import UserNotifications
 
-/// First run in four chapters (You → Why it's hard → What helps → Your plan),
-/// CleanPath's order with Unrot's own content: one question a screen, a
-/// progress bar, a picture built only from the person's answers (no scare
-/// score), setup, a hold-to-commit pledge, then the seed is planted.
+/*
+ * The general edition's setup, third pass (setup v3, 3 Dec): Android's UnrotOnboarding.kt, page by
+ * page, adapted to what an iPhone really does (see the "iPhone" notes in UnrotSetup3Text.swift).
+ *
+ *  - The flow owns every answer (`S3SetupModel`) and passes it into the page views, which live in
+ *    UnrotSetup3PagesA/B/C.swift and only draw. Words: UnrotSetup3Text.swift. Kit: UnrotSetup3Kit.swift.
+ *  - Five parts with a chapter card before each, a quiet top bar, the red room for part two, and one
+ *    living background behind every page (`S3Living`).
+ *  - The short way: Hello "Short setup" -> switches -> apps -> test -> done.
+ *
+ * Debug launch arguments (Debug builds only; combine with `-unrot-fresh` or `-unrot-demo onboarding`):
+ *   -unrot-ob-step <name or index>  open straight on a step, by its name (`hello`, `cost`, `try`, `firstDay` ...)
+ *                                   or its index in `Step.allCases`
+ *   -unrot-ob-moment N              show the chapter card of part N (1 to 5)
+ *   -unrot-ob-sub N                 the inner page of Cost (0 to 3) or Tricks (0 to 3)
+ *   -unrot-ob-picked                pre-fill believable answers: Sam; adult content and feeds; a few tries;
+ *                                   late at night; asleep by 23:00; tired; read; a breath first
+ *   -unrot-ob-quick                 take the short way (with -unrot-ob-step switches/apps/test/done)
+ *   -unrot-ob-plus                  open the Plus offer
+ */
+
+/// The one rule for every app the person picks (iPhone has one rule for the group).
+enum S3Rule: String, CaseIterable {
+    case pause, limit, quiet, closed
+
+    var mode: AppUsageConfiguration.Mode {
+        switch self {
+        case .pause: return .pause
+        case .limit: return .dailyBudget
+        case .quiet: return .quietHours
+        case .closed: return .always
+        }
+    }
+}
+
+/// One answer the plan names, with the rule it set ("Asleep by 23:00" -> "Quiet 22:30–07:00").
+struct S3PlanAnswer: Hashable {
+    /// A brass object (obj_*), or nil for the 18+ coin.
+    var art: String?
+    var said: String
+    var rule: String
+}
+
+/// The plan's rows that lead back to a page.
+enum S3PlanEdit { case switches, firm, quiet, instead, note }
+
+/// Everything the setup asks and sets, until it is saved. Page views get these as values and bindings.
+@MainActor
+final class S3SetupModel: ObservableObject {
+    // Opening
+    @Published var seedPlanted = false
+    // About you
+    @Published var name = ""
+    @Published var goals: [String] = []
+    @Published var tried = ""
+    @Published var whens: [String] = []
+    @Published var bed = 23 * 60
+    @Published var wake = 7 * 60
+    @Published var sleepSet = false
+    @Published var feel: [String] = []
+    @Published var feelOwn = ""
+    @Published var instead: [String] = []
+    @Published var insteadOwn = ""
+    /// One brass object key (`S3T.ownIcons`) per own "instead" entry, in order.
+    @Published var insteadIcons: [String] = []
+    /// The starting point: a guess only (iPhone cannot read usage), 60 to 480 minutes.
+    @Published var guessMinutes = 180
+    @Published var guessSet = false
+    // Inner pages
+    @Published var costAt = 0
+    @Published var trickAt = 0
+    // The plan
+    @Published var selection = FamilyActivitySelection()
+    /// The rule the person picked; nil until they pick one (the suggestion is used then).
+    @Published var rule: S3Rule?
+    @Published var limitMinutes = 60
+    @Published var quietStart = 22 * 60
+    @Published var quietEnd = 7 * 60
+    @Published var quietTouched = false
+    @Published var note = ""
+    @Published var notificationsOn = false
+    @Published var notifyGoing = false
+    /// "Make it live": 0 waiting, 1 turning the rows on one by one, 2 live; and how many rows are lit.
+    @Published var liveStage = 0
+    @Published var liveLit = 0
+    @Published var ruleTried = false
+    @Published var ruleSaved = true
+    // The end
+    @Published var pledged = false
+    @Published var seedKind = "oak"
+    @Published var dayEnd = 0
+    @Published var dayEndTouched = false
+    @Published var eveningMode = 1
+    @Published var testStarted = false
+    // The reply line
+    @Published var reactText = ""
+    @Published var reactNonce = 0
+
+    func react(_ text: String?) {
+        guard let text else { return }
+        reactText = text
+        reactNonce += 1
+    }
+
+    func toggle(_ list: inout [String], _ key: String) {
+        if let i = list.firstIndex(of: key) { list.remove(at: i) } else { list.append(key) }
+    }
+
+    /// Apps, categories and sites picked in Apple's picker.
+    var picked: Int { selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count }
+    var appsPicked: Int { selection.applicationTokens.count }
+
+    /// One suggestion from the answers: tried many times -> closed; nights -> quiet hours; otherwise a breath first.
+    var suggestedRule: S3Rule {
+        if tried == "many" { return .closed }
+        if whens.contains("night") || goals.contains("sleep") { return .quiet }
+        return .pause
+    }
+    var chosenRule: S3Rule { rule ?? suggestedRule }
+
+    /// Quiet hours from the answers, until the person sets them (Android's suggestQuiet).
+    func suggestQuiet() {
+        guard !quietTouched else { return }
+        let start = goals.contains("sleep") || whens.contains("night") ? 23 * 60 : (whens.contains("morning") ? 6 * 60 : 22 * 60)
+        let end = whens.contains("morning") && !whens.contains("night") ? 9 * 60 : 7 * 60
+        quietStart = start; quietEnd = end
+    }
+
+    /// The person's own "instead" entries.
+    var ownInstead: [String] {
+        insteadOwn.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    /// What is saved: the answers in Android's keys, with the older keys the rest of the app reads.
+    func answers() -> UnrotStore.Answers {
+        var a = UnrotStore.Answers()
+        a.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        a.goals = goals
+        a.lessOf = UnrotStore.Answers.lessOf(goals: goals)
+        a.tried = tried
+        a.whenPicks = whens
+        a.when = UnrotStore.Answers.reminderSlots(for: whens)
+        a.bedMinutes = bed; a.wakeMinutes = wake; a.sleepSet = sleepSet
+        a.feel = feel
+        a.feelOwn = feelOwn.trimmingCharacters(in: .whitespacesAndNewlines)
+        a.instead = instead
+        a.insteadOwn = insteadOwn.trimmingCharacters(in: .whitespacesAndNewlines)
+        a.beforeMinutes = guessMinutes
+        a.reason = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if picked > 0 {
+            a.firm = chosenRule.rawValue
+            if chosenRule == .quiet { a.quietStart = quietStart; a.quietEnd = quietEnd }
+        }
+        return a
+    }
+
+    /// `-unrot-ob-picked`: a believable set of answers for screenshots.
+    func fillForScreenshots() {
+        seedPlanted = true
+        name = "Sam"
+        goals = ["adult", "less"]
+        tried = "few"
+        whens = ["night"]
+        bed = 23 * 60; wake = 7 * 60; sleepSet = true
+        quietStart = 22 * 60 + 30; quietEnd = 7 * 60; quietTouched = true
+        feel = ["tired"]
+        instead = ["read"]
+        guessMinutes = 225; guessSet = true
+        rule = .pause
+        note = "Read 10 pages instead. You’ll sleep better."
+        pledged = false
+    }
+}
+
 struct UnrotOnboarding: View {
     @ObservedObject var store: UnrotStore
     @ObservedObject var protection: ProtectionController
-    let ruleSaved: Bool
-    let onChooseApps: () -> Void
-    let onLock: () -> Void
-    let locked: Bool
+    @ObservedObject var usage: AppUsageController
 
-    /// Setup v2: the seed, the promise (adult content first), four demos, then the four chapters.
-    /// The door to adult content opens the plan; the end plants the first tree.
+    /// Android's order (prototype v120), adapted: no usage page, no per-app sort, one "How firm" page,
+    /// quiet hours only when the rule is quiet hours.
     enum Step: Int, CaseIterable {
-        case welcome, promise, demo, name, lessOf, before, when, feel, picture, cost, tricks, notWillpower, glass, helps, wave, lives, expect, day, instead, setup, reason, pledge, plant
-        var chapter: LocalizedStringKey? {
+        case hello, sees, plant, grown
+        case name, goals, tried, when, sleep, feel, instead, answers, start
+        case year, cost, tricks, hard, unlure
+        case switches, solve, glass, wave
+        case demo0, demo1, demo2, lives, expect
+        case apps, firm, tryIt, quiet, note, notify, plan, hold, done, unlured, firstDay
+        /// Only on the short way: one real test before the first tree.
+        case test
+
+        /// The name `-unrot-ob-step` takes.
+        var name: String { self == .tryIt ? "try" : "\(self)" }
+
+        /// The part of the story, 0 to 4.
+        var part: Int {
             switch self {
-            case .welcome, .promise: return nil
-            case .demo: return "u.ob.ch.see"
-            case .name, .lessOf, .before, .when, .feel: return "u.ob.ch.you"
-            case .picture, .cost, .tricks, .notWillpower: return "u.ob.ch.why"
-            case .glass, .helps, .wave, .lives, .expect, .day, .instead: return "u.ob.ch.helps"
-            default: return "u.ob.ch.plan"
+            case .hello, .sees, .plant, .grown, .name, .goals, .tried, .when, .sleep, .feel, .instead, .answers, .start: return 0
+            case .year, .cost, .tricks, .hard, .unlure: return 1
+            case .switches, .solve, .glass, .wave: return 2
+            case .demo0, .demo1, .demo2, .lives, .expect: return 3
+            default: return 4
             }
         }
+
+        /// The opening pages stand outside the five parts: no bar, no chapter.
+        var opening: Bool { [.hello, .sees, .plant, .grown].contains(self) }
     }
 
-    @State private var step: Step = Self.debugStep ?? .welcome
-    @State private var answers = Self.debugStep == nil ? UnrotStore.Answers(beforeMinutes: 180)
-        : UnrotStore.Answers(name: "Sam", lessOf: ["adult", "feeds", "short"], beforeMinutes: 225, when: ["evening", "bed"],
-                             feel: ["tired", "behind"], reason: "I want my evenings back for reading and sleep.", instead: ["read", "sleep", "outside"])
-    @State private var held = false
+    @StateObject private var model = S3SetupModel()
+    @State private var step: Step = Self.debugStep ?? .hello
+    @State private var quick = Self.debugQuick
+    @State private var forward = true
+    /// The part (1 to 5) whose chapter card is showing, or 0 for none.
+    @State private var moment = Self.debugMoment
     @State private var plusOffer = Self.debugPlus
-    @State private var demoPage = Self.debugDemoPage
-    @State private var firstSeed = "oak"
-    /// The DNS filter's own consent, the same words and path as Protect's.
-    @State private var confirmDNS = false
+    @State private var why = false
+    @State private var started = false
+    @ObservedObject private var safariExtension = UnrotSafariExtension.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Screenshots of the setup: `-unrot-ob-step N` opens it at step N, `-unrot-ob-demo N` on demo page N (0 to 3),
-    /// `-unrot-ob-plus` on the Plus offer. Debug builds only.
-    private static var debugStep: Step? {
+    // MARK: - Debug launch arguments
+
+    private static func argument(_ name: String) -> String? {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "-unrot-ob-step"), args.indices.contains(i + 1), let n = Int(args[i + 1]) { return Step(rawValue: n) }
+        if let i = args.firstIndex(of: name), args.indices.contains(i + 1) { return args[i + 1] }
         #endif
         return nil
     }
-    private static var debugDemoPage: Int {
+    private static func flag(_ name: String) -> Bool {
         #if DEBUG
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "-unrot-ob-demo"), args.indices.contains(i + 1), let n = Int(args[i + 1]) {
-            return max(0, min(UnrotSeeItWork.pages - 1, n))
-        }
-        #endif
-        return 0
-    }
-    private static var debugPlus: Bool {
-        #if DEBUG
-        return ProcessInfo.processInfo.arguments.contains("-unrot-ob-plus")
+        return ProcessInfo.processInfo.arguments.contains(name)
         #else
         return false
         #endif
     }
-    @FocusState private var typing: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private static var debugStep: Step? {
+        guard let value = argument("-unrot-ob-step") else { return nil }
+        if let n = Int(value) { return Step.allCases.indices.contains(n) ? Step.allCases[n] : nil }
+        return Step.allCases.first { $0.name.lowercased() == value.lowercased() }
+    }
+    private static var debugMoment: Int { argument("-unrot-ob-moment").flatMap(Int.init).map { max(0, min(5, $0)) } ?? 0 }
+    private static var debugSub: Int? { argument("-unrot-ob-sub").flatMap(Int.init).map { max(0, min(3, $0)) } }
+    private static var debugPlus: Bool { flag("-unrot-ob-plus") }
+    private static var debugQuick: Bool { flag("-unrot-ob-quick") }
+
+    // MARK: - Body
 
     var body: some View {
         ZStack {
-            RadialGradient(colors: [Color(red: 0.141, green: 0.102, blue: 0.043), UPalette.base],
-                           center: .top, startRadius: 0, endRadius: 600).ignoresSafeArea()
-            // The first screen is an act, not a page: the person plants the seed with their own hand.
-            if step == .welcome {
-                UnrotPlantOpening { go(1) }.transition(.opacity)
+            UPalette.base.ignoresSafeArea()
+            // One living background for the whole setup, so it never restarts between pages.
+            S3Living(part: moment != 0 ? moment - 1 : step.part, step: step.rawValue, forward: forward)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            if moment != 0 {
+                USetupChapterMoment(part: moment, name: model.name) { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { moment = 0 } }
+                    .transition(.opacity)
             } else {
-            VStack(spacing: 0) {
-                if step != .plant { bar }
-                if step == .demo {
-                    // Four short demos in one step: swipe between them, or go on with the button.
-                    UnrotSeeItWork(page: $demoPage)
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 16) { content }
-                            .padding(.horizontal, 22)
-                            .padding(.top, 18)
-                            .frame(maxWidth: 560)
-                            .frame(maxWidth: .infinity)
+                wash.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+                VStack(spacing: 0) {
+                    topBar
+                    ZStack(alignment: .bottom) {
+                        page(step)
+                            .id(step)
+                            .transition(pageTransition)
+                        if !model.reactText.isEmpty {
+                            S3ReplyPill(text: model.reactText, nonce: model.reactNonce).padding(.bottom, 12)
+                        }
                     }
-                    .scrollIndicators(.hidden)
-                    .scrollDismissesKeyboard(.interactively)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    footer
                 }
-                footer
-            }
+                .transition(.opacity)
             }
         }
         .preferredColorScheme(.dark)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: step)
+        // Setup pages are composed for the screen: text follows the person's size up to the largest standard size,
+        // not the accessibility sizes, where tiles, buttons and the dial outgrew the page (checked 4 Dec).
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .sheet(isPresented: $why) { whySheet }
         .fullScreenCover(isPresented: $plusOffer) {
-            UnrotPlusOffer(minutesADay: answers.beforeMinutes) { plusOffer = false; store.finishOnboarding(answers) }
+            UnrotPlusOffer(minutesADay: model.guessMinutes) { plusOffer = false; finish() }
+        }
+        .task {
+            guard !started else { return }
+            started = true
+            model.dayEnd = store.dayEndHour
+            model.eveningMode = store.eveningMode > 0 ? store.eveningMode : 1
+            if let saved = usage.configuration { model.selection = saved.selection }
+            if Self.flag("-unrot-ob-picked") { model.fillForScreenshots() }
+            if let sub = Self.debugSub { model.costAt = sub; model.trickAt = sub }
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            model.notificationsOn = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+        }
+        .onAppear { safariExtension.refresh() }
+    }
+
+    private var pageTransition: AnyTransition {
+        if reduceMotion { return .opacity }
+        let sign: CGFloat = forward ? 1 : -1
+        return .asymmetric(insertion: .offset(x: sign * 60).combined(with: .opacity),
+                           removal: .offset(x: -sign * 45).combined(with: .opacity))
+    }
+
+    /// A soft wash of the part's light at the top, and in part two the dark red room.
+    private var wash: some View {
+        let glow = step.opening || step == .firstDay || step == .unlured ? S3Color.gold : S3Color.lamps[step.part]
+        let red = !quick && step.part == 1
+        return ZStack {
+            LinearGradient(stops: [.init(color: glow.opacity(0.14), location: 0), .init(color: .clear, location: 0.32)],
+                           startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color(red: 0.29, green: 0.07, blue: 0.063).opacity(0.62), Color(red: 0.165, green: 0.043, blue: 0.043).opacity(0.3),
+                                    Color(red: 0.29, green: 0.07, blue: 0.063).opacity(0.5)], startPoint: .top, endPoint: .bottom)
+                .opacity(red ? 1 : 0)
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: step.part)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: glow)
+    }
+
+    // MARK: - Top bar
+
+    @ViewBuilder private var topBar: some View {
+        if step == .hello {
+            HStack {
+                Spacer()
+                Button { finish(skipped: true) } label: {
+                    Text(verbatim: S3T.skipForNow).font(.subheadline.weight(.semibold)).foregroundStyle(S3Color.ink2)
+                        .frame(minHeight: 44).padding(.horizontal, 14)
+                }
+                .buttonStyle(UPressStyle())
+            }
+            .padding(.horizontal, 8)
+        } else if step.opening || step == .firstDay || step == .unlured {
+            HStack {
+                if step.opening { backButton }
+                Spacer()
+            }
+            .frame(minHeight: 48)
+            .padding(.horizontal, 4)
+        } else if step != .done {
+            quietBar
         }
     }
 
-    // MARK: - Chrome
+    private var backButton: some View {
+        Button { back() } label: {
+            Image(systemName: "chevron.backward").font(.headline).foregroundStyle(S3Color.ink)
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(Text(verbatim: S3T.back))
+    }
 
-    private var bar: some View {
-        HStack(spacing: 12) {
-            Button { back() } label: {
-                Image(systemName: "chevron.backward").font(.headline).foregroundStyle(UPalette.ink)
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(Text("u.back"))
-            VStack(alignment: .leading, spacing: 6) {
-                Group {
-                    if let chapter = step.chapter { Text(chapter) } else { Text(verbatim: " ") }
-                }
-                .font(.caption2.weight(.bold)).tracking(1.2).textCase(.uppercase)
-                    .foregroundStyle(UPalette.goldLight)
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.12))
-                        Capsule().fill(UPalette.gold)
-                            .frame(width: geo.size.width * Double(step.rawValue) / Double(Step.allCases.count - 1))
+    /// Back, five thin segments (done ones full, this one filling), the part's name, and "Why we ask".
+    private var quietBar: some View {
+        let index = quick ? 4 : step.part
+        let fill = quick ? quickProgress : partFill
+        return HStack(spacing: 4) {
+            backButton
+            VStack(spacing: 8) {
+                HStack(spacing: 5) {
+                    ForEach(0..<5, id: \.self) { i in
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.white.opacity(0.12))
+                                Capsule().fill(S3Color.gold)
+                                    .frame(width: geo.size.width * (i < index ? 1 : (i == index ? fill : 0)))
+                            }
+                        }
+                        .frame(height: 2)
                     }
                 }
-                .frame(height: 5)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.42), value: fill)
+                Text(verbatim: S3T.parts[index].uppercased()).font(.system(size: 11, weight: .semibold)).tracking(1.6)
+                    .foregroundStyle(S3Color.ink2.opacity(0.8)).lineLimit(1)
             }
             .accessibilityElement()
-            .accessibilityLabel(Text("u.ob.progress \(step.rawValue) \(Step.allCases.count - 1)"))
-            // The tree travels through the setup: a seed at first, a sprout from the halfway step.
-            Image(step.rawValue * 2 >= Step.allCases.count - 1 ? "glass_sprout" : "glass_seed")
-                .resizable().scaledToFit().frame(width: 44, height: 44)
-                .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 22))
-                .animation(.easeInOut(duration: 0.6), value: step.rawValue * 2 >= Step.allCases.count - 1)
-                .accessibilityHidden(true)
+            .accessibilityLabel(Text(verbatim: S3T.partSpoken(index + 1, 5, S3T.parts[index])))
+            Button { why = true } label: {
+                Text(verbatim: "?").font(.system(size: 13, weight: .medium)).foregroundStyle(S3Color.ink2)
+                    .frame(width: 30, height: 30)
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(Text(verbatim: S3T.whyTitle))
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 6).padding(.top, 4)
     }
 
-    @ViewBuilder private var footer: some View {
-        VStack(spacing: 10) {
-            switch step {
-            case .pledge:
-                HoldButton(done: $held) { go(1) }
-            case .promise:
-                UGoldButton(title: "u.ob.promise.go", wide: true) { go(1) }
-            case .demo:
-                UGoldButton(title: uKey("u.ob.demo.yes", demoPage + 1), wide: true) {
-                    if demoPage < UnrotSeeItWork.pages - 1 { demoPage += 1 } else { go(1) }
+    /// How full this part's segment is, 0 to 1.
+    private var partFill: CGFloat {
+        let steps = Step.allCases.filter { $0.part == step.part && !$0.opening && ![.done, .unlured, .firstDay, .test].contains($0) }
+        guard let at = steps.firstIndex(of: step) else { return 0 }
+        return CGFloat(at + 1) / CGFloat(steps.count)
+    }
+
+    private var quickProgress: CGFloat {
+        let short: [Step] = [.switches, .apps, .test, .done]
+        return CGFloat((short.firstIndex(of: step) ?? 0) + 1) / CGFloat(short.count)
+    }
+
+    // MARK: - Footer
+
+    private var footer: some View {
+        VStack(spacing: 6) {
+            if let secondary {
+                S3TextButton(secondary.0, action: secondary.1)
+            }
+            if step == .plant && !model.seedPlanted {
+                Text(verbatim: S3T.plantFine).font(.footnote).foregroundStyle(S3Color.ink3)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            }
+            if let primary {
+                S3Cta(primary, enabled: primaryOn) { next() }
+            } else {
+                Color.clear.frame(height: 16)
+            }
+            if step == .hello {
+                HStack(spacing: 16) {
+                    ForEach(S3T.trust, id: \.self) { S3Private($0) }
                 }
-            case .plant:
-                UGoldButton(title: "u.ob.plant", wide: true) {
-                    // The first tree's kind is saved before the first day starts counting.
-                    store.chooseFirstSeed(firstSeed)
-                    // Plus is offered once, after the seed is planted, and only where it is on sale.
-                    if UnrotPlusStore.selling && !UnrotPlusStore.shared.active { plusOffer = true } else { store.finishOnboarding(answers) }
-                }
-                Text("u.ob.first.fine").font(.caption).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            case .name, .reason:
-                UGoldButton(title: "u.continue", wide: true) { typing = false; go(1) }
-                Button("u.skip") { typing = false; go(1) }.font(.subheadline).foregroundStyle(UPalette.dim)
-            case .setup:
-                UGoldButton(title: "u.continue", wide: true) { go(1) }
-                Button("u.ob.later") { go(1) }.font(.subheadline).foregroundStyle(UPalette.dim)
-            default:
-                // The person answers in their own voice where the page has made a point.
-                UGoldButton(title: voice, wide: true) { go(1) }
-                    .disabled(!canContinue).opacity(canContinue ? 1 : 0.45)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 6)
             }
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
         .padding(.bottom, 16)
-        .padding(.top, 8)
+        .frame(maxWidth: 560)
     }
 
-    private var voice: LocalizedStringKey {
+    /// The adult content card is shown only when adult content is one of the goals.
+    private var costLast: Int { model.goals.contains("adult") ? 3 : 2 }
+
+    private var primary: String? {
+        let m = model
         switch step {
-        case .picture: return "u.ob.vo.cost"
-        case .tricks: return "u.ob.vo.tricks"
-        case .notWillpower: return "u.ob.vo.what"
-        case .glass: return "u.ob.vo.glass"
-        case .wave: return "u.ob.vo.wave"
-        case .lives: return "u.ob.vo.lives"
-        case .expect: return "u.ob.vo.expect"
-        case .day: return "u.ob.vo.day"
-        default: return "u.continue"
+        case .hello: return S3T.helloGo
+        case .sees: return S3T.seesGo
+        case .plant: return m.seedPlanted ? S3T.plantWatch : S3T.plantGo
+        case .demo0: return S3T.film0Go
+        case .demo1: return S3T.film1Go
+        case .demo2: return S3T.film2Go
+        // One tap answers it and the page goes on by itself.
+        case .tried: return nil
+        // The promise has its own hold button; "Next" appears once it is signed.
+        case .hold: return m.pledged ? S3T.next : nil
+        case .goals: return m.goals.isEmpty ? S3T.pickLeast : S3T.continueN(m.goals.count)
+        case .when: return m.whens.isEmpty ? S3T.pickLeast : S3T.continueN(m.whens.count)
+        case .instead: return m.instead.isEmpty && m.insteadOwn.trimmingCharacters(in: .whitespaces).isEmpty ? S3T.pickLeast : S3T.next
+        case .sleep: return S3T.sleepGo
+        case .start: return S3T.startGo
+        case .year: return S3T.yearGo
+        case .cost: return m.costAt < costLast ? S3T.next : S3T.costGo
+        case .unlure: return S3T.unlureGo
+        case .glass: return S3T.glGo
+        case .answers: return S3T.answersGo
+        case .tricks: return m.trickAt < 3 ? S3T.trNext : S3T.trDone
+        case .lives: return S3T.livesGo
+        case .expect: return S3T.expectGo
+        case .firm: return S3T.firmRight
+        case .solve: return S3T.solveGo
+        case .apps: return m.appsPicked > 0 ? S3T.appsNext(m.appsPicked) : S3T.next
+        case .tryIt: return S3T.tryGo
+        case .note: return S3T.noteSave
+        case .plan: return m.liveStage == 1 ? S3T.planTurning : (m.liveStage == 2 ? S3T.planLive : S3T.planGo)
+        case .notify: return S3T.notifyGo
+        case .test: return m.testStarted ? S3T.testBack : S3T.testSkip
+        case .done: return S3T.doneGo
+        case .firstDay: return S3T.fdGo
+        case .unlured: return S3T.unluredGo
+        default: return S3T.next
         }
     }
 
-    private var canContinue: Bool {
+    private var secondary: (String, () -> Void)? {
+        if quick { return nil }
         switch step {
-        case .lessOf: return !answers.lessOf.isEmpty
+        // The short way, for those who want protection first: the switches, the apps, the first tree.
+        case .hello:
+            return (S3T.shortSetup, {
+                quick = true
+                // Which way was taken: one word on this iPhone for a later count, never an answer.
+                UserDefaults.standard.set("quick", forKey: "unrot.setup.path")
+                go(.switches)
+            })
+        case .name, .goals, .tried, .when, .sleep, .feel, .instead: return (S3T.skip, { next(skip: true) })
+        case .notify: return (S3T.notifyNotNow, { if !model.notifyGoing { next(skip: true) } })
+        case .hold: return model.pledged ? nil : (S3T.pledgeSkip, { go(.done) })
+        case .note: return model.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? (S3T.skipForNow, { next(skip: true) }) : nil
+        default: return nil
+        }
+    }
+
+    private var primaryOn: Bool {
+        switch step {
+        case .goals: return !model.goals.isEmpty
+        case .when: return !model.whens.isEmpty
+        case .instead: return !model.instead.isEmpty || !model.insteadOwn.trimmingCharacters(in: .whitespaces).isEmpty
+        case .plan: return model.liveStage != 1
+        case .notify: return !model.notifyGoing
         default: return true
         }
     }
 
-    private func go(_ delta: Int) {
-        guard let next = Step(rawValue: step.rawValue + delta) else { return }
-        step = next
+    // MARK: - Moving
+
+    private func go(_ target: Step, ahead: Bool = true) {
+        model.reactText = ""
+        model.notifyGoing = false
+        if target == .plan { model.liveStage = 0; model.liveLit = 0 }
+        if target == .done, model.sleepSet, !model.dayEndTouched, model.bed <= TreeRuns.maxDayEndHour * 60 {
+            // A bedtime after midnight sets when the day ends, rounded up to the hour, as far as the tree rule allows.
+            model.dayEnd = min(TreeRuns.maxDayEndHour, (model.bed + 59) / 60)
+        }
+        // The long way shows a chapter card each time a new part of the story begins.
+        let newPart = step == .grown || (!step.opening && target.part != step.part)
+        let showMoment = ahead && !quick && target != .done && !target.opening && newPart
+        forward = ahead
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.28)) {
+            if showMoment { moment = target.part + 1 }
+            step = target
+        }
     }
 
-    /// Back goes through the demo pages first, then to the step before.
-    private func back() {
-        if step == .demo && demoPage > 0 { demoPage -= 1 } else { go(-1) }
-    }
-
-    private func question(_ key: LocalizedStringKey, _ sub: LocalizedStringKey? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(key).font(.uDisplay(30)).foregroundStyle(UPalette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            if let sub {
-                Text(sub).font(.subheadline).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+    private func next(skip: Bool = false) {
+        if quick {
+            switch step {
+            case .switches: go(.apps); return
+            // The rule is written as soon as the apps are picked: there is no summary page to confirm.
+            case .apps:
+                applyRule()
+                go(canTest ? .test : .done); return
+            case .test: go(.done); return
+            case .done: plantFirstTree(); finish(); return
+            default: break
             }
         }
-        .padding(.bottom, 6)
-    }
-
-    /// A half-width choice: the same look as UOption, with room for a whole word on a small iPhone.
-    private func insteadTile(_ title: LocalizedStringKey, art: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image(art).resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
-                Text(title).font(.subheadline.weight(.bold)).lineLimit(2).minimumScaleFactor(0.85)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 2)
-                Image(systemName: selected ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(selected ? UPalette.gold : UPalette.dim)
-            }
-            .foregroundStyle(selected ? UPalette.goldLight : UPalette.ink)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 60)
-            .background(selected ? UPalette.gold.opacity(0.12) : UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(selected ? UPalette.gold : UPalette.cardLine, lineWidth: 1)
-            }
-        }
-        .buttonStyle(UPressStyle())
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private func toggle(_ list: inout [String], _ value: String) {
-        if let i = list.firstIndex(of: value) { list.remove(at: i) } else { list.append(value) }
-    }
-
-    // MARK: - Screens
-
-    @ViewBuilder private var content: some View {
+        let m = model
         switch step {
-        case .welcome: EmptyView()
-        case .promise: promise
-        case .demo: EmptyView()
-        case .name:
-            question("u.ob.name.q", "u.ob.name.sub")
-            TextField("u.ob.name.placeholder", text: $answers.name)
-                .font(.uDisplay(24)).foregroundStyle(UPalette.ink)
-                .textContentType(.givenName)
-                .submitLabel(.next)
-                .focused($typing)
-                .onSubmit { typing = false; go(1) }
-                .task { try? await Task.sleep(nanoseconds: 450_000_000); typing = true }
-                .padding(16)
-                .background(UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(UPalette.gold.opacity(0.7)) }
-        case .lessOf: bringsYou
-        case .before:
-            question("u.ob.before.q", "u.ob.before.sub")
-            ForEach([60, 120, 180, 240, 300, 420], id: \.self) { value in
-                UOption(title: value == 420 ? "u.ob.before.more" : uKey("u.ob.before.h", value / 60),
-                        selected: answers.beforeMinutes == value) { answers.beforeMinutes = value }
+        case .hello:
+            quick = false
+            UserDefaults.standard.set("guided", forKey: "unrot.setup.path")
+            go(.sees)
+        case .sees: go(.plant)
+        // The first press plants the seed; the second goes on.
+        case .plant:
+            if !m.seedPlanted { m.seedPlanted = true } else { go(.grown) }
+        case .grown: go(.name)
+        case .name: go(.goals)
+        case .goals: go(.tried)
+        case .tried: go(.when)
+        case .when: m.suggestQuiet(); go(.sleep)
+        case .sleep:
+            // Skipping leaves the hours suggested from "when"; an answer sets them half an hour before bed.
+            if !skip {
+                m.quietStart = ((m.bed - 30) % 1440 + 1440) % 1440
+                m.quietEnd = m.wake
+                m.quietTouched = true
+                m.sleepSet = true
+            }
+            go(.feel)
+        case .feel: go(.instead)
+        case .instead: go(.answers)
+        case .answers: go(.start)
+        case .start: m.guessSet = true; go(.year)
+        case .year: go(.cost)
+        case .cost: if m.costAt < costLast { m.costAt += 1 } else { go(.tricks) }
+        case .tricks: if m.trickAt < 3 { m.trickAt += 1 } else { go(.hard) }
+        case .hard: go(.unlure)
+        case .unlure: go(.switches)
+        case .switches: go(.solve)
+        case .solve: go(.glass)
+        case .glass: go(.wave)
+        case .wave: go(.demo0)
+        case .demo0: go(.demo1)
+        case .demo1: go(.demo2)
+        case .demo2: go(.lives)
+        case .lives: go(.expect)
+        case .expect: go(.apps)
+        case .apps: go(m.picked == 0 ? .note : .firm)
+        case .firm: go(.tryIt)
+        case .tryIt:
+            if m.chosenRule == .quiet { m.suggestQuiet(); go(.quiet) } else { go(.note) }
+        case .quiet: go(.note)
+        case .note: go(m.notificationsOn ? .plan : .notify)
+        case .notify:
+            if m.notifyGoing { return }
+            // The real request goes out at once; the page says one short line and goes on.
+            if !skip && !m.notificationsOn {
+                Task { m.notificationsOn = await ReminderScheduler.requestPermission() }
+            }
+            m.notifyGoing = true
+            if skip { m.react(S3T.notifyLater) } else { m.react(S3T.notifyOk); S3Haptic.confirm() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if step == .notify { go(.plan) } }
+        case .plan: makeItLive()
+        case .hold: go(.done)
+        case .done: plantFirstTree(); go(.unlured)
+        case .unlured: go(.firstDay)
+        case .firstDay:
+            // Plus is offered once, at the very end (UnrotPlus.swift). Builds with no shop skip it.
+            if UnrotPlusStore.selling && !UnrotPlusStore.shared.active { plusOffer = true } else { finish() }
+        case .test: go(.done)
+        }
+    }
+
+    private func back() {
+        if quick {
+            switch step {
+            case .switches: quick = false; go(.hello, ahead: false); return
+            case .apps: go(.switches, ahead: false); return
+            case .test: go(.apps, ahead: false); return
+            case .done: go(canTest ? .test : .apps, ahead: false); return
+            default: break
+            }
+        }
+        let m = model
+        switch step {
+        case .hello: return
+        case .tricks: if m.trickAt > 0 { m.trickAt -= 1 } else { go(.cost, ahead: false) }
+        case .cost: if m.costAt > 0 { m.costAt -= 1 } else { go(.year, ahead: false) }
+        case .note: go(m.picked == 0 ? .apps : (m.chosenRule == .quiet ? .quiet : .tryIt), ahead: false)
+        case .plan: go(m.notificationsOn ? .note : .notify, ahead: false)
+        case .hold: go(.plan, ahead: false)
+        case .done: go(.hold, ahead: false)
+        // The first tree is planted: there is nothing behind these pages to go back to.
+        case .unlured, .firstDay: return
+        case .test: go(.apps, ahead: false)
+        default:
+            if let previous = Step(rawValue: step.rawValue - 1) { go(previous, ahead: false) }
+        }
+    }
+
+    /// The short way's test: only with apps picked and Screen Time allowed (iPhone cannot see the shield appear,
+    /// so it stays a manual step).
+    private var canTest: Bool { model.picked > 0 && usage.authorized }
+
+    /// The doors closed on adult content: Safari's blockers, Screen Time, Unlure in Safari.
+    private var switchesOn: Int {
+        [protection.safariConfigured, protection.screenTimeConfigured, safariExtension.isOn].filter { $0 }.count
+    }
+
+    // MARK: - Saving
+
+    /// Writes the one rule for the picked apps through the engine, only when apps were picked and
+    /// Screen Time is allowed.
+    private func applyRule() {
+        let m = model
+        m.ruleTried = true
+        guard m.picked > 0 else { m.ruleSaved = true; return }
+        guard usage.authorized else { m.ruleSaved = false; return }
+        let rule = m.chosenRule
+        let config = AppUsageConfiguration(selection: m.selection, mode: rule.mode,
+                                           minutes: rule == .limit ? m.limitMinutes : PauseRule.defaultSessionMinutes,
+                                           windowStart: rule == .quiet ? m.quietStart : AppUsageConfiguration.defaultWindowStart,
+                                           windowEnd: rule == .quiet ? m.quietEnd : AppUsageConfiguration.defaultWindowEnd)
+        usage.apply(config, rulesLocked: protection.rulesLocked, storageHealthy: protection.commitmentStorageHealthy,
+                    trustedNow: protection.trustedNow)
+        m.ruleSaved = usage.errorKey == nil
+    }
+
+    /// "Make it live": the rule is written the moment it is pressed, then each row of the plan turns
+    /// gold, one after another, and the page goes on.
+    private func makeItLive() {
+        let m = model
+        if m.liveStage == 2 { go(.hold); return }
+        if m.liveStage == 1 { return }
+        applyRule()
+        let rows = 1 + (m.picked > 0 ? 1 : 0) + (m.instead.isEmpty && m.ownInstead.isEmpty ? 0 : 1)
+            + (m.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : 1)
+        m.liveStage = 1; m.liveLit = 0
+        Task { @MainActor in
+            if reduceMotion { m.liveLit = rows } else {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                for i in 0..<rows {
+                    if i > 0 { try? await Task.sleep(nanoseconds: 380_000_000) }
+                    m.liveLit = i + 1; S3Haptic.tick()
+                }
+                try? await Task.sleep(nanoseconds: 480_000_000)
+            }
+            guard step == .plan, m.liveStage == 1 else { return }
+            m.liveStage = 2; S3Haptic.confirm()
+            try? await Task.sleep(nanoseconds: 1_150_000_000)
+            if step == .plan && m.liveStage == 2 { go(.hold) }
+        }
+    }
+
+    /// The first tree with the tree rule's own stores: the kind, the day end, the evening question.
+    private func plantFirstTree() {
+        store.chooseFirstSeed(model.seedKind)
+        store.setDayEndHour(model.dayEnd)
+        store.setEveningMode(model.eveningMode)
+    }
+
+    /// Saves the answers and opens the app. The short way and "Skip for now" keep no answers.
+    private func finish(skipped: Bool = false) {
+        store.finishOnboarding(skipped || quick ? UnrotStore.Answers() : model.answers())
+    }
+
+    // MARK: - Pages
+
+    @ViewBuilder private func page(_ shown: Step) -> some View {
+        let m = model
+        switch shown {
+        case .hello: S3Hello()
+        case .sees: S3Sees()
+        case .plant: S3Plant(planted: m.seedPlanted) { m.seedPlanted = true }
+        case .grown: S3Grown()
+        case .name: S3Name(name: $model.name) { next() }
+        case .goals:
+            S3Goals(goals: m.goals) { key in
+                if !m.goals.contains(key) { m.react(S3T.goalReact(key)) }
+                m.toggle(&m.goals, key)
+            }
+        case .tried:
+            S3Tried(tried: m.tried) { key in
+                guard step == .tried else { return }
+                m.tried = key
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { if step == .tried { next() } }
             }
         case .when:
-            question("u.ob.when.q", "u.ob.multi")
-            ForEach([("morning", "obj_sun"), ("work", "obj_pencil"), ("evening", "obj_hourglass"), ("bed", "obj_moon")], id: \.0) { item in
-                UOption(title: uKey("u.ob.when.", item.0), art: item.1,
-                        selected: answers.when.contains(item.0), multiple: true) { toggle(&answers.when, item.0) }
+            S3When(picked: m.whens, quietStart: m.quietStart, quietEnd: m.quietEnd) { key in
+                if !m.whens.contains(key) { m.react(S3T.whenReact(key)) }
+                m.toggle(&m.whens, key)
+                m.suggestQuiet()
             }
+        case .sleep: S3Sleep(name: m.name, bed: $model.bed, wake: $model.wake)
         case .feel:
-            question("u.ob.feel.q", "u.ob.multi")
-            ForEach([("tired", "obj_moon"), ("behind", "obj_hourglass"), ("low", "obj_wave"), ("empty", "obj_eye")], id: \.0) { item in
-                UOption(title: uKey("u.ob.feel.", item.0), art: item.1,
-                        selected: answers.feel.contains(item.0), multiple: true) { toggle(&answers.feel, item.0) }
+            S3Feel(feel: m.feel, own: $model.feelOwn) { key in
+                if !m.feel.contains(key) { m.react(S3T.feelReact(key)) }
+                m.toggle(&m.feel, key)
             }
-        case .picture: picture
-        case .cost: UnrotCostScene(inBed: answers.when.contains("bed") || answers.lessOf.contains("night"), adult: answers.lessOf.contains("adult"))
-        case .tricks: tricks
-        case .notWillpower: UnrotNotWillpowerScene()
-        case .glass: UnrotGlassOverFeedScene()
-        case .helps: UnrotHelpsScene()
-        case .wave: wave
-        case .lives: UnrotTreeADayScene()
-        case .expect: UnrotExpectScene()
-        case .day: UnrotDayScene()
         case .instead:
-            question("u.ob.instead.q \(UnrotFormat.short(minutes: answers.beforeMinutes))", "u.ob.instead.sub")
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                ForEach(UnrotInsteadSheet.ideas, id: \.0) { idea in
-                    insteadTile(idea.2, art: idea.1, selected: answers.instead.contains(idea.0)) {
-                        toggle(&answers.instead, idea.0)
-                    }
+            S3Instead(picks: m.instead, own: $model.insteadOwn, ownIcons: $model.insteadIcons, onToggle: { key in
+                if !m.instead.contains(key) { m.react(S3T.insteadReact(key)) }
+                m.toggle(&m.instead, key)
+            }, onAdded: { m.react(S3T.ownAddedReact) })
+        case .answers:
+            S3Answers(goals: m.goals, whens: m.whens, tried: m.tried, sleepSet: m.sleepSet, bed: m.bed,
+                      quietStart: m.quietStart, quietEnd: m.quietEnd)
+        case .start: S3Start(minutes: $model.guessMinutes) { m.guessSet = true }
+        case .year: S3Year(name: m.name.trimmingCharacters(in: .whitespaces), minutes: m.guessMinutes)
+        case .cost:
+            S3Cost(index: min(m.costAt, costLast), adult: m.goals.contains("adult"), goals: m.goals, whens: m.whens, feel: m.feel,
+                   feelOwn: m.feelOwn, sleepSet: m.sleepSet) {
+                if m.costAt < costLast { m.costAt += 1 }
+            }
+        case .tricks: S3Tricks(index: $model.trickAt)
+        case .hard: S3Hard()
+        case .unlure: S3UnlureName()
+        case .switches: S3Switches(protection: protection) { m.react($0) }
+        case .solve: S3Solve()
+        case .glass: S3Glass()
+        case .wave: S3Wave()
+        case .demo0: S3Film(index: 0, note: m.note)
+        case .demo1: S3Film(index: 1, note: m.note)
+        case .demo2: S3Film(index: 2, note: m.note)
+        case .lives: S3Lives()
+        case .expect: S3Expect()
+        case .apps:
+            S3Apps(name: m.name.trimmingCharacters(in: .whitespaces), selection: $model.selection, authorized: usage.authorized) {
+                Task { await protection.enablePersonalScreenTime(); usage.refresh(trustedNow: protection.trustedNow) }
+            }
+        case .firm:
+            S3Firm(rule: m.chosenRule, suggested: m.suggestedRule, limitMinutes: $model.limitMinutes,
+                   quietStart: m.quietStart, quietEnd: m.quietEnd, selection: m.selection) { rule in
+                m.rule = rule
+                m.react(S3T.firmSet)
+            }
+        case .tryIt: S3Try(rule: m.chosenRule, limitMinutes: m.limitMinutes, selection: m.selection)
+        case .quiet:
+            S3Quiet(start: Binding(get: { m.quietStart }, set: { m.quietStart = $0; m.quietTouched = true }),
+                    end: Binding(get: { m.quietEnd }, set: { m.quietEnd = $0; m.quietTouched = true }),
+                    hint: quietHint)
+        case .note: S3Note(note: $model.note, quietStart: m.picked > 0 && m.chosenRule == .quiet ? m.quietStart : nil, ideas: noteIdeas)
+        case .notify: S3Notify(going: m.notifyGoing)
+        case .plan:
+            S3Plan(name: m.name.trimmingCharacters(in: .whitespaces), rule: m.picked > 0 ? m.chosenRule : nil,
+                   quietStart: m.quietStart, quietEnd: m.quietEnd, limitMinutes: m.limitMinutes, switchesOn: switchesOn,
+                   instead: insteadWords, insteadArt: insteadArt, note: m.note.trimmingCharacters(in: .whitespacesAndNewlines), answers: planAnswers,
+                   live: m.liveStage, lit: m.liveLit, asleepBy: m.sleepSet ? S3Date.clock(m.bed) : nil, selection: m.selection) { edit in
+                switch edit {
+                case .switches: go(.switches, ahead: false)
+                case .firm: go(.firm, ahead: false)
+                case .quiet: go(.quiet, ahead: false)
+                case .instead: go(.instead, ahead: false)
+                case .note: go(.note, ahead: false)
                 }
             }
-        case .reason:
-            question("u.ob.reason.q", "u.ob.reason.sub")
-            TextField("u.ob.reason.placeholder", text: $answers.reason, axis: .vertical)
-                .lineLimit(3...6)
-                .font(.uDisplay(22)).foregroundStyle(UPalette.ink)
-                .focused($typing)
-                .padding(16)
-                .background(UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(UPalette.gold.opacity(0.7)) }
-        case .setup: setup
-        case .pledge: pledge
-        case .plant: plant
+        case .hold:
+            S3Pledge(name: m.name.trimmingCharacters(in: .whitespaces), lines: pledgeLines,
+                     planted: $model.pledged) { if step == .hold { go(.done) } }
+        case .done:
+            S3Done(seedKind: $model.seedKind,
+                   dayEnd: Binding(get: { m.dayEnd }, set: { m.dayEnd = $0; m.dayEndTouched = true }),
+                   evening: $model.eveningMode,
+                   notSaved: m.ruleTried && m.picked > 0 && !m.ruleSaved)
+        case .unlured: S3Unlured(name: m.name.trimmingCharacters(in: .whitespaces)) { if step == .unlured { go(.firstDay) } }
+        case .firstDay:
+            S3FirstDay(switchesOn: switchesOn, appsPicked: m.picked > 0, rulePauses: m.chosenRule == .pause,
+                       eveningOn: m.eveningMode != 0)
+        case .test: S3Test(started: m.testStarted) { m.testStarted = true }
         }
     }
 
-    /// The same promise as the website: adult content first, then time, and a tree for every clean day.
-    private var promise: some View {
+    // MARK: - What the pages are told
+
+    private var quietHint: String? {
+        let m = model
+        if m.sleepSet && m.quietStart == ((m.bed - 30) % 1440 + 1440) % 1440 && m.quietEnd == m.wake { return S3T.quietFromBed(S3Date.clock(m.bed)) }
+        if m.whens.contains("night") || m.goals.contains("sleep") { return S3T.quietHintNight }
+        if m.whens.contains("morning") { return S3T.quietHintMorning }
+        return nil
+    }
+
+    /// Up to four ready lines for the note, from the person's own answers.
+    private var noteIdeas: [String] {
+        let m = model
+        var out: [String] = []
+        let name = m.name.trimmingCharacters(in: .whitespaces)
+        out.append(name.isEmpty ? S3T.noteIdeaPlain : S3T.noteIdeaName(name))
+        if let key = S3T.instead.first(where: { m.instead.contains($0.key) }) {
+            out.append(S3T.noteIdeaInstead(key.action.prefix(1).uppercased() + key.action.dropFirst()))
+        } else if let own = m.ownInstead.first {
+            out.append(S3T.noteIdeaInstead(own.prefix(1).uppercased() + own.dropFirst()))
+        }
+        if let word = S3T.feel.first(where: { m.feel.contains($0.key) && $0.key != "fine" })?.word {
+            out.append(S3T.noteIdeaFeel(word))
+        } else if !m.feelOwn.trimmingCharacters(in: .whitespaces).isEmpty {
+            out.append(S3T.noteIdeaFeel(m.feelOwn.trimmingCharacters(in: .whitespaces)))
+        }
+        out.append(S3T.noteIdeaOne)
+        return out
+    }
+
+    /// The brass object of the first "instead" the plan names: a picked one's object, else the object
+    /// chosen for the first own entry; nil when there is none (the plan then shows the star).
+    private var insteadArt: String? {
+        let m = model
+        if let first = S3T.instead.first(where: { m.instead.contains($0.key) }) { return first.art }
+        guard !m.ownInstead.isEmpty else { return nil }
+        let key = m.insteadIcons.first ?? "pencil"
+        return S3T.ownIcons.first { $0.key == key }?.art
+    }
+
+    private var insteadWords: String {
+        let m = model
+        return (S3T.instead.filter { m.instead.contains($0.key) }.map(\.title) + m.ownInstead).prefix(2).joined(separator: " · ")
+    }
+
+    /// Only answers that were really given, each with the rule it set.
+    private var planAnswers: [S3PlanAnswer] {
+        let m = model
+        var out: [S3PlanAnswer] = []
+        if m.quietTouched && m.picked > 0 && m.chosenRule == .quiet {
+            out.append(S3PlanAnswer(art: "obj_moon", said: S3T.planASleep(S3Date.clock(m.bed)),
+                                    rule: S3T.planQuiet(S3Date.clock(m.quietStart), S3Date.clock(m.quietEnd))))
+        }
+        if m.goals.contains("adult") {
+            out.append(S3PlanAnswer(art: nil, said: S3T.planAGoalAdult, rule: S3T.goals[0].change))
+        }
+        if !m.tried.isEmpty && m.picked > 0, let tried = S3T.tried.first(where: { $0.key == m.tried }) {
+            out.append(S3PlanAnswer(art: "obj_pause", said: m.tried == "first" ? S3T.planAFirst : S3T.planATried, rule: tried.change))
+        }
+        let words = S3T.feel.filter { m.feel.contains($0.key) && $0.key != "fine" }.map(\.word)
+            + (m.feelOwn.trimmingCharacters(in: .whitespaces).isEmpty ? [] : [m.feelOwn.trimmingCharacters(in: .whitespaces)])
+        if !words.isEmpty {
+            out.append(S3PlanAnswer(art: "obj_notebook", said: S3T.planAFeel(words.prefix(2).joined(separator: S3T.and)), rule: S3T.planAFeelTo))
+        }
+        return out
+    }
+
+    /// Up to three promises, built from the person's own answers.
+    private var pledgeLines: [String] {
+        let m = model
+        var out: [String] = []
+        if m.goals.contains("adult") { out.append(S3T.pledgeAdult) }
+        out.append(m.picked > 0 ? S3T.pledgeApps : S3T.pledgePause)
+        if m.sleepSet || m.whens.contains("night") { out.append(S3T.pledgeSleep(S3Date.clock(m.bed))) }
+        let doing = S3T.instead.first(where: { m.instead.contains($0.key) })?.action ?? m.ownInstead.first?.lowercased()
+        if out.count < 3, let doing { out.append(S3T.pledgeInstead(doing)) }
+        if out.count < 3 { out.append(S3T.pledgeKind) }
+        return Array(out.prefix(3))
+    }
+
+    // MARK: - Why we ask
+
+    private var whyBody: String {
+        switch step {
+        case .demo0, .demo1, .demo2: return S3T.whyDemo
+        case .name: return S3T.whyName
+        case .goals: return S3T.whyGoals
+        case .when, .sleep: return S3T.whyWhen
+        case .feel: return S3T.whyFeel
+        case .start, .year: return S3T.whyStart
+        case .cost, .tricks, .hard, .glass, .wave, .lives, .expect, .solve, .unlure, .answers, .tried: return S3T.whyWhy
+        case .instead: return S3T.whyInstead
+        case .apps, .firm, .tryIt: return S3T.whyApps
+        case .quiet: return S3T.whyQuiet
+        case .note: return S3T.whyNote
+        case .switches, .plan: return S3T.whySwitches
+        case .notify: return S3T.whyNotify
+        case .test: return S3T.whyTest
+        default: return S3T.whyHold
+        }
+    }
+
+    private var whySheet: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: "Unlure").font(.caption2.weight(.bold)).tracking(1.2).textCase(.uppercase)
-                    .foregroundStyle(UPalette.goldLight)
-                (Text("u.ob.promise.title1").foregroundColor(UPalette.ink) + Text(verbatim: "\n")
-                    + Text("u.ob.promise.title2").foregroundColor(UPalette.goldLight))
-                    .font(.uDisplay(32)).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                Text("u.ob.promise.sub").font(.subheadline).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.bottom, 6)
-            ForEach([("obj_shield", "adult"), ("obj_hourglass", "time"), ("tree_oak", "tree")], id: \.1) { item in
-                UCard(padding: 14) {
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(item.0).resizable().scaledToFit().frame(width: 46, height: 46).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(uKey("u.ob.promise.", item.1)).font(.headline).foregroundStyle(UPalette.ink)
-                            Text(uKey("u.ob.promise.", item.1 + ".body")).font(.footnote).foregroundStyle(UPalette.dim)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
+            Text(verbatim: S3T.whyTitle).font(.s3Display(24, weight: .regular)).foregroundStyle(S3Color.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text(verbatim: whyBody).font(.body).foregroundStyle(S3Color.ink).fixedSize(horizontal: false, vertical: true)
+            S3Private(S3T.whyPrivate)
+            Spacer(minLength: 0)
+            S3Cta(S3T.gotIt) { why = false }
         }
-    }
-
-    /// Why they came, adult content first. The keys feed the screens after it ("adult" tags the
-    /// cost card, "night" the sleep card); "feeds" also keeps the old "short" key with it.
-    private var bringsYou: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            question("u.ob.brings.q", "u.ob.brings.sub")
-            ForEach([("adult", "obj_eye"), ("feeds", "obj_mobile"), ("phone", "obj_hourglass"), ("night", "obj_moon")], id: \.0) { item in
-                let on = answers.lessOf.contains(item.0)
-                Button {
-                    toggle(&answers.lessOf, item.0)
-                    if item.0 == "feeds" {
-                        answers.lessOf.removeAll { $0 == "short" }
-                        if answers.lessOf.contains("feeds") { answers.lessOf.append("short") }
-                    }
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(item.1).resizable().scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(uKey("u.ob.brings.", item.0)).font(.body.weight(.bold))
-                                .foregroundStyle(on ? UPalette.goldLight : UPalette.ink)
-                            Text(uKey("u.ob.brings.", item.0 + ".body")).font(.footnote).foregroundStyle(UPalette.dim)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 8)
-                        Image(systemName: on ? "checkmark.square.fill" : "square")
-                            .foregroundStyle(on ? UPalette.gold : UPalette.dim)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, minHeight: 64)
-                    .background(on ? UPalette.gold.opacity(0.12) : UPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .strokeBorder(on ? UPalette.gold : UPalette.cardLine, lineWidth: 1)
-                    }
-                }
-                .buttonStyle(UPressStyle())
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-            Text("u.ob.brings.private").font(.caption).foregroundStyle(UPalette.dim)
-                .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-        }
-    }
-
-    private var picture: some View {
-        let yearDays = answers.beforeMinutes * 365 / 1440
-        let years = Double(answers.beforeMinutes) * 365 * 50 / 1440 / 365
-        let yearsText = years.formatted(.number.precision(.fractionLength(1)))
-        return VStack(alignment: .leading, spacing: 14) {
-            question("u.ob.picture.q")
-            UCard(highlight: UPalette.gold.opacity(0.5)) {
-                Text(verbatim: "\(yearDays)").font(.uDisplay(64, weight: .bold)).foregroundStyle(UPalette.goldLight)
-                Text("u.ob.picture.days \(UnrotFormat.short(minutes: answers.beforeMinutes))")
-                    .font(.subheadline).foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
-            }
-            UCard {
-                Text("u.ob.picture.years \(yearsText)")
-                    .font(.subheadline).foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
-            }
-            if !answers.when.isEmpty {
-                Text("u.ob.picture.when").font(.footnote).foregroundStyle(UPalette.dim)
-            }
-            Text("u.ob.picture.note").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var tricks: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            question("u.ob.tricks.q", "u.ob.tricks.sub")
-            UnrotEndlessFeed()
-            Text("u.ob.tricks.tap").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
-            ForEach(1...4, id: \.self) { i in UnrotTrickCard(index: i) }
-            Text("u.ob.tricks.foot").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var wave: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            question("u.ob.wave.q", "u.ob.wave.sub")
-            UnrotWaveRide()
-            Text("u.ob.wave.source").font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    /// The plan opens with the door to adult content: its three switches first, then the feed apps.
-    /// The actions are the same as before, only the order changed.
-    private var setup: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 8) {
-                (Text("u.ob.door.q1").foregroundColor(UPalette.ink) + Text("u.ob.door.q2").foregroundColor(UPalette.goldLight))
-                    .font(.uDisplay(30)).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                Text("u.ob.door.sub").font(.subheadline).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.bottom, 6)
-            setupRow(n: 1, title: "u.ob.setup.safari", detail: "u.ob.setup.safariDetail",
-                     done: protection.safariConfigured) {
-                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-            }
-            // Every app, not only Safari: the DNS filter on this iPhone, after its own consent.
-            setupRow(n: 2, title: "u.ob.setup.dns", detail: "u.ob.setup.dnsDetail",
-                     done: protection.dns == .enabled) { confirmDNS = true }
-            if let key = protection.errorKey, key.hasPrefix("dns.") {
-                Text(LocalizedStringKey(key)).font(.caption).foregroundStyle(UPalette.warn)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            setupRow(n: 3, title: "u.ob.setup.screenTime", detail: "u.ob.setup.screenTimeDetail",
-                     done: protection.screenTimeConfigured) {
-                Task { await protection.enablePersonalScreenTime() }
-            }
-            setupRow(n: 4, title: "u.ob.setup.lock", detail: "u.ob.setup.lockDetail", done: locked, action: onLock)
-            Text("u.ob.door.then").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
-                .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-            setupRow(n: 5, title: "u.ob.setup.apps", detail: "u.ob.setup.appsDetail", done: ruleSaved, action: onChooseApps)
-            Text("u.ob.setup.note").font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-        }
-        .alert("dns.consent.title", isPresented: $confirmDNS) {
-            Button("dns.prepare") { Task { await protection.installDNS() } }
-            Button("cancel", role: .cancel) { }
-        } message: {
-            Text("dns.consent.body")
-        }
-    }
-
-    private func setupRow(n: Int, title: LocalizedStringKey, detail: LocalizedStringKey, done: Bool,
-                          action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Group {
-                    if done { Image(systemName: "checkmark").font(.footnote.weight(.heavy)) }
-                    else { Text(verbatim: "\(n)").font(.footnote.weight(.bold)) }
-                }
-                .foregroundStyle(done ? Color(red: 0.06, green: 0.13, blue: 0.06) : UPalette.goldLight)
-                .frame(width: 30, height: 30)
-                .background(done ? UPalette.leaf : .clear, in: Circle())
-                .overlay { Circle().strokeBorder(done ? UPalette.leaf : UPalette.gold, lineWidth: 2) }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
-                    Text(detail).font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                if !done {
-                    Text("u.ob.setup.go").font(.caption.weight(.bold)).foregroundStyle(UPalette.goldLight)
-                        .padding(.horizontal, 12).frame(minHeight: 30)
-                        .background(UPalette.gold.opacity(0.18), in: Capsule())
-                }
-            }
-            .padding(14)
-            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(UPalette.cardLine) }
-        }
-        .buttonStyle(UPressStyle())
-        .disabled(done)
-    }
-
-    private var pledge: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            question("u.ob.pledge.q", "u.ob.pledge.sub")
-            UCard(highlight: UPalette.gold.opacity(0.5)) {
-                ForEach(["u.ob.pledge.1", "u.ob.pledge.2", "u.ob.pledge.3"], id: \.self) { key in
-                    pledgeLine("obj_leaf", Text(LocalizedStringKey(key)))
-                }
-                // Only when they said adult content brought them here; it stays on this phone.
-                if answers.lessOf.contains("adult") {
-                    pledgeLine("obj_shield", Text("u.ob.pledge.adult"))
-                    Text("u.ob.pledge.adultPrivate").font(.caption).foregroundStyle(UPalette.dim)
-                        .fixedSize(horizontal: false, vertical: true).padding(.leading, 40)
-                }
-                if !answers.reason.isEmpty {
-                    Text(verbatim: "“\(answers.reason)”").font(.uDisplay(.body)).foregroundStyle(UPalette.goldLight)
-                        .padding(.top, 4)
-                }
-            }
-        }
-    }
-
-    private func pledgeLine(_ art: String, _ text: Text) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(art).resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
-            text.font(.body).foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    /// The first tree: its kind, when the person's day ends, and the evening question. The day end and
-    /// the evening question are saved as they change; the kind is saved by "Plant it".
-    private var plant: some View {
-        VStack(spacing: 14) {
-            VStack(spacing: 8) {
-                Text("u.ob.first.title").font(.uDisplay(32)).foregroundStyle(UPalette.ink).multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                Text("u.ob.first.sub").font(.subheadline).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.top, 24)
-            HStack(spacing: 10) {
-                ForEach(["oak", "pine", "olive"], id: \.self) { kind in
-                    let on = firstSeed == kind
-                    Button { firstSeed = kind; UISelectionFeedbackGenerator().selectionChanged() } label: {
-                        VStack(spacing: 6) {
-                            Image("tree_" + kind).resizable().scaledToFit().frame(height: 92).accessibilityHidden(true)
-                            Text(uKey("u.wood.kind.", kind)).font(.subheadline.weight(.bold))
-                                .foregroundStyle(on ? UPalette.goldLight : UPalette.ink)
-                        }
-                        .padding(.vertical, 12)
-                        .frame(maxWidth: .infinity)
-                        .background(on ? UPalette.gold.opacity(0.12) : UPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .strokeBorder(on ? UPalette.gold : UPalette.cardLine, lineWidth: on ? 2 : 1)
-                        }
-                    }
-                    .buttonStyle(UPressStyle())
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-            Text("u.ob.first.more").font(.caption).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            UCard(padding: 14) {
-                HStack(spacing: 12) {
-                    Image("obj_moon").resizable().scaledToFit().frame(width: 36, height: 36).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("u.dayEnd.setting").font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
-                        Text("u.ob.first.endSub").font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 4)
-                    Picker("u.dayEnd.setting", selection: Binding(get: { store.dayEndHour }, set: { store.setDayEndHour($0) })) {
-                        ForEach(0...TreeRuns.maxDayEndHour, id: \.self) { hour in
-                            Text(uKey("u.tree.end.", hour)).tag(hour)
-                        }
-                    }
-                    .labelsHidden().tint(UPalette.goldLight)
-                }
-                Divider().overlay(UPalette.cardLine)
-                // The evening question has no time of its own: it asks after 8 pm, so here it is on or off.
-                HStack(spacing: 12) {
-                    Image("obj_bell").resizable().scaledToFit().frame(width: 36, height: 36).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("u.evening.setting").font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
-                        Text("u.ob.first.eveningSub").font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 4)
-                    Toggle("u.evening.setting", isOn: Binding(get: { store.eveningMode > 0 }, set: { store.setEveningMode($0 ? 1 : 0) }))
-                        .labelsHidden().tint(UPalette.gold)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-/// Hold to commit: a ring fills while the finger stays down (VoiceOver: a plain button).
-private struct HoldButton: View {
-    @Binding var done: Bool
-    let onDone: () -> Void
-    @State private var pressing = false
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-
-    var body: some View {
-        ZStack {
-            Capsule().fill(UPalette.toolFill)
-            GeometryReader { geo in
-                Capsule().fill(UPalette.goldFill)
-                    .frame(width: pressing || done ? geo.size.width : 0)
-                    .animation(pressing ? .linear(duration: 1.6) : .easeOut(duration: 0.2), value: pressing)
-            }
-            .clipShape(Capsule())
-            Text(done ? "u.ob.pledge.done" : "u.ob.pledge.hold")
-                .font(.headline.weight(.heavy))
-                .foregroundStyle(pressing || done ? UPalette.onGold : UPalette.ink)
-        }
-        .frame(height: 56)
-        .contentShape(Capsule())
-        .onLongPressGesture(minimumDuration: 1.6, maximumDistance: 40) {
-            done = true
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            onDone()
-        } onPressingChanged: { pressing = $0 }
-        .accessibilityElement()
-        .accessibilityLabel(Text("u.ob.pledge.hold"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { done = true; onDone() }
-    }
-}
-
-/// An urge rises, peaks and falls.
-private struct WaveShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: UnrotWaveRide.point(0, in: rect))
-        for i in 1...60 { p.addLine(to: UnrotWaveRide.point(Double(i) / 60, in: rect)) }
-        return p
-    }
-}
-
-// MARK: - Hands-on scenes of the first run
-
-private func sceneHead(_ eyebrow: LocalizedStringKey, _ title: LocalizedStringKey, _ sub: LocalizedStringKey? = nil) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-        Text(eyebrow).font(.caption2.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(UPalette.goldLight)
-        Text(title).font(.uDisplay(30)).foregroundStyle(UPalette.ink).fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-        if let sub { Text(sub).font(.subheadline).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true) }
-    }
-    .padding(.bottom, 6)
-}
-
-/// Ride the wave by holding: a light travels up the urge, over its peak and down. Letting go
-/// early sends it back, as in the app's Breathe. VoiceOver gets one plain action.
-struct UnrotWaveRide: View {
-    @State private var progress: Double = 0
-    @State private var holding = false
-    @State private var passed = false
-    @State private var letGo = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let seconds = 6.0
-    private let tick = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
-
-    static func point(_ t: Double, in r: CGRect) -> CGPoint {
-        // A skewed bell: fast rise, slower fall.
-        let x = r.minX + r.width * t
-        let h = pow(sin(.pi * pow(t, 0.72)), 2)
-        return CGPoint(x: x, y: r.maxY - 8 - (r.height - 20) * h)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            GeometryReader { geo in
-                let r = CGRect(origin: .zero, size: geo.size)
-                ZStack(alignment: .topLeading) {
-                    WaveShape().stroke(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    WaveShape().trim(from: 0, to: progress).stroke(UPalette.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    let at = Self.point(progress, in: r)
-                    Circle().fill(UPalette.goldLight).frame(width: 18, height: 18)
-                        .shadow(color: UPalette.gold.opacity(0.8), radius: holding ? 14 : 6)
-                        .position(at)
-                }
-            }
-            .frame(height: 150)
-            .accessibilityHidden(true)
-            Text(passed ? "u.ob.wave.passed" : (letGo ? "u.ob.wave.again" : "u.ob.wave.hold"))
-                .font(.headline).foregroundStyle(passed ? UPalette.goldLight : UPalette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: 84)
-                .padding(.horizontal, 14)
-                .background(holding ? UPalette.gold.opacity(0.16) : UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(UPalette.gold.opacity(holding ? 0.7 : 0.3)) }
-                .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { _ in if !passed && !holding { holding = true; letGo = false } }
-                    .onEnded { _ in if !passed { holding = false; letGo = progress > 0.04 } })
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { progress = 1; passed = true }
-        }
-        .onReceive(tick) { _ in
-            guard !passed else { return }
-            if holding {
-                progress = min(1, progress + 1 / (30 * (reduceMotion ? 2 : seconds)))
-                if progress >= 1 {
-                    passed = true; holding = false
-                    UINotificationFeedbackGenerator().notificationOccurred(.success)
-                }
-            } else if progress > 0 {
-                progress = max(0, progress - 1 / 20)
-            }
-        }
-    }
-}
-
-/// The first trick, in the hand: a feed with no last post.
-struct UnrotEndlessFeed: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ScrollView {
-                LazyVStack(spacing: 8) {
-                    ForEach(1...3000, id: \.self) { n in
-                        HStack(spacing: 10) {
-                            Circle().fill(Color.white.opacity(0.14)).frame(width: 30, height: 30)
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text("u.ob.feed.post \(n)").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.ink)
-                                Capsule().fill(Color.white.opacity(0.12)).frame(width: CGFloat(70 + (n * 37) % 90), height: 6)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(10)
-                        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    }
-                }
-                .padding(10)
-            }
-            .frame(height: 170)
-            .background(Color(red: 0.05, green: 0.05, blue: 0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.14)) }
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            Text("u.ob.feed.try").font(.footnote).foregroundStyle(UPalette.dim)
-        }
-    }
-}
-
-/// One trick; a tap turns it over to Unrot's answer.
-struct UnrotTrickCard: View {
-    let index: Int
-    @State private var answered = false
-
-    var body: some View {
-        Button { withAnimation(.easeInOut(duration: 0.25)) { answered = true } } label: {
-            HStack(alignment: .top, spacing: 12) {
-                Text(verbatim: "\(index)").font(.uDisplay(20, weight: .bold)).foregroundStyle(answered ? UPalette.onGold : UPalette.goldLight)
-                    .frame(width: 34, height: 34)
-                    .background { if answered { Circle().fill(UPalette.goldFill) } else { Circle().strokeBorder(UPalette.gold.opacity(0.6), lineWidth: 1.5) } }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(uKey("u.ob.trick", index)).font(.headline).foregroundStyle(UPalette.ink)
-                    Text(uKey("u.ob.trick", "\(index).body")).font(.footnote).foregroundStyle(UPalette.dim)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if answered {
-                        Text(uKey("u.ob.trick", "\(index).answer")).font(.footnote.weight(.semibold))
-                            .foregroundStyle(UPalette.goldLight).fixedSize(horizontal: false, vertical: true)
-                            .transition(.opacity)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(answered ? UPalette.gold.opacity(0.45) : UPalette.cardLine) }
-        }
-        .buttonStyle(UPressStyle())
-    }
-}
-
-/// What it costs, each line with its source. Only what the person's own answers touch is tagged.
-struct UnrotCostScene: View {
-    let inBed: Bool
-    let adult: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sceneHead("u.ob.cost.eyebrow", "u.ob.cost.title")
-            if adult { card("obj_shield", "u.ob.cost.adult", "u.ob.cost.adultYou", "u.ob.cost.adultBody", nil) }
-            card("obj_target", "u.ob.cost.focus", nil, "u.ob.cost.focusBody", "u.ob.cost.focusSrc")
-            card("obj_moon", "u.ob.cost.sleep", inBed ? "u.ob.cost.sleepYou" : nil, "u.ob.cost.sleepBody", "u.ob.cost.sleepSrc")
-            card("obj_heart", "u.ob.cost.mood", nil, "u.ob.cost.moodBody", "u.ob.cost.moodSrc")
-        }
-    }
-
-    private func card(_ art: String, _ title: LocalizedStringKey, _ tag: LocalizedStringKey?, _ body: LocalizedStringKey,
-                      _ source: LocalizedStringKey?) -> some View {
-        UCard(padding: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(art).resizable().scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.headline).foregroundStyle(UPalette.ink)
-                    if let tag { Text(tag).font(.caption.weight(.semibold)).foregroundStyle(UPalette.goldLight) }
-                    Text(body).font(.footnote).foregroundStyle(UPalette.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
-                    if let source { Text(source).font(.caption2).foregroundStyle(UPalette.dim) }
-                }
-            }
-        }
-    }
-}
-
-/// Two sentences, one at a time, then two quieter ones.
-struct UnrotNotWillpowerScene: View {
-    @State private var shown = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("u.ob.nw.1").font(.uDisplay(38)).foregroundStyle(UPalette.ink.opacity(0.55)).opacity(shown > 0 ? 1 : 0)
-            Text("u.ob.nw.2").font(.uDisplay(38)).foregroundStyle(UPalette.goldLight).opacity(shown > 1 ? 1 : 0)
-            Text("u.ob.nw.3").font(.body).foregroundStyle(UPalette.dim).opacity(shown > 2 ? 1 : 0).padding(.top, 10)
-            Text("u.ob.nw.4").font(.uDisplay(22)).foregroundStyle(UPalette.ink).opacity(shown > 3 ? 1 : 0)
-        }
-        .fixedSize(horizontal: false, vertical: true)
+        .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 70)
-        .task {
-            if reduceMotion { shown = 4; return }
-            for i in 1...4 {
-                try? await Task.sleep(nanoseconds: i == 1 ? 350_000_000 : 1_150_000_000)
-                withAnimation(.easeOut(duration: 0.7)) { shown = i }
-            }
-        }
-    }
-}
-
-/// The idea of the whole app, done by hand: a feed that never stops, until the glass is over it.
-struct UnrotGlassOverFeedScene: View {
-    @State private var covered = false
-    @State private var lid: CGFloat = 1
-    @State private var frozen: Double? = nil
-    @State private var blink = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private func cover(at phase: Double) {
-        guard !covered else { return }
-        covered = true; frozen = phase
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-        if reduceMotion { lid = 0 } else { withAnimation(.spring(response: 0.8, dampingFraction: 0.6)) { lid = 0 } }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            sceneHead("u.ob.gl.eyebrow", covered ? "u.ob.gl.doneTitle" : "u.ob.gl.title", covered ? "u.ob.gl.doneBody" : "u.ob.gl.body")
-            TimelineView(.animation(paused: covered || reduceMotion)) { context in
-                let phase = frozen ?? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 5.2) / 5.2
-                ZStack(alignment: .bottom) {
-                    feed(phase)
-                        .frame(width: 124, height: 160)
-                        .background(Color(red: 0.05, green: 0.05, blue: 0.06))
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.14)) }
-                        .opacity(1 - 0.55 * Double(1 - lid))
-                        .padding(.bottom, 62)
-                    // The dome is wider than a small iPhone's column: drawn over it, so it never widens the page.
-                    Color.clear.frame(height: 400)
-                        .overlay { Image("glass_dome").resizable().scaledToFit().frame(width: 400, height: 400) }
-                        .offset(y: 84 - 190 * lid)
-                        .allowsHitTesting(false)
-                    if !covered {
-                        Text("u.ob.gl.pull").font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
-                            .opacity(blink ? 1 : 0.45)
-                    }
-                }
-                .frame(maxWidth: .infinity).frame(height: 430)
-                // The raised dome reached up over the title and its line; it now waits above the
-                // scene's top edge, still free to spill sideways and below.
-                .mask { Rectangle().padding(.horizontal, -120).padding(.bottom, -160) }
-                .contentShape(Rectangle())
-                .onTapGesture { cover(at: phase) }
-                .gesture(DragGesture(minimumDistance: 5).onChanged { if $0.translation.height > 5 { cover(at: phase) } })
-                .accessibilityElement()
-                .accessibilityLabel(Text("u.ob.gl.pull"))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { cover(at: phase) }
-            }
-        }
-        .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { blink = true } } }
-    }
-
-    private func feed(_ phase: Double) -> some View {
-        VStack(spacing: 7) {
-            ForEach(0..<9, id: \.self) { n in
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color(hue: Double((n * 47) % 100) / 100, saturation: 0.35, brightness: 0.5))
-                    .frame(height: 72)
-                    .overlay(alignment: .bottomLeading) { Capsule().fill(.white.opacity(0.5)).frame(width: 50, height: 5).padding(8) }
-            }
-        }
-        .padding(.horizontal, 8)
-        .offset(y: 250 - CGFloat(phase) * 474)
-    }
-}
-
-/// What Unrot really does on iPhone, four plain cards.
-struct UnrotHelpsScene: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sceneHead("u.ob.ch.helps", "u.ob.helps.title", "u.ob.helps.body")
-            ForEach([("obj_shield", "adult"), ("obj_hourglass", "rule"), ("obj_target", "focus"), ("obj_sprout", "glass")], id: \.1) { item in
-                UCard(padding: 14) {
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(item.0).resizable().scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(uKey("u.ob.helps.", item.1)).font(.headline).foregroundStyle(UPalette.ink)
-                            Text(uKey("u.ob.helps.", item.1 + ".body")).font(.footnote).foregroundStyle(UPalette.dim)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// The tree a day, before it ever happens: one day from seed to planted, then its three rules.
-struct UnrotTreeADayScene: View {
-    private let day = [("tree_soil", 1), ("tree_sapling", 2), ("tree_lemon", 3), ("tree_lemon", 4)]
-    private let rules = [("tree_dry", "dry"), ("glass_gold", "crack"), ("tree_pine", "grows")]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("u.ob.ch.helps").font(.caption2.weight(.bold)).tracking(1.2).textCase(.uppercase).foregroundStyle(UPalette.goldLight)
-                (Text("u.ob.trees.title1").foregroundColor(UPalette.ink) + Text(verbatim: " ")
-                    + Text("u.ob.trees.title2").foregroundColor(UPalette.goldLight))
-                    .font(.uDisplay(30)).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .padding(.bottom, 4)
-            HStack(alignment: .top, spacing: 8) {
-                ForEach(day, id: \.1) { item in
-                    let planted = item.1 == 4
-                    VStack(spacing: 6) {
-                        Image(item.0).resizable().scaledToFit().frame(height: 62)
-                            .frame(maxWidth: .infinity).frame(height: 76)
-                            .background(planted ? UPalette.gold.opacity(0.14) : UPalette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .strokeBorder(planted ? UPalette.gold : UPalette.cardLine, lineWidth: planted ? 1.5 : 1)
-                            }
-                            .accessibilityHidden(true)
-                        VStack(spacing: 0) {
-                            Text(uKey("u.ob.trees.t", item.1)).font(.caption.weight(.bold))
-                                .foregroundStyle(planted ? UPalette.goldLight : UPalette.ink)
-                            Text(uKey("u.ob.trees.s", item.1)).font(.caption2).foregroundStyle(UPalette.dim)
-                        }
-                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .padding(.bottom, 4)
-            ForEach(rules, id: \.1) { item in
-                UCard(padding: 12) {
-                    HStack(spacing: 12) {
-                        Image(item.0).resizable().scaledToFit().frame(width: 56, height: 56)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(uKey("u.ob.trees.", item.1)).font(.headline).foregroundStyle(UPalette.goldLight)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(uKey("u.ob.trees.", item.1 + ".body")).font(.footnote).foregroundStyle(UPalette.ink.opacity(0.85))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-}
-
-/// See it work: four short demos in a pager, the adult page first. Each is a small painted
-/// picture of what happens, with three numbered steps; the step happening now is lit.
-struct UnrotSeeItWork: View {
-    static let pages = 4
-    @Binding var page: Int
-    @State private var lit = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(spacing: 10) {
-            TabView(selection: $page) {
-                ForEach(0..<Self.pages, id: \.self) { index in
-                    ScrollView {
-                        demo(index)
-                            .padding(.horizontal, 22).padding(.top, 18)
-                            .frame(maxWidth: 560).frame(maxWidth: .infinity)
-                    }
-                    .scrollIndicators(.hidden)
-                    .tag(index)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            HStack(spacing: 6) {
-                ForEach(0..<Self.pages, id: \.self) { i in
-                    Capsule().fill(i == page ? UPalette.gold : Color.white.opacity(0.18))
-                        .frame(width: i == page ? 22 : 8, height: 8)
-                }
-            }
-            .accessibilityHidden(true)
-        }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: page)
-        .onChange(of: page) { _ in lit = 0 }
-        .task {
-            // The legend walks through the three steps by itself, slowly.
-            guard !reduceMotion else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 1_800_000_000)
-                withAnimation(.easeInOut(duration: 0.3)) { lit = (lit + 1) % 3 }
-            }
-        }
-    }
-
-    private func demo(_ index: Int) -> some View {
-        let n = index + 1
-        let total = Self.pages
-        return VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("u.ob.demo.of \(n) \(total)").font(.caption2.weight(.bold)).tracking(1.2).textCase(.uppercase)
-                    .foregroundStyle(UPalette.goldLight)
-                (Text(uKey("u.ob.demo.", "\(n).a")).foregroundColor(UPalette.ink) + Text(verbatim: " ")
-                    + Text(uKey("u.ob.demo.", "\(n).b")).foregroundColor(UPalette.goldLight))
-                    .font(.uDisplay(30)).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            scene(index)
-                .frame(maxWidth: .infinity)
-                .frame(height: 250)
-                .background(Color(red: 0.05, green: 0.05, blue: 0.06), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.14)) }
-                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .padding(.horizontal, 18)
-                .accessibilityElement(children: .combine)
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(1...3, id: \.self) { s in
-                    let now = s - 1 == lit || reduceMotion
-                    HStack(spacing: 10) {
-                        Text(verbatim: "\(s)").font(.footnote.weight(.bold))
-                            .foregroundStyle(now ? UPalette.onGold : UPalette.goldLight)
-                            .frame(width: 26, height: 26)
-                            .background { if now { Circle().fill(UPalette.goldFill) } else { Circle().strokeBorder(UPalette.gold.opacity(0.6), lineWidth: 1.5) } }
-                        Text(uKey("u.ob.demo.", "\(n).s\(s)")).font(.subheadline.weight(now ? .semibold : .regular))
-                            .foregroundStyle(UPalette.ink.opacity(now ? 1 : 0.6))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func scene(_ index: Int) -> some View {
-        switch index {
-        case 0: closedPage
-        case 1: feedClosed
-        case 2: breathFirst
-        default: night
-        }
-    }
-
-    /// The calm page that comes up instead of an adult page.
-    private var closedPage: some View {
-        VStack(spacing: 0) {
-            Text("u.ob.demo.browser").font(.caption2).foregroundStyle(UPalette.dim)
-                .frame(maxWidth: .infinity).padding(.vertical, 7)
-                .background(Color.white.opacity(0.06))
-            Spacer(minLength: 0)
-            VStack(spacing: 8) {
-                Image("obj_shield").resizable().scaledToFit().frame(width: 46, height: 46)
-                    .frame(width: 70, height: 70)
-                    .overlay { Circle().strokeBorder(UPalette.gold.opacity(0.75), lineWidth: 2) }
-                    .accessibilityHidden(true)
-                Text("u.ob.demo.closed").font(.uDisplay(19)).foregroundStyle(UPalette.ink)
-                Text("u.ob.demo.wave").font(.footnote).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("u.ob.demo.breathe").font(.caption.weight(.bold)).foregroundStyle(UPalette.goldLight)
-                    .padding(.horizontal, 14).padding(.vertical, 7)
-                    .background(UPalette.gold.opacity(0.16), in: Capsule())
-            }
-            .padding(.horizontal, 16)
-            Spacer(minLength: 0)
-        }
-    }
-
-    /// A feed app opened: the feed is closed, with the person's own note.
-    private var feedClosed: some View {
-        VStack(spacing: 10) {
-            Text("u.ob.demo.tabs").font(.caption2).foregroundStyle(Color.white.opacity(0.55)).padding(.top, 14)
-            Spacer(minLength: 0)
-            VStack(spacing: 6) {
-                Image("obj_hand").resizable().scaledToFit().frame(width: 50, height: 50).accessibilityHidden(true)
-                Text("u.ob.demo.feedClosed").font(.headline).foregroundStyle(UPalette.ink)
-                Text("u.ob.demo.note").font(.uDisplay(.footnote)).foregroundStyle(UPalette.goldLight)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity)
-            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(UPalette.cardLine) }
-            .padding(.horizontal, 16)
-            Spacer(minLength: 0)
-        }
-    }
-
-    /// A wait before a chosen app: a breath, and closing is the big button.
-    private var breathFirst: some View {
-        VStack(spacing: 8) {
-            Spacer(minLength: 0)
-            ZStack {
-                Circle().stroke(Color.white.opacity(0.12), lineWidth: 6)
-                Circle().trim(from: 0, to: 0.6).stroke(UPalette.gold, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(verbatim: "8").font(.uDisplay(28)).foregroundStyle(UPalette.ink)
-            }
-            .frame(width: 78, height: 78)
-            .accessibilityHidden(true)
-            Text("u.ob.demo.breatheIn").font(.uDisplay(17)).foregroundStyle(UPalette.ink)
-            // The screen's one gold button is below; the demo's own button stays a quiet tint.
-            Text("u.ob.demo.closeIt").font(.caption.weight(.heavy)).foregroundStyle(UPalette.goldLight)
-                .frame(maxWidth: .infinity).padding(.vertical, 9)
-                .background(UPalette.gold.opacity(0.2), in: Capsule())
-                .overlay { Capsule().strokeBorder(UPalette.gold.opacity(0.6)) }
-                .padding(.horizontal, 30)
-            Text("u.ob.demo.openAnyway").font(.caption2).foregroundStyle(UPalette.dim)
-            Spacer(minLength: 0)
-        }
-    }
-
-    /// Quiet hours: the chosen apps sleep till morning.
-    private var night: some View {
-        VStack(spacing: 8) {
-            Spacer(minLength: 0)
-            Image("obj_moon").resizable().scaledToFit().frame(width: 58, height: 58).accessibilityHidden(true)
-            Text("u.ob.demo.quiet").font(.headline).foregroundStyle(UPalette.night)
-            Text("u.ob.demo.asleep").font(.footnote).foregroundStyle(UPalette.night.opacity(0.85)).multilineTextAlignment(.center)
-            Text("u.ob.demo.note").font(.uDisplay(.footnote)).foregroundStyle(UPalette.night)
-                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(LinearGradient(colors: [Color(red: 0.08, green: 0.08, blue: 0.16), Color(red: 0.04, green: 0.04, blue: 0.07)],
-                                   startPoint: .top, endPoint: .bottom))
-    }
-}
-
-/// The first weeks, as a line with four stops. Nothing is promised.
-struct UnrotExpectScene: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            sceneHead("u.ob.expect.eyebrow", "u.ob.expect.title", "u.ob.expect.body")
-            ForEach(1...4, id: \.self) { i in
-                HStack(alignment: .top, spacing: 14) {
-                    VStack(spacing: 0) {
-                        Circle().fill(i == 1 ? UPalette.gold : Color.clear).frame(width: 14, height: 14)
-                            .overlay { Circle().strokeBorder(UPalette.gold, lineWidth: 2) }
-                        if i < 4 { Rectangle().fill(UPalette.gold.opacity(0.3)).frame(width: 2).frame(maxHeight: .infinity) }
-                    }
-                    .padding(.top, 3)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(uKey("u.ob.expect.", i)).font(.headline).foregroundStyle(UPalette.goldLight)
-                        Text(uKey("u.ob.expect.", "\(i).body")).font(.subheadline).foregroundStyle(UPalette.ink.opacity(0.85))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.bottom, 20)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            .padding(.top, 6)
-        }
-    }
-}
-
-/// Four small moments of a day; each opens on a tap.
-struct UnrotDayScene: View {
-    @State private var open: Set<Int> = [1]
-    private let art = ["obj_sun", "obj_pause", "obj_lifebuoy", "obj_moon"]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sceneHead("u.ob.day.eyebrow", "u.ob.day.title", "u.ob.day.body")
-            ForEach(1...4, id: \.self) { i in
-                Button { withAnimation(.easeInOut(duration: 0.25)) { _ = open.insert(i) } } label: {
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(art[i - 1]).resizable().scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(uKey("u.ob.day.", "\(i).when")).font(.caption2.weight(.bold)).tracking(1).textCase(.uppercase)
-                                .foregroundStyle(UPalette.dim)
-                            Text(uKey("u.ob.day.", "\(i).do")).font(.headline).foregroundStyle(UPalette.ink)
-                            if open.contains(i) {
-                                Text(uKey("u.ob.day.", "\(i).how")).font(.footnote).foregroundStyle(UPalette.goldLight)
-                                    .fixedSize(horizontal: false, vertical: true).transition(.opacity)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(UPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(open.contains(i) ? UPalette.gold.opacity(0.4) : UPalette.cardLine) }
-                }
-                .buttonStyle(UPressStyle())
-            }
-        }
-    }
-}
-
-/// The first screen a new person sees, the same act as on Android: only the earth and a glowing
-/// seed. They pull the seed down, the glass comes down over it, a sprout comes up, and one line
-/// says what the whole app is. Then the questions start.
-struct UnrotPlantOpening: View {
-    let onDone: () -> Void
-
-    @State private var planted = false
-    @State private var drop: CGFloat = 0      // 0 = the seed waits above the earth, 1 = it is in the soil
-    @State private var lid: CGFloat = 1       // 1 = the glass is away above, 0 = it has closed
-    @State private var sprout: CGFloat = 0
-    @State private var grown = false
-    @State private var bob = false
-    @State private var hand = false
-    @State private var footShown = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private func plant() {
-        guard !planted else { return }
-        planted = true
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        if reduceMotion {
-            drop = 1; lid = 0; sprout = 1; grown = true
-            return
-        }
-        withAnimation(.easeInOut(duration: 0.65)) { drop = 1 }
-        // The glass comes down and settles over the seed, then the sprout shows.
-        withAnimation(.spring(response: 0.9, dampingFraction: 0.62).delay(0.9)) { lid = 0 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.1) {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            withAnimation(.easeInOut(duration: 1.2)) { sprout = 1 }
-            withAnimation(.easeInOut(duration: 0.6)) { grown = true }
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 8) {
-                Text(grown ? "u.op.grownTitle" : "u.op.title").font(.uDisplay(31)).foregroundStyle(UPalette.ink)
-                    .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-                Text(grown ? "u.op.grownBody" : "u.op.sub").font(.system(size: 15.5)).foregroundStyle(UPalette.dim)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, minHeight: 104, alignment: .top)
-            .id(grown).transition(.opacity)
-            // The painting is wider than the text column on a small iPhone; it must not widen the page.
-            Color.clear.overlay { jar }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .onTapGesture { plant() }
-                .gesture(DragGesture(minimumDistance: 6).onChanged { if $0.translation.height > 6 { plant() } })
-                .accessibilityElement()
-                .accessibilityLabel(Text("u.op.plant"))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { plant() }
-            // Once it is in, the seed is today's seed: the day it grows through, and the way on.
-            if grown { UnrotSeedDayLine().padding(.bottom, 18).transition(.opacity) }
-            VStack(spacing: 10) {
-                if grown { UGoldButton(title: "u.op.go", wide: true, action: onDone).transition(.opacity) }
-                // The foot of the page says what is ahead, so it is never empty.
-                Text("u.op.foot").font(grown ? .caption : .subheadline).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
-                    .opacity(footShown ? 1 : 0)
-            }
-            .frame(minHeight: 58)
-        }
-        .padding(.horizontal, 24).padding(.top, 40).padding(.bottom, 16)
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-        .background {
-            RadialGradient(colors: [UPalette.gold.opacity(planted ? 0.20 : 0.10), .clear], center: .center, startRadius: 0, endRadius: 340)
-                .ignoresSafeArea()
-        }
-        .onAppear {
-            withAnimation(.easeIn(duration: 0.6).delay(1.5)) { footShown = true }
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { bob = true }
-            withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: false).delay(0.8)) { hand = true }
-        }
-    }
-
-    /// The jar in two pieces: the base with bare soil, and the glass that arrives from above.
-    private var jar: some View {
-        let side: CGFloat = 380
-        let edge = RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: side * 0.5)
-        return ZStack(alignment: .top) {
-            // Only the earth and its stand: everything above the soil is cut away.
-            Image("glass_base").resizable().scaledToFit()
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .clear, location: 0.53),
-                                             .init(color: .black, location: 0.62), .init(color: .black, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
-                .mask(edge)
-            // The seed: a small light that falls a short way into the soil.
-            ZStack {
-                Circle().fill(RadialGradient(colors: [Color(red: 0.973, green: 0.910, blue: 0.753).opacity(0.55), .clear],
-                                             center: .center, startRadius: 0, endRadius: 46)).frame(width: 92, height: 92)
-                Ellipse().fill(LinearGradient(colors: [Color(red: 0.973, green: 0.910, blue: 0.753), Color(red: 0.773, green: 0.604, blue: 0.310)],
-                                              startPoint: .top, endPoint: .bottom)).frame(width: 20, height: 30)
-            }
-            .scaleEffect(1 - 0.55 * drop)
-            .offset(y: side * 0.30 + side * 0.21 * drop + (planted ? 0 : (bob ? 6 : 0)))
-            .opacity(Double(1 - drop) * Double(min(1, max(0, (lid - 0.5) * 2))))
-            Image("glass_dome").resizable().scaledToFit()
-                .offset(y: -side * 0.5 * lid)
-                .opacity(Double(min(1, max(0, (1 - lid) * 2.4)) * (1 - sprout)))
-            Image("glass_seed").resizable().scaledToFit().mask(edge).opacity(Double(sprout))
-            // One hint only, for the one movement that is not a button: the finger pulls the seed down.
-            if !planted && !reduceMotion {
-                Image("obj_point").resizable().scaledToFit().frame(width: 54, height: 54)
-                    .shadow(color: .black.opacity(0.5), radius: 4, y: 4)
-                    .offset(x: 30, y: side * 0.36 + (hand ? 78 : 0))
-                    .opacity(hand ? 0 : 0.95)
-                    .accessibilityHidden(true)
-            }
-        }
-        .frame(width: side, height: side)
-        .offset(y: bob ? -4 : 0)
-    }
-}
-
-/// Today's seed, across one day: a mark at the start (now), then 9 am, 1 pm, 6 pm and tonight.
-struct UnrotSeedDayLine: View {
-    private let stops: [(LocalizedStringKey, CGFloat)] = [("u.op.day.9", 0.30), ("u.op.day.13", 0.52), ("u.op.day.18", 0.76), ("u.op.day.night", 0.95)]
-    private let now: CGFloat = 0.06
-
-    var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            ZStack(alignment: .topLeading) {
-                Capsule().fill(Color.white.opacity(0.12)).frame(height: 4).offset(y: 6)
-                Capsule().fill(UPalette.gold).frame(width: w * now, height: 4).offset(y: 6)
-                Circle().fill(UPalette.goldLight).frame(width: 16, height: 16)
-                    .shadow(color: UPalette.gold.opacity(0.8), radius: 6)
-                    .position(x: w * now, y: 8)
-                ForEach(stops, id: \.1) { stop in
-                    Circle().fill(Color.white.opacity(0.35)).frame(width: 6, height: 6).position(x: w * stop.1, y: 8)
-                    Text(stop.0).font(.caption2.weight(.semibold)).foregroundStyle(UPalette.dim).fixedSize()
-                        .position(x: w * stop.1, y: 30)
-                }
-            }
-        }
-        .frame(height: 40)
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityElement()
-        .accessibilityLabel(Text("u.op.day.a11y"))
+        .background(UPalette.base.ignoresSafeArea())
+        .presentationDetents([.medium])
+        .preferredColorScheme(.dark)
     }
 }

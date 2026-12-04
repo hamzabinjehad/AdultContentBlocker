@@ -11,7 +11,7 @@ body.op { min-height: 100vh; background: radial-gradient(900px 420px at 18% -8%,
 .op-stage .u-live { width: min(330px, 78vw); aspect-ratio: 1; }
 .op-stage .u-jar { width: 100%; height: 100%; }
 .op-eb { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); position: relative; }
-.op-big { font: 400 clamp(46px, 7vw, 76px)/1.05 var(--serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; position: relative; }
+.op-big { font: 400 clamp(46px, 7vw, 76px)/1.05 var(--serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; position: relative; }
 .op-h { font: 400 clamp(34px, 5vw, 52px)/1.06 var(--serif); letter-spacing: -.02em; margin: 0; position: relative; text-wrap: balance; }
 .op-lead { font-size: 15.5px; line-height: 1.5; color: var(--body-quiet); max-width: 34em; margin: 0; position: relative; }
 .op-lead b { color: var(--gold-text); font-weight: 500; }
@@ -34,7 +34,7 @@ body.op { min-height: 100vh; background: radial-gradient(900px 420px at 18% -8%,
 .op-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
 .op-tile { padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
 .op-tile img { width: 36px; height: 36px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .5)); }
-.op-tile b { display: block; font: 400 26px/1 var(--serif); font-variant-numeric: tabular-nums; }
+.op-tile b { display: block; font: 400 26px/1 var(--serif); font-variant-numeric: tabular-nums lining-nums; }
 .op-tile small { color: var(--quiet); font-size: 12px; }
 .op-rule { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
 .op-rule + .op-rule { border-top: 1px solid var(--hair); }
@@ -57,7 +57,7 @@ body.op { min-height: 100vh; background: radial-gradient(900px 420px at 18% -8%,
 .br-ring .tr { stroke: rgba(246, 243, 237, .12); }
 .br-ring .fi { stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 358.1; stroke-dashoffset: 358.1; transition: stroke-dashoffset .4s linear; }
 .br-ring canvas { position: absolute; inset: 9%; width: 82%; height: 82%; }
-.br-ring span { position: relative; font: 400 30px var(--serif); color: var(--gold-ink); font-variant-numeric: tabular-nums; }
+.br-ring span { position: relative; font: 400 30px var(--serif); color: var(--gold-ink); font-variant-numeric: tabular-nums lining-nums; }
 .br-word { font: 400 26px/1.15 var(--serif); margin: 0; }
 .br-hint { color: var(--quiet); font-size: 13px; margin: 0; }
 .br-dots { display: flex; gap: 7px; }
@@ -80,3 +80,43 @@ body.op { min-height: 100vh; background: radial-gradient(900px 420px at 18% -8%,
   .op-two { grid-template-columns: minmax(0, 1fr); }
   .op-stage .u-live { width: min(240px, 64vw); }
 }
+
+/* Numbers in the round sans: Chromium has no New York, and Georgia's figures are always
+   old-style, so a serif "0 m" read as "o m". */
+.op-big, .op-tile b, .br-ring span { font-family: var(--rounded); font-weight: 300; letter-spacing: -.03em; }
+
+/* Today (design/unlure-extension-2026-11-29, piece 3): the tree large on the
+   left with the day line, the forest and the day's numbers on the right. */
+.op-two.today { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; }
+.today .op-stage { gap: 2px; padding-top: 8px; }
+.today .op-h { margin-top: 6px; font-size: clamp(36px, 4.2vw, 46px); }
+.op-sub { margin: 0; font-size: 13.5px; color: var(--quiet); position: relative; }
+.today .op-stage .tree-jar { width: min(320px, 74vw); margin-top: 4px; }
+.today .op-stage .u-dayline { width: min(380px, 84vw); }
+.op-reason { margin: 14px 0 0; font-size: 18px; color: var(--gold-text); position: relative; }
+.op-gold { color: var(--gold-text); font-size: 12.5px; font-weight: 650; }
+.op-fine { margin: 8px 0 0; display: block; font-size: 11.5px; color: #6f6b64; }
+.op-forest { display: flex; gap: 6px; align-items: flex-end; }
+.op-forest > div { flex: 1; max-width: 62px; text-align: center; font-size: 10.5px; color: var(--quiet); }
+.op-forest img { display: block; width: 100%; height: 48px; object-fit: contain; margin-bottom: 4px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }
+.op-forest .today img { opacity: .4; filter: grayscale(1); }
+.op-total { font: 300 30px/1 var(--rounded); letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; }
+.today .op-hours { height: 70px; gap: 3px; }
+.today .op-hours i { background: #2b2a28; }
+.today .op-hours i.on { background: rgba(255, 255, 255, .24); }
+.today .op-hours i.peak { background: linear-gradient(180deg, var(--gold), #8a7445); }
+.today .op-axis { color: #6f6b64; font-size: 10.5px; }
+.op-cmp { margin: 9px 0 0; font-size: 12.5px; color: var(--quiet); }
+.op-cmp b { color: var(--gold-text); font-weight: 650; }
+.op-sites { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hair); display: grid; gap: 10px; }
+.op-sites .op-site + .op-site { margin-top: 0; }
+.op-sites > small.op-fine { margin: 0; }
+.op-rules .op-rule .u-ic { width: 30px; height: 30px; }
+.op-kept { flex: none; font-size: 11.5px; font-weight: 700; color: #8fd39a; background: rgba(143, 211, 154, .13); border-radius: 999px; padding: 3px 10px; }
+.op-foot .u-btn.pill { border-radius: 999px; }
+.op-foot .u-ic { width: 24px; height: 24px; }
+@media (max-width: 780px) {
+  .op-two.today { grid-template-columns: minmax(0, 1fr); }
+  .today .op-stage .tree-jar { width: min(260px, 70vw); }
+}
+.today .op-empty { font-size: 12.5px; color: var(--quiet); margin-top: 8px; }

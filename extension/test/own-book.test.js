@@ -166,5 +166,34 @@ function after(book, messages, now = NOON) {
 check(B.waitSeconds(0) === 10 && B.waitSeconds(10) === 30, "the pause grows to thirty seconds at most");
 check(B.snoozeDelay(0) === 30 && B.snoozeDelay(20) === 600, "the wait for more time is capped at ten minutes");
 
+// ── The phone app's start day ───────────────────────────────────────────
+{
+  const started = run(B.emptyBook(), { op: "day" }).book;
+  const earlier = NOON - 9 * 86400000;
+  const { book, reply } = run(started, { op: "since", at: earlier });
+  check(reply.ok && book.since === earlier, "an earlier start day from the app is taken");
+  check(run(book, { op: "since", at: NOON - 86400000 }).book === book, "a later one changes nothing");
+  check(!run(book, { op: "since", at: NOON + 86400000 }).reply.ok, "a day in the future is refused");
+  check(!run(book, { op: "since", at: "x" }).reply.ok, "so is a word");
+}
+
+// ── The phone app's Focus, mirrored ─────────────────────────────────────
+{
+  let book = run(B.emptyBook(), { op: "day" }).book;
+  ({ book } = run(book, { op: "appFocus", until: NOON + 30 * MIN }));
+  check(book.focus?.app === true && book.focus.until === NOON + 30 * MIN, "the app's Focus runs here with its own end");
+  check(run(book, { op: "decide", url: "https://www.youtube.com/" }).reply.reason === "focus", "a site that pulls closes");
+  check(run(book, { op: "decide", url: "https://docs.example.org/" }).reply.action === "allow", "other sites stay open");
+  check(run(book, { op: "appFocus", until: NOON + 30 * MIN }).book === book, "the same answer again changes nothing");
+  ({ book } = run(book, { op: "appFocus", until: NOON + 45 * MIN }));
+  check(book.focus.until === NOON + 45 * MIN && book.focus.startedAt === NOON, "lengthened in the app, lengthened here");
+  ({ book } = run(book, { op: "appFocus", until: 0 }, NOON + 10 * MIN));
+  check(book.focus === null && book.today.focusCount === 1, "ended in the app, ended here and counted");
+  let own = run(B.emptyBook(), { op: "open", what: "focus", minutes: 60 }).book;
+  check(run(own, { op: "appFocus", until: 0 }).book === own, "a Focus started in Safari is not ended by the app");
+  check(run(own, { op: "appFocus", until: NOON + 30 * MIN }).book === own, "nor shortened");
+  check(B.cleanBook(JSON.parse(JSON.stringify(book.focus ? book : run(B.emptyBook(), { op: "appFocus", until: NOON + MIN }).book))).focus.app === true, "the mark survives being stored");
+}
+
 print(`  ${checks - failures}/${checks} checks passed`);
 if (failures) quit(1);

@@ -1,20 +1,22 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Your day · Unlure</title>
+<title>Today · Unlure</title>
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="own-pages.css">
 </head>
 <body class="op">
 <main class="op-wrap">
   <p class="op-top"><img src="icons/sprout.webp" alt=""><span>Unlure</span><span class="sp"><button type="button" class="u-chip" id="openSettings">Settings</button></span></p>
-  <div class="op-two">
-    <section class="op-stage" aria-labelledby="total">
+  <div class="op-two today">
+    <section class="op-stage" aria-labelledby="treeTitle">
       <span class="u-lamp" aria-hidden="true"></span>
-      <span class="u-live" aria-hidden="true"><span class="halo"></span><img class="u-jar" id="jar" src="glass-sapling.webp" alt=""><span class="glint"></span></span>
       <span class="op-eb" id="date"></span>
-      <div class="op-big" id="total">–</div>
-      <p class="op-lead" id="lead"></p>
+      <h1 class="op-h" id="treeTitle">Today</h1>
+      <p class="op-sub" id="treeLine"></p>
+      <span class="u-live tree-jar" aria-hidden="true"><span class="halo"></span><span class="tj-glow"></span><img class="tj-glass" src="tree/glass_empty.webp" alt=""><img class="tj-tree" alt=""><img class="tj-dome" src="tree/glass_dome.webp" alt=""><span class="glint"></span></span>
+      <div class="u-dayline" id="dayLine"></div>
+      <p class="op-reason u-serif" id="reason" dir="auto" hidden></p>
     </section>
     <div class="op-col" id="cards"></div>
   </div>

@@ -58,10 +58,16 @@ UNROT_OVERRIDES = {
     # Hisn's Safari background is the scanner; Unrot's background imports it.
     "scanner.js": "ios/HisnWebExtension/background.js",
     "edition.js": "extension/unrot/edition.js",
-    # Unrot's own closed page, with a link into the app's closed page (unrot://closed).
+    # Unrot's own closed page: Chrome's living one (unrot/blocked.js, unrot/blocked-life.js),
+    # with a link into the app's closed page (unrot://closed).
     "blocked.html": "ios/UnrotWebExtension/blocked.html",
     "blocked.js": "ios/UnrotWebExtension/blocked.js",
+    # Short videos: Safari has no registered scripts, so a gate holds content/short-video.js
+    # back until the person chooses it in settings.
+    "content/short-video-gate.js": "ios/UnrotWebExtension/short-video-gate.js",
 }
+# Hisn's Safari settings page: Unrot's own settings page (unrot/settings.html) takes its place.
+UNROT_DROPS = ("options.html", "options.js", "options.css")
 UNROT_RESOURCES = {
     "lib/distraction.js": "extension/lib/distraction.js",
     "lib/generation.js": "extension/lib/generation.js",
@@ -85,7 +91,13 @@ UNROT_RESOURCES = {
     "worker/state.js": "extension/worker/state.js",
     "worker/unrot-page.js": "extension/worker/unrot-page.js",
     "worker/unrot.js": "extension/worker/unrot.js",
+    "content/short-video.js": "extension/content/short-video.js",
     "unrot/alive.js": "extension/unrot/alive.js",
+    "unrot/blocked-life.js": "extension/unrot/blocked-life.js",
+    "unrot/settings.html": "extension/unrot/settings.html",
+    "unrot/settings.js": "extension/unrot/settings.js",
+    "unrot/settings.css": "extension/unrot/settings.css",
+    "unrot/settings-model.js": "extension/unrot/settings-model.js",
     "unrot/glass-tree.webp": "extension/unrot/glass-tree.webp",
     "unrot/blocked.js": "extension/unrot/blocked.js",
     "unrot/breathe.html": "extension/unrot/breathe.html",
@@ -99,6 +111,22 @@ UNROT_RESOURCES = {
     "unrot/page.js": "extension/unrot/page.js",
     "unrot/pages.css": "extension/unrot/pages.css",
     "unrot/popup-state.js": "extension/unrot/popup-state.js",
+    # Today's tree (a tree a day, as in the apps) and the ring of adult switches.
+    "unrot/tree.js": "extension/unrot/tree.js",
+    "unrot/tree-view.js": "extension/unrot/tree-view.js",
+    "unrot/protect.js": "extension/unrot/protect.js",
+    "unrot/tree/glass_empty.webp": "extension/unrot/tree/glass_empty.webp",
+    "unrot/tree/glass_dome.webp": "extension/unrot/tree/glass_dome.webp",
+    "unrot/tree/tree_soil.webp": "extension/unrot/tree/tree_soil.webp",
+    "unrot/tree/tree_sapling.webp": "extension/unrot/tree/tree_sapling.webp",
+    "unrot/tree/tree_oak.webp": "extension/unrot/tree/tree_oak.webp",
+    "unrot/tree/tree_pine.webp": "extension/unrot/tree/tree_pine.webp",
+    "unrot/tree/tree_olive.webp": "extension/unrot/tree/tree_olive.webp",
+    "unrot/tree/tree_cherry.webp": "extension/unrot/tree/tree_cherry.webp",
+    "unrot/tree/tree_maple.webp": "extension/unrot/tree/tree_maple.webp",
+    "unrot/tree/tree_lemon.webp": "extension/unrot/tree/tree_lemon.webp",
+    "unrot/tree/tree_willow.webp": "extension/unrot/tree/tree_willow.webp",
+    "unrot/tree/tree_dry.webp": "extension/unrot/tree/tree_dry.webp",
     "unrot/popup.css": "extension/unrot/popup.css",
     "unrot/popup.html": "extension/unrot/popup.html",
     "unrot/popup.js": "extension/unrot/popup.js",
@@ -109,7 +137,9 @@ UNROT_RESOURCES = {
     "unrot/glass-sapling.webp": "extension/unrot/glass-sapling.webp",
     "unrot/glass-seed.webp": "extension/unrot/glass-seed.webp",
     "unrot/glass-sprout.jpg": "extension/unrot/glass-sprout.jpg",
+    "unrot/icons/toolbar-16.png": "extension/unrot/icons/toolbar-16.png",
     "unrot/icons/toolbar-32.png": "extension/unrot/icons/toolbar-32.png",
+    "unrot/icons/toolbar-48.png": "extension/unrot/icons/toolbar-48.png",
     "unrot/icons/toolbar-128.png": "extension/unrot/icons/toolbar-128.png",
     "unrot/icons/bolt.webp": "extension/unrot/icons/bolt.webp",
     "unrot/icons/book.webp": "extension/unrot/icons/book.webp",
@@ -119,6 +149,7 @@ UNROT_RESOURCES = {
     "unrot/icons/globe.webp": "extension/unrot/icons/globe.webp",
     "unrot/icons/hourglass.webp": "extension/unrot/icons/hourglass.webp",
     "unrot/icons/incognito.webp": "extension/unrot/icons/incognito.webp",
+    "unrot/icons/lifebuoy.webp": "extension/unrot/icons/lifebuoy.webp",
     "unrot/icons/laptop.webp": "extension/unrot/icons/laptop.webp",
     "unrot/icons/leaf.webp": "extension/unrot/icons/leaf.webp",
     "unrot/icons/lock.webp": "extension/unrot/icons/lock.webp",
@@ -240,7 +271,8 @@ def edition_resources(edition: str = "hisn") -> dict[str, str]:
         raise Rejected(f"unknown edition: {edition}")
     if edition == "hisn":
         return dict(RESOURCES)
-    return {**RESOURCES, **UNROT_RESOURCES, **UNROT_OVERRIDES}
+    kept = {name: source for name, source in RESOURCES.items() if name not in UNROT_DROPS}
+    return {**kept, **UNROT_RESOURCES, **UNROT_OVERRIDES}
 
 
 def stage(output: Path, repo: Path = ROOT, edition: str = "hisn") -> dict:

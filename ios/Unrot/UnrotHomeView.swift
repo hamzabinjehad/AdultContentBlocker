@@ -240,7 +240,7 @@ struct UnrotHomeView: View {
     private func jarSize(_ size: CGSize) -> CGFloat {
         // header, title, day line, seed pill or tomorrow, the first-days card, the Fix line, tools, help
         let fixed: CGFloat = 56 + 112 + (cracked ? 96 : 44) + (seedPillShown ? 50 : 32)
-            + (firstDaysShown ? 120 : 0) + (gap != nil ? 88 : 0) + (streakShown && plaque == nil ? 24 : 0) + 96 + Self.bottomChrome
+            + (firstDaysShown ? 144 : 0) + (gap != nil ? 88 : 0) + (streakShown && plaque == nil ? 24 : 0) + 96 + Self.bottomChrome
         let fit = (size.height - fixed) / 0.775
         let wide = min(size.width, sizeClass == .regular ? 560 : size.width) * 1.04
         let floor: CGFloat = size.height < 700 ? 150 : 200
@@ -626,7 +626,7 @@ struct UnrotHomeView: View {
                         .accessibilityHidden(true)
                 }
             }
-            .frame(minHeight: 36)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

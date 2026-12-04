@@ -3,6 +3,9 @@ import FamilyControls
 import ManagedSettings
 import UserNotifications
 import Foundation
+#if UNROT
+import SafariServices
+#endif
 
 final class ActivityMonitor: DeviceActivityMonitor {
     private let budget = ManagedSettingsStore(named: .init(AppUsageConfiguration.budgetStoreName))
@@ -26,6 +29,9 @@ final class ActivityMonitor: DeviceActivityMonitor {
     private let serverWait: TimeInterval = 5
 
     override func intervalDidStart(for activity: DeviceActivityName) {
+        #if UNROT
+        if activity.rawValue.hasPrefix(UnlureSafariGuard.activityPrefix) { checkSafariGuard(); return }
+        #endif
         defer { checkLayers() }
         #if !UNROT
         // Prayer calm (Islamic edition): every app closes for the prayer; calls stay open, as iOS keeps them.
@@ -76,6 +82,9 @@ final class ActivityMonitor: DeviceActivityMonitor {
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
+        #if UNROT
+        if activity.rawValue.hasPrefix(UnlureSafariGuard.activityPrefix) { checkSafariGuard(); return }
+        #endif
         #if !UNROT
         if activity.rawValue.hasPrefix(Self.prayerCalmPrefix) {
             ManagedSettingsStore(named: .init(Self.prayerCalmStore)).clearAllSettings()
@@ -214,6 +223,46 @@ final class ActivityMonitor: DeviceActivityMonitor {
     /// Re-checks Hisn's own Screen Time settings during a commitment and tells the
     /// person, in their language, which layer stopped. Read-only: it restores nothing
     /// and never asks for notification permission (the app asks, with an explanation).
+    #if UNROT
+    /// Keep Unlure on in Safari: asks iOS whether the extension is on and closes Safari's
+    /// websites while it is off (opens them when it is back). Tells the person once when it closes.
+    private func checkSafariGuard() {
+        guard let defaults = UserDefaults(suiteName: AppUsageConfiguration.group),
+              defaults.bool(forKey: UnlureSafariGuard.wantedKey),
+              let id = defaults.string(forKey: UnlureSafariGuard.extensionIdKey) else { return }
+        var extensionOn: Bool?
+        if #available(iOS 26.2, *) {
+            let done = DispatchSemaphore(value: 0)
+            SFSafariExtensionManager.getStateOfExtension(withIdentifier: id) { state, error in
+                if error == nil, let state { extensionOn = state.isEnabled }
+                done.signal()
+            }
+            _ = done.wait(timeout: .now() + serverWait)
+        }
+        let approved = AuthorizationCenter.shared.authorizationStatus == .approved
+        let store = ManagedSettingsStore(named: .init(UnlureSafariGuard.store))
+        let wasClosed = defaults.bool(forKey: UnlureSafariGuard.closedKey)
+        switch UnlureSafariGuard.decide(wanted: true, screenTimeApproved: approved, extensionOn: extensionOn) {
+        case .close:
+            store.shield.webDomainCategories = .all()
+            defaults.set(true, forKey: UnlureSafariGuard.closedKey)
+            if !wasClosed, let title = defaults.string(forKey: UnlureSafariGuard.titleKey),
+               let body = defaults.string(forKey: UnlureSafariGuard.bodyKey) {
+                let content = UNMutableNotificationContent()
+                content.title = title
+                content.body = body
+                UNUserNotificationCenter.current().add(UNNotificationRequest(
+                    identifier: "unlure.safariGuard", content: content, trigger: nil))
+            }
+        case .open:
+            store.clearAllSettings()
+            defaults.set(false, forKey: UnlureSafariGuard.closedKey)
+        case .keep:
+            break
+        }
+    }
+    #endif
+
     private func checkLayers() {
         guard let defaults = UserDefaults(suiteName: AppUsageConfiguration.group) else { return }
         let storage = DefaultsRuleStorage(defaults: defaults)

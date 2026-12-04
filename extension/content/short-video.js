@@ -54,29 +54,41 @@
   globalThis.__hisnShortVideoStarted = true;
 
   const blockPage = chrome.runtime.getURL("blocked.html?reason=shortvideo");
-  let last = "";
-  function check() {
-    if (location.href === last) return;
-    last = location.href;
-    // replace, not assign: nothing to go Back to.
-    if (isShortVideo(location.href)) location.replace(blockPage);
-  }
-  check();
-  setInterval(check, POLL_MS);
-  addEventListener("popstate", check);
-  addEventListener("yt-navigate-finish", check, true);
-  // Catch a tap on a link before the app starts the video, rather than half a
-  // second after the address changes.
-  addEventListener("click", (event) => {
-    const link = event.target?.closest?.("a[href]");
-    if (link && isShortVideo(link.href)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      location.replace(blockPage);
-    }
-  }, true);
 
-  const style = document.createElement("style");
-  style.textContent = `${HIDDEN.join(",\n")} { display: none !important; }`;
-  (document.head || document.documentElement).appendChild(style);
+  function start() {
+    let last = "";
+    function check() {
+      if (location.href === last) return;
+      last = location.href;
+      // replace, not assign: nothing to go Back to.
+      if (isShortVideo(location.href)) location.replace(blockPage);
+    }
+    check();
+    setInterval(check, POLL_MS);
+    addEventListener("popstate", check);
+    addEventListener("yt-navigate-finish", check, true);
+    // Catch a tap on a link before the app starts the video, rather than half a
+    // second after the address changes.
+    addEventListener("click", (event) => {
+      const link = event.target?.closest?.("a[href]");
+      if (link && isShortVideo(link.href)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        location.replace(blockPage);
+      }
+    }, true);
+
+    const style = document.createElement("style");
+    style.textContent = `${HIDDEN.join(",\n")} { display: none !important; }`;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  // Safari has no registered content scripts, so there this file is listed in
+  // the manifest for every visit to these sites, after a gate
+  // (ios/UnrotWebExtension/short-video-gate.js) that resolves true once the
+  // person has chosen short-video blocking. Chrome registers the file only
+  // while the choice is on, and has no gate.
+  const gate = globalThis.HisnShortVideoGate;
+  if (typeof gate === "function") Promise.resolve(gate()).then((on) => { if (on === true) start(); }, () => {});
+  else start();
 })();

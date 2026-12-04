@@ -16,6 +16,15 @@ chrome.permissions.contains = async () => false;
 check(await siteAccess() === false, "a promise-style answer is read too");
 chrome.permissions.contains = () => { throw new Error("no"); };
 check(await siteAccess() === undefined, "an error is no answer, never limited");
+// Safari on iPhone, as measured: with every-website access it says no to
+// <all_urls> and yes to the pattern of every web address; with Ask, no to both.
+const asks = [];
+chrome.permissions.contains = async (query) => { asks.push(query.origins[0]); return query.origins[0] === "*://*/*"; };
+check(await siteAccess() === true && asks.join(" ") === "<all_urls> *://*/*", "Safari's no for <all_urls> is checked against every web address");
+chrome.permissions.contains = async () => false;
+check(await siteAccess() === false, "Safari with access set to Ask is limited");
+chrome.permissions.contains = async (query) => { if (query.origins[0] === "*://*/*") throw new Error("no"); return false; };
+check(await siteAccess() === false, "a first no stands when the second question fails");
 delete chrome.permissions.contains;
 check(await siteAccess() === undefined, "a browser without the question gives no answer");
 

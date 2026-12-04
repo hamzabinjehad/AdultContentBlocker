@@ -20,6 +20,14 @@ const BACKENDS = Object.freeze(['webgl', 'wasm', 'cpu']);
 // to 3.7 seconds, against 20-35 ms for a shape already seen. One fixed shape
 // is compiled once, at load.
 const ADULT_EDGE = 224;
+// Pictures that are waiting together are judged in one model call. The batch
+// always has this many rows (empty ones are black), because the GPU backend
+// compiles a program per input shape: one more shape, compiled once. Only on
+// the GPU backend: measured in Helium, WebAssembly gains nothing from a group
+// and pays for the empty rows.
+const ADULT_BATCH = 4;
+// The model's own output order (nsfwjs NSFW_CLASSES).
+const ADULT_CLASSES = Object.freeze(['Drawing', 'Hentai', 'Neutral', 'Porn', 'Sexy']);
 
 // The capture stretched to the model's square on a 2D canvas, the same
 // stretch NSFWJS applies itself. Null where no canvas exists (the caller then
@@ -69,10 +77,16 @@ function faceSquare(bytes, width, height) {
   finally { source.width = source.height = square.width = square.height = 0; }
 }
 
-export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
+export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADULT_BATCH, gatherMs = 3, groupWarmDelayMs = 1500 } = {}) {
   if (typeof baseURL !== 'string' || !baseURL.endsWith('/')) throw new Error('Missing packaged model base');
   if (!['auto', ...BACKENDS].includes(backend)) throw new Error('Unsupported visual backend');
+  if (!Number.isInteger(adultBatch) || adultBatch < 1 || adultBatch > 8) throw new Error('Unsupported adult batch');
   let adult = null;
+  // The grouped shape is compiled after the first pictures are served, not
+  // before: measured in Safari on iPhone it added 0.8 to 1 second to the wait
+  // for the first verdict after a start. Until it is ready, pictures are
+  // judged one by one.
+  let groupReady = false;
   let human = null;
   let gender = null;
   // Whether the loaded Human instance also runs the FaceRes description model.
@@ -81,13 +95,20 @@ export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
   let loading = null;
   let currentState = 'loading';
   let failure = null;
+  // Why the last load failed, for the status page and test runs. Never page content.
+  let failureDetail = null;
   let selected = visualPreferences();
   let epoch = 0;
 
+  // Backends that were chosen and then could not load or run the models. A
+  // graphics context can be handed out and still be unusable (lost, or missing
+  // what the models need): seen in Safari on iPhone, where every picture then
+  // stayed unchecked. Such a backend is dropped and the next one is tried.
+  const refused = new Set();
+  const ladder = () => (backend === 'auto' ? BACKENDS : backend === 'cpu' ? ['cpu']
+    : [backend, ...BACKENDS.filter(candidate => candidate !== backend)]).filter(candidate => !refused.has(candidate));
   async function selectBackend() {
-    const order = backend === 'auto' ? BACKENDS : backend === 'cpu' ? ['cpu']
-      : [backend, ...BACKENDS.filter(candidate => candidate !== backend)];
-    for (const candidate of order) {
+    for (const candidate of ladder()) {
       try {
         if (candidate === 'wasm') setWasmPaths(`${baseURL}wasm/`);
         if (!(await tf.setBackend(candidate))) continue;
@@ -127,7 +148,29 @@ export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
           warm = tf.tidy(() => tf.zeros([ADULT_EDGE, ADULT_EDGE, 4], 'int32').slice([0, 0, 0], [-1, -1, 3]));
           await model.classify(warm, 5);
         } catch { /* warm-up only */ } finally { warm?.dispose(); }
+        // And the shape a group of waiting pictures is judged in.
+        const warmGroup = async () => {
+          let group, grouped;
+          try {
+            if (expectedEpoch !== epoch || adultBatch < 2 || tf.getBackend() !== 'webgl' || !model.model?.predict) return;
+            group = tf.zeros([adultBatch, ADULT_EDGE, ADULT_EDGE, 3]);
+            grouped = model.model.predict(group);
+            await grouped.data();
+            if (expectedEpoch === epoch && adult === model) groupReady = true;
+          } catch { /* Pictures stay one by one. */ } finally { group?.dispose(); grouped?.dispose(); }
+        };
+        groupReady = false;
         adult = model;
+        if (groupWarmDelayMs > 0 && typeof setTimeout === 'function') {
+          // Wait for a quiet moment: compiling while pictures are waiting would
+          // only move the delay from the first picture to a later one.
+          let tries = 0;
+          const later = () => setTimeout(() => {
+            if ((queue.active || queue.pending.length) && ++tries < 30) later();
+            else void warmGroup();
+          }, groupWarmDelayMs);
+          later();
+        } else await warmGroup();
       }
       if (expectedEpoch !== epoch) return;
       if (needHuman) {
@@ -171,14 +214,76 @@ export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
       if (expectedEpoch !== epoch) return;
       if (needGender) gender = await tf.loadGraphModel(`${baseURL}models/gender.json`);
       currentState = 'ready';
-    })().catch(() => {
+    })().catch(error => {
+      const lost = tf.getBackend?.();
+      failureDetail = `${lost ?? '?'}: ${String(error?.message ?? error).slice(0, 300)}`;
+      if (expectedEpoch === epoch && typeof lost === 'string' && ladder().indexOf(lost) >= 0 && ladder().length > 1) {
+        // Start again on the next backend, with nothing kept from this one.
+        refused.add(lost);
+        adult = null; human = null; gender = null; humanDescription = false; backendReady = null; groupReady = false;
+        return 'next-backend';
+      }
       currentState = 'failed'; failure = 'model-load-failed';
       throw new Error(failure);
     }).finally(() => { loading = null; });
-    return loading;
+    if (await loading === 'next-backend') return prepare(preferences, expectedEpoch);
   }
 
-  async function infer({ capture, preferences }) {
+  // The adult model's answer for several captures from a single call. Null for
+  // a capture that cannot join (the caller then judges it on its own); an
+  // empty result when fewer than two can. Rows hold only the 224px squares and
+  // are cleared as soon as the model has read them.
+  async function adultTogether(payloads) {
+    const answers = payloads.map(() => null);
+    if (!groupReady || adultBatch < 2 || !adult?.model?.predict || tf.getBackend() !== 'webgl') return answers;
+    const rows = [];
+    for (const [index, payload] of payloads.entries()) {
+      const capture = payload?.capture;
+      if (!visualPreferences(payload?.preferences).inspectVisual || !validateCapture(capture)) continue;
+      const bytes = decodeCapture(capture.rgba);
+      if (!bytes || bytes.length !== capture.width * capture.height * 4) continue;
+      const square = capture.width === ADULT_EDGE && capture.height === ADULT_EDGE ? bytes
+        : adultSquare(bytes, capture.width, capture.height);
+      if (square !== bytes) bytes.fill(0);
+      if (square) rows.push({ index, square });
+    }
+    if (rows.length < 2) { for (const row of rows) row.square.fill(0); return answers; }
+    const size = ADULT_EDGE * ADULT_EDGE * 4;
+    for (let start = 0; start < rows.length; start += adultBatch) {
+      const group = rows.slice(start, start + adultBatch);
+      const packed = new Uint8Array(adultBatch * size);
+      group.forEach((row, at) => { packed.set(row.square, at * size); row.square.fill(0); });
+      let input, output;
+      try {
+        input = tf.tidy(() => tf.tensor4d(packed, [adultBatch, ADULT_EDGE, ADULT_EDGE, 4], 'int32')
+          .slice([0, 0, 0, 0], [-1, -1, -1, 3]).toFloat().div(255));
+        output = adult.model.predict(input);
+        const values = await output.data();
+        if (values.length !== adultBatch * ADULT_CLASSES.length) continue;
+        group.forEach((row, at) => {
+          answers[row.index] = ADULT_CLASSES.map((className, k) => ({ className, probability: values[at * ADULT_CLASSES.length + k] }));
+        });
+      } catch { /* These captures are judged one by one instead. */ }
+      finally { packed.fill(0); input?.dispose(); output?.dispose(); }
+    }
+    return answers;
+  }
+
+  async function inferMany(payloads) {
+    let together = payloads.map(() => null);
+    try {
+      const wanting = payloads.find(payload => visualPreferences(payload?.preferences).inspectVisual);
+      if (wanting) { await prepare(wanting.preferences); together = await adultTogether(payloads); }
+    } catch { /* Each capture still gets its own full check below. */ }
+    const results = [];
+    for (const [index, payload] of payloads.entries()) {
+      try { results.push(await infer(payload, together[index])); }
+      catch { results.push({ state: 'failed', reason: 'inference-failed' }); }
+    }
+    return results;
+  }
+
+  async function infer({ capture, preferences }, judged = null) {
     if (!validateCapture(capture)) return { state: 'unknown', reason: 'invalid-capture' };
     const prefs = visualPreferences(preferences);
     if (!prefs.inspectVisual && prefs.personBlur === 'off') return { state: 'disabled' };
@@ -196,13 +301,15 @@ export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
       let adultResult = { block: false, scores: null, inspected: false };
       let persons = { blur: false, mode: prefs.personBlur, regions: [], estimated: true };
       if (prefs.inspectVisual) {
-        const square = adultSquare(bytes, capture.width, capture.height);
-        let input;
-        let predictions;
-        try {
-          input = square ? tf.tidy(() => tf.tensor3d(square, [ADULT_EDGE, ADULT_EDGE, 4], 'int32').slice([0, 0, 0], [-1, -1, 3])) : null;
-          predictions = await adult.classify(input ?? whole(), 5);
-        } finally { input?.dispose(); square?.fill(0); }
+        let predictions = judged;
+        if (!predictions) {
+          const square = adultSquare(bytes, capture.width, capture.height);
+          let input;
+          try {
+            input = square ? tf.tidy(() => tf.tensor3d(square, [ADULT_EDGE, ADULT_EDGE, 4], 'int32').slice([0, 0, 0], [-1, -1, 3])) : null;
+            predictions = await adult.classify(input ?? whole(), 5);
+          } finally { input?.dispose(); square?.fill(0); }
+        }
         const decision = adultDecision(predictions);
         if (!decision) return { state: 'unknown', reason: 'invalid-model-output' };
         adultResult = { ...decision, inspected: true };
@@ -270,7 +377,7 @@ export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
     }
   }
 
-  const queue = new LocalInferenceQueue(infer);
+  const queue = new LocalInferenceQueue(infer, { inferMany, batch: adultBatch, gatherMs });
   return {
     inspect: (key, capture, preferences) => queue.submit(key, { capture, preferences }),
     cancel: key => queue.cancel(key), cancelPrefix: prefix => queue.cancelPrefix(prefix),
@@ -282,9 +389,9 @@ export function createVisualEngine({ baseURL, backend = 'auto' } = {}) {
         || (needsOarriaga(required) && !gender) || (needsFaceres(required) && !humanDescription);
       return { state: !required.inspectVisual && required.personBlur === 'off' ? 'disabled'
         : missing ? failure ? 'failed' : loading ? 'loading' : 'waiting' : 'ready',
-      available: true, reason: failure || undefined,
+      available: true, reason: failure || undefined, detail: failure ? failureDetail || undefined : undefined,
       supportedPersonModes: [...PERSON_MODES], personCoverage: 'visible-faces-only',
-      backend: backendReady ? tf.getBackend() : null, localOnly: true };
+      backend: backendReady ? tf.getBackend() : null, refused: [...refused], localOnly: true };
     },
   };
 }

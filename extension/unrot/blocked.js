@@ -7,7 +7,9 @@
  * nothing about it reaches history — and it never names the site.
  *
  * It is calm and it is firm: one sentence for the check that closed the page,
- * the way somewhere better (the person's own places), a breath, and for a
+ * today's tree still growing beside it (unrot/blocked-life.js: a closed page
+ * never costs a tree), the way somewhere better (the person's own places),
+ * Help now (the breath flower), and for a
  * check that can be wrong, the same local corrections Hisn offers. There are
  * no extra minutes and no way through from here, ever.
  *
@@ -299,6 +301,15 @@ async function blockPage() {
     await walkAway();
     chrome.tabs.getCurrent((tab) => {
       if (chrome.runtime.lastError || !tab?.id) return say(t("blocked.useNewTab"));
+      // Safari has no address for its start page: a fresh tab opens there, and this one
+      // closes, as the moment page does. Chrome never has this protocol.
+      if (isNewTab(place) && location.protocol === "safari-web-extension:") {
+        chrome.tabs.create({}, () => {
+          if (chrome.runtime.lastError) return say(t("blocked.useNewTab"));
+          chrome.tabs.remove(tab.id, () => void chrome.runtime.lastError);
+        });
+        return;
+      }
       chrome.tabs.update(tab.id, { url: place.url }, () => {
         if (chrome.runtime.lastError) say(t("blocked.useNewTab"));
       });
@@ -318,21 +329,20 @@ async function blockPage() {
     });
   });
 
-  // Breathe first: the glass gives way to the ring for half a minute.
-  const side = $("side"), art = $("art"), breatheBtn = $("breathe");
+  // Help now: today's tree gives way to the breath flower for half a minute,
+  // then comes back as it was. A closed page never cracked anything, so
+  // there is nothing to seal: the tree was safe all along.
+  const side = $("side"), breatheBtn = $("breathe");
   let stopBreath = null;
   breatheBtn.addEventListener("click", () => {
     stopBreath?.();
     breatheBtn.disabled = true;
     const kept = [...side.childNodes];
     stopBreath = breathe(side, () => {
-      // The breath is done: the crack is sealed with gold, as in the app.
       side.replaceChildren(...kept);
-      $("seal").textContent = t("moment.block.sealed");
-      $("jar").src = "unrot/glass-gold.webp";
-      // Unrot's own page listens for this and wakes the plant behind the mended glass
-      // (unrot/blocked-life.js). This file is shared with the Hisn build, which has no jar.
-      document.dispatchEvent(new CustomEvent("unrot-sealed"));
+      // Unrot's own page listens for this and gives the tree one soft pulse (unrot/blocked-life.js).
+      // This file is shared with the Hisn build, which has no tree.
+      document.dispatchEvent(new CustomEvent("unrot-breathed"));
       breatheBtn.disabled = false;
       stopBreath = null;
     });

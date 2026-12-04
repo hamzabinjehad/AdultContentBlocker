@@ -70,7 +70,7 @@ function incognitoAccess() {
  * looks exactly like full protection to the app. `undefined` means "no
  * answer" (an engine without the API), never "limited".
  */
-export function siteAccess() {
+function hasOrigins(origins) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (value) => { if (!done) { done = true; resolve(value); } };
@@ -78,12 +78,23 @@ export function siteAccess() {
       if (typeof chrome?.permissions?.contains !== "function") { finish(undefined); return; }
       const timer = setTimeout(() => finish(undefined), 1000);
       const settle = (granted) => { clearTimeout(timer); finish(typeof granted === "boolean" ? granted : undefined); };
-      const pending = chrome.permissions.contains({ origins: ["<all_urls>"] }, settle);
+      const pending = chrome.permissions.contains({ origins }, settle);
       if (pending && typeof pending.then === "function") pending.then(settle, () => settle(undefined));
     } catch {
       finish(undefined);
     }
   });
+}
+
+// Safari answers "no" for <all_urls> even after "Always Allow on Every
+// Website", and "yes" for the pattern of every web address; with access set to
+// Ask it answers "no" to both (measured in Safari on iPhone, 2026-12-02). The
+// panel used to say "can't see every site" for ever there. So a "no" to the
+// first question is checked with the second; Chrome answers both alike.
+export async function siteAccess() {
+  const all = await hasOrigins(["<all_urls>"]);
+  if (all !== false) return all;
+  return (await hasOrigins(["*://*/*"])) === true;
 }
 
 /**
