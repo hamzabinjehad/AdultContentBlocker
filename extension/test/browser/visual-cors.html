@@ -37,7 +37,7 @@ try {
     <img id="author" src="${allowed}?author" alt="author changes CORS preference">
     <script>window.fixtureErrors=[];addEventListener('error',event=>fixtureErrors.push(event.message||event.target?.src||'resource error'),true);
     window.jobs=[];window.chrome={runtime:{sendMessage:message=>{
-      if(message.type==='getVisualSettings')return new Promise(resolve=>window.settingsReply=resolve);
+      if(message.type==='getVisualSettings')return new Promise(resolve=>{(window.__asks=window.__asks||[]).push(resolve);window.settingsReply=v=>{const all=window.__asks;window.__asks=[];all.forEach(f=>f(v));};});
       if(message.type==='cancelVisualMedia'||message.type==='warmVisualEngine')return Promise.resolve({});
       if(message.type!=='inspectVisualMedia')return Promise.resolve({});
       // A picture whose anonymous reload was refused is sent by address for the
@@ -48,7 +48,7 @@ try {
       return new Promise(resolve=>jobs.push({message,reply:resolve,node:captured?.node,
         bound:!!captured&&captured.rgba===message.rgba&&actual?.rgba===message.rgba,
         crossOrigin:captured?.node.crossOrigin,source:captured?.node.currentSrc}));
-    }},storage:{onChanged:{addListener:listener=>window.settingsChange=listener}}};
+    }},storage:{onChanged:{addListener:listener=>{(window.__ls=window.__ls||[]).push(listener);window.settingsChange=(...a)=>window.__ls.forEach(g=>g(...a));}}}};
     window.browser=window.chrome;<\/script>
     <script src="visual/capture.js"><\/script>
     <script>window.directCapture=HisnVisualCapture.capture;

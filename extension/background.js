@@ -169,7 +169,7 @@ function senderAllowed(type, sender) {
     return fromExtensionPage(sender) || (sender?.id === chrome.runtime.id && !!sender.tab);
   }
   if (type === "scoreText" || type === "scoreFeedItem") return sender?.id === chrome.runtime.id && !!sender.tab;
-  if (["getVisualSettings", "inspectVisualMedia", "cancelVisualMedia", "warmVisualEngine"].includes(type)) {
+  if (["getVisualSettings", "inspectVisualMedia", "cancelVisualMedia", "warmVisualEngine", "visualPageAdult"].includes(type)) {
     return sender?.id === chrome.runtime.id && Number.isInteger(sender?.tab?.id)
       && sender.tab.id >= 0 && Number.isInteger(sender.frameId) && sender.frameId >= 0;
   }
@@ -216,6 +216,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         break;
       case "inspectVisualMedia":
       case "cancelVisualMedia":
+      case "visualPageAdult":
         sendResponse(await handleVisualMessage(msg, _sender, await getState()));
         break;
       case "update":

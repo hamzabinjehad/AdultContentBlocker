@@ -23,7 +23,8 @@ function harness(initial) {
   nodeEvents.set(node, events);
   const nodes = [node];
   const warms = [];
-  globalThis.location = { href: 'https://fixture.example/' };
+  const closedTo = [], pageAdult = [];
+  globalThis.location = { href: 'https://fixture.example/', replace: url => closedTo.push(url) };
   globalThis.innerHeight = globalThis.innerWidth = 800;
   globalThis.crypto = { randomUUID: () => String(++id) };
   const rootAttributes = new Map();
@@ -39,15 +40,17 @@ function harness(initial) {
   globalThis.setTimeout = (fn, delay) => { timers.set(++id, fn); delays.set(id, delay); return id; };
   globalThis.clearTimeout = key => { timers.delete(key); delays.delete(key); };
   globalThis.HisnVisualCapture = { capture: item => typeof capture === 'function' ? capture(item) : capture ?? ({ width: 1, height: 1, rgba: 'AAAAAA==' }) };
-  globalThis.chrome = { runtime: { sendMessage: async message => {
+  globalThis.chrome = { runtime: { getURL: path => `chrome-extension://fixture/${path}`, sendMessage: async message => {
     if (message.type === 'getVisualSettings') return stored;
     if (message.type === 'cancelVisualMedia') return { state: 'unknown' };
     if (message.type === 'warmVisualEngine') { warms.push(message); return { ok: true }; }
+    if (message.type === 'visualPageAdult') { pageAdult.push(message); return { ok: true }; }
     return new Promise((resolve, reject) => inspect.push({ message, resolve, reject }));
   } }, storage: { onChanged: { addListener: fn => { change = fn; } } } };
   delete globalThis.__hisnVisualScanner;
+  delete globalThis.HisnPageEvidence;   // every harness is a fresh page
   load('../content/visual.js');
-  return { node, events, documentEvents, inspect, warms, values, nodes, document: globalThis.document,
+  return { node, events, documentEvents, inspect, warms, values, nodes, document: globalThis.document, closedTo, pageAdult,
     discover: mutations => discover(mutations),
     addNode() {
       const properties = new Map(), listeners = new Map();
@@ -245,6 +248,8 @@ const faceResult = (blur, captureKey = 'a'.repeat(64), adult = false) => ({ stat
   const safe = h.addNode(); h.discover(); await h.tick(); await h.resolve(128);
   check(h.inspect.length === 129 && safe.node.dataset.hisnVisual === 'checked',
     '128 offscreen adult verdicts do not starve a newly visible safe post');
+  check(h.closedTo.length === 1 && h.closedTo[0].endsWith('blocked.html?reason=pictures') && h.pageAdult.length === 1,
+    'a page whose pictures are all adult closes as a whole, once');
   check(h.nodes.slice(0, 128).every(node => node.style.getPropertyValue('visibility') === 'hidden'),
     'all suspended adult verdicts remain withheld after active-cache replacement');
   h.set({ inspectVisual: false, personBlur: 'off' });

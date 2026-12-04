@@ -13,9 +13,9 @@ try {
  <div id="gallery">${Array.from({length:240},(_,i)=>`<img data-index="${i}" style="width:${[16,32,48][i%3]}px;height:${[16,32,48][i%3]}px" src="${picture}#${i}" alt="fixture ${i}">`).join('')}</div>
  <video id="supported" muted playsinline></video><video id="unreadable"></video><img id="zero" style="width:0;height:0" src="${picture}">
  <script>window.jobs=[];window.chrome={runtime:{sendMessage:m=>{
- if(m.type==='getVisualSettings')return new Promise(r=>window.settingsReply=r);
- if(m.type==='cancelVisualMedia'||m.type==='warmVisualEngine')return Promise.resolve({});
- return new Promise(r=>jobs.push({id:m.id,kind:m.mediaKind,reply:r}));}},storage:{onChanged:{addListener:f=>window.change=f}}};<\/script>
+ if(m.type==='getVisualSettings')return new Promise(r=>{(window.__asks=window.__asks||[]).push(r);window.settingsReply=v=>{const all=window.__asks;window.__asks=[];all.forEach(f=>f(v));};});
+ if(m.type==='cancelVisualMedia'||m.type==='warmVisualEngine'||m.type==='visualPageAdult')return Promise.resolve({});
+ return new Promise(r=>jobs.push({id:m.id,kind:m.mediaKind,reply:r}));}},storage:{onChanged:{addListener:f=>{(window.__ls=window.__ls||[]).push(f);window.change=(...a)=>window.__ls.forEach(g=>g(...a));}}}};<\/script>
  <script src="visual/capture.js"><\/script><script>
  const realCapture=HisnVisualCapture.capture;
  window.HisnVisualCapture={capture:node=>node.id==='supported'?realCapture(node):node.id==='unreadable'||node.dataset.index==='1'

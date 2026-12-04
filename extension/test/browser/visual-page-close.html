@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><title>Unlure page closes when its pictures prove it adult</title>
+<pre id="summary" data-result="pending">Running…</pre><div id="frames"></div>
+<script type="module">
+// content/visual.js in a real page: verdicts are simulated (no adult pictures are loaded, and
+// this is no accuracy test). Three adult verdicts out of ten close the frame's page through
+// location.replace to the close page; one or two do not.
+const results=[];
+const check=(ok,label)=>{results.push(`${ok?'ok':'FAIL'} ${label}`);if(!ok)throw Error(label)};
+const wait=async fn=>{for(let i=0;i<300;i++){if(fn())return;await new Promise(r=>setTimeout(r,10))}throw Error('Fixture did not reach expected state')};
+const base=new URL('../../',location.href).href;
+// The close page is a plain page here: the test only needs to see the frame go there.
+const closed=new URL('closed-fixture.html',location.href).href;
+function page(adultAt){
+  const frame=document.createElement('iframe');frame.style.cssText='width:720px;height:600px';
+  frame.srcdoc=`<html><head><base href="${base}"><link rel="stylesheet" href="content/visual-gate.css">
+  <style>img{width:64px;height:64px;margin:2px}body{margin:0}</style></head><body>
+  ${Array.from({length:10},(_,i)=>`<img src="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#7a7"/></svg>')}#${i}" alt="fixture">`).join('')}
+  <script>window.told=[];window.chrome={runtime:{getURL:p=>${JSON.stringify(closed)}+'?'+p,sendMessage:async m=>{
+  if(m.type==='getVisualSettings')return {inspectVisual:true,personBlur:'off',available:true};
+  if(m.type==='cancelVisualMedia'||m.type==='warmVisualEngine')return {};
+  if(m.type==='visualPageAdult'){told.push(m);return {ok:true};}
+  const n=window.__n=(window.__n||0)+1;
+  return {state:'ready',adult:{block:${JSON.stringify(adultAt)}.includes(n),inspected:true},persons:{blur:false}};}},
+  storage:{onChanged:{addListener(){}}}};
+  window.HisnVisualCapture={capture:()=>({width:1,height:1,rgba:'AAAAAA=='})};<\/script>
+  <script src="content/visual.js"><\/script></body></html>`;
+  document.getElementById('frames').append(frame);
+  return frame;
+}
+try{
+  const quiet=page([2,7]);
+  await new Promise(r=>quiet.onload=r);
+  const q=quiet.contentWindow;
+  await wait(()=>q.document.querySelectorAll('img[data-hisn-visual="checked"]').length===8);
+  check(q.document.querySelectorAll('img[data-hisn-visual="adult-hidden"]').length===2,'two adult pictures are covered one by one');
+  check(q.location.href==='about:srcdoc'&&q.told.length===0,'two adult pictures out of ten leave the page open');
+  const full=page([1,3,5]);
+  await new Promise(r=>full.onload=r);
+  await wait(()=>{try{return full.contentWindow.location.href.startsWith(closed)}catch{return false}});
+  check(full.contentWindow.location.href===closed+'?blocked.html?reason=pictures','three adult pictures out of ten close the page with the picture reason');
+  document.getElementById('summary').dataset.result='pass';
+}catch(e){results.push(`FAIL ${e.stack}`);document.getElementById('summary').dataset.result='fail'}
+document.getElementById('summary').textContent=results.join('\n');
+</script>

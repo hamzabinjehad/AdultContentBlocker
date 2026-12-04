@@ -65,6 +65,41 @@
       "bytes": 11358,
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
+    "notices/wingman-n017-Apache-2.0.md": {
+      "url": "https://raw.githubusercontent.com/wingman-jr-addon/wingman_jr/bd88a5f318a11813f60b5a456932ada657288d01/models/n017_graph_model/LICENSE.md",
+      "bytes": 838,
+      "sha256": "be78a7d34ac28a170e90c673eadb85e28d6290768fac2b80cc06d96c76960054"
+    },
+    "models/n017/group1-shard1of5.bin": {
+      "bytes": 4194304,
+      "sha256": "2004cef3dfc84abd297936b672946b78b34570de4ec944286500420da668030c",
+      "source": "N017 float16"
+    },
+    "models/n017/group1-shard2of5.bin": {
+      "bytes": 4194304,
+      "sha256": "84e71b226ebe1b83497af1db4b005576d0b4db2551d6422d8d9fce10af9604a3",
+      "source": "N017 float16"
+    },
+    "models/n017/group1-shard3of5.bin": {
+      "bytes": 4194304,
+      "sha256": "424c350c79aef418d23b1cb9c02555a85846a1be97e15e9ca846f7732c7c773d",
+      "source": "N017 float16"
+    },
+    "models/n017/group1-shard4of5.bin": {
+      "bytes": 4194304,
+      "sha256": "f7199dae93bfd9d13efb9a07c1997754a59c820c5768e67d4328886f74b7c8cf",
+      "source": "N017 float16"
+    },
+    "models/n017/group1-shard5of5.bin": {
+      "bytes": 2902610,
+      "sha256": "a54c5c226d33c8c8ba6ad7385e3bd9e25710553cc9770178533ff4af78de9cae",
+      "source": "N017 float16"
+    },
+    "models/n017/model.json": {
+      "bytes": 247614,
+      "sha256": "22c0bb68fa7f3a6e9f400de668ae9705608d27750bd634bbed10d739f7d75ba0",
+      "source": "N017 graph from https://raw.githubusercontent.com/wingman-jr-addon/wingman_jr/bd88a5f318a11813f60b5a456932ada657288d01/models/n017_graph_model/model.json, float16 weights"
+    },
     "notices/nsfwjs-LICENSE.txt": {
       "bytes": 1075,
       "sha256": "2f7fe40b4f0d97020f0a0dc2214d637471f6204e565eb83e9fd414f0e5287d94",
@@ -96,9 +131,9 @@
       "source": "@tensorflow/tfjs-backend-wasm@4.22.0 tfjs-backend-wasm-threaded-simd.wasm"
     },
     "engine.bundle.js": {
-      "bytes": 5525594,
-      "sha256": "502705eca8dd0ea8f0f2380f974a7bf2e4bf27e9f471201355c30228c6d8e188",
-      "source": "engine.js; pinned pnpm-lock.yaml; NSFWJS MobileNetV2 weights embedded from nsfwjs@4.4.0; TFJS WASM backend kernels"
+      "bytes": 5527686,
+      "sha256": "34afb785195c836a859fe743503b74a1cd6b4029c0e06f754f22086e8cee799c",
+      "source": "engine.js; pinned pnpm-lock.yaml; NSFWJS MobileNetV2 weights embedded from nsfwjs@4.4.0 (fallback); TFJS WASM backend kernels"
     },
     "engine.bundle.js.LEGAL.txt": {
       "bytes": 108712,

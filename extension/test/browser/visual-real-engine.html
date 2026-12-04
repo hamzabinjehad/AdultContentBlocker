@@ -71,6 +71,8 @@ try {
       results.push(`${id}: ${JSON.stringify({ result, status, milliseconds: Math.round(performance.now() - started) })}`);
       check(result?.state === 'ready', `${id} inference returns an explicit ready result`);
       check(status.state === 'ready' && status.backend === 'cpu', `${id} reports a loaded CPU backend and required models`);
+      check(status.adultModel === 'n017' && result.adult.model === 'n017' && Number.isFinite(result.adult.scores?.unsafe),
+        `${id} was judged by the bundled N017 model`);
       check(typeof result?.adult?.block === 'boolean' && result.adult.inspected === true,
         `${id} returns an actually inspected boolean verdict`);
       check(result?.adult?.block === false, `synthetic ${id} is not classified as adult content`);

@@ -10,10 +10,16 @@ import "./content/feed.js";
 
 const PAGE_KEYS = ["url", "title", "meta", "heading", "body", "alt"];
 const ITEM_KEYS = ["body", "alt"];
+// The page's language, which the scanner sends since 1.3.0 (2 Nov) so the
+// scorer picks the right vocabulary. Without these here every page was refused
+// and Safari checked no text at all.
+const LANGUAGE_KEYS = ["langTags", "langSample"];
+const LANGUAGE_TAGS = ["htmlLang", "metaContentLanguage", "ogLocale", "navigatorLanguage"];
+const MAX_LANGUAGE_SAMPLE = 4_000;
 const SENSITIVITY = 50;
 let indexPromise;
 
-const VISUAL_CONTENT_MESSAGES = ["getVisualSettings", "inspectVisualMedia", "cancelVisualMedia"];
+const VISUAL_CONTENT_MESSAGES = ["getVisualSettings", "inspectVisualMedia", "cancelVisualMedia", "visualPageAdult"];
 const VISUAL_PAGE_MESSAGES = ["getVisualStatus", "saveVisualSettings"];
 
 /** Only the extension's own options page may mutate preferences or read engine
@@ -100,12 +106,27 @@ export function checkedRequest(message, sender, extensionID) {
   const limit = item ? 20_001 : 200_001;
   const raw = message.zones;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)
-      || Object.keys(raw).some((key) => !keys.includes(key))) return null;
+      || Object.keys(raw).some((key) => !keys.includes(key) && !LANGUAGE_KEYS.includes(key))) return null;
   const zones = {};
   for (const key of keys) {
     if (raw[key] === undefined) continue;
     if (typeof raw[key] !== "string" || raw[key].length > limit) return null;
     zones[key] = raw[key];
+  }
+  if (raw.langSample !== undefined) {
+    if (typeof raw.langSample !== "string" || raw.langSample.length > MAX_LANGUAGE_SAMPLE) return null;
+    zones.langSample = raw.langSample;
+  }
+  if (raw.langTags !== undefined) {
+    const tags = raw.langTags;
+    if (!tags || typeof tags !== "object" || Array.isArray(tags)
+        || Object.keys(tags).some((key) => !LANGUAGE_TAGS.includes(key))) return null;
+    zones.langTags = {};
+    for (const key of LANGUAGE_TAGS) {
+      if (tags[key] === undefined) continue;
+      if (typeof tags[key] !== "string" || tags[key].length > 64) return null;
+      zones.langTags[key] = tags[key];
+    }
   }
   return { item, zones, host: location.hostname };
 }

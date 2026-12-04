@@ -121,6 +121,18 @@ async function savedState(storage) {
   try { return (await storage.get("state"))?.state ?? {}; } catch { return {}; }
 }
 
+/**
+ * Adult pictures and videos are checked from the first start, as in Chrome
+ * (worker/state.js). Only a choice never made is filled in: a person who turned
+ * the check off keeps it off. The shared scanner reads the same `state`.
+ */
+export async function pictureCheckByDefault(storage) {
+  const saved = await savedState(storage);
+  if (typeof saved.inspectVisual === "boolean") return false;
+  await storage.set({ state: { ...saved, inspectVisual: true } });
+  return true;
+}
+
 /** What this extension knows of itself in Safari: its checks, and the person's viewing choices. */
 export async function safariState(storage) {
   const [saved, lock] = await Promise.all([savedState(storage), lockUntil(storage)]);
@@ -250,6 +262,7 @@ export function checkIn(browserApi) {
 }
 
 if (api?.runtime?.onMessage) {
+  pictureCheckByDefault(api.storage.local).catch(() => {});
   api.runtime.onMessage.addListener(unrotHandler(api));
   // The tabs: a pause or a closed page in place of a site, and time for the tab in front.
   startDistraction();

@@ -1,4 +1,5 @@
-import { enabled, visualPreferences, validateCapture, presentationPreferences, BACKEND_MEMO_KEY, backendMemo, startingBackend } from './decisions.js';
+import { enabled, visualPreferences, validateCapture, presentationPreferences, BACKEND_MEMO_KEY, backendMemo, startingBackend,
+  safariBackend, STRICT_SITE_MS } from './decisions.js';
 import { VisualVerdictCache } from './verdict-cache.js';
 import { captureFromURL, fetchableImageURL } from './fetch-capture.js';
 import { captureVideoFromURL, captureVideoFrameAt } from './video-capture.js';
@@ -14,6 +15,37 @@ export const VISUAL_HASH_TIMEOUT_MS = 1000;
 export const MAX_VISUAL_PENDING_REQUESTS = 12;
 export const MAX_VISUAL_FRAME_PENDING_REQUESTS = 6;
 const verdictCache = new VisualVerdictCache();
+
+/**
+ * Sites judged strictly: host -> until (ms). A page of the site was closed
+ * because its pictures proved it adult (content/visual.js counts them), so for
+ * STRICT_SITE_MS its pictures meet a lower bar (decisions.js adultDecision).
+ * Kept in memory only: a host, never an address, and gone when the browser's
+ * extension process ends. The idea is Wingman Jr.'s per-site trust zones.
+ */
+const strictSites = new Map();
+const MAX_STRICT_SITES = 200;
+function hostOf(url) {
+  const match = /^https?:\/\/(?:[^/?#@]*@)?(\[[^\]]+\]|[^/?#:]+)/i.exec(typeof url === 'string' ? url : '');
+  return match ? match[1].toLowerCase().replace(/^www\./, '') : null;
+}
+export function strictFor(url, now = Date.now()) {
+  const host = hostOf(url);
+  if (!host) return false;
+  const until = strictSites.get(host);
+  if (until === undefined) return false;
+  if (until > now) return true;
+  strictSites.delete(host);
+  return false;
+}
+export function markStrict(url, now = Date.now()) {
+  const host = hostOf(url);
+  if (!host) return false;
+  strictSites.delete(host);
+  strictSites.set(host, now + STRICT_SITE_MS);
+  while (strictSites.size > MAX_STRICT_SITES) strictSites.delete(strictSites.keys().next().value);
+  return true;
+}
 
 /**
  * Which model estimates women and men in this build.
@@ -67,7 +99,8 @@ async function engine() {
     // Skip a backend this build already found unusable here (decisions.js).
     try { savedBackend = (await api().storage.local.get(BACKEND_MEMO_KEY))?.[BACKEND_MEMO_KEY] ?? null; } catch { savedBackend = null; }
     const module = await import('./engine.bundle.js');
-    return module.createVisualEngine({ baseURL: api().runtime.getURL('visual/'), backend: startingBackend(savedBackend, version()) });
+    const base = api().runtime.getURL('visual/'), starting = startingBackend(savedBackend, version());
+    return module.createVisualEngine({ baseURL: base, backend: base.startsWith('safari-web-extension:') ? safariBackend(starting) : starting });
   })();
   return localEngine;
 }
@@ -276,6 +309,11 @@ export async function handleVisualMessage(message, sender, state = {}) {
   const chrome = api();
   if (sender?.id !== chrome.runtime.id || !Number.isInteger(sender?.tab?.id) || sender.tab.id < 0
       || !Number.isInteger(sender.frameId) || sender.frameId < 0) return { state: 'unknown', reason: 'forbidden-sender' };
+  // A page of this site proved adult by its pictures: its site is judged strictly for a while.
+  if (message?.type === 'visualPageAdult') {
+    const frame = markStrict(sender.url), tab = markStrict(sender.tab?.url);
+    return { ok: frame || tab };
+  }
   if (!/^[a-zA-Z0-9_-]{1,80}$/.test(message?.id ?? '')) return { state: 'unknown', reason: 'invalid-capture' };
   const key = `${sender.tab.id}:${sender.frameId}:${message.id}`;
   try {
@@ -301,7 +339,8 @@ export async function handleVisualMessage(message, sender, state = {}) {
     }
     if (!validateCapture(message)) return { state: 'unknown', reason: 'invalid-capture' };
     await resolveAppearance();
-    const preferences = visualPreferences(withModel(state)), presentation = presentationPreferences(state);
+    const strict = strictFor(sender.url) || strictFor(sender.tab?.url);
+    const preferences = visualPreferences(withModel({ ...state, strict })), presentation = presentationPreferences(state);
     if (message.mediaKind !== undefined && !['image','video'].includes(message.mediaKind)) return {state:'unknown',reason:'invalid-media-kind'};
     if (message.mediaKind === undefined && presentation.personMedia !== 'both') return {state:'unknown',reason:'missing-media-kind'};
     const kind = message.mediaKind === 'video' ? 'videos' : 'images';

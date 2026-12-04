@@ -14,7 +14,7 @@ import { BREATH, NEEDS, recordPause, reminderFor } from "./lib/pause.js";
 await initLanguage();
 renderIcons();
 
-const REASONS = new Set(["domain", "strict", "custom", "terms", "shortvideo"]);
+const REASONS = new Set(["domain", "strict", "custom", "terms", "shortvideo", "pictures"]);
 const NEED_ICONS = { tired: "moon", lonely: "users", stressed: "wind", bored: "sparkles" };
 
 function formatRemaining(ms) {

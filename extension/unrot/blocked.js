@@ -231,7 +231,7 @@ export function breathe(side, done) {
  * an honest sentence of their own and do not light any of the four.
  */
 const CHECKS = ["domain", "custom", "terms", "strict"];
-const REASONS = new Set([...CHECKS, "shortvideo"]);
+const REASONS = new Set([...CHECKS, "shortvideo", "pictures"]);
 
 /** How recent the stashed text block must be to trust that it is this page's
  *  (the page carries no identifier of its own). Same as Hisn's page. */

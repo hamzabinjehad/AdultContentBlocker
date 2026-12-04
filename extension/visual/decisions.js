@@ -38,8 +38,24 @@ export function visualPreferences(state = {}) {
   return { inspectVisual: state.inspectVisual === true,
     personBlur: PERSON_MODES.includes(state.personBlur) ? state.personBlur : 'off',
     appearance: APPEARANCE_MODELS.includes(state.appearance) ? state.appearance : 'oarriaga',
-    evaluateAppearance: state.evaluateAppearance === true };
+    evaluateAppearance: state.evaluateAppearance === true,
+    // A site whose page was just closed for adult pictures is judged more strictly (see broker).
+    ...(state.strict === true ? { strict: true } : {}) };
 }
+
+/**
+ * A whole page closes once its pictures prove it adult: at least MIN_ADULT
+ * adult pictures or videos, and at least MIN_SHARE of everything checked on
+ * it (one stray hit in a long feed is not enough). The idea comes from
+ * BlockNSFW's page evidence rule; content/visual.js applies the same numbers.
+ */
+export const PAGE_EVIDENCE = Object.freeze({ minAdult: 3, minShare: 0.25 });
+export function pageEscalates(adult, checked) {
+  return Number.isInteger(adult) && Number.isInteger(checked) && checked > 0 && adult <= checked
+    && adult >= PAGE_EVIDENCE.minAdult && adult / checked >= PAGE_EVIDENCE.minShare;
+}
+/** How long a site stays judged strictly after one of its pages was closed for pictures. */
+export const STRICT_SITE_MS = 12 * 60 * 60 * 1000;
 
 /** True when the women/men settings need Human's FaceRes description model loaded. */
 export function needsFaceres(prefs) {
@@ -94,7 +110,7 @@ export function decodeCapture(rgba) {
   } catch { return null; }
 }
 
-export function adultDecision(predictions) {
+export function adultDecision(predictions, strict = false) {
   const scores = Object.fromEntries(CLASSES.map(name => [name, 0]));
   if (!Array.isArray(predictions) || predictions.length !== CLASSES.length) return null;
   const seen = new Set();
@@ -107,8 +123,29 @@ export function adultDecision(predictions) {
   if (Math.abs(Object.values(scores).reduce((a, b) => a + b, 0) - 1) > 0.02) return null;
   // Conservative initial thresholds, not a claimed accuracy guarantee. Sexy
   // alone is deliberately insufficient: ordinary sport/medical photos matter.
+  // On a site that already showed adult pictures (strict), the bar is lower and
+  // a strongly suggestive picture counts too: the evidence is the site's own.
+  if (strict) return { block: scores.Porn + scores.Hentai >= 0.50
+      || scores.Porn + scores.Hentai + scores.Sexy >= 0.80, scores, strict: true };
   return { block: scores.Porn >= 0.70 || scores.Hentai >= 0.70
       || scores.Porn + scores.Hentai >= 0.85, scores };
+}
+
+/**
+ * N017 (Wingman Jr., MobileNetV4) gives one unsafe score from 0 to 1. Its
+ * thresholds are points on Wingman's own ROC table (42,372 adult and 42,372
+ * safe held-out pictures): the usual one is their "neutral" point (about 1.5%
+ * of safe pictures covered, about 85% of adult caught); a site that already
+ * showed adult pictures gets the 4.4% point (about 92% caught). In BlockNSFW's
+ * hand-checked test (1,217 hard safe photos) the neutral point covered 2.6% of
+ * safe photos against NSFWJS's 4.4%, and caught 8 of 9 sexualised photos
+ * against NSFWJS's 2. What it covers more of is swimwear.
+ */
+export const N017_THRESHOLDS = Object.freeze({ normal: 0.834, strict: 0.5341 });
+export function n017Decision(score, strict = false) {
+  if (!Number.isFinite(score) || score < 0 || score > 1) return null;
+  const threshold = strict ? N017_THRESHOLDS.strict : N017_THRESHOLDS.normal;
+  return { block: score >= threshold, scores: { unsafe: score }, model: 'n017', ...(strict ? { strict: true } : {}) };
 }
 
 // Human's faceScore measures its optional mesh, not the BlazeFace detector.
@@ -230,6 +267,18 @@ export function backendMemo(status, version, saved = null) {
   return { version, refused };
 }
 /** The backend to ask for first, given what was saved by this same version. */
+/**
+ * Safari starts on WebAssembly. Measured in Safari (iPhone simulator, 4 Dec
+ * 2026) with N017: the GPU backend took 26.7 s to the first verdict after a
+ * Safari start (it compiles every program anew), WebAssembly 2.0 s, and all 14
+ * visible pictures of a test page were judged in 3.0 s cold, 1.8 s warm. Chrome
+ * keeps the GPU: there N017 is ready in under a second. The engine still falls
+ * back from WebAssembly to the GPU and the CPU on its own.
+ */
+export function safariBackend(starting) {
+  return starting === 'auto' ? 'wasm' : starting;
+}
+
 export function startingBackend(saved, version) {
   if (!saved || saved.version !== version || !Array.isArray(saved.refused)) return 'auto';
   if (!saved.refused.includes('webgl')) return 'auto';

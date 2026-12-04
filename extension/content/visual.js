@@ -1,3 +1,38 @@
+// Page evidence: once a page's own pictures prove it adult, the whole page
+// closes instead of showing a page of covered holes. Both scanners below (img
+// and video, and CSS backgrounds) report every adult verdict they get. The rule
+// is visual/decisions.js pageEscalates (BlockNSFW's idea): at least 3 adult
+// pictures or videos, and at least a quarter of everything checked on this
+// address. A new address (including a pushState route) starts the count again.
+// Nothing is stored: the counts live in this page and die with it.
+if (!globalThis.HisnPageEvidence) {
+  globalThis.HisnPageEvidence = (() => {
+    const MIN_ADULT = 3, MIN_SHARE = 0.25;
+    const escalates = (adult, checked) => checked > 0 && adult <= checked && adult >= MIN_ADULT && adult / checked >= MIN_SHARE;
+    // Each picture or video counts once; one that turns adult later (a video
+    // frame) still counts as adult, once.
+    let route = null, seen, adultSeen, adult = 0, checked = 0, closed = false;
+    const fresh = () => ({ keys: new Set(), nodes: new WeakSet() });
+    const has = (set, item) => (typeof item === 'object' ? set.nodes.has(item) : set.keys.has(item));
+    const add = (set, item) => { if (typeof item === 'object') set.nodes.add(item); else set.keys.add(item); };
+    const here = () => { try { return String(location.href).split('#')[0]; } catch { return ''; } };
+    function record(item, isAdult) {
+      if (closed || item == null) return false;
+      const now = here();
+      if (now !== route) { route = now; seen = fresh(); adultSeen = fresh(); adult = 0; checked = 0; }
+      if (!has(seen, item)) { add(seen, item); checked++; }
+      if (isAdult === true && !has(adultSeen, item)) { add(adultSeen, item); adult++; }
+      if (!escalates(adult, checked)) return false;
+      closed = true;
+      const api = globalThis.browser ?? globalThis.chrome;
+      try { api?.runtime?.sendMessage?.({ type: 'visualPageAdult' })?.catch?.(() => {}); } catch { /* the page still closes */ }
+      try { location.replace(api.runtime.getURL('blocked.html') + '?reason=pictures'); } catch { /* nothing else to do */ }
+      return true;
+    }
+    return Object.freeze({ record, escalates, counts: () => ({ adult, checked, closed }) });
+  })();
+}
+
 (() => {
   if (globalThis.__hisnVisualScanner) return;
   const api = globalThis.browser ?? globalThis.chrome;
@@ -443,6 +478,7 @@
           continue;
         }
         restore(record);
+        if (prefs.inspectVisual) globalThis.HisnPageEvidence?.record(node, result.adult?.block === true);
         if (prefs.inspectVisual && result.adult?.block === true) {
           record.hidden = true;
           record.blockKind = 'adult';
@@ -684,6 +720,7 @@
     const adult = prefs?.inspectVisual && result?.adult?.block === true;
     const verified = result?.state === 'ready' && (!prefs?.inspectVisual || typeof result.adult?.block === 'boolean')
       && (adult || prefs?.personBlur === 'off' || typeof result.persons?.blur === 'boolean');
+    if (verified && prefs?.inspectVisual) globalThis.HisnPageEvidence?.record(url, adult === true);
     if (verified) settle(url, adult || (prefs.personBlur !== 'off' && result.persons?.blur === true) ? 'cover' : 'clean');
     else if (result?.state === 'disabled') settle(url, 'clean');
     else {

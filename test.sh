@@ -112,6 +112,7 @@ suite_browser() {
     check "browser: visual admission and gallery fairness" extension/test/browser/run.sh visual-admission.html || rc=1
     check "browser: face effects" extension/test/browser/run.sh visual-effects.html || rc=1
     check "browser: face presentation integration" extension/test/browser/run.sh visual-face-integration.html || rc=1
+    check "browser: a page full of adult pictures closes as a whole" env HISN_HARNESS_REALTIME=1 extension/test/browser/run.sh visual-page-close.html || rc=1
     check "browser: ordinary video playback monitoring" env HISN_HARNESS_REALTIME=1 extension/test/browser/run.sh visual-playback.html || rc=1
     check "browser: exact-capture cache with real SHA-256" env HISN_HARNESS_REALTIME=1 extension/test/browser/run.sh visual-cache.html || rc=1
     check "browser: real cross-origin image reload and pixel binding" env HISN_HARNESS_REALTIME=1 extension/test/browser/run.sh visual-cors.html || rc=1

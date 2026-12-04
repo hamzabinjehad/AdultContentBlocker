@@ -160,6 +160,20 @@ for (const zones of [null, [], { body: 7 }, { body: "a".repeat(20_002) },
 check(!!checkedRequest({ type: "scoreText", zones: { body: "a".repeat(200_001) } }, sender, sender.id), "Bounded page accepted");
 check(checkedRequest({ type: "scoreText", zones: { body: "a".repeat(200_002) } }, sender, sender.id) === null, "Oversized page rejected");
 check(checkedRequest({ type: "saveSettings", zones: {} }, sender, sender.id) === null, "Mutation message rejected");
+// What the shared page scanner really sends since 1.3.0 (seen in Safari, 4 Dec 2026):
+// its language fields must be accepted, or no page is checked at all.
+const realPage = { type: "scoreText", zones: { url: "https://example.org/", title: "Free adult videos", meta: "adult",
+  heading: "Free adult videos", body: "porn porn porn", alt: "", langSample: "Free adult videos porn",
+  langTags: { htmlLang: "en", metaContentLanguage: "", ogLocale: "", navigatorLanguage: "en-US" } } };
+const realChecked = checkedRequest(realPage, sender, sender.id);
+check(!!realChecked && realChecked.zones.langTags.htmlLang === "en" && realChecked.zones.langSample.length > 0,
+  "A page with the scanner's language fields is accepted, fields kept");
+check(!!checkedRequest({ ...item, zones: { ...item.zones, langSample: "x", langTags: { htmlLang: "ar" } } }, sender, sender.id),
+  "A feed item with language fields is accepted");
+for (const zones of [{ body: "x", langSample: 7 }, { body: "x", langSample: "a".repeat(4_001) },
+  { body: "x", langTags: [] }, { body: "x", langTags: { other: "en" } }, { body: "x", langTags: { htmlLang: "e".repeat(65) } }]) {
+  check(checkedRequest({ type: "scoreText", zones }, sender, sender.id) === null, "Malformed language fields rejected");
+}
 
 async function main() {
   const index = buildIndex({ terms: [{ t: "porn", w: 4 }], negatives: [], exempt_domains: ["wikipedia.org"] });
@@ -237,6 +251,9 @@ async function main() {
   check(exempt.block === false && exempt.enabled === false, "Text exemption only");
   const unavailable = await score(item, sender, async () => { throw new Error("Fixture unavailable"); });
   check(unavailable.unavailable === true && unavailable.block === undefined, "Failure never becomes clean verdict");
+  const real = await score({ ...realPage, zones: { ...realPage.zones } }, { ...sender, url: "https://example.org/" });
+  check(real.block === true && real.enabled === true, "The scanner's real page message is judged and blocked");
+  replacements.length = 0; removed.length = 0;
   const page = { type: "scoreText", zones: { body: "porn porn porn" } };
   await score(page);
   for (let i = 0; i < 6; i++) await Promise.resolve();

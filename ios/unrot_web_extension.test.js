@@ -49,6 +49,16 @@ function ask(message, sender) {
   return new Promise((resolve) => { if (handler(message, sender, resolve) !== true) resolve(undefined); });
 }
 
+for (let i = 0; i < 6; i++) await Promise.resolve();
+check(chrome.storage.local.data.state?.inspectVisual === true, "a fresh install checks pictures from its first start, as Chrome does");
+delete chrome.storage.local.data.state;
+check(await B.pictureCheckByDefault(chrome.storage.local) === true && chrome.storage.local.data.state.inspectVisual === true,
+  "an unset choice is filled in as on");
+check(await B.pictureCheckByDefault(chrome.storage.local) === false, "and fills the choice only once");
+chrome.storage.local.data.state = { ...chrome.storage.local.data.state, inspectVisual: false };
+check(await B.pictureCheckByDefault(chrome.storage.local) === false && chrome.storage.local.data.state.inspectVisual === false,
+  "a person who turned it off keeps it off");
+delete chrome.storage.local.data.state;
 check(globalThis.UNROT_NO_APP === true, "the shared worker never asks an app about a page");
 check(B.senderKind({ id: "other", url: "safari-web-extension://unrot/unrot/popup.html" }, chrome.runtime) === "none", "another extension is nobody");
 check(B.senderKind({ id: "unrot-safari", url: "https://www.reddit.com/" }, chrome.runtime) === "tab", "a web page's script is a tab");

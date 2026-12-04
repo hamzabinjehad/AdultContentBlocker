@@ -3,7 +3,7 @@ import { setWasmPaths } from '@tensorflow/tfjs-backend-wasm';
 import { load as loadNSFW } from 'nsfwjs/core';
 import { MobileNetV2Model } from 'nsfwjs/models/mobilenet_v2';
 import Human from '@vladmandic/human';
-import { adultDecision, appearancePrediction, needsAppearanceConfirmation, confirmAppearance, faceDetections, personDecision, squareFrame, unpadFaces,
+import { adultDecision, n017Decision, appearancePrediction, needsAppearanceConfirmation, confirmAppearance, faceDetections, personDecision, squareFrame, unpadFaces,
   visualPreferences, PERSON_MODES, validateCapture, decodeCapture, needsFaceres, needsOarriaga, faceresPrediction } from './decisions.js';
 import { LocalInferenceQueue } from './queue.js';
 
@@ -48,6 +48,28 @@ function adultSquare(bytes, width, height) {
   finally { source.width = source.height = square.width = square.height = 0; }
 }
 
+// N017 (the adult model, see decisions.js n017Decision) looks at the picture
+// scaled to fit a 224px square on mid grey, with ImageNet's colour scaling, the
+// way Wingman Jr. prepares it. One fixed shape, compiled once.
+const N017_MEAN = [0.485, 0.456, 0.406], N017_STD = [0.229, 0.224, 0.225];
+function n017Square(bytes, width, height) {
+  if (typeof OffscreenCanvas !== 'function' || typeof ImageData !== 'function') return null;
+  const scale = Math.min(ADULT_EDGE / width, ADULT_EDGE / height);
+  const drawnWidth = width * scale, drawnHeight = height * scale;
+  const source = new OffscreenCanvas(width, height), square = new OffscreenCanvas(ADULT_EDGE, ADULT_EDGE);
+  try {
+    const from = source.getContext('2d'), to = square.getContext('2d', { willReadFrequently: true });
+    if (!from || !to) return null;
+    from.putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.length), width, height), 0, 0);
+    to.fillStyle = 'rgb(128,128,128)'; to.fillRect(0, 0, ADULT_EDGE, ADULT_EDGE);
+    to.imageSmoothingEnabled = true; to.imageSmoothingQuality = 'medium';
+    to.drawImage(source, 0, 0, width, height, (ADULT_EDGE - drawnWidth) / 2, (ADULT_EDGE - drawnHeight) / 2, drawnWidth, drawnHeight);
+    const pixels = to.getImageData(0, 0, ADULT_EDGE, ADULT_EDGE).data;
+    return new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+  } catch { return null; }
+  finally { source.width = source.height = square.width = square.height = 0; }
+}
+
 // The face detector has the same cost per input shape, and so does every
 // tensor operation in front of it: measured in Helium, even a padding step
 // whose input size changed per picture brought back most of the delay. So the
@@ -82,6 +104,8 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
   if (!['auto', ...BACKENDS].includes(backend)) throw new Error('Unsupported visual backend');
   if (!Number.isInteger(adultBatch) || adultBatch < 1 || adultBatch > 8) throw new Error('Unsupported adult batch');
   let adult = null;
+  // Which adult model is loaded: 'n017', or 'nsfwjs' where N017 could not load.
+  let adultKind = null;
   // The grouped shape is compiled after the first pictures are served, not
   // before: measured in Safari on iPhone it added 0.8 to 1 second to the wait
   // for the first verdict after a start. Until it is ready, pictures are
@@ -140,6 +164,20 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
       // NSFWJS's loader already runs one zero-tensor prediction as its own
       // warm-up, so the first real capture is not paying kernel startup here.
       if (needAdult) {
+        // N017 first. NSFWJS (inside the bundle) only where N017 cannot load or run.
+        let n017 = null;
+        try {
+          const graph = await tf.loadGraphModel(`${baseURL}models/n017/model.json`);
+          const zero = tf.zeros([1, ADULT_EDGE, ADULT_EDGE, 3]);
+          try { const out = graph.execute(zero, 'Identity_1:0'); const value = await out.data(); out.dispose();
+            if (value.length !== 1 || !Number.isFinite(value[0])) throw new Error('n017-output'); }
+          finally { zero.dispose(); }
+          n017 = graph;
+        } catch (error) { failureDetail = `n017: ${String(error?.message ?? error).slice(0, 200)}`; }
+        if (expectedEpoch !== epoch) return;
+        if (n017) { adult = n017; adultKind = 'n017'; groupReady = false; }
+      }
+      if (needAdult && !adult) {
         const model = await loadNSFW('MobileNetV2', { modelDefinitions: [MobileNetV2Model] });
         // Compile the one input shape every capture is turned into, so the
         // first picture of a page does not pay for it.
@@ -160,7 +198,7 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
           } catch { /* Pictures stay one by one. */ } finally { group?.dispose(); grouped?.dispose(); }
         };
         groupReady = false;
-        adult = model;
+        adult = model; adultKind = 'nsfwjs';
         if (groupWarmDelayMs > 0 && typeof setTimeout === 'function') {
           // Wait for a quiet moment: compiling while pictures are waiting would
           // only move the delay from the first picture to a later one.
@@ -220,7 +258,7 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
       if (expectedEpoch === epoch && typeof lost === 'string' && ladder().indexOf(lost) >= 0 && ladder().length > 1) {
         // Start again on the next backend, with nothing kept from this one.
         refused.add(lost);
-        adult = null; human = null; gender = null; humanDescription = false; backendReady = null; groupReady = false;
+        adult = null; adultKind = null; human = null; gender = null; humanDescription = false; backendReady = null; groupReady = false;
         return 'next-backend';
       }
       currentState = 'failed'; failure = 'model-load-failed';
@@ -235,7 +273,7 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
   // are cleared as soon as the model has read them.
   async function adultTogether(payloads) {
     const answers = payloads.map(() => null);
-    if (!groupReady || adultBatch < 2 || !adult?.model?.predict || tf.getBackend() !== 'webgl') return answers;
+    if (adultKind !== 'nsfwjs' || !groupReady || adultBatch < 2 || !adult?.model?.predict || tf.getBackend() !== 'webgl') return answers;
     const rows = [];
     for (const [index, payload] of payloads.entries()) {
       const capture = payload?.capture;
@@ -300,7 +338,20 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
       const whole = () => tensor ??= tf.tidy(() => tf.tensor3d(bytes, [capture.height, capture.width, 4], 'int32').slice([0, 0, 0], [-1, -1, 3]));
       let adultResult = { block: false, scores: null, inspected: false };
       let persons = { blur: false, mode: prefs.personBlur, regions: [], estimated: true };
-      if (prefs.inspectVisual) {
+      if (prefs.inspectVisual && adultKind === 'n017') {
+        const square = n017Square(bytes, capture.width, capture.height);
+        if (!square) return { state: 'unknown', reason: 'invalid-capture' };
+        let input, output;
+        try {
+          input = tf.tidy(() => tf.tensor3d(square, [ADULT_EDGE, ADULT_EDGE, 4], 'int32').slice([0, 0, 0], [-1, -1, 3])
+            .toFloat().div(255).sub(N017_MEAN).div(N017_STD).expandDims(0));
+          output = adult.execute(input, 'Identity_1:0');
+          const decision = n017Decision((await output.data())[0], prefs.strict === true);
+          if (!decision) return { state: 'unknown', reason: 'invalid-model-output' };
+          adultResult = { ...decision, inspected: true };
+        } finally { input?.dispose(); output?.dispose(); square.fill(0); }
+        if (adultResult.block) return { state: 'ready', adult: adultResult, persons: { ...persons, state: 'not-inspected' } };
+      } else if (prefs.inspectVisual) {
         let predictions = judged;
         if (!predictions) {
           const square = adultSquare(bytes, capture.width, capture.height);
@@ -310,7 +361,7 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
             predictions = await adult.classify(input ?? whole(), 5);
           } finally { input?.dispose(); square?.fill(0); }
         }
-        const decision = adultDecision(predictions);
+        const decision = adultDecision(predictions, prefs.strict === true);
         if (!decision) return { state: 'unknown', reason: 'invalid-model-output' };
         adultResult = { ...decision, inspected: true };
         // A positive adult verdict is sufficient. An optional face model error
@@ -391,7 +442,7 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
         : missing ? failure ? 'failed' : loading ? 'loading' : 'waiting' : 'ready',
       available: true, reason: failure || undefined, detail: failure ? failureDetail || undefined : undefined,
       supportedPersonModes: [...PERSON_MODES], personCoverage: 'visible-faces-only',
-      backend: backendReady ? tf.getBackend() : null, refused: [...refused], localOnly: true };
+      backend: backendReady ? tf.getBackend() : null, refused: [...refused], adultModel: adultKind, localOnly: true };
     },
   };
 }

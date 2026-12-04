@@ -30,7 +30,7 @@ try {
     window.jobs=[];window.cancellations=[];window.streams=[];window.playingEvents=0;
     window.textScores=[];window.pauseCalls=0;window.controlChanges=0;
     window.chrome={runtime:{sendMessage:message=>{
-      if(message.type==='getVisualSettings')return new Promise(resolve=>window.settingsReply=resolve);
+      if(message.type==='getVisualSettings')return new Promise(resolve=>{(window.__asks=window.__asks||[]).push(resolve);window.settingsReply=v=>{const all=window.__asks;window.__asks=[];all.forEach(f=>f(v));};});
       if(message.type==='warmVisualEngine')return Promise.resolve({});
       if(message.type==='cancelVisualMedia'){
         cancellations.push(message.id);
@@ -47,7 +47,7 @@ try {
           reply:result=>{if(!job.settled){job.settled=true;resolve(result);}}};
         jobs.push(job);
       });
-    }},storage:{onChanged:{addListener:listener=>window.change=listener}}};
+    }},storage:{onChanged:{addListener:listener=>{(window.__ls=window.__ls||[]).push(listener);window.change=(...a)=>window.__ls.forEach(g=>g(...a));}}}};
     window.video=document.querySelector('video');
     const nativePause=video.pause.bind(video);
     video.pause=()=>{pauseCalls++;return nativePause();};

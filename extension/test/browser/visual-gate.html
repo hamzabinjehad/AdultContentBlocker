@@ -11,9 +11,9 @@ try{
  <style>img{width:64px;height:64px;margin:2px}body{margin:0}</style></head><body>
  ${Array.from({length:50},(_,i)=>`<img src="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="red"/></svg>')}#${i}" alt="fixture">`).join('')}
  <script>window.jobs=[];window.chrome={runtime:{sendMessage:m=>{
- if(m.type==='getVisualSettings')return new Promise(r=>window.settingsReply=r);
- if(m.type==='cancelVisualMedia'||m.type==='warmVisualEngine')return Promise.resolve({});
- return new Promise(r=>jobs.push({message:m,reply:r}));}},storage:{onChanged:{addListener:f=>window.change=f}}};
+ if(m.type==='getVisualSettings')return new Promise(r=>{(window.__asks=window.__asks||[]).push(r);window.settingsReply=v=>{const all=window.__asks;window.__asks=[];all.forEach(f=>f(v));};});
+ if(m.type==='cancelVisualMedia'||m.type==='warmVisualEngine'||m.type==='visualPageAdult')return Promise.resolve({});
+ return new Promise(r=>jobs.push({message:m,reply:r}));}},storage:{onChanged:{addListener:f=>{(window.__ls=window.__ls||[]).push(f);window.change=(...a)=>window.__ls.forEach(g=>g(...a));}}}};
  window.HisnVisualCapture={capture:()=>({width:1,height:1,rgba:'AAAAAA=='})};<\/script>
  <script src="content/visual.js"><\/script></body></html>`;
  document.getElementById('frames').append(frame);
