@@ -1,0 +1,254 @@
+<title>Unlure Tree Growth</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<style>
+:root{--bg:#0a0908;--card:#151310;--line:#2c261c;--ink:#f3ead8;--dim:#a39a88;--gold:#e3c27a;--goldp:#f5e3b3;--on:#1b1508;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding-block:36px 72px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05}
+h1 em,h2 em{font-style:normal;color:var(--goldp)}
+h2{font-size:clamp(24px,4vw,32px);margin-top:64px}
+p{color:var(--dim);max-width:62ch;margin:10px 0 0}
+p b{color:var(--ink);font-weight:500}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;margin-top:28px}
+@media(max-width:760px){.demo{grid-template-columns:1fr}}
+.jar{position:relative;aspect-ratio:1;border-radius:28px;overflow:hidden;background:#000;border:1px solid var(--line);max-width:100%}
+.jar>img.bg,.jar>img.dome{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.jar>img.dome{opacity:.64}
+.glow{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.6);border-radius:50%;background:radial-gradient(circle,rgba(255,226,150,.55),rgba(255,226,150,0) 68%);opacity:0;pointer-events:none}
+.glow.go{animation:glow 1.5s ease-out}
+@keyframes glow{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
+.plant{position:absolute;max-width:none;opacity:0;filter:brightness(1.05) saturate(1.06);transition:opacity .55s ease,transform 1.2s cubic-bezier(.2,.9,.25,1.2);will-change:transform,opacity}
+.plant.on{opacity:1}
+.plant.on.live{animation:sway 7s ease-in-out infinite}
+@keyframes sway{0%,100%{rotate:-.8deg}50%{rotate:.8deg}}
+.spark{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle,#fff6d6,#e3c27a 55%,transparent 70%);left:50%;top:50%;opacity:0;pointer-events:none}
+.burst .spark{animation:fly 1.4s ease-out forwards}
+@keyframes fly{0%{opacity:0;transform:translate(0,0) scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.2)}}
+.plaque{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-family:Fraunces,Georgia,serif;font-size:19px;color:var(--ink)}
+.plaque small{display:block;font:14px "DM Sans",sans-serif;color:var(--dim);margin-top:2px}
+.moments{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.moments button{background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--dim);font:500 14px "DM Sans",sans-serif;padding:9px 14px;min-height:40px;cursor:pointer}
+.moments button:hover{color:var(--ink)}
+.moments button[aria-pressed=true]{border-color:var(--gold);color:var(--goldp)}
+.sub{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:22px 0 8px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px}
+.pair figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center}
+.pair img{height:150px;width:100%;object-fit:contain;object-position:bottom}
+.pair figcaption{font-size:13px;color:var(--dim);margin-top:8px}
+.box{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-top:20px;max-width:640px}
+.box div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 8px 10px;text-align:center;font-size:14px}
+.box img{width:64px;height:64px;object-fit:contain;display:block;margin:0 auto 8px}
+.box small{display:block;color:var(--dim);font-size:12px}
+.box .lock img{filter:grayscale(1) brightness(.55)}
+.box .lock{color:var(--dim)}
+
+.seeds{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.seeds{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.seeds button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 4px 8px;color:var(--dim);font:500 12px "DM Sans",sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:border-color .2s,color .2s,transform .15s}
+.seeds button img{width:44px;height:44px;object-fit:contain}
+.seeds button:hover{color:var(--ink)}
+.seeds button:active{transform:scale(.96)}
+.seeds button[aria-pressed=true]{border-color:var(--gold);color:var(--goldp)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--goldp);outline-offset:3px}
+.time{margin-top:26px}
+.time label{display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}
+.time label b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold);margin:10px 0 0;height:28px}
+.ticks{position:relative;height:20px;margin:0 10px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.play{margin-top:20px;background:linear-gradient(#f0d595,#d3ae62);color:var(--on);border:0;border-radius:999px;font:700 16px "DM Sans",sans-serif;padding:14px 26px;cursor:pointer;min-height:48px}
+.play:active{transform:scale(.97)}
+
+.kind{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px}
+.kind h3{font:600 20px Fraunces,Georgia,serif;margin:0 0 6px}
+.scroll{overflow-x:auto}
+.row{display:grid;grid-template-columns:76px repeat(5,minmax(96px,1fr));align-items:end;gap:6px;min-width:600px;padding:8px 0}
+.row+.row{border-top:1px solid var(--line)}
+.row span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);align-self:center}
+.row.new span{color:var(--gold)}
+.row figure{margin:0;text-align:center}
+.row img{height:120px;width:100%;object-fit:contain;object-position:bottom}
+.row.old img{filter:saturate(.9);opacity:.85}
+.row figcaption{font-size:12px;color:var(--dim);margin-top:4px}
+
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+@media(max-width:620px){.opts{grid-template-columns:1fr}}
+.opts figure,.grounds figure{margin:0;background:#000;border:1px solid var(--line);border-radius:20px;overflow:hidden;text-align:center}
+.opts img{width:100%;display:block}
+.opts figcaption,.grounds figcaption{padding:10px 12px 14px;font-size:14px;color:var(--dim)}
+.opts figcaption b,.grounds figcaption b{display:block;color:var(--goldp);font:600 18px Fraunces,Georgia,serif}
+.grounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:20px}
+.grounds img{height:190px;width:100%;object-fit:contain;object-position:bottom;padding-top:14px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:20px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.note b{display:block;color:var(--ink);font-weight:500;margin-bottom:4px}
+.note{color:var(--dim);font-size:15px}
+@media(prefers-reduced-motion:reduce){.plant.on.live{animation:none}.plant{transition:opacity .2s}.burst .spark,.glow.go{animation:none}}
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">Unlure · picture for approval · not in the app yet</div>
+  <h1>Every tree grows <em>its own way</em></h1>
+  <p>Each kind has its own seed, sprout, seedling, sapling and tree, and it grows out of the jar's own moss, behind the glass. <b>Pick a seed and move the day.</b></p>
+
+  <div class="demo">
+    <div class="jar" id="jar">
+      <img class="bg" src="a/unlure_jar_base.webp" alt="">
+      <div class="glow" id="glow"></div>
+      <img class="plant" id="pa" alt=""><img class="plant" id="pb" alt="">
+      <img class="dome" src="a/unlure_jar_dome.webp" alt="">
+      <div id="sparks"></div>
+      <div class="plaque"><span id="pl"></span><small id="pn"></small></div>
+    </div>
+    <div>
+      <div class="seeds" id="seeds" role="group" aria-label="Tree kind"></div>
+      <div class="time">
+        <label for="t"><span>Time of day</span><b id="clock"></b></label>
+        <input id="t" type="range" min="360" max="1439" step="5" value="420">
+        <div class="ticks" aria-hidden="true"><span style="left:0">6 am</span><span style="left:16.7%">9</span><span style="left:27.8%">11</span><span style="left:38.9%">1 pm</span><span style="left:66.7%">6 pm</span><span style="left:100%">12</span></div>
+      </div>
+      <button class="play" id="play">Play the day</button>
+      <div class="sub">Other days</div>
+      <div class="moments" id="moments" role="group" aria-label="Other days">
+        <button data-m="dry">A day that dried</button><button data-m="wilted">Dried while young</button><button data-m="stump">The day after</button><button data-m="winter">Winter pine</button><button data-m="great">Great tree, day 30</button>
+      </div>
+    </div>
+  </div>
+
+  <h2>Pick <em>a jar</em></h2>
+  <p>Three richer versions of the bell jar, each with a sapling planted in its own ground and the glass in front. No light cone; the glow would be added in the app. <b>These are more lifelike than the trees</b>, so the trees would be repainted to match the one you choose.</p>
+  <div class="opts">
+    <figure><img loading="lazy" src="a/jarA_demo.webp" alt="Jar A with a sapling"><figcaption><b>A · Carved stone</b>Closest to today's jar. Moss cushions, clover, pebbles, two tiny mushrooms.</figcaption></figure>
+    <figure><img loading="lazy" src="a/jarB_demo.webp" alt="Jar B with a sapling"><figcaption><b>B · Black onyx</b>Matches the app's black and gold. Moss ring, river pebbles, flecks of gold.</figcaption></figure>
+    <figure><img loading="lazy" src="a/jarC_demo.webp" alt="Jar C with a sapling"><figcaption><b>C · Walnut</b>A small garden: fern, white flowers, a stepping stone, a brass name plate.</figcaption></figure>
+  </div>
+
+  <h2>Pick <em>a ground</em></h2>
+  <p>The same oak sapling on six grounds. This is what each tree stands on in the forest; in the jar it would stand on the jar's own ground.</p>
+  <div class="grounds">
+    <figure><img loading="lazy" src="a/g_disc.webp" alt=""><figcaption><b>1 · Thin disc</b>Like the app now</figcaption></figure>
+    <figure><img loading="lazy" src="a/g_moss.webp" alt=""><figcaption><b>2 · Moss mound</b>No earth showing</figcaption></figure>
+    <figure><img loading="lazy" src="a/g_tuft.webp" alt=""><figcaption><b>3 · Just a tuft</b>No island at all</figcaption></figure>
+    <figure><img loading="lazy" src="a/g_stone.webp" alt=""><figcaption><b>4 · Carved stone</b>Echoes the jar base</figcaption></figure>
+    <figure><img loading="lazy" src="a/g_brass.webp" alt=""><figcaption><b>5 · Brass dish</b>Echoes the gold rim</figcaption></figure>
+    <figure><img loading="lazy" src="a/g_garden.webp" alt=""><figcaption><b>6 · Little garden</b>Flowers and a mushroom</figcaption></figure>
+  </div>
+
+  <h2>The problems this <em>solves</em></h2>
+  <div class="notes">
+    <div class="note"><b>One sapling for everything</b>Sprout, sapling and young tree were the same picture for all seven kinds. Now 35 stage pictures, five for each kind.</div>
+    <div class="note"><b>Two grounds in the jar</b>The tree stood on its own island on top of the jar's moss. Now the island's earth is gone in the jar: the plant roots in the moss, as a patch of grass.</div>
+    <div class="note"><b>Glass behind the tree</b>The tree was drawn over the jar. Now the glass is in front of it, so it really is under glass.</div>
+    <div class="note"><b>Jumps between stages</b>Each stage had its own size, so the ground changed size too. Now the ground keeps one size and only the plant grows, a little all through the day.</div>
+    <div class="note"><b>Old pictures left over</b>The dry tree, the winter pine and the great tree are repainted to match, with a wilted seedling and a stump with a new shoot for hard days.</div>
+    <div class="note"><b>Cut-off crowns</b>My first cut sliced the tops of the grown trees. They are whole now.</div>
+  </div>
+
+  <h2>One painting, <em>two places</em></h2>
+  <p>In the jar the plant roots in the moss. In the forest the same painting keeps its island.</p>
+  <div class="pair">
+    <figure><img src="a/j_cherry_tree.webp" alt="Cherry tree, jar version"><figcaption>In the jar</figcaption></figure>
+    <figure><img src="a/cherry_tree.webp" alt="Cherry tree on its island"><figcaption>In the forest</figcaption></figure>
+    <figure><img src="a/j_olive_sapling.webp" alt="Olive sapling, jar version"><figcaption>In the jar</figcaption></figure>
+    <figure><img src="a/olive_sapling.webp" alt="Olive sapling on its island"><figcaption>In the forest</figcaption></figure>
+  </div>
+
+  <h2>The seed box, with <em>real seeds</em></h2>
+  <p>Locked kinds were grey trees. A seed you are still earning can be its own seed, dimmed.</p>
+  <div class="box" id="box"></div>
+
+  <h2>Now and <em>new</em>, kind by kind</h2>
+  <p>Top row is what the app shows today. Bottom row is the new painting.</p>
+  <div id="kinds"></div>
+
+  <h2>Hard days and <em>great days</em></h2>
+  <div class="pair">
+    <figure><img src="a/x_dry.webp" alt=""><figcaption>A day that dried</figcaption></figure>
+    <figure><img src="a/x_wilted.webp" alt=""><figcaption>Dried while young</figcaption></figure>
+    <figure><img src="a/x_stump.webp" alt=""><figcaption>The day after: a new shoot</figcaption></figure>
+    <figure><img src="a/x_soil.webp" alt=""><figcaption>Ready to plant</figcaption></figure>
+    <figure><img src="a/x_winter.webp" alt=""><figcaption>Winter pine</figcaption></figure>
+    <figure><img src="a/x_great.webp" alt=""><figcaption>Great tree, 30 days</figcaption></figure>
+  </div>
+
+  <h2>From <em>the history</em></h2>
+  <div class="notes">
+    <div class="note"><b>The living plant (24 Nov)</b>An earlier build drew the plant in code: it grew all the time, swayed, and threw gold sparks at each new stage. It was switched off when you chose the painted jar. Those three things are back here, on the painted pictures.</div>
+    <div class="note"><b>Seven stages (26 Nov)</b>The older rule had seven named stages. The clock rule has five. I kept five; each one now has its own picture.</div>
+  </div>
+
+  <h2>Still <em>yours to decide</em></h2>
+  <div class="notes">
+    <div class="note"><b>The grown trees are replaced</b>The seven trees in the app now would give way to these, so each matches its own sapling.</div>
+    <div class="note"><b>"Wilted" and "the day after" are new ideas</b>The app has one dry picture today. Using these two would be a small new rule, not only new art.</div>
+  </div>
+</div>
+
+<script>
+const KINDS=[["oak","Oak"],["pine","Pine"],["olive","Olive"],["cherry","Cherry"],["maple","Maple"],["lemon","Lemon"],["willow","Willow"]];
+const ST=["seed","sprout","seedling","sapling","tree"], HOURS=[0,9,11,13,18];
+const NEXT=["sprouts at 9 am","seedling at 11 am","sapling at 1 pm","full tree at 6 pm","full grown"];
+const MOMENT={dry:["Dry tree","a hard day; tomorrow a new seed"],wilted:["Dried seedling","a hard morning"],stump:["A new shoot","the day after a dry one"],winter:["Winter pine","December to February"],great:["Great tree","30 days in a row"]};
+const GROUND=.31, MAXW=.40, MAXH=.47, ROOT_Y=.665;   // shares of the jar picture
+const $=id=>document.getElementById(id);
+let J={}, kind="oak", shown="", moment="", front=$("pa"), back=$("pb"), timer=null;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stageAt=min=>{let s=0;HOURS.forEach((h,i)=>{if(min>=h*60)s=i});return s};
+const clock=min=>{const h=Math.floor(min/60),m=min%60;return `${h%12||12}:${String(m).padStart(2,"0")} ${h<12?"am":"pm"}`};
+function place(img,name,grow){
+  const [w,h,isl,cx,yw]=J[name], S=$("jar").clientWidth;
+  const k=Math.min(GROUND*S/isl, MAXW*S/w, MAXH*S/h);      // the ground keeps one size; never past the glass
+  img.style.width=w*k+"px"; img.style.left=(S/2-cx*k)+"px"; img.style.top=(ROOT_Y*S-yw*k)+"px";
+  img.style.transformOrigin=`${cx/w*100}% ${yw/h*100}%`;      // it grows and sways from its root
+  img.style.transform=`scale(${grow})`;
+}
+function show(name,grow,celebrate){
+  if(name!==shown){
+    [front,back]=[back,front]; front.classList.remove("live");
+    front.src=`a/j_${name}.webp`; place(front,name,reduce?grow:grow*.84);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{front.classList.add("on","live");back.classList.remove("on","live");place(front,name,grow)}));
+    if(celebrate) burst(); shown=name;
+  } else place(front,name,grow);
+}
+function draw(force){
+  const min=+$("t").value, s=stageAt(min), K=KINDS.find(k=>k[0]===kind)[1];
+  $("clock").textContent=clock(min);
+  if(moment){ $("pl").textContent=MOMENT[moment][0]; $("pn").textContent=MOMENT[moment][1]; if(force) shown=""; show("x_"+moment,1,moment==="great"); return }
+  const from=Math.max(HOURS[s]*60,360), to=s<4?HOURS[s+1]*60:1440;
+  const grow=.88+.12*Math.min(1,(min-from)/(to-from));       // a little bigger all through a stage
+  $("pl").textContent=`${K} ${ST[s]}`; $("pn").textContent=NEXT[s];
+  const name=`${kind}_${ST[s]}`, was=shown; if(force) shown="";
+  show(name,grow,!force&&was.startsWith(kind)&&ST.indexOf(was.split("_")[1])<s);
+}
+function burst(){
+  if(reduce) return; const box=$("sparks"), g=$("glow"); box.className=""; box.innerHTML=""; g.classList.remove("go");
+  for(let i=0;i<14;i++){const a=i/14*6.283, r=60+Math.random()*70, e=document.createElement("i"); e.className="spark";
+    e.style.setProperty("--x",Math.cos(a)*r+"px"); e.style.setProperty("--y",(Math.sin(a)*r-34)+"px"); e.style.animationDelay=(Math.random()*.18)+"s"; box.appendChild(e)}
+  void box.offsetWidth; box.className="burst"; g.classList.add("go");
+}
+function press(){ [...$("seeds").children].forEach(b=>b.setAttribute("aria-pressed",!moment&&b.dataset.k===kind)); [...$("moments").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===moment)) }
+function pick(k){kind=k;moment="";press();draw(true)}
+function stop(){clearInterval(timer);timer=null;$("play").textContent="Play the day"}
+function play(){
+  if(timer) return stop();
+  moment=""; press(); $("t").value=360; draw(true); $("play").textContent="Stop";
+  timer=setInterval(()=>{const v=+$("t").value+5; if(v>=1230) return stop(); $("t").value=v; draw()},55);
+}
+fetch("a/j.json").then(r=>r.json()).then(j=>{J=j;
+  $("seeds").innerHTML=KINDS.map(([k,n])=>`<button data-k="${k}" aria-pressed="false"><img src="a/${k}_nut.webp" alt="">${n}</button>`).join("");
+  $("seeds").addEventListener("click",e=>{const b=e.target.closest("button"); if(b) pick(b.dataset.k)});
+  $("moments").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return; if(timer) stop(); moment=moment===b.dataset.m?"":b.dataset.m; press(); draw(true)});
+  $("t").addEventListener("input",()=>{if(moment){moment="";press();draw(true)} else draw()}); $("play").addEventListener("click",play); addEventListener("resize",()=>draw(true));
+  const ORDER=["oak","pine","cherry","lemon","olive","maple","willow"];
+  $("box").innerHTML=ORDER.map((k,i)=>`<div class="${i>1?"lock":""}"><img src="a/${k}_nut.webp" alt="">${KINDS.find(x=>x[0]===k)[1]}<small>${i>1?"still to earn":"yours"}</small></div>`).join("");
+  $("kinds").innerHTML=KINDS.map(([k,n])=>`<section class="kind"><h3>${n}</h3><div class="scroll">
+    <div class="row old"><span>Now</span>${["unrot_tree_soil","unrot_tree_sapling","unrot_tree_sapling","unrot_tree_sapling","old_"+k].map((f,i)=>`<figure><img loading="lazy" src="a/${f}.webp" alt=""><figcaption>${["Seed","Sprout","Sapling","Young tree","Full tree"][i]}</figcaption></figure>`).join("")}</div>
+    <div class="row new"><span>New</span>${ST.map((s,i)=>`<figure><img loading="lazy" src="a/${k}_${s}.webp" alt="${n} ${s}"><figcaption>${["Seed","Sprout","Seedling","Sapling","Full tree"][i]}</figcaption></figure>`).join("")}</div>
+  </div></section>`).join("");
+  pick("oak");
+});
+</script>

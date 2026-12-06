@@ -1,0 +1,840 @@
+<title>Unlure Ideas from Tim Gabe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
+<style>
+/* Layout: a working phone on the left, the reasons for the screen on its right, the full list of videos under both. One dark look on purpose: it is Unlure's own. */
+:root{
+  color-scheme:dark;
+  --bg:#09090a; --desk:#0f0e0d; --card:#161617; --stone:#1b1b1d; --line:rgba(255,240,210,.10);
+  --ink:#f6f3ed; --ink2:#b9b4aa; --ink3:#8a857c;
+  --gold:#e7c684; --gold2:#f7e6bb; --goldInk:#1c1404; --leaf:#9fd6a3; --ember:#e08a5c;
+  --serif:"Fraunces",Georgia,"Times New Roman",serif; --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--desk);color:var(--ink);font:15px/1.5 var(--sans);padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+header h1{font:400 clamp(28px,4.4vw,40px)/1.08 var(--serif);letter-spacing:-.01em;margin:0;text-wrap:balance}
+header h1 em{font-style:normal;color:var(--gold2)}
+header p,.intro{color:var(--ink2);max-width:62ch;margin:10px 0 0}
+.note{font-size:12.5px;color:var(--ink3)}
+.stage{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:32px;align-items:start}
+@media (max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;flex-direction:column;gap:10px}
+.grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grp>span{font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);width:168px;flex:none}
+@media (max-width:560px){.grp>span{width:100%}}
+.tabs button{font:500 13px var(--sans);color:var(--ink2);background:var(--stone);border:1px solid var(--line);border-radius:999px;padding:8px 13px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:linear-gradient(180deg,#f2d79c,#dbb46a);color:var(--goldInk);border-color:transparent}
+.tabs button:focus-visible,.cta:focus-visible,.quiet:focus-visible,.tap:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+
+/* the phone */
+.phone{width:100%;max-width:390px;aspect-ratio:390/800;margin:0 auto;border-radius:44px;background:var(--bg);position:relative;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(255,240,210,.14),0 0 0 9px #050505,0 0 0 10px rgba(255,240,210,.08),0 40px 80px -30px #000}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:52px 22px 22px;gap:14px;background:radial-gradient(120% 60% at 50% 0%,#24190b 0%,transparent 62%),var(--bg)}
+.scr.red{background:radial-gradient(120% 70% at 50% 0%,#3a1310 0%,transparent 70%),var(--bg)}
+.eyebrow{font:600 10.5px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink3)}
+.t{font:400 29px/1.1 var(--serif);letter-spacing:-.01em;margin:0;text-wrap:balance}
+.t em{font-style:normal;color:var(--gold2)}
+.s{color:var(--ink2);margin:0;font-size:14.5px}
+.grow{flex:1;min-height:0}
+.center{display:flex;flex-direction:column;align-items:center;text-align:center}
+.cta{height:56px;border:0;border-radius:28px;width:100%;background:linear-gradient(180deg,#f2d79c,#dbb46a);color:var(--goldInk);font:600 16px var(--sans);cursor:pointer;position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 28px -12px rgba(231,198,132,.55);flex:none}
+.cta::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%);transform:translateX(-130%);animation:sheen 6.5s ease-in-out infinite 1.2s}
+.cta[disabled]{background:var(--stone);color:var(--ink3);box-shadow:none;cursor:default}.cta[disabled]::after{display:none}
+.quiet{background:none;border:0;color:var(--ink2);font:500 14px var(--sans);padding:10px;cursor:pointer;align-self:center}
+@keyframes sheen{0%,70%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+.jar{width:230px;height:230px;mix-blend-mode:screen;display:block;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent 99%);mask:radial-gradient(closest-side,#000 70%,transparent 99%)}
+.halo{position:relative;display:grid;place-items:center}
+.halo::before{content:"";position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,224,150,.34),rgba(231,198,132,.10) 55%,transparent);animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.07);opacity:.8}}
+.well{width:56px;height:56px;flex:none;border-radius:31%;display:grid;place-items:center;background:radial-gradient(120% 95% at 50% 0%,#2c2b29,#161617 62%,#101011);box-shadow:inset 0 1px 0 rgba(255,240,210,.13),inset 0 -8px 14px rgba(0,0,0,.45),0 8px 16px -8px #000}
+.well img{width:86%;height:86%;object-fit:contain}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px}
+.row{display:flex;gap:12px;align-items:center}
+.row b{display:block;font-weight:600;font-size:15px}.row span{color:var(--ink2);font-size:13px}
+.fine{font-size:12px;color:var(--ink3);text-align:center;margin:0}
+.tap{cursor:pointer;border:0;background:none;color:inherit;font:inherit;padding:0;text-align:inherit}
+
+.scr{animation:scrIn .38s ease-out both}
+.scr.tabs4{padding-bottom:84px}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:66px;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(13,13,14,.96);border-top:1px solid var(--line);z-index:4;padding-bottom:8px}
+.tabbar button{background:none;border:0;color:var(--ink3);font:500 12.5px var(--sans);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.tabbar button::before{content:"";width:18px;height:3px;border-radius:2px;background:transparent}
+.tabbar button[aria-selected="true"]{color:var(--gold2);font-weight:600}.tabbar button[aria-selected="true"]::before{background:var(--gold)}
+.tabbar button:focus-visible,.x:focus-visible,.lrow:focus-visible{outline:2px solid var(--gold2);outline-offset:-3px}
+.x{position:absolute;top:44px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(27,27,29,.9);color:var(--ink2);font:400 20px/1 var(--sans);cursor:pointer;z-index:5}
+.list{padding:4px 14px}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.lrow:last-child{border-bottom:0}.lrow b{font-weight:500}.lrow span{color:var(--ink3);font-size:13px}.lrow span::after{content:" ›"}
+@keyframes scrIn{from{transform:translateY(8px)}to{transform:none}}
+.col{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:0}
+.nav{display:flex;justify-content:space-between;align-items:center;max-width:390px;width:100%;margin:0 auto;font-size:12px;color:var(--ink3)}
+.nav .quiet{font-size:13px;padding:8px}.nav .quiet[disabled]{opacity:.3;cursor:default}
+.motes{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.motes i{position:absolute;bottom:-6px;width:3px;height:3px;border-radius:50%;background:#fff5d6;box-shadow:0 0 8px 2px rgba(255,220,140,.6);opacity:0;animation:mote var(--d) linear infinite;animation-delay:var(--dl)}
+@keyframes mote{0%{transform:translateY(0);opacity:0}15%{opacity:.55}85%{opacity:.35}100%{transform:translateY(-760px);opacity:0}}
+.scr>*{position:relative;z-index:2}
+/* first minute */
+.bar{display:flex;gap:8px;align-items:center;background:var(--stone);border-radius:12px;padding:8px 10px;font-size:12px;color:var(--ink3)}
+.bar span{width:8px;height:8px;border-radius:50%;background:var(--ink3);flex:none}.bar i{font-style:normal}
+.page{flex:1;border-radius:14px;background:#111112;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:150px;justify-content:center}
+.skel{height:14px;border-radius:7px;background:rgba(255,255,255,.07);width:70%}.skel.s2{width:100%;height:70px}.skel.s3{width:85%}
+.page.load .skel{animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{background:rgba(255,255,255,.16)}}
+.closed{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.closed b{font:400 20px var(--serif)}.closed span{color:var(--gold2);font:400 15px var(--serif)}
+/* your day */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none;--p:30%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--gold) var(--p),rgba(255,255,255,.14) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--gold2);margin-top:-10px;box-shadow:0 0 0 5px rgba(231,198,132,.18)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.14)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--gold2)}
+/* breath */
+.lung{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,rgba(247,230,187,.9),rgba(231,198,132,.55) 60%,rgba(231,198,132,.12));transform:scale(.7);transition:transform 2.6s ease-in-out;box-shadow:0 0 60px rgba(231,198,132,.35)}
+.lung.in{transform:scale(1.25);transition-duration:2s}.lung.still{transform:scale(.55);opacity:.5}
+.lung b{font:400 30px var(--serif);color:var(--goldInk)}
+/* first day */
+.pbar{height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}.pbar i{display:block;height:100%;width:25%;background:var(--gold);transition:width .5s}
+.item{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;cursor:pointer;color:inherit;font:inherit;text-align:left;display:block}
+.item .tick{width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,255,255,.22);flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--goldInk)}
+.item.done .tick{background:var(--gold);border-color:var(--gold)}.item.done .tick::before{content:"✓"}
+.item.done b{color:var(--gold2)}
+/* share */
+.sharecard{border-radius:24px;padding:18px;background:radial-gradient(120% 90% at 50% 0%,#2a2010,#0d0c0b 70%);border:1px solid rgba(231,198,132,.35);display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.forest{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin-bottom:8px}
+.forest img{width:100%;aspect-ratio:1;object-fit:contain;animation:grow .6s cubic-bezier(.2,1.4,.4,1) backwards;animation-delay:var(--d)}
+@keyframes grow{from{transform:scale(.6)}to{transform:none}}
+.sharecard b{font:400 26px var(--serif);color:var(--gold2)}.sharecard span{color:var(--ink2);font-size:13.5px}.sharecard em{font:400 13px var(--serif);font-style:normal;color:var(--ink3);margin-top:8px;letter-spacing:.08em}
+/* onboarding */
+.scr.ob.hasbar{padding-top:44px}
+.obbar{display:flex;align-items:center;gap:8px;margin:0 -8px 6px}
+.obbar>button{width:32px;height:36px;font:400 24px/1 var(--sans);color:var(--ink2);cursor:pointer}
+.obbar>div{flex:1;display:flex;flex-direction:column;gap:7px;align-items:center}
+.obbar span{font:600 9.5px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ink3)}
+.segs{display:flex;gap:5px;width:100%}.segs i{flex:1;height:2px;border-radius:1px;background:rgba(255,255,255,.12);overflow:hidden}.segs u{display:block;height:100%;background:var(--gold);transition:width .4s}
+.prail{display:grid;grid-template-columns:repeat(5,1fr);width:100%;margin-top:26px;font-size:10.5px;color:var(--ink3);position:relative}
+.prail::before{content:"";position:absolute;left:10%;right:10%;top:6px;height:1.5px;background:rgba(255,255,255,.12)}
+.prail span{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative}
+.prail i{width:13px;height:13px;border-radius:50%;background:#1b1b1d;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}
+.prail .done i,.prail .now i{background:var(--gold);box-shadow:none}.prail .now i{box-shadow:0 0 0 4px rgba(231,198,132,.22)}.prail .now{color:var(--gold2);font-weight:600}.prail .done{color:var(--ink2)}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;color:var(--ink);font:500 15px var(--sans);cursor:pointer}
+.opt img{width:34px;height:34px;object-fit:contain;flex:none}
+.opt[aria-pressed="true"]{border-color:var(--gold);background:rgba(231,198,132,.09);color:var(--gold2)}
+.opt:focus-visible,.sw:focus-visible,.seg3 button:focus-visible,.field input:focus-visible,.field textarea:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.opts.tiles{display:grid;grid-template-columns:1fr 1fr}.opts.tiles .opt{flex-direction:column;align-items:flex-start;gap:14px;padding:14px;min-height:112px}.opts.tiles .opt img{width:56px;height:56px}
+.opts.chipsO{flex-direction:row;flex-wrap:wrap}.opts.chipsO .opt{width:auto;border-radius:999px;padding:9px 14px;font-size:14px}
+.opts.three{display:grid;grid-template-columns:repeat(3,1fr)}.opts.three .opt{justify-content:center}
+.field{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid rgba(231,198,132,.5);border-radius:18px;padding:12px 14px}
+.field span{font:600 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.field input,.field textarea{background:none;border:0;color:var(--ink);font:400 22px var(--serif);width:100%;resize:none}
+.chg{font:400 15px var(--serif);padding:2px 0}.chg::before{content:"✓  ";color:var(--gold)}.chg.dim{color:var(--ink3)}.chg.dim::before{content:""}
+.dots{display:grid;grid-template-columns:repeat(27,1fr);gap:3px;width:100%}
+.dots i{aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.10)}.dots i.f{background:#e08a5c}.dots i.g{background:var(--gold)}
+.nw{opacity:.12;transition:opacity .5s}.nw.in{opacity:1}
+.ans>div{padding:9px 0;border-bottom:1px solid var(--line)}.ans>div:last-child{border:0}.ans s{display:block;color:var(--ink3);font-size:12.5px}.ans b{font-weight:500;font-size:14.5px}
+.glass{position:relative;justify-content:flex-end;padding-bottom:10px}
+.glass .dome{width:220px;position:absolute;top:0;left:50%;margin-left:-110px;transition:transform .9s cubic-bezier(.3,1.3,.5,1);z-index:2}
+.glass.on .dome{transform:translateY(92px)}
+.feedc{width:150px;display:flex;flex-direction:column;gap:6px}.feedc i{height:42px;border-radius:10px;background:linear-gradient(90deg,#1d2a33,#2a2030);animation:feed 1.4s linear infinite}
+.glass.on .feedc i{animation:none;opacity:.45}
+@keyframes feed{from{transform:translateY(0)}to{transform:translateY(-48px)}}
+.legend{margin:0;padding:0;list-style:none;counter-reset:l;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--ink2)}
+.legend li{counter-increment:l;display:flex;gap:10px;align-items:center}.legend li::before{content:counter(l);width:18px;height:18px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:10.5px;flex:none}
+.lrow2{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.lrow2:last-child{border:0}.lrow2 b{font-weight:500}.lrow2 span{color:var(--ink3);font-size:13px;text-align:right}
+.sw{width:50px;height:30px;border-radius:15px;border:0;background:#2a2a2d;position:relative;cursor:pointer;flex:none;transition:background .25s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#8a857c;transition:transform .25s,background .25s}
+.sw[aria-checked="true"]{background:var(--gold)}.sw[aria-checked="true"]::after{transform:translateX(20px);background:var(--goldInk)}
+.appr[aria-pressed="true"]{border-color:var(--gold)}.appr[aria-pressed="true"] .tick{background:var(--gold);border-color:var(--gold)}.appr[aria-pressed="true"] .tick::before{content:"✓"}
+.ubar{width:54px;height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden;flex:none}.ubar u{display:block;height:100%;background:var(--gold)}
+.seg3{display:flex;background:var(--stone);border-radius:12px;padding:3px}.seg3 button{border:0;background:none;color:var(--ink3);font:500 12.5px var(--sans);padding:7px 9px;border-radius:9px;cursor:pointer}
+.seg3 button[aria-pressed="true"]{background:var(--gold);color:var(--goldInk)}
+.pledge{margin:0;padding-left:18px;font:400 17px/1.5 var(--serif)}.pledge li::marker{color:var(--gold)}
+.rail{display:flex;flex-direction:column;gap:12px}.rail>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rail>div>span{width:100%;font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.rail .chip{padding:6px 10px;font-size:12.5px}
+/* widget */
+.wall{border-radius:26px;padding:16px;display:flex;flex-direction:column;gap:12px;justify-content:center;background:radial-gradient(120% 80% at 30% 0%,#2b3a33,#11161a 70%)}
+.wsmall,.wmed{background:rgba(9,9,10,.82);border:1px solid var(--line);border-radius:24px;padding:12px;display:flex;gap:10px;align-items:center;transition:border-color .4s}
+.wsmall{width:128px;height:128px;flex-direction:column;justify-content:center;gap:0;text-align:center}
+.wsmall img{width:62px;height:62px;object-fit:contain}.wmed img{width:64px;height:64px;object-fit:contain;flex:none}
+.wsmall b{font:400 20px var(--serif);color:var(--gold2)}.wsmall span,.wmed span{font-size:12px;color:var(--ink2);display:block}
+.wmed b{font:600 14.5px var(--sans);display:block}.wmed>div{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+.wsmall.gold,.wmed.gold{border-color:var(--gold)}
+/* reminder */
+.lock{justify-content:flex-start;gap:4px;padding-top:6px}
+.ltime{font:300 64px/1 var(--serif);color:var(--ink)}.ldate{color:var(--ink2);font-size:13px;margin-bottom:18px}
+.notif{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:rgba(40,38,34,.9);border:1px solid var(--line);border-radius:20px;padding:10px 12px}
+.notif img{width:42px;height:42px;border-radius:12px;mix-blend-mode:screen;flex:none}
+.notif b{display:block;font-size:14.5px}.notif span{font-size:13px;color:var(--ink2)}
+/* great tree */
+.halo.big::before{width:340px;height:340px}
+.halo.rays::after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,226,160,.16) 0 6deg,transparent 6deg 22deg);-webkit-mask:radial-gradient(closest-side,#000 25%,transparent 72%);mask:radial-gradient(closest-side,#000 25%,transparent 72%);animation:spin 40s linear infinite}
+.halo img{position:relative;z-index:1;transition:width .6s,height .6s,filter .6s;object-fit:contain}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* look rules */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.rule h3{margin:0;font:400 19px var(--serif)}.rule p{margin:0;color:var(--ink2);font-size:13.5px}.rule small{color:var(--ink3);font-size:12px}
+.mix{display:flex;height:34px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.mix i{display:block}.mix .a{flex:60;background:#09090a}.mix .b{flex:30;background:#1b1b1d}.mix .c{flex:10;background:var(--gold)}
+.pair{display:flex;gap:14px;align-items:center}.pair .no{opacity:.55;position:relative}
+.pair .no::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:1.5px;background:var(--ember);transform:rotate(-20deg)}
+.ty b{font:400 26px/1.05 var(--serif);display:block}.ty span{font:400 14px var(--sans);color:var(--ink2)}
+/* 2 building */
+.build li{list-style:none;display:flex;gap:10px;align-items:center;padding:9px 0;color:var(--ink3);transition:color .4s;font-size:14.5px}
+.build{margin:0;padding:0}
+.build li i{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,255,255,.2);flex:none;display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--goldInk);transition:all .4s}
+.build li.on{color:var(--ink)}.build li.on i{background:var(--gold);border-color:var(--gold)}
+.build li.on i::before{content:"✓"}
+/* 3 reveal */
+.hold{width:96px;height:96px;border-radius:50%;border:1.5px solid var(--gold);background:none;color:var(--gold2);font:600 14px var(--sans);cursor:pointer;position:relative;touch-action:none;user-select:none}
+.hold svg{position:absolute;inset:-7px;width:110px;height:110px;transform:rotate(-90deg)}
+.hold circle{fill:none;stroke:var(--gold);stroke-width:3;stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:327}
+.hold.down circle{transition:stroke-dashoffset 1.8s linear;stroke-dashoffset:0}
+.pop{animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{transform:scale(.8)}to{transform:none}}
+/* 4 today */
+.clock{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.clock div{font-size:11px;color:var(--ink3);display:flex;flex-direction:column;align-items:center;gap:4px}
+.clock img{width:54px;height:54px;object-fit:contain;opacity:.4;filter:saturate(.5)}
+.clock .now{color:var(--gold2);font-weight:600}.clock .now img,.clock .past img{opacity:1;filter:none}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ring{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--ink2);text-align:center}
+.ring svg{width:54px;height:54px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}.ring .a{stroke:rgba(255,255,255,.1)}.ring .b{stroke:var(--gold);stroke-linecap:round;stroke-dasharray:138;stroke-dashoffset:138;transition:stroke-dashoffset .6s}
+.ring.done .b{stroke-dashoffset:0}.ring.done{color:var(--gold2)}
+/* 5 seal */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--stone);color:var(--ink2);border-radius:999px;padding:8px 12px;font:500 13px var(--sans);cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--gold);color:var(--gold2);background:rgba(231,198,132,.10)}
+.seal{font:400 22px var(--serif);color:var(--gold2)}
+/* 7 protect */
+.state{font:600 12px var(--sans);letter-spacing:.04em;border-radius:999px;padding:5px 10px;white-space:nowrap}
+.state.off{color:var(--ember);background:rgba(224,138,92,.12)}.state.chk{color:var(--ink2);background:rgba(255,255,255,.07)}.state.ok{color:var(--gold2);background:rgba(231,198,132,.12)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12.5px}
+.two h4{margin:0 0 6px;font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.two ul{margin:0;padding-left:16px;color:var(--ink2)}
+/* 8 plus */
+.plan{border:1.5px solid var(--gold);border-radius:22px;padding:14px;background:rgba(231,198,132,.07)}
+.tl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}
+.tl i{width:11px;height:11px;border-radius:50%;background:var(--gold);margin-top:5px;position:relative}
+.tl i:not(.last)::after{content:"";position:absolute;left:5px;top:13px;width:1px;height:30px;background:rgba(231,198,132,.35)}
+.tl b{display:block}.tl span{color:var(--ink2);display:block;margin-bottom:8px}
+/* 9 you */
+.stat{font:300 44px/1 var(--serif);color:var(--gold2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* the reasons */
+.why h2{font:400 26px/1.15 var(--serif);margin:0 0 6px;text-wrap:balance}
+.why>p{color:var(--ink2);margin:0 0 16px;max-width:60ch}
+.src{display:flex;flex-direction:column;gap:10px}
+.src article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.src h3{margin:0 0 4px;font:600 13px var(--sans);color:var(--gold2)}
+.src p{margin:0;color:var(--ink2);font-size:14px}
+.src p+p{margin-top:6px;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:720px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+td:first-child{color:var(--ink3);font-variant-numeric:tabular-nums;width:2.5em}
+td:nth-child(2){color:var(--gold2);width:26%}
+td:nth-child(3){color:var(--ink2);width:30%}
+td .go{color:var(--gold2);text-decoration:underline;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+h2.sec{font:400 24px var(--serif);margin:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Unlure, after <em>34 Tim Gabe videos</em></h1>
+    <p>The whole of Unlure as one prototype: the full onboarding in five parts, then four tabs, with every moment opening from the place it belongs. Use the phone like an app, or jump with the buttons. The numbers on the screens are examples, not real data.</p>
+  </header>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+
+  <div class="stage">
+    <div class="col"><div class="phone" id="phone" aria-live="polite"></div><div class="nav" id="nav"></div><button class="quiet" id="restart">Start again from the seed</button></div>
+    <section class="why" id="why"></section>
+  </div>
+
+  <h2 class="sec">Rules of the look</h2>
+  <p class="note" style="margin-top:-18px">From his design-craft videos, written as rules for every Unlure screen.</p>
+  <div class="rules">
+    <div class="rule"><h3>60 · 30 · 10</h3><div class="mix"><i class="a"></i><i class="b"></i><i class="c"></i></div><p>Black, stone, and gold for a tenth of the screen at most.</p><small>4 levels of UI/UX design</small></div>
+    <div class="rule"><h3>One gold action</h3><div class="pair"><span class="cta" style="height:38px;width:120px;display:grid;place-items:center;font-size:13px">Help now</span><span class="note">everything else is stone</span></div><p>The action that matters stands out; the rest steps back.</p><small>How Addictive Apps Are Made</small></div>
+    <div class="rule"><h3>Objects on their plate</h3><div class="pair"><span class="well"><img src="art/obj-shield.webp" alt=""></span><img class="no" src="art/obj-shield.webp" alt="" width="26" height="26"></div><p>Brass objects at 56 points or more, on the stone plate. Never small and loose.</p><small>How to Make Your AI-Built Product Look Worth Paying More For</small></div>
+    <div class="rule"><h3>Two faces only</h3><div class="ty"><b>A tree a day.</b><span>One serif for titles, one sans for everything else.</span></div><small>Design Better Than 99% of UI Designers</small></div>
+    <div class="rule"><h3>Nothing red</h3><p>A hard day is ember and calm. No red numbers, no broken-streak marks, anywhere.</p><small>The Weird Design Playbook of 6 App Outliers</small></div>
+    <div class="rule"><h3>Feeling in four places</h3><p>Plan built, morning tree, evening seal, the great tree. Everywhere else stays plain and quick.</p><small>Our World Class App Design Formula</small></div>
+  </div>
+
+  <h2 class="sec">One idea from every video</h2>
+  <p class="note" style="margin-top:-18px">Read from each video's spoken text on 2 Dec 2026. The claims and numbers in the second column are his, not checked by me.</p>
+  <div class="scroll"><table id="all"><thead><tr><th>#</th><th>Video</th><th>What he says</th><th>For Unlure</th></tr></thead><tbody></tbody></table></div>
+</div>
+
+<script>
+const A = n => `art/${n}.webp`;
+const well = n => `<span class="well"><img src="${A('obj-' + n)}" alt=""></span>`;
+const $ = (s, r = document) => r.querySelector(s);
+let timers = [];
+const later = (f, ms) => timers.push(setTimeout(f, ms));
+
+/* The nine screens. why: [video title, what he says, how it shows here] */
+const SCREENS = [
+ { id: 'welcome', name: 'Welcome', title: 'Say the one thing rivals cannot say',
+   lead: 'The first screen has three seconds. It makes one promise, one action, and names what Unlure refuses to do.',
+   why: [['The Secret Behind Apps Big Players Can’t Copy', 'Every category runs on an unspoken belief. Build the opposite and the leaders cannot follow without hurting themselves.', 'Blockers assume shame works: streaks that reset, red numbers. Unlure says the opposite in six words under the title.'],
+         ['Give Me 13 Minutes & I’ll Grow Your App', 'People decide whether they trust an app in under three seconds, mostly from how it looks.', 'One jar, one line, one gold button. Everything else waits.'],
+         ['How To Solve The App Onboarding Paradox', 'Short by default. Long only when it buys a first experience made for that person.', 'The gold button is the short way. The long story is the quiet second choice.']],
+   html: () => `<div class="grow center" style="justify-content:center;gap:10px">
+       <div class="halo"><img class="jar" src="${A('jar-seed-g')}" alt="A seed under a glass jar"></div>
+       <h3 class="t">Block adult sites.<br><em>Grow a forest.</em></h3>
+       <p class="s" style="max-width:270px">No streak to lose. No red numbers. A bad day costs one tree, never the forest.</p></div>
+     <button class="cta" data-go="protect">Turn on protection</button>
+     <button class="quiet" data-go="first">Show me how it works first</button>` },
+
+ { id: 'build', name: 'Your plan, built', title: 'Let them watch the plan being made',
+   lead: 'The screen before the plan, and before any price, shows the work being done from the person’s own answers.',
+   why: [['The Only 3 Screens Worth Designing (The Fingerprint Moment)', 'When people can see the work done for them, they value the result more. The screen right before you ask for money is the first place this pays.', 'Each line is one of their answers turning into a rule, one at a time, then the plan appears.'],
+         ['The Twisted Psychology Behind Top 1% Apps', 'The more someone puts in before the payoff, the more the payoff feels theirs.', 'Only real answers are used. Nothing is invented to flatter.'],
+         ['How Top 1% Products Are Designed for the AI Age', 'An answer should arrive as something a person can check and say yes to, not a paragraph.', 'The plan is four lines, each one you can change.']],
+   html: () => `<p class="eyebrow">From your answers</p><h3 class="t">Building <em>your plan</em></h3>
+     <ul class="build" id="build">
+       <li><i></i>Nights are the hardest → quiet from 23:00</li>
+       <li><i></i>YouTube and TikTok → a breath first</li>
+       <li><i></i>Adult sites → closed in every browser</li>
+       <li><i></i>Instead → read 10 pages</li></ul>
+     <div class="grow"></div>
+     <div class="card" id="built" hidden><div class="row">${well('tick')}<div><b>Your plan is ready</b><span>Four rules. Change any of them later.</span></div></div></div>
+     <button class="cta" id="buildGo" disabled data-go="breath">Try it once</button>`,
+   run: () => { [...document.querySelectorAll('#build li')].forEach((li, i) => later(() => li.classList.add('on'), 600 + i * 900));
+     later(() => { $('#built').hidden = false; $('#built').classList.add('pop'); $('#buildGo').disabled = false; }, 600 + 4 * 900); } },
+
+ { id: 'today', name: 'Today', title: 'A day that moves on its own clock',
+   lead: 'Today speaks in a sentence, shows the tree growing with the hours, and gives three small things to close.',
+   why: [['Why Irresistible Apps Are Designed This Way', 'Something in the product should change on a clock whether or not you are watching. That is what pulls people back.', 'The seed is a young tree at 1 pm and a full tree at 6 pm. Tonight it is planted, or it dries.'],
+         ['I Studied 500+ Gamified Apps', 'Points, badges and leaderboards fail. An almost-closed ring works: people want to finish it.', 'Three rings, no points. Each one opens its moment and closes when you finish it.'],
+         ['How Top 1% Indie Apps Beats Giants', 'Put the feeling first and the data second. Say the number the way a person would.', 'The headline is a sentence about the evening, not a row of statistics.'],
+         ['How Addictive Apps Are Made', 'The one action that matters should stand out; the rest should step back.', 'Help now is the only gold on the screen.']],
+   html: () => `<p class="eyebrow">Wednesday · day 12</p><h3 class="t">You have your <em>evening back</em>.</h3>
+     ${S.filterOn ? `<p class="s">1 h 10 m less in feeds than a usual Wednesday.</p>` : `<button class="tap item" data-go="left" style="border-color:var(--gold);width:100%"><div class="row">${well('globe')}<div style="flex:1"><b>One thing left</b><span>The website filter is off.</span></div><span class="state off">Off</span></div></button>`}
+     <div class="card"><div class="clock">
+       <div class="past"><img src="${A('trees-soil')}" alt="">9 am seed</div>
+       <div class="past"><img src="${A('trees-sapling')}" alt="">1 pm young</div>
+       <div class="now"><img src="${A('trees-oak')}" alt="">6 pm full</div>
+       <div class="${S.sealed ? 'now' : ''}"><img src="${A('trees-oak')}" alt="">${S.sealed ? 'Planted' : 'Tonight planted'}</div></div></div>
+     <div class="rings" id="rings">${[['Morning look', 'morning', S.morning], ['One breath', 'breath', S.breath], ['Evening seal', 'seal', S.sealed]].map(([n, id, d]) => `<button class="ring tap ${d ? 'done' : ''}" data-go="${id}" aria-label="${n}${d ? ', done' : ''}"><svg viewBox="0 0 54 54"><circle class="a" cx="27" cy="27" r="22"/><circle class="b" cx="27" cy="27" r="22"/></svg>${n}</button>`).join('')}</div>
+     <div class="grow"></div>
+     <button class="cta" data-go="urge">Help now</button>` },
+
+ { id: 'seal', name: 'Evening seal', title: 'One small ritual only Unlure has',
+   lead: 'Each evening you seal the day by holding the jar. It is tied to something you already do every night.',
+   why: [['The Only 3 Screens Worth Designing (The Fingerprint Moment)', 'The habit you want people back for deserves a small ritual built for your product’s own job.', 'Hold, and a gold seal closes on the jar. It is the same gold that mends a cracked glass.'],
+         ['Retention 101: How Top 1% Apps Keep Users for Years', 'Reminders and rewards fade. A habit tied to something already automatic lasts.', 'You pick the moment it follows. One reminder, at that moment, and no nagging after.'],
+         ['The Tiny Design Rule Behind Top 1% Apps', 'People remember the peak and the end. Most apps just stop.', 'The day ends on one calm line, not on a dashboard.']],
+   html: () => `<p class="eyebrow">Tonight</p><h3 class="t">Seal <em>today</em>.</h3>
+     <p class="s">Right after:</p>
+     <div class="chips" id="cue">${['brushing my teeth', 'plugging in my phone', 'getting into bed'].map((c, i) => `<button class="chip" aria-pressed="${i === 1}">${c}</button>`).join('')}</div>
+     <div class="grow center" style="justify-content:center;gap:14px">
+       <div class="halo"><img class="jar" id="sealJar" style="width:200px;height:200px" src="${A('jar-sapling-g')}" alt="Today’s plant under glass"></div>
+       <button class="hold" id="hold" aria-label="Hold to seal today"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="52"/></svg>Hold</button>
+       <p class="seal" id="sealed" hidden>Sealed. Tree 12 is planted.</p></div>
+     <p class="fine" id="sealEnd" hidden>Good night. The phone rests until 07:00.</p>
+     <button class="cta" id="sealBack" hidden data-go="today">Back to today</button>`,
+   run: () => { document.querySelectorAll('#cue .chip').forEach(c => c.onclick = () => { document.querySelectorAll('#cue .chip').forEach(x => x.setAttribute('aria-pressed', 'false')); c.setAttribute('aria-pressed', 'true'); });
+     const h = $('#hold'); let t; const done = () => { S.sealed = true; h.hidden = true; $('#sealBack').hidden = false; $('#sealJar').src = A('jar-gold-g'); $('#sealJar').classList.add('pop'); $('#sealed').hidden = false; $('#sealEnd').hidden = false; };
+     const down = () => { h.classList.add('down'); t = setTimeout(done, 1800); }; const up = () => { clearTimeout(t); h.classList.remove('down'); };
+     h.onpointerdown = down; h.onpointerup = up; h.onpointerleave = up; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(); } }; } },
+
+ { id: 'morning', name: 'Morning tree', title: 'Give the reward a moment before it lands',
+   lead: 'The morning tree is the moment people come back for on their own, so it gets the most care.',
+   why: [['The 3-Stage Trick Behind Every Addictive App', 'The same reward lands harder with three beats: a moment of looking forward, a reveal with weight, then something to keep.', 'Hold to lift the glass, the tree appears, then one line you can keep.'],
+         ['How Top 1% Apps Earn Your Second Visit', 'Find the moment people already return for and make it the best screen in the product.', 'For Unlure that is the first look in the morning.'],
+         ['I Studied 500+ Gamified Apps', 'Not knowing how big the reward is pulls more gently than fear of losing a streak.', 'Which tree grew is a small surprise each morning.']],
+   html: () => `<p class="eyebrow">Good morning</p><h3 class="t" id="mT">Last night’s tree <em>is waiting</em>.</h3>
+     <div class="grow center" style="justify-content:center;gap:16px">
+       <div class="halo"><img class="jar" id="mJar" src="${A('jar-seed-g')}" alt="A jar"></div>
+       <button class="hold" id="mHold" aria-label="Hold to lift the glass"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="52"/></svg>Lift</button>
+       <div class="card" id="mAfter" hidden style="width:100%"><div class="row"><img src="${A('trees-cherry')}" alt="" width="56" height="56"><div><b>A cherry tree. Your first.</b><span>12 trees stand in your forest.</span></div></div></div></div>
+     <button class="cta" id="mGo" disabled data-go="today">Start today’s seed</button>`,
+   run: () => { const h = $('#mHold'); let t; const done = () => { S.morning = true; h.hidden = true; $('#mJar').src = A('jar-tree-g'); $('#mJar').classList.add('pop'); $('#mT').innerHTML = 'Tree 12 <em>grew</em>.';
+       later(() => { $('#mAfter').hidden = false; $('#mAfter').classList.add('pop'); $('#mGo').disabled = false; }, 900); };
+     const down = () => { h.classList.add('down'); t = setTimeout(done, 1800); }; const up = () => { clearTimeout(t); h.classList.remove('down'); };
+     h.onpointerdown = down; h.onpointerup = up; h.onpointerleave = up; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(); } }; } },
+
+ { id: 'slip', name: 'A hard day', title: 'Catch people on the worst day',
+   lead: 'The hard moment is where an app proves it is worth trusting. It is designed as carefully as the good ones.',
+   why: [['The Psychology of Premium Apps', 'Premium is proven in the worst moments. Break your product on purpose and design those states like your success screens.', 'A slip gets its own calm screen with a way forward, not an error.'],
+         ['Retention 101: How Top 1% Apps Keep Users for Years', 'A little flexibility keeps people going where a rigid rule makes them quit.', 'A rest day keeps the row of days. You have two a month.'],
+         ['The Weird Design Playbook of 6 App Outliers', 'Build for who the person really is. Remove the red numbers and the broken-streak shame.', 'Nothing here is red. The day’s tree dries; the forest stays.']],
+   html: () => `<p class="eyebrow">Today was hard</p><h3 class="t">One tree dried.<br><em>The forest stays.</em></h3>
+     <div class="grow center" style="justify-content:center;gap:10px">
+       <img src="${A('trees-dry')}" alt="A dry tree" width="150" height="150">
+       <p class="s" style="max-width:260px">11 trees still stand. Nothing you grew is taken away.</p></div>
+     <div class="card"><div class="row">${well('leaf')}<div style="flex:1"><b>Use a rest day</b><span id="restL">2 left this month. Your row of days continues.</span></div><button class="chip" id="rest" aria-pressed="false">Use</button></div></div>
+     <button class="cta" data-go="seal">Breathe with me</button>`,
+   run: () => { $('#rest').onclick = e => { e.target.setAttribute('aria-pressed', 'true'); e.target.textContent = 'Used'; $('#restL').textContent = '1 left this month. Your row of days continues.'; }; } },
+
+ { id: 'protect', name: 'Protection', title: 'Say what each switch does, and tell the truth after',
+   lead: 'Before a permission: what it reads and what it never reads. When something stops: one fix, with the steps named.',
+   why: [['I Redesigned a Neobank App', 'Before people hand over something that matters, show exactly what will happen. While they wait, show progress, never a silent spinner.', 'Reads and never reads sit side by side. The fix counts its own steps.'],
+         ['The Psychology of Premium Apps', 'The moment something went wrong and the product caught you is what premium feels like.', 'The stopped filter is the first thing on the screen, with one button.'],
+         ['The Secret Behind Weirdly Addictive Apps', 'Where the stakes are high, every small response is a signal of trust.', '“Checked just now” appears only after a real check.']],
+   html: () => `<p class="eyebrow">Protect</p><h3 class="t" id="pT">One layer <em>stopped</em>.</h3>
+     <div class="card"><div class="row">${well('globe')}<div style="flex:1"><b>Website filter</b><span id="pSub">The phone stopped it at 14:02.</span></div><span class="state off" id="pState">Off</span></div></div>
+     <div class="card two"><div><h4>Reads</h4><ul><li>The site’s address</li><li>Which app is open</li></ul></div><div><h4>Never reads</h4><ul><li>What you type</li><li>Messages or photos</li></ul></div></div>
+     <div class="card"><div class="row">${well('pause')}<div style="flex:1"><b>3 rules for your time</b><span>YouTube breath · TikTok feed · quiet 23–07</span></div><button class="chip" data-go="plus">Add</button></div></div>
+     <div class="grow"></div>
+     <button class="cta" id="fix">Turn it back on</button>`,
+   run: () => { $('#fix').onclick = e => { const s = $('#pState'), sub = $('#pSub'); e.target.disabled = true; s.className = 'state chk';
+       ['Starting · 1 of 3', 'Loading the list · 2 of 3', 'Testing a page · 3 of 3'].forEach((t, i) => later(() => { s.textContent = 'Checking'; sub.textContent = t; }, i * 900));
+       later(() => { S.filterOn = true; s.className = 'state ok'; s.textContent = 'On'; sub.textContent = 'Checked just now. A test page was closed.'; e.target.textContent = 'All layers are on'; $('#pT').innerHTML = 'All layers <em>are on</em>.'; }, 2800); };
+     if (S.filterOn) { $('#pState').className = 'state ok'; $('#pState').textContent = 'On'; $('#pSub').textContent = 'On. Checked today.'; $('#pT').innerHTML = 'All layers <em>are on</em>.'; $('#fix').hidden = true; } } },
+
+ { id: 'plus', name: 'Plus offer', title: 'Change the structure, not the price',
+   lead: 'One plan leads, the other is a tap away, and the trial is laid out day by day with nothing blurred.',
+   why: [['How Top Apps Scientifically Design Paywalls That Convert', 'Fewer options on the first paywall, the plan you prefer shown first, and the trial laid out day by day moved revenue with no price change.', 'Yearly leads. Monthly is one tap away. No extra packs.'],
+         ['I Studied 10,000 Paywall Screens', 'A paywall is a trust screen. Say “no payment due now” and exactly when the charge comes.', 'Three dated lines and one sentence on how to cancel.'],
+         ['How Tinder’s Design Hacked Society', 'Charge for more of what people already love, at the moment they want more.', 'Blocking adult sites stays free. Plus appears at the fourth rule.']],
+   html: () => `<p class="eyebrow">Unlure Plus</p><h3 class="t">More rules, <em>when you want them</em>.</h3>
+     <p class="s">Blocking adult sites is free, for good.</p>
+     <div class="plan"><div class="row"><div style="flex:1"><b id="plN">Yearly</b><span id="plP">Price set at launch · 7 days free</span></div><button class="chip" id="plSw" aria-pressed="false">Monthly instead</button></div></div>
+     <div class="card"><div class="tl">
+       <i></i><div><b>Today</b><span>Every Plus rule opens. No payment due now.</span></div>
+       <i></i><div><b>Day 5</b><span>We remind you, once.</span></div>
+       <i class="last"></i><div><b>Day 7</b><span>The first charge, unless you cancelled.</span></div></div></div>
+     <div class="grow"></div>
+     <button class="cta">Try Plus free for 7 days</button>
+     <p class="fine">Cancel in two taps in your store account. Prices here are not final.</p>`,
+   run: () => { $('#plSw').onclick = e => { const y = $('#plN').textContent === 'Yearly'; $('#plN').textContent = y ? 'Monthly' : 'Yearly'; e.target.textContent = y ? 'Yearly instead' : 'Monthly instead'; }; } },
+
+ { id: 'you', name: 'You', title: 'Show what has built up',
+   lead: 'The You page shows what the app has come to know and guard, so staying feels like owning something.',
+   why: [['The New Way Apps Dominate in 2026', 'Every session should leave something behind that adds up, and people should see it growing.', 'Nights guarded, the hour that is hardest, the tree that grows most often.'],
+         ['The Twisted Psychology Behind Top 1% Apps', 'When someone takes on a name for who they are, they do not leave it easily.', 'A plain title earned by days, shown once, quietly.'],
+         ['Why Leaderboards Kill App Retention', 'Compare people with someone they can beat, at the moment they finish something.', 'The only comparison is with your own last week, in one quiet line.']],
+   html: () => `<p class="eyebrow">Sam · Gardener since day 7</p><h3 class="t">What has <em>built up</em>.</h3>
+     <div class="grid2">
+       <div class="card"><div class="stat">12</div><span class="s">nights guarded</span></div>
+       <div class="card"><div class="stat">23:10</div><span class="s">your hardest time</span></div></div>
+     <div class="card"><div class="row"><img src="${A('trees-oak')}" alt="" width="56" height="56"><div><b>Oak is your tree</b><span>7 of your 12 trees.</span></div></div></div>
+     <div class="card list">
+       <button class="tap lrow" data-go="remind"><b>Reminder</b><span>after brushing my teeth</span></button>
+       <button class="tap lrow" data-go="widget"><b>Home-screen widget</b><span>see it</span></button>
+       <button class="tap lrow" data-go="moved"><b>What moved</b><span>2 things</span></button>
+       <button class="tap lrow" data-go="plus"><b>Unlure Plus</b><span>more rules</span></button></div>
+     <p class="fine">42 minutes less than your last week. Kept on this phone.</p>` },
+ { id: 'first', name: 'First minute', title: 'Let them see it work before anything else',
+   lead: 'Inside the first minute the person watches a page close. Nothing is switched on yet, and the screen says so.',
+   why: [['How Tinder’s Design Hacked Society', 'Get people to their first win in under a minute, before any setup.', 'One tap opens a harmless test page and Unlure closes it in front of you.'],
+         ['The Hidden App Growth Killer', 'Like a tasting booth: one spoonful sells better than a pitch.', 'No explanation first. The demo is the explanation.'],
+         ['How Top 1% Apps Earn Your Second Visit', 'The first touch of the core feature decides how much everything after it is trusted.', 'The closed page shows the person’s own reason, and says plainly this was a test.']],
+   html: () => `<p class="eyebrow">See it once</p><h3 class="t" id="fT">Open a page you <em>want closed</em>.</h3>
+     <div class="card grow" style="display:flex;flex-direction:column;gap:10px;padding:12px">
+       <div class="bar"><span></span><i id="fUrl">a test page · not a real site</i></div>
+       <div class="page" id="fPage"><div class="skel"></div><div class="skel s2"></div><div class="skel s3"></div></div>
+     </div>
+     <button class="cta" id="fGo">Open the test page</button>
+     <p class="fine" id="fFine">Nothing on your phone is blocked yet.</p>`,
+   run: () => { $('#fGo').onclick = e => { const b = e.currentTarget; if (b.dataset.done) return go('protect'); b.disabled = true; $('#fPage').classList.add('load');
+       later(() => { $('#fPage').innerHTML = `<div class="closed pop">${well('shield')}<b>Closed before it loaded</b><span>“I want my evenings back.”</span></div>`; $('#fT').innerHTML = 'That is <em>the whole thing</em>.';
+         $('#fFine').textContent = 'That was a test. Now make it real.'; b.disabled = false; b.textContent = 'Turn on protection'; b.dataset.done = 1; }, 1100); }; } },
+
+ { id: 'yourday', name: 'Your day', title: 'Give the value first, ask for access second',
+   lead: 'The person sees what their day adds up to from a guess. Access to exact numbers is offered after, as an upgrade.',
+   why: [['How Top 1% Products Outperform Competition', 'When the first real value only shows up after a lot of work, people leave. Move the value in front of the work.', 'A guess is enough to show the year. No permission stands in the way.'],
+         ['I Redesigned a Neobank App', 'Ask for less trust on day one; plenty of people will not hand over access to an app they just installed.', 'Usage access is one quiet row, with what it reads.'],
+         ['The Twisted Psychology Behind Top 1% Apps', 'A result feels personal when it is made from what the person gave.', 'The number moves as they move the slider. It is theirs, not a score.']],
+   html: () => `<p class="eyebrow">Your starting point</p><h3 class="t">About <em id="ydH">3 h</em> a day is</h3>
+     <div class="stat" style="font-size:64px" id="ydD">45</div><p class="s" style="margin-top:-8px">days of this year.</p>
+     <label class="s" for="ydR">Drag to your own guess</label>
+     <input type="range" id="ydR" min="1" max="8" step="0.5" value="3">
+     <div class="card"><div class="row">${well('hourglass')}<div><b id="ydB">22 days back if you halve it</b><span>Halving is the aim, not zero.</span></div></div></div>
+     <div class="grow"></div>
+     <button class="cta" data-go="build">That is my day</button>
+     <button class="quiet" id="ydX">Use my real numbers instead</button>
+     <p class="fine" id="ydF" hidden>Reads how long each app was open. Only totals, only on this phone.</p>`,
+   run: () => { const r = $('#ydR'); const f = () => { const h = +r.value, d = Math.floor(h * 365 / 24); $('#ydH').textContent = (h % 1 ? Math.floor(h) + ' h 30' : h + ' h'); $('#ydD').textContent = d; $('#ydB').textContent = Math.floor(d / 2) + ' days back if you halve it'; r.style.setProperty('--p', (h - 1) / 7 * 100 + '%'); }; r.oninput = f; f();
+     $('#ydX').onclick = () => { $('#ydF').hidden = false; }; } },
+
+ { id: 'breath', name: 'A real breath', title: 'Try the real thing, and end it with the body',
+   lead: 'Setup includes one real breath, not a description of one. It ends when the phone is laid face down.',
+   why: [['The Only Formula Behind Truly Great Apps', 'The best idea came from thinking about the body and the moment, not the screen: an alarm you shake until you are awake.', 'The screen is the problem, so the breath ends by turning it away.'],
+         ['The Hidden App Growth Killer', 'People learn faster by doing than by reading a walkthrough.', 'Three breaths, counted for you, in setup.'],
+         ['How Top 1% Apps Keep You Hooked', 'Set the person’s pace before the session: the wait itself is designed.', 'The page slows down. Nothing else is on it.']],
+   html: () => `<p class="eyebrow">Before YouTube opens</p><h3 class="t" id="brT">Breathe <em>in</em>…</h3>
+     <div class="grow center" style="justify-content:center;gap:18px">
+       <div class="lung" id="lung"><b id="brN">1</b></div>
+       <p class="s" id="brS">Three breaths. Then you choose.</p></div>
+     <button class="cta" id="brGo" disabled>Lay the phone face down</button>
+     <p class="fine">In the app this is the real gesture. Here it is a button.</p>`,
+   run: () => { const L = $('#lung'); let n = 1; const cyc = () => { $('#brT').innerHTML = 'Breathe <em>in</em>…'; L.classList.add('in'); later(() => { $('#brT').innerHTML = '…and slowly <em>out</em>.'; L.classList.remove('in'); }, 2000);
+       later(() => { if (n < 3) { n++; $('#brN').textContent = n; cyc(); } else { $('#brT').innerHTML = 'Now <em>put it down</em>.'; $('#brS').textContent = 'Face down for a moment ends the breath.'; $('#brGo').disabled = false; } }, 4600); }; later(cyc, 400);
+     $('#brGo').onclick = e => { S.breath = true; $('#brT').innerHTML = 'YouTube <em>stayed closed</em>.'; $('#brS').textContent = 'The urge passed in about 15 seconds.'; L.classList.add('still'); e.currentTarget.textContent = S.started ? 'Back to my day' : 'Start my first day'; e.currentTarget.onclick = () => go(S.started ? 'today' : 'list'); }; } },
+
+ { id: 'list', name: 'First day', title: 'Start people with progress already made',
+   lead: 'The first day has four small things. The first is already done, because planting the seed counts.',
+   why: [['How Top 1% Apps Keep You Hooked', 'When progress has visibly begun, people want to finish it.', 'The list opens at 1 of 4, not 0 of 4.'],
+         ['I Studied 500+ Gamified Apps', 'A nearly finished shape pulls harder than points do.', 'One bar, four ticks, no score.'],
+         ['Our World Class App Design Formula', 'Decide early which few moments get feeling; leave the rest plain.', 'Only the last tick celebrates.']],
+   html: () => `<p class="eyebrow">Day 1</p><h3 class="t">Four small things <em>today</em>.</h3>
+     <div class="pbar"><i id="lsB"></i></div><p class="s" id="lsC">1 of 4</p>
+     <div id="lsL">${[['Plant your seed', 'Done at setup.', 1, 'sprout'], ['Close adult sites', 'One switch.', 0, 'shield'], ['Pick one app to pause', 'A breath before it opens.', 0, 'pause'], ['Seal tonight', 'After brushing your teeth.', 0, 'moon']].map(([t, d, on, ic]) => `<button class="card tap item ${on ? 'done' : ''}" aria-pressed="${!!on}" style="width:100%;margin-bottom:8px"><div class="row">${well(ic)}<div style="flex:1"><b>${t}</b><span>${d}</span></div><i class="tick"></i></div></button>`).join('')}</div>
+     <div class="grow"></div><p class="seal center" id="lsD" hidden>First day, done.</p>
+     <button class="cta" data-go="today">Go to today</button>`,
+   run: () => { const up = () => { const n = document.querySelectorAll('#lsL .done').length; $('#lsB').style.width = n * 25 + '%'; $('#lsC').textContent = n + ' of 4'; $('#lsD').hidden = n < 4; if (n === 4) $('#lsD').classList.add('pop'); };
+     document.querySelectorAll('#lsL .item').forEach((b, i) => b.onclick = () => { if (i === 0) return; b.classList.toggle('done'); b.setAttribute('aria-pressed', b.classList.contains('done')); up(); }); up(); } },
+
+ { id: 'share', name: 'Forest card', title: 'Turn a private win into something to show',
+   lead: 'The forest can be shared as a picture. It shows trees and days, and never says what was blocked.',
+   why: [['The Weird Design Playbook of 6 App Outliers', 'The strongest move was turning a solitary screen into a shared one, without asking anyone to opt in to a feed.', 'A card made for a story or a message, not a social network inside Unlure.'],
+         ['The 3-Stage Trick Behind Every Addictive App', 'After the reveal, give people something to keep or show. That is where it becomes part of who they are.', 'It appears after a milestone tree, never on a hard day.'],
+         ['How Top 1% Indie Apps Beats Giants', 'Say the number the way a person would.', '“12 evenings given back”, not a usage table.']],
+   html: () => `<p class="eyebrow">Day 12</p><h3 class="t">Your forest, <em>to show</em>.</h3>
+     <div class="sharecard"><div class="forest">${Array.from({ length: 12 }, (_, i) => `<img src="${A(['trees-oak', 'trees-pine', 'trees-olive', 'trees-cherry'][i % 4])}" alt="" style="--d:${i * 60}ms">`).join('')}</div>
+       <b>12 trees</b><span>12 evenings given back</span><em>Unlure</em></div>
+     <p class="fine">Adult content is never named on a card.</p>
+     <div class="grow"></div>
+     <button class="cta" id="shGo">Share the picture</button><p class="fine" id="shF" hidden>In the app this opens the share sheet.</p>`,
+   run: () => { $('#shGo').onclick = () => { $('#shF').hidden = false; }; } },
+
+ { id: 'moved', name: 'What moved', title: 'Do not make loyal users relearn the app',
+   lead: 'When the app changes, the things people use daily stay put, and one card says what moved.',
+   why: [['How Top 1% Products Redesign Without Losing Loyal Users', 'People with habits pay for every moved button. One company tied a nine-figure loss to shipping a redesign without the daily features.', 'Help now and the jar stay exactly where they were. Two tabs merged, and the card says so.'],
+         ['What Founders Can Learn From Apple’s Design Domination', 'Consistency across places builds familiarity; key actions stay within three taps.', 'Everything daily is still one tap from Today.'],
+         ['The Psychology of Premium Apps', 'Care shows in the unglamorous gaps.', 'The card can be read later and never blocks the screen.']],
+   html: () => `<p class="eyebrow">Updated</p><h3 class="t">Two things <em>moved</em>.</h3>
+     <div class="card"><div class="row">${well('shield')}<div><b>Shield and Rules are now Protect</b><span>Same switches, one tab.</span></div></div></div>
+     <div class="card"><div class="row">${well('sprout')}<div><b>Progress is now Forest</b><span>Your trees are all there.</span></div></div></div>
+     <div class="card" style="border-color:var(--gold)"><div class="row">${well('lifebuoy')}<div><b>Help now did not move</b><span>Still the gold button on Today.</span></div></div></div>
+     <div class="grow"></div>
+     <button class="cta" data-go="today">Got it</button><button class="quiet" data-go="protect">Show me Protect</button>` },
+ { id: 'widget', name: 'Widget', title: 'Put the clock on the home screen',
+   lead: 'The tree grows on the home screen through the day, so the pull back to Unlure does not need a notification.',
+   why: [['Why Irresistible Apps Are Designed This Way', 'A thing that changes on its own clock makes people check on it.', 'Drag the time: the seed becomes a young tree, a full tree, then tonight’s seal.'],
+         ['I Studied 10,000 Paywall Screens', 'He credits one home-screen widget redesign with lifting a client’s day-7 retention by several points.', 'The widget is designed as a first-class screen, in two sizes.'],
+         ['The Future of App Design is Invisible', 'The best outcome is the one you get without opening anything.', 'You can see how today is going without opening the app.']],
+   html: () => `<p class="eyebrow">Home screen</p><h3 class="t">Today, <em>at a glance</em>.</h3>
+     <div class="wall grow">
+       <div class="wsmall"><img id="wI" src="${A('trees-sapling')}" alt=""><b id="wT">1 pm</b><span id="wS">young tree</span></div>
+       <div class="wmed"><img id="wI2" src="${A('trees-sapling')}" alt=""><div><b id="wM">Growing well</b><span id="wM2">Seal tonight after brushing your teeth.</span><div class="pbar"><i id="wB"></i></div></div></div>
+     </div>
+     <label class="s" for="wR">Drag through the day</label>
+     <input type="range" id="wR" min="7" max="23" step="1" value="13">
+     <p class="fine">Nothing about adult content ever shows on a widget.</p>`,
+   run: () => { const r = $('#wR'); const f = () => { const h = +r.value; const st = h < 11 ? ['trees-soil', 'seed', 'Planted this morning'] : h < 17 ? ['trees-sapling', 'young tree', 'Growing well'] : h < 22 ? ['trees-oak', 'full tree', 'Nearly there'] : ['trees-oak', 'sealed', 'Sealed. Tree 12 is planted.'];
+       $('#wI').src = $('#wI2').src = A(st[0]); $('#wT').textContent = (h > 12 ? h - 12 + ' pm' : h + (h === 12 ? ' pm' : ' am')); $('#wS').textContent = st[1]; $('#wM').textContent = st[2];
+       $('#wM2').textContent = h < 22 ? 'Seal tonight after brushing your teeth.' : 'Good night.'; $('#wB').style.width = (h - 7) / 16 * 100 + '%'; r.style.setProperty('--p', (h - 7) / 16 * 100 + '%');
+       document.querySelector('.wsmall').classList.toggle('gold', h >= 22); document.querySelector('.wmed').classList.toggle('gold', h >= 22); }; r.oninput = f; f(); } },
+
+ { id: 'remind', name: 'One reminder', title: 'One cue at your moment, and never a nag',
+   lead: 'Unlure sends one reminder a day, at the moment you chose. After a missed day it gets quieter, not louder.',
+   why: [['Retention 101: How Top 1% Apps Keep Users for Years', 'Reminders work while they fire but get in the way of a habit forming on its own. A cue tied to a routine lasts.', 'One cue, tied to brushing your teeth. No second push.'],
+         ['I Studied 500+ Gamified Apps', 'Streak pressure turns from motivation into obligation, and lawmakers are looking at it.', 'A missed day gets a calm line, never “your streak is in danger”.'],
+         ['The Psychology of Premium Apps', 'How you treat someone on a bad day is what they remember.', 'The words after two missed days are the kindest ones in the app.']],
+   html: () => `<div class="chips" id="rmC"><button class="chip" aria-pressed="true" data-k="0">A normal night</button><button class="chip" aria-pressed="false" data-k="1">After two missed days</button></div>
+     <div class="lock grow center"><div class="ltime" id="rmT">22:40</div><div class="ldate">Wednesday 2 December</div>
+       <div class="notif" id="rmN"><img src="${A('jar-sapling-g')}" alt=""><div><b id="rmH">Time to seal today</b><span id="rmB">Right after brushing your teeth.</span></div></div></div>
+     <div class="card two"><div><h4>We send</h4><ul><li>One cue a day</li><li>A milestone tree</li><li>If a layer stops</li></ul></div><div><h4>Never</h4><ul><li>“Streak in danger”</li><li>A second push</li><li>Offers or news</li></ul></div></div>`,
+   run: () => { document.querySelectorAll('#rmC .chip').forEach(c => c.onclick = () => { document.querySelectorAll('#rmC .chip').forEach(x => x.setAttribute('aria-pressed', x === c)); const m = c.dataset.k === '1';
+       $('#rmH').textContent = m ? 'Your seed is waiting' : 'Time to seal today'; $('#rmB').textContent = m ? 'No rush. Your 11 trees are still here.' : 'Right after brushing your teeth.'; $('#rmN').classList.remove('pop'); void $('#rmN').offsetWidth; $('#rmN').classList.add('pop'); }); } },
+
+ { id: 'urge', name: 'Ride the urge', title: 'Make the hardest minute the best designed one',
+   lead: 'Help now is one hold. The wave rises and falls under your thumb, and it ends on your own words.',
+   why: [['The Tiny Design Rule Behind Top 1% Apps', 'Pick the peak and design it; then make sure the end is not just a stop.', 'The peak is the top of the wave. The end is one sentence and how long it took.'],
+         ['The Psychology of Premium Apps', 'The scariest moment is the cheapest place to earn the feeling of quality.', 'No menu, no choices: one hold.'],
+         ['The Secret Behind Weirdly Addictive Apps', 'Small responses to each touch build confidence when the stakes are high.', 'The words change as you hold: it rises, the peak, it is passing.']],
+   html: () => `<p class="eyebrow">Help now</p><h3 class="t" id="ugT">Hold, and <em>ride it</em>.</h3>
+     <div class="card grow" style="display:flex;flex-direction:column;justify-content:center;gap:8px">
+       <svg viewBox="0 0 320 150" style="width:100%;display:block"><path id="ugP" fill="none" stroke="rgba(231,198,132,.5)" stroke-width="2.5" stroke-linecap="round"/><path id="ugF" fill="none" stroke="#e7c684" stroke-width="3.5" stroke-linecap="round"/><circle id="ugD" r="8" fill="#f7e6bb"/></svg>
+       <p class="s center" id="ugL">An urge is a wave. It passes.</p></div>
+     <p class="seal center" id="ugN" hidden>“I want my evenings back.”</p>
+     <button class="cta" id="ugH" style="touch-action:none;user-select:none">Press and hold</button>
+     <p class="fine" id="ugE">Let go and it waits for you.</p>`,
+   run: () => { const Y = x => 128 - 104 * Math.exp(-Math.pow((x - 160) / 68, 2)); let d = 'M0 ' + Y(0); for (let x = 4; x <= 320; x += 4) d += ' L' + x + ' ' + Y(x); $('#ugP').setAttribute('d', d);
+     let t = 0, raf = 0, done = false, last = 0; const draw = () => { const x = 320 * t; $('#ugD').setAttribute('cx', x); $('#ugD').setAttribute('cy', Y(x)); let f = 'M0 ' + Y(0); for (let k = 4; k <= x; k += 4) f += ' L' + k + ' ' + Y(k); $('#ugF').setAttribute('d', f);
+       $('#ugL').textContent = t === 0 ? 'An urge is a wave. It passes.' : t < .36 ? 'It rises.' : t < .62 ? 'The peak. Stay.' : t < 1 ? 'It is passing.' : 'It passed.'; };
+     const fin = () => { done = true; t = 1; draw(); $('#ugT').innerHTML = 'It <em>passed</em>.'; $('#ugN').hidden = false; $('#ugN').classList.add('pop'); $('#ugE').textContent = 'About 40 seconds. You never had to obey it.'; const b = $('#ugH'); b.textContent = 'Back to my day'; b.onpointerdown = null; b.onclick = () => go('today'); };
+     const step = ts => { if (!last) last = ts; t = Math.min(1, t + (ts - last) / 4200); last = ts; draw(); if (t >= 1) return fin(); raf = requestAnimationFrame(step); };
+     const b = $('#ugH'); const up = () => { cancelAnimationFrame(raf); last = 0; if (!done && t > 0) $('#ugL').textContent = 'You let go. Hold again.'; };
+     b.onpointerdown = () => { if (!done) { last = 0; raf = requestAnimationFrame(step); } }; b.onpointerup = up; b.onpointerleave = up;
+     b.onkeydown = e => { if (!done && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fin(); } }; draw(); window.__urgeFinish = fin; } },
+
+ { id: 'great', name: 'Day 30', title: 'Save the biggest moment for a real milestone',
+   lead: 'Thirty days in a row grows a great tree. It is the one place the app allows itself a celebration.',
+   why: [['The 3-Stage Trick Behind Every Addictive App', 'After the reveal, let the result become part of who the person is.', 'A new title arrives with the tree, and stays on the You page.'],
+         ['I Studied 500+ Gamified Apps', 'A bigger reward now and then pulls more than the same reward daily.', 'Most mornings are small. This one is not.'],
+         ['Our World Class App Design Formula', 'Choose the few moments that get emotion on purpose.', 'Rays and falling leaves appear here and nowhere else.']],
+   html: () => `<p class="eyebrow">Day 30</p><h3 class="t" id="grT">Something <em>bigger</em> grew.</h3>
+     <div class="grow center" style="justify-content:center;gap:14px">
+       <div class="halo big" id="grH"><img id="grI" src="${A('trees-oak')}" alt="" width="150" height="150" style="filter:brightness(.25) saturate(.3)"></div>
+       <button class="hold" id="grB" aria-label="Hold to see it"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="52"/></svg>Hold</button>
+       <div class="card" id="grA" hidden style="width:100%"><div class="row">${well('star')}<div><b>Gardener → Forester</b><span>30 days in a row. 30 trees.</span></div></div></div></div>
+     <button class="cta" id="grG" disabled data-go="share">Show my forest</button>`,
+   run: () => { const h = $('#grB'); let t; const done = () => { h.hidden = true; $('#grI').style.filter = 'none'; $('#grI').style.width = $('#grI').style.height = '210px'; $('#grI').classList.add('pop'); $('#grH').classList.add('rays'); $('#grT').innerHTML = 'Your first <em>great tree</em>.';
+       later(() => { $('#grA').hidden = false; $('#grA').classList.add('pop'); $('#grG').disabled = false; }, 900); };
+     const down = () => { h.classList.add('down'); t = setTimeout(done, 1800); }; const up = () => { clearTimeout(t); h.classList.remove('down'); };
+     h.onpointerdown = down; h.onpointerup = up; h.onpointerleave = up; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(); } }; } },
+
+ { id: 'left', name: 'One thing left', title: 'Unfinished setup gets one next action',
+   lead: 'If someone starts with protection half set up, Today says so plainly and offers exactly one thing to do.',
+   why: [['I Redesigned a Neobank App', 'People stay calm when the screen says what state they are in and what happens next.', 'Two layers on, one off, named. Not a warning banner.'],
+         ['How Addictive Apps Are Made', 'One main action per screen; everything else steps back.', 'The only gold button is the missing layer.'],
+         ['The Psychology of Premium Apps', 'Design the in-between states teams usually skip.', 'Partial setup is a designed state, with its own words.']],
+   html: () => `<p class="eyebrow">Today · day 1</p><h3 class="t" id="lfT">One thing <em>left</em>.</h3>
+     <div class="card" style="border-color:var(--gold)" id="lfC"><div class="row">${well('globe')}<div style="flex:1"><b>Website filter</b><span id="lfS">Off. Adult sites can still open in browsers.</span></div><span class="state off" id="lfP">Off</span></div></div>
+     <div class="card"><div class="row">${well('shield')}<div style="flex:1"><b>Adult words in apps</b><span>On.</span></div><span class="state ok">On</span></div></div>
+     <div class="card"><div class="row">${well('pause')}<div style="flex:1"><b>A breath before YouTube</b><span>On.</span></div><span class="state ok">On</span></div></div>
+     <div class="grow"></div>
+     <button class="cta" id="lfG">Turn on the website filter</button>
+     <button class="quiet" data-go="today">Not now</button>`,
+   run: () => { $('#lfG').onclick = e => { const b = e.currentTarget; if (b.dataset.done) return go('today'); S.filterOn = true; $('#lfP').className = 'state ok'; $('#lfP').textContent = 'On'; $('#lfS').textContent = 'On. Checked just now.'; $('#lfC').style.borderColor = ''; $('#lfT').innerHTML = 'All three <em>are on</em>.'; b.textContent = 'Go to today'; b.dataset.done = 1; }; } },
+ { id: 'forest', name: 'Forest', title: 'The forest is the record, and it only grows',
+   lead: 'Every clean day stands as a tree. A hard day stays too, as a dry tree, because hiding it would feel like a lie.',
+   why: [['The Weird Design Playbook of 6 App Outliers', 'Design for the person as they are. When the interface stops punishing, the record it keeps can be trusted.', 'The dry tree is not removed and not red. It is part of the forest.'],
+         ['The New Way Apps Dominate in 2026', 'People stay with what they can see building up.', 'The whole forest on one page, with what is coming next.'],
+         ['How Top 1% Indie Apps Beats Giants', 'A stake you can see beats a number you have to read.', 'You count trees with your eyes before you read “12”.']],
+   html: () => `<p class="eyebrow">Your forest</p><h3 class="t"><em>12 trees</em>, one of them dry.</h3>
+     <div class="card"><div class="forest">${Array.from({ length: 12 }, (_, i) => `<img src="${A(i === 7 ? 'trees-dry' : ['trees-oak', 'trees-pine', 'trees-olive', 'trees-oak', 'trees-cherry'][i % 5])}" alt="" style="--d:${i * 50}ms">`).join('')}</div></div>
+     <div class="card"><div class="row"><img src="${A('trees-oak')}" alt="" width="56" height="56"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><b>A great tree at day 30</b><span>18 days to go.</span><div class="pbar"><i style="width:40%"></i></div></div></div></div>
+     <div class="grid2"><button class="chip" data-go="share">Show my forest</button><button class="chip" data-go="great">See day 30</button></div>
+     <div class="grow"></div>
+     <button class="quiet" data-go="slip">What a hard day looks like</button>` }
+];
+
+/* One idea per video: [title, his point, for Unlure, screen id or ''] */
+const ALL = [
+ ['The Only 3 Screens Worth Designing (The Fingerprint Moment)', 'Three places deserve a moment only your product could own: before the price, the first win, the habit action.', 'Watch the plan being built; hold to seal the day.', 'seal'],
+ ['How Top 1% Products Outperform Competition', 'Map the flow in plain grey, keep asking why, and bring the first real value earlier than the work it needs.', 'Show “your day” from a guess first; ask for usage access only to make it exact.', 'yourday'],
+ ['How Top 1% Products Redesign Without Losing Loyal Users', 'Long-time users pay an “expertise tax” when core things move. Price it in before a redesign.', 'Help now and Protect stay where they are; changes arrive with a short “what moved” card.', 'moved'],
+ ['How Top 1% Products Are Designed for the AI Age', 'Turn an answer into a structured thing a person can check and approve.', 'The plan is four lines you can each change, not a paragraph.', 'build'],
+ ['How to Make Your AI-Built Product Look Worth Paying More For', 'People pay more for what looks made with care by a person; the default look signals nobody cared.', 'Keep the painted jar, trees and brass objects everywhere, website included.', 'widget'],
+ ['I Redesigned a Neobank App', 'Trust comes from showing exactly what will happen before the handover, and progress while waiting.', 'Reads / never reads before each permission; counted steps when fixing.', 'protect'],
+ ['The Psychology of Premium Apps', 'Premium is proof, not polish: the gaps nobody designs, cohesion, and how you recover when things go wrong.', 'Design the slip and the stopped filter as carefully as the good days.', 'left'],
+ ['The Secret Behind Apps Big Players Can’t Copy', 'Find the category’s hidden assumption and build the opposite.', 'No streak to lose, no red numbers, said on the first screen.', 'welcome'],
+ ['How Top Apps Scientifically Design Paywalls That Convert', 'Structure before price: fewer options, the preferred plan first, the trial shown day by day.', 'One plan leads; nothing is blurred.', 'plus'],
+ ['How Top 1% Apps Earn Your Second Visit', 'Find the moment people return for by themselves and make it the best screen. Let them try the core thing in setup.', 'The morning tree gets the most care; a real block is tried during setup.', 'morning'],
+ ['Retention 101: How Top 1% Apps Keep Users for Years', 'Tie the habit to an existing routine, and forgive a missed day.', 'Seal “right after brushing my teeth”; two rest days a month.', 'remind'],
+ ['Why Irresistible Apps Are Designed This Way', 'Give the product a clock that moves whether or not the person is looking.', 'The seed grows through the day and is planted or dries at night.', 'widget'],
+ ['The Only Formula Behind Truly Great Apps', 'A point of view, one consistent system, and an interaction that fits the body and the moment.', 'End the breath by laying the phone face down: the screen is the problem, so the gesture leaves it.', 'breath'],
+ ['The Twisted Psychology Behind Top 1% Apps', 'Effort before the payoff, and a name for who the person is becoming.', 'Use only real answers; a quiet title earned by days.', 'you'],
+ ['The Weird Design Playbook of 6 App Outliers', 'Rebuild from first principles; remove shame from the interface; make a solo moment shareable.', 'No red anywhere; a forest card to share that never mentions adult content.', 'share'],
+ ['Why Leaderboards Kill App Retention', 'Comparison works at the moment of completion, against someone you can beat, with a human word.', 'Compare only with your own last week.', 'you'],
+ ['How Top 1% Indie Apps Beats Giants', 'Feeling first, data second; make absence cost something visible.', 'Today opens with a sentence; a dry tree is the visible cost.', 'today'],
+ ['How To Solve The App Onboarding Paradox', 'Keep setup short unless length buys a personal first experience.', 'Two ways in from the first screen.', 'welcome'],
+ ['I Studied 10,000 Paywall Screens', 'The paywall is a trust screen: no payment now, the timeline, how to cancel.', 'Three dated lines and one cancel sentence.', 'plus'],
+ ['I Studied 500+ Gamified Apps', 'Skip points and badges; use closure, surprise in the size of a reward, and streaks that can pause.', 'Three rings; a surprise tree kind; rest days.', 'today'],
+ ['The 3-Stage Trick Behind Every Addictive App', 'Anticipation, a reveal with weight, then an afterglow to keep.', 'Lift the glass, the tree appears, one line to keep.', 'great'],
+ ['Our World Class App Design Formula', 'Pin the few emotional moments to named screens early; do not decorate everything.', 'Four moments only: plan built, morning tree, evening seal, the hard day.', 'list'],
+ ['The New Way Apps Dominate in 2026', 'Let use add up to something personal and show it growing.', 'Nights guarded, hardest hour, your tree.', 'you'],
+ ['How Addictive Apps Are Made', 'Get the core experience right, make the main action stand out, then add feeling in a few places.', 'One gold action per screen.', 'today'],
+ ['Give Me 13 Minutes & I’ll Grow Your App', 'Pass the three-second test; reach the core action within the first few screens.', 'One line, one jar, one button.', 'welcome'],
+ ['What Founders Can Learn From Apple’s Design Domination', 'Motion that behaves like real objects, small confirmations, key actions within three taps.', 'The jar has weight when pressed; Help now is one tap from anywhere.', ''],
+ ['The Future of App Design is Invisible', 'Where a task is rule-based, deliver the outcome and remove the steps.', '“Set it for me”: one tap makes the plan from your answers.', 'build'],
+ ['How Tinder’s Design Hacked Society', 'First win inside a minute; charge for more of what people already love.', 'See a block work in the first minute; Plus at the fourth rule.', 'first'],
+ ['The Hidden App Growth Killer', 'Let people taste the product in setup, in a few steps, by doing.', 'A real breath in setup, not a description of one.', 'breath'],
+ ['How Top 1% Apps Keep You Hooked', 'Treat waiting moments as designed moments; start people with progress already made.', 'The first-day list opens with one item done.', 'list'],
+ ['The Secret Behind Weirdly Addictive Apps', 'In high-stakes spaces every small response is a trust signal.', '“Checked just now” only after a real check.', 'protect'],
+ ['4 levels of UI/UX design', 'Clear words first; 60 / 30 / 10 for colour; one family of tones.', 'Black, stone and one gold; buttons name the action.', ''],
+ ['Design Better Than 99% of UI Designers', 'Type carries the design; keep to one or two faces and clean visuals.', 'One serif for titles, one sans for the rest.', ''],
+ ['The Tiny Design Rule Behind Top 1% Apps', 'People remember the peak and the end; most apps just stop.', 'The day ends on one calm line after the seal.', 'urge']
+];
+
+const GROUPS = [['The app', ['today', 'forest', 'protect', 'you']], ['Moments', ['list', 'morning', 'breath', 'urge', 'slip', 'seal', 'great', 'share', 'left', 'plus']], ['Outside the app', ['widget', 'remind', 'moved']]];
+const ORDER = GROUPS.flatMap(g => g[1]);
+const ord = id => { const k = ORDER.indexOf(id); return k < 0 ? 99 : k; };
+SCREENS.sort((a, b) => ord(a.id) - ord(b.id));
+const TABS = [['today', 'Today'], ['forest', 'Forest'], ['protect', 'Protect'], ['you', 'You']];
+const FLOW = ['list'];
+/* What the person has done so far. The tabs read it, the moments write it. */
+const S = { filterOn: false, morning: true, breath: false, sealed: false, started: false };
+let cur = 0, lastTab = 'today';
+function show(i) {
+  timers.forEach(clearTimeout); timers = []; OBM = false; cur = i; const s = SCREENS[i];
+  const isTab = TABS.some(t => t[0] === s.id), isFlow = FLOW.includes(s.id);
+  if (isTab) { lastTab = s.id; S.started = true; }
+  const motes = `<div class="motes">${Array.from({ length: 9 }, (_, k) => `<i style="left:${(k * 37 + 11) % 100}%;--d:${7 + k % 5 * 2}s;--dl:-${k * 1.3}s"></i>`).join('')}</div>`;
+  const bar = isTab ? `<div class="tabbar" role="tablist" aria-label="Unlure">${TABS.map(([id, n]) => `<button role="tab" aria-selected="${id === s.id}" data-go="${id}">${n}</button>`).join('')}</div>` : '';
+  const close = !isTab && !isFlow ? `<button class="x" data-go="${lastTab}" aria-label="Close">×</button>` : '';
+  $('#phone').innerHTML = `${motes}<div class="scr ${s.id === 'slip' ? 'red' : ''} ${isTab ? 'tabs4' : ''}">${s.html()}</div>${close}${bar}`;
+  $('#nav').innerHTML = `<button class="quiet" id="pv">‹ Back</button><span>The app · ${i + 1} of ${ORDER.length} · ${isTab ? 'a tab' : 'opens from the app'}</span><button class="quiet" id="nx" ${i < ORDER.length - 1 ? '' : 'disabled'}>Next ›</button>`;
+  $('#pv').onclick = () => i ? show(i - 1) : obShow(STEPS.length - 1); $('#nx').onclick = () => show(i + 1);
+  $('#why').innerHTML = `<h2>${s.title}</h2><p>${s.lead}</p><div class="src">${s.why.map(([v, he, we]) => `<article><h3>${v}</h3><p>${he}</p><p>${we}</p></article>`).join('')}</div>`;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.i !== undefined && +b.dataset.i === i));
+  if (s.run) s.run();
+  document.querySelectorAll('#phone [data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+}
+const go = id => { if (OBM) return obNext(); const k = SCREENS.findIndex(s => s.id === id); if (k >= 0) show(k); };
+$('#tabs').innerHTML = `<div class="grp"><span>Onboarding</span><span class="obl"></span></div>` + GROUPS.map(([g, ids]) => `<div class="grp"><span>${g}</span>${ids.map(id => { const i = SCREENS.findIndex(s => s.id === id); return `<button role="tab" data-i="${i}">${SCREENS[i].name}</button>`; }).join('')}</div>`).join('');
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.dataset.ob !== undefined ? obShow(+b.dataset.ob) : show(+b.dataset.i); });
+$('#restart').onclick = () => { Object.assign(S, { filterOn: false, morning: true, breath: false, sealed: false, started: false }); AN = A0(); lastTab = 'today'; obShow(0); };
+
+/* ---------- The onboarding: every step, in the owner's five parts ---------- */
+const PARTS = ['', 'Your problem', 'What it does', 'We can stop it', 'How it works', 'Your plan'];
+const A0 = () => ({ name: 'Sam', age: '25–34', goals: new Set(['adult', 'time']), when: new Set(['night']), feel: new Set(['Tired']), instead: new Set(['Read']), bed: 23, up: 7, hours: 3, sw: [true, true, false], apps: new Set(['YouTube', 'TikTok']), firm: {}, note: 'You’ll be tired tomorrow.', kind: 'oak', notify: true });
+let AN = A0(), OBM = false, obAt = 0;
+const hh = h => String((h + 24) % 24).padStart(2, '0') + ':00';
+const head = (t, sub) => `<h3 class="t">${t}</h3>${sub ? `<p class="s">${sub}</p>` : ''}`;
+const rowsH = list => list.map(([ic, b, sp]) => `<div class="card"><div class="row">${well(ic)}<div><b>${b}</b>${sp ? `<span>${sp}</span>` : ''}</div></div></div>`).join('');
+const pickH = (key, list, multi, cls = '') => `<div class="opts ${cls}" data-key="${key}" data-multi="${multi ? 1 : 0}">${list.map(v => `<button class="opt" aria-pressed="${multi ? AN[key].has(v[0]) : AN[key] === v[0]}" data-v="${v[0]}">${v[2] ? `<img src="${A('obj-' + v[2])}" alt="">` : ''}<span>${v[1]}</span></button>`).join('')}</div>`;
+const legend = l => `<ol class="legend">${l.map(x => `<li>${x}</li>`).join('')}</ol>`;
+const APPS = [['YouTube', '1 h 12 m a day', 90], ['TikTok', '41 m a day', 60], ['Instagram', '38 m a day', 55], ['Snapchat', '26 m a day', 38], ['X', '14 m a day', 20]];
+const chap = (n, title, line) => ({ ch: n, p: n, n: 'Part ' + n + ': ' + PARTS[n], note: 'A short pause between parts, so a long setup never feels endless. The jar tells the story: seed, cracked, sealed with gold, growing, a tree.',
+  h: () => `<div class="grow center" style="justify-content:center;gap:6px"><div class="halo big"><img class="jar" style="width:250px;height:250px" src="${A(['', 'jar-seed-g', 'jar-cracked-g', 'jar-gold-g', 'jar-sapling-g', 'jar-tree-g'][n])}" alt=""></div>
+     <h3 class="t" style="font-size:32px">${title}</h3><p class="s" style="max-width:260px">${line}</p>
+     <div class="prail">${PARTS.slice(1).map((x, k) => `<span class="${k + 1 < n ? 'done' : k + 1 === n ? 'now' : ''}"><i></i>${['Problem', 'What it does', 'The fix', 'How', 'Plan'][k]}</span>`).join('')}</div></div>`, b: 'Continue' });
+
+const STEPS = [
+ { n: 'Plant your seed', p: 0, note: 'The first thing a new person does is an act, before any words. From the first-minute idea: let people do, not read.',
+   h: () => `<div class="center" style="gap:6px;padding-top:10px">${head('<span id="plT">Plant your seed</span>', '<span id="plS">Tap the earth.</span>')}</div>
+     <button class="tap grow center" id="plB" style="justify-content:center;width:100%"><div class="halo"><img class="jar" id="plJ" src="${A('jar-empty')}" alt="An empty jar"></div></button>`,
+   b: 'Show me how', gate: true,
+   r: () => { $('#plB').onclick = () => { $('#plJ').src = A('jar-seed-g'); $('#plJ').classList.add('pop'); $('#plT').textContent = 'Today’s seed'; $('#plS').textContent = 'Stay clean today, and tonight it becomes a tree.'; obOpen(); }; } },
+ { n: 'Welcome', p: 0, note: 'One jar, one promise, and the thing rivals cannot say. The quick way is on the first screen for someone in a hard moment.',
+   h: () => `<div class="grow center" style="justify-content:center;gap:10px"><div class="halo"><img class="jar" src="${A('jar-seed-g')}" alt=""></div>
+     <h3 class="t">Block adult sites.<br><em>Win your life back.</em></h3><p class="s" style="max-width:270px">No streak to lose. No red numbers. A bad day costs one tree, never the forest.</p></div>`,
+   b: 'Take the guided setup', q: ['Quick start: just turn on Protect', () => obEnd('protect')] },
+ chap(1, 'First, your problem', 'A few quick questions.'),
+ { n: 'Your name', p: 1, note: 'One field. It is used on the plan and the pledge, so the result feels made for one person.',
+   h: () => `${head('What should<br>we <em>call you</em>?')}<label class="field"><span>First name</span><input id="nmI" value="${AN.name}" autocomplete="off"></label><p class="fine">Only used on this phone.</p><div class="grow"></div>`,
+   b: 'Next', q: ['Skip', () => obNext()], leave: () => { AN.name = ($('#nmI').value || '').trim() || 'You'; } },
+ { n: 'Your age', p: 1, note: 'One tap answers and moves on. The line under it turns the range into the person’s own number.',
+   h: () => `${head('How old <em>are you</em>?')}${pickH('age', [['Under 18', 'Under 18'], ['18–24', '18–24'], ['25–34', '25–34'], ['35–44', '35–44'], ['45–54', '45–54'], ['55 or older', '55 or older']], false)}<div class="grow"></div>`, q: ['Skip', () => obNext()] },
+ { n: 'What brings you here', p: 1, note: 'Adult content comes first. The picks decide which rules the plan starts with.',
+   h: () => `${head('What brings<br>you <em>here</em>?')}${pickH('goals', [['adult', 'Adult content', 'eye'], ['feeds', 'Endless feeds', 'phone'], ['time', 'Phone time', 'hourglass'], ['night', 'Late nights', 'moon']], true, 'tiles')}<p class="fine">Only this phone knows.</p><div class="grow"></div>`,
+   b: () => AN.goals.size ? `Continue · ${AN.goals.size} picked` : 'Skip' },
+ { n: 'When it gets you', p: 1, note: 'More than one can be true. A card shows at once what each answer changes in the plan.',
+   h: () => `${head('When does scrolling<br>get you <em>most</em>?')}${pickH('when', [['night', 'Late at night, in bed', 'moon'], ['morning', 'First thing in the morning', 'bell'], ['bored', 'When I’m bored', 'hourglass'], ['stress', 'When I’m stressed or lonely', 'heart']], true)}
+     <div class="card" id="whC"></div><div class="grow"></div>`,
+   b: () => `Continue · ${AN.when.size} picked`,
+   r: () => { const f = () => { $('#whC').innerHTML = `<p class="eyebrow" style="margin:0 0 6px">What this changes</p>${[AN.when.has('night') ? 'Quiet hours 23:00–07:00' : '', AN.when.has('morning') ? 'Quiet until 09:00' : '', (AN.when.has('bored') || AN.when.has('stress')) ? 'A breath before your apps' : ''].filter(Boolean).map(x => `<div class="chg">${x}</div>`).join('') || '<div class="chg dim">Pick one to see.</div>'}`; }; f(); obOn = f; } },
+ { n: 'Your bedtime', p: 1, note: 'Quiet hours come from when the person wants to be asleep, not from a preset.',
+   h: () => `${head(`${AN.name}, when do you<br>want to be <em>asleep</em>?`)}<div class="grid2">${[['bed', 'Asleep by'], ['up', 'Up at']].map(([k, l]) => `<div class="card center"><p class="eyebrow" style="margin:0">${l}</p><div class="stat" style="font-size:38px" id="t_${k}">${hh(AN[k])}</div><div class="row" style="gap:8px"><button class="chip" data-st="${k}" data-d="-1" aria-label="Earlier">−</button><button class="chip" data-st="${k}" data-d="1" aria-label="Later">+</button></div></div>`).join('')}</div><p class="fine" id="slN"></p><div class="grow"></div>`,
+   b: 'That’s my night',
+   r: () => { const f = () => { $('#t_bed').textContent = hh(AN.bed); $('#t_up').textContent = hh(AN.up); $('#slN').textContent = ((AN.up - AN.bed + 24) % 24) + ' h of sleep'; }; document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { AN[b.dataset.st] = (AN[b.dataset.st] + +b.dataset.d + 24) % 24; f(); }); f(); } },
+ { n: 'How you feel after', p: 1, note: 'The person’s own words are what the pause screen will show later.',
+   h: () => `${head('How do you feel<br>after a <em>long scroll</em>?')}${pickH('feel', ['Tired', 'Guilty', 'Behind on things', 'Anxious', 'Numb', 'Lonely', 'Honestly fine'].map(x => [x, x]), true, 'chipsO')}<p class="fine">Shown on your pause screen.</p><div class="grow"></div>`, b: 'Next' },
+ { n: 'Where to start', p: 1, note: 'Each answer turns into a rule, shown with its reason. Only real answers are used.',
+   h: () => `${head('Here is where<br>to <em>start</em>.')}${rowsH([['moon', `Quiet hours from ${hh(AN.bed)} to ${hh(AN.up)}`, 'Because of your bedtime.'], AN.goals.has('adult') ? ['shield', 'Adult sites closed everywhere', 'You asked for this first.'] : ['hourglass', 'A daily limit on your top app', 'To get time back.'], ['pause', 'A breath before your apps', 'For the moments it gets you.']])}<div class="grow"></div>`, b: 'Start me there' },
+ { n: 'Your starting point', p: 1, reuse: 'yourday', note: 'Value first: the year appears from a guess. Exact numbers are an optional upgrade, not a gate.' },
+ chap(2, 'What it does to you', 'See what it costs, so the fix makes sense.'),
+ { n: 'A year of it', p: 2, note: 'Each dot is a day. One tap takes half of them back, which is the aim, not zero.',
+   h: () => { const d = Math.floor(AN.hours * 365 / 24); return `<p class="s">${AN.name}, about ${AN.hours} h a day is</p><div class="row" style="align-items:baseline"><div class="stat" style="font-size:60px" id="yrN">${d}</div><span class="s">days a year</span></div>
+     <button class="tap dots" id="yrD" aria-label="Take half back">${Array.from({ length: 365 }, (_, i) => `<i class="${i < d ? 'f' : ''}"></i>`).join('')}</button><p class="fine" id="yrL">Tap the dots to take half back.</p><div class="grow"></div>`; },
+   b: 'What does it cost me?',
+   r: () => { $('#yrD').onclick = () => { const f = [...document.querySelectorAll('#yrD i.f')]; f.slice(Math.ceil(f.length / 2)).forEach((x, k) => later(() => { x.classList.remove('f'); x.classList.add('g'); }, k * 30)); $('#yrL').textContent = Math.floor(f.length / 2) + ' days back if you halve it. Halving is realistic.'; }; } },
+ { n: 'What it costs', p: 2, note: 'Short cards, each a single line. Adult content comes first when it was picked.',
+   h: () => `${head('It doesn’t just<br>take <em>time</em>.')}${rowsH([...(AN.goals.has('adult') ? [['eye', 'It pulls you back', 'More than you want it to.']] : []), ['moon', 'Sleep', 'Late screens push sleep later.'], ['hourglass', 'Attention', 'Switching often makes focus harder.'], ['heart', 'Mood', 'Long scrolls leave most people lower.']])}<div class="grow"></div>`, b: 'Why is it so hard?' },
+ { n: 'The four tricks', p: 2, note: 'Naming the tricks takes away some of their pull. One line each instead of a paragraph.',
+   h: () => `${head('Feeds use<br><em>four tricks</em>.')}<div class="chips" id="trC">${['Scroll', 'Rewards', 'Autoplay', 'Alerts'].map((x, k) => `<button class="chip" aria-pressed="${k === 0}" data-k="${k}">${x}</button>`).join('')}</div>
+     <div class="card grow center" style="justify-content:center;gap:10px"><div class="stat" style="font-size:30px" id="trH"></div><p class="s" id="trB" style="max-width:240px"></p></div><p class="fine">It’s design, not you.</p>`,
+   b: 'I see the tricks',
+   r: () => { const T = [['No bottom', 'A feed never gives you a place to stop.'], ['Maybe the next one', 'Not knowing when a good one comes keeps your thumb moving.'], ['It starts by itself', 'Stopping takes a decision. Carrying on takes nothing.'], ['A buzz pulls you back', 'A quick look rarely stays quick.']]; const f = k => { $('#trH').textContent = T[k][0]; $('#trB').textContent = T[k][1]; document.querySelectorAll('#trC .chip').forEach(c => c.setAttribute('aria-pressed', +c.dataset.k === k)); }; document.querySelectorAll('#trC .chip').forEach(c => c.onclick = () => f(+c.dataset.k)); f(0); } },
+ { n: 'Not willpower', p: 2, note: 'One sentence at a time, for the one idea that matters most.',
+   h: () => `<button class="tap grow center" id="nwB" style="justify-content:center;gap:14px;width:100%">${['It’s not your willpower.', 'It’s <em>design</em>.', 'You were never the weak one.'].map((x, k) => `<h3 class="t nw ${k ? '' : 'in'}" style="font-size:30px">${x}</h3>`).join('')}<p class="fine" id="nwF">Tap to continue</p></button>`,
+   b: 'What does Unlure do?', gate: true,
+   r: () => { let k = 0; const L = [...document.querySelectorAll('.nw')]; $('#nwB').onclick = () => { if (k < L.length - 1) { k++; L[k].classList.add('in'); } if (k === L.length - 1) { $('#nwF').hidden = true; obOpen(); } }; } },
+ { n: 'The name', p: 2, note: 'The name explains the product in one image.',
+   h: () => `<div class="grow center" style="justify-content:center;gap:10px"><div class="stat" style="font-size:56px">Unlure</div><p class="t" style="font-size:20px;max-width:260px">A lure is bait with a hook.<br><span style="color:var(--ink2)">Feeds are built as lures.</span></p></div>`, b: 'Next' },
+ chap(3, 'We can stop it', 'Every trick gets an answer.'),
+ { n: 'Every part gets an answer', p: 3, note: 'Problem struck through, answer under it. Five lines, no paragraphs.',
+   h: () => `${head('Every part of it<br>gets an <em>answer</em>.')}<div class="card ans">${[['Feeds never end', 'The feed closes; the rest of the app stays.'], ['You open apps without deciding to', 'A breath first, so you choose.'], ['Late nights steal your sleep', 'Quiet hours: your apps sleep too.'], ['Adult content is one tap away', 'Closed in every browser and app.']].map(([a, b]) => `<div><s>${a}</s><b>${b}</b></div>`).join('')}</div><div class="grow"></div>`, b: 'Let’s get them back' },
+ { n: 'How Unlure helps', p: 3, note: 'Four tools on their stone plates. One line each.',
+   h: () => `${head('How Unlure <em>helps</em>.')}${rowsH([['eye', 'Closes adult content', 'Everywhere, before it loads.'], ['phone', 'Closes the feeds', 'Messages still work.'], ['pause', 'A pause before opening', 'The urge often passes.'], ['moon', 'Quiet hours', 'Your apps sleep too.']])}<div class="grow"></div>`, b: 'Show me the tools' },
+ { n: 'The glass', p: 3, note: 'The solution in one move: the person puts the glass over the feed themselves.',
+   h: () => `${head('<span id="glT">Put the glass <em>over it</em>.</span>', '<span id="glS">Tap the glass to lower it.</span>')}<button class="tap grow center glass" id="glB" style="width:100%"><img class="dome" src="${A('jar-dome')}" alt="A glass dome"><div class="feedc"><i></i><i></i><i></i></div></button>`,
+   b: 'That is what I want', gate: true,
+   r: () => { $('#glB').onclick = () => { $('#glB').classList.add('on'); $('#glT').innerHTML = 'The feed stops. <em>You are still here.</em>'; $('#glS').textContent = 'The app still opens. Only the endless part is under glass.'; obOpen(); }; } },
+ { n: 'An urge is a wave', p: 3, reuse: 'urge', note: 'The person rides one urge by holding. It is the same screen Help now opens later, so it is already familiar on a hard day.' },
+ chap(4, 'How it works', 'See it before you switch anything on.'),
+ { n: 'See it work 1: adult page', p: 4, reuse: 'first', note: 'The first-minute idea: one harmless test page closes in front of the person, with their own reason on it.' },
+ { n: 'See it work 2: a feed', p: 4, note: 'The feed closes, the rest of the app stays. Three numbered lines say what happens.',
+   h: () => `<p class="eyebrow">See it work · 2 of 4</p>${head('You open TikTok.<br>The <em>feed closes</em>.')}<div class="card center" style="gap:8px;padding:22px 14px">${well('phone')}<b style="font:400 20px var(--serif)">The feed is closed.</b><span class="s">Messages and search still work.</span><span class="seal" style="font-size:16px">“${AN.note}”</span></div>${legend(['You tap For You', 'Unlure closes it, with your note', 'Messages and search still work'])}<div class="grow"></div>`, b: 'I will walk away' },
+ { n: 'See it work 3: a breath', p: 4, note: 'A breath before an app you picked. Closing is the big button.',
+   h: () => `<p class="eyebrow">See it work · 3 of 4</p>${head('You open an app you<br>picked. A <em>breath first</em>.')}<div class="card center" style="gap:10px;padding:18px 14px"><div class="lung in" style="width:84px;height:84px;transform:none"><b>10</b></div><b style="font:400 18px var(--serif)">Take a breath first</b><span class="s">Then you choose.</span></div>${legend(['You tap YouTube', '10 seconds to breathe', 'Closing is the big button'])}<div class="grow"></div>`, b: 'I will breathe' },
+ { n: 'See it work 4: the night', p: 4, note: 'Quiet hours, with the person’s own times from the bedtime question.',
+   h: () => `<p class="eyebrow">See it work · 4 of 4</p>${head('At night, your<br>apps <em>sleep too</em>.')}<div class="card center" style="gap:8px;padding:22px 14px">${well('moon')}<b style="font:400 20px var(--serif)">Quiet hours</b><span class="s">Open again at ${hh(AN.up)}.</span></div>${legend(['Quiet hours start at ' + hh(AN.bed), 'The apps you pick close till morning', 'Calls, messages and alarms always work'])}<div class="grow"></div>`, b: 'Set mine up' },
+ { n: 'A tree for every clean day', p: 4, note: 'The rules before they ever happen: the day’s tree, a slip, and what never goes down.',
+   h: () => `${head('A tree for every<br><em>clean day</em>.')}<div class="card"><div class="clock"><div class="past"><img src="${A('trees-soil')}" alt="">Morning seed</div><div class="past"><img src="${A('trees-sapling')}" alt="">1 pm young</div><div class="past"><img src="${A('trees-oak')}" alt="">6 pm full</div><div class="now"><img src="${A('trees-oak')}" alt="">Tonight planted</div></div></div>
+     <div class="card list"><div class="lrow2"><b>A slip dries that day’s tree</b><span>Only that one.</span></div><div class="lrow2"><b>A rest day keeps your row</b><span>Two a month.</span></div><div class="lrow2"><b>Your forest only grows</b><span>30 days grow a great tree.</span></div></div><div class="grow"></div>`, b: 'I want that' },
+ { n: 'The first weeks, honestly', p: 4, note: 'What people usually notice, including the boring part. No promises of a number.',
+   h: () => `${head('The first weeks,<br><em>honestly</em>.')}<div class="card"><div class="tl">${[['Week 1', 'Your first trees. Often a dry one. That’s fine.'], ['Weeks 2–3', 'Evenings feel longer. That’s time coming back.'], ['Week 4', 'It starts to feel normal.'], ['Day 30', 'Your first great tree.']].map(([a, b], k) => `<i class="${k === 3 ? 'last' : ''}"></i><div><b>${a}</b><span>${b}</span></div>`).join('')}</div></div><div class="grow"></div>`, b: 'I am ready for that' },
+ { n: 'Your day with Unlure', p: 4, note: 'Four small moments. Each one is a screen the person will meet in the app.',
+   h: () => `${head('Your day with <em>Unlure</em>.')}${rowsH([['sprout', 'Morning: lift the glass', 'See last night’s tree.'], ['pause', 'An urge: take the breath', 'It appears by itself.'], ['lifebuoy', 'A hard moment: Help now', 'One hold, and it passes.'], ['moon', 'Night: seal the day', 'After brushing your teeth.']])}<div class="grow"></div>`, b: 'I can do that' },
+ { n: 'Instead', p: 4, note: 'The picks become the “instead” line on every pause. The preview updates as they tap.',
+   h: () => `${head('When you put the phone<br>down, what <em>instead</em>?')}${pickH('instead', ['Sleep', 'Read', 'Train', 'See friends', 'Study', 'Make something', 'Go outside', 'Call family'].map(x => [x, x]), true, 'chipsO')}<div class="grow"></div><div class="card"><div class="row">${well('pause')}<div><b>Your pause screen</b><span id="inP"></span></div></div></div>`,
+   b: 'Next', r: () => { const f = () => { $('#inP').textContent = 'Instead: ' + ([...AN.instead].join(' · ').toLowerCase() || 'pick one'); }; f(); obOn = f; } },
+ chap(5, 'Now, build your plan', 'About two minutes.'),
+ { n: 'Close the door', p: 5, note: 'Protection first. Each switch says what it does, what it reads and what it never reads. A declined switch never blocks Next.',
+   h: () => `${head('First, close the door<br>to <em>adult content</em>.')}<p class="s center" id="swN"></p>${[['globe', 'Filter websites', 'Closes adult sites in every browser.'], ['phone', 'See which app is open', 'Never what you type.'], ['shield', 'Adult words in apps', 'Closes a page when they appear.']].map(([ic, t, d], k) => `<div class="card"><div class="row">${well(ic)}<div style="flex:1"><b>${t}</b><span>${d}</span></div><button class="sw" role="switch" aria-checked="${AN.sw[k]}" data-k="${k}" aria-label="${t}"></button></div></div>`).join('')}<div class="grow"></div><p class="fine">Reads site addresses and app names. Never messages, photos or what you type.</p>`,
+   b: 'Next', r: () => { const f = () => { const n = AN.sw.filter(Boolean).length; $('#swN').textContent = n + ' of 3 closed' + (n < 3 ? '. You can finish later in Protect.' : '.'); }; document.querySelectorAll('.sw').forEach(b => b.onclick = () => { const k = +b.dataset.k; AN.sw[k] = !AN.sw[k]; b.setAttribute('aria-checked', AN.sw[k]); f(); }); f(); } },
+ { n: 'Your apps', p: 5, note: 'Sorted by time. Example apps here; the real app lists what is on the phone.',
+   h: () => `${head(`${AN.name}, which apps take<br>more than they <em>give</em>?`)}<div id="apL">${APPS.map(([n, t, w]) => `<button class="tap item appr" aria-pressed="${AN.apps.has(n)}" data-a="${n}" style="width:100%;margin-bottom:6px;padding:10px 14px"><div class="row"><div style="flex:1"><b>${n}</b><span>${t}</span></div><i class="ubar"><u style="width:${w}%"></u></i><i class="tick"></i></div></button>`).join('')}</div><p class="fine">Example apps.</p><div class="grow"></div>`,
+   b: () => AN.apps.size ? `${AN.apps.size} apps · Next` : 'Skip the apps',
+   r: () => { document.querySelectorAll('.appr').forEach(b => b.onclick = () => { const n = b.dataset.a; AN.apps.has(n) ? AN.apps.delete(n) : AN.apps.add(n); b.setAttribute('aria-pressed', AN.apps.has(n)); obCta(); }); } },
+ { n: 'Who gets what', p: 5, skip: () => !AN.apps.size, note: 'One line per app, three choices. Start soft; make it firmer later.',
+   h: () => `${head('Who gets <em>what</em>?')}${[...AN.apps].map(n => `<div class="card"><div class="row"><b style="flex:1">${n}</b><div class="seg3" data-a="${n}">${['Breathe', 'Block', 'Free'].map(x => `<button aria-pressed="${(AN.firm[n] || 'Breathe') === x}">${x}</button>`).join('')}</div></div></div>`).join('')}<div class="grow"></div><p class="fine">Start soft. Make it firmer later.</p>`,
+   b: 'Next', r: () => { document.querySelectorAll('.seg3').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { AN.firm[g.dataset.a] = b.textContent; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); })); } },
+ { n: 'Try it once', p: 5, reuse: 'breath', note: 'A real breath in setup, ending with the phone laid face down. Nothing is blocked yet.' },
+ { n: 'Quiet hours', p: 5, note: 'Already set from the bedtime answer. The person only confirms or nudges it.',
+   h: () => `${head('When should<br>it be <em>quiet</em>?')}<div class="card center" style="gap:6px;padding:20px"><div class="stat" style="font-size:40px" id="qtT"></div><span class="s" id="qtN"></span><div class="row" style="gap:8px;margin-top:6px"><button class="chip" data-q="-1">Earlier</button><button class="chip" data-q="1">Later</button></div></div><p class="fine">Set from your bedtime. Calls and alarms always work.</p><div class="grow"></div>`,
+   b: 'Next', r: () => { const f = () => { $('#qtT').textContent = hh(AN.bed) + ' – ' + hh(AN.up); $('#qtN').textContent = ((AN.up - AN.bed + 24) % 24) + ' h of quiet'; }; document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { AN.bed = (AN.bed + +b.dataset.q + 24) % 24; f(); }); f(); } },
+ { n: 'Your note', p: 5, note: 'A line written while calm is the strongest thing to read in a weak moment.',
+   h: () => `${head(`It’s ${hh(AN.bed)} and you reach<br>for your phone. What should<br>you <em>read</em>?`)}<label class="field"><span>From you, earlier</span><textarea id="ntI" rows="2">${AN.note}</textarea></label><div class="chips" id="ntC">${['You’ll be tired tomorrow.', 'Do the one thing first.', 'Read 10 pages instead.', 'Text a friend instead.'].map(x => `<button class="chip">${x}</button>`).join('')}</div><div class="grow"></div><p class="fine">Shown on your pause screen. Stays on this phone.</p>`,
+   b: 'Save my note', q: ['Skip for now', () => obNext()], leave: () => { AN.note = $('#ntI').value.trim() || AN.note; },
+   r: () => { document.querySelectorAll('#ntC .chip').forEach(c => c.onclick = () => { $('#ntI').value = c.textContent; }); } },
+ { n: 'Your plan, built', p: 5, reuse: 'build', note: 'The fingerprint moment before the plan: the person watches their answers become rules.' },
+ { n: 'Your plan', p: 5, note: 'The plan as four lines the person can check, each traced to an answer.',
+   h: () => `<p class="eyebrow">Your answers</p>${head(`Putting it together,<br><em>${AN.name}</em>.`)}${rowsH([['eye', 'Adult content closed everywhere', AN.sw.filter(Boolean).length + ' of 3 switches on.'], ['phone', AN.apps.size ? AN.apps.size + ' apps get a breath or a block' : 'No app rules yet', [...AN.apps].join(' · ') || 'Add them later in Protect.'], ['moon', 'Quiet ' + hh(AN.bed) + '–' + hh(AN.up), 'From your bedtime.'], ['pause', 'Instead: ' + ([...AN.instead].join(' · ').toLowerCase() || 'your note'), 'On your pause screen.']])}<div class="grow"></div>`, b: 'Make it live' },
+ { n: 'One reminder', p: 5, note: 'One cue a day, tied to a routine. The screen lists what is never sent.',
+   h: () => `<div class="center" style="gap:8px;padding-top:6px">${well('bell')}${head('Can we <em>nudge you</em>?', 'One cue a day, right after you brush your teeth.')}</div><div class="card two"><div><h4>We send</h4><ul><li>One cue a day</li><li>A milestone tree</li><li>If a layer stops</li></ul></div><div><h4>Never</h4><ul><li>“Streak in danger”</li><li>A second push</li><li>Offers or news</li></ul></div></div><div class="grow"></div>`,
+   b: 'Allow', q: ['Not now', () => { AN.notify = false; obNext(); }] },
+ { n: 'Your promise', p: 5, note: 'A small promise held for two seconds. It locks nothing, and it can be skipped.',
+   h: () => `${head(`${AN.name}, your <em>promise</em><br>to yourself.`, 'Hold to sign it. Only you see it.')}<ul class="pledge">${[AN.goals.has('adult') ? 'I’ll keep adult content out of my life.' : 'I’ll take my time back.', AN.apps.size ? 'I’ll pause before I open ' + [...AN.apps][0] + '.' : 'I’ll pause before I scroll.', 'I’ll be asleep by ' + hh(AN.bed) + '.'].map(x => `<li>${x}</li>`).join('')}</ul>
+     <div class="grow center" style="justify-content:center;gap:10px"><button class="hold" id="pdH" aria-label="Hold to sign"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="52"/></svg>Hold</button><p class="seal" id="pdD" hidden>Signed.</p></div>`,
+   b: 'Next', gate: true, q: ['Skip, I’ll just start', () => obNext()],
+   r: () => { const h = $('#pdH'); let t; const done = () => { h.hidden = true; $('#pdD').hidden = false; $('#pdD').classList.add('pop'); obOpen(); }; const down = () => { h.classList.add('down'); t = setTimeout(done, 1800); }; const up = () => { clearTimeout(t); h.classList.remove('down'); }; h.onpointerdown = down; h.onpointerup = up; h.onpointerleave = up; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(); } }; } },
+ { n: 'Plant your first tree', p: 5, note: 'The setup ends by doing the thing the app is about. The first day list follows, with one item already ticked.',
+   h: () => `<div class="center"><img id="ptI" src="${A('trees-' + AN.kind)}" alt="" width="170" height="170">${head('Plant your <em>first tree</em>', 'It grows today.')}</div>${pickH('kind', [['oak', 'Oak'], ['pine', 'Pine'], ['olive', 'Olive']], false, 'three')}<div class="card list"><div class="lrow2"><b>My day ends at</b><span>midnight</span></div><div class="lrow2"><b>Evening seal</b><span>after brushing my teeth</span></div></div><div class="grow"></div>`,
+   b: 'Plant it', stay: true, r: () => { obOn = () => { $('#ptI').src = A('trees-' + AN.kind); $('#ptI').classList.remove('pop'); void $('#ptI').offsetWidth; $('#ptI').classList.add('pop'); }; }, end: true }
+];
+
+let obOn = null;
+const obOpen = () => { const b = $('#obGo'); if (b) b.disabled = false; };
+const obCta = () => { const st = STEPS[obAt], b = $('#obGo'); if (b && typeof st.b === 'function') b.textContent = st.b(); };
+function obShow(k) {
+  timers.forEach(clearTimeout); timers = []; OBM = true; obOn = null; obAt = Math.max(0, Math.min(STEPS.length - 1, k)); const st = STEPS[obAt];
+  const inPart = STEPS.filter(x => x.p === st.p && !x.ch), at = inPart.indexOf(st);
+  const bar = st.p && !st.ch ? `<div class="obbar"><button class="tap" id="obBk" aria-label="Back">‹</button><div><div class="segs">${[1, 2, 3, 4, 5].map(n => `<i><u style="width:${n < st.p ? 100 : n === st.p ? (at + 1) / inPart.length * 100 : 0}%"></u></i>`).join('')}</div><span>${PARTS[st.p]}</span></div><i style="width:28px"></i></div>` : '';
+  const R = st.reuse ? SCREENS.find(x => x.id === st.reuse) : null;
+  const body = R ? R.html() : st.h();
+  const label = typeof st.b === 'function' ? st.b() : st.b;
+  const foot = R ? '' : `${label ? `<button class="cta" id="obGo" ${st.gate ? 'disabled' : ''}>${label}</button>` : ''}${st.q ? `<button class="quiet" id="obQ">${st.q[0]}</button>` : ''}`;
+  $('#phone').innerHTML = `<div class="motes">${Array.from({ length: 9 }, (_, m) => `<i style="left:${(m * 37 + 11) % 100}%;--d:${7 + m % 5 * 2}s;--dl:-${m * 1.3}s"></i>`).join('')}</div><div class="scr ob ${st.p === 2 ? 'red' : ''} ${bar ? 'hasbar' : ''}">${bar}${body}${foot}</div>`;
+  if (R && R.run) R.run(); if (st.r) st.r();
+  if ($('#obGo')) $('#obGo').onclick = () => st.end ? obEnd('list') : obNext();
+  if ($('#obQ')) $('#obQ').onclick = st.q[1];
+  if ($('#obBk')) $('#obBk').onclick = () => obBack();
+  document.querySelectorAll('#phone [data-go]').forEach(b => b.addEventListener('click', () => obNext()));
+  document.querySelectorAll('#phone .opts').forEach(g => g.querySelectorAll('.opt').forEach(o => o.onclick = () => { const key = g.dataset.key, v = o.dataset.v;
+    if (g.dataset.multi === '1') { AN[key].has(v) ? AN[key].delete(v) : AN[key].add(v); o.setAttribute('aria-pressed', AN[key].has(v)); obCta(); if (obOn) obOn(); }
+    else { AN[key] = v; g.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', x === o)); if (obOn) obOn(); if (!st.stay) later(() => obNext(), 280); } }));
+  if (st.ch) later(() => { if (OBM && STEPS[obAt] === st) obNext(); }, 3200);
+  $('#nav').innerHTML = `<button class="quiet" id="pv" ${obAt ? '' : 'disabled'}>‹ Back</button><span>Onboarding · ${obAt + 1} of ${STEPS.length}</span><button class="quiet" id="nx">Next ›</button>`;
+  $('#pv').onclick = () => obShow(obAt - 1); $('#nx').onclick = () => obAt < STEPS.length - 1 ? obShow(obAt + 1) : obEnd('list');
+  $('#why').innerHTML = `<h2>${st.n}</h2><p>${st.note}</p><div class="rail">${[0, 1, 2, 3, 4, 5].map(p => `<div><span>${p ? 'Part ' + p + ' · ' + PARTS[p] : 'Opening'}</span>${STEPS.map((x, k) => x.p === p && !x.ch ? `<button class="chip" data-k="${k}" aria-pressed="${k === obAt}">${x.n}</button>` : '').join('')}</div>`).join('')}</div>`;
+  document.querySelectorAll('#why .rail .chip').forEach(c => c.onclick = () => obShow(+c.dataset.k));
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.ob !== undefined && +b.dataset.ob <= obAt && (b.nextElementSibling?.dataset.ob === undefined || +b.nextElementSibling.dataset.ob > obAt)));
+}
+function obLeave() { const st = STEPS[obAt]; if (st.leave) st.leave(); if ($('#ydR')) AN.hours = +$('#ydR').value; }
+function obNext() { obLeave(); let k = obAt + 1; while (k < STEPS.length && STEPS[k].skip && STEPS[k].skip()) k++; k < STEPS.length ? obShow(k) : obEnd('list'); }
+function obBack() { let k = obAt - 1; while (k > 0 && (STEPS[k].ch || (STEPS[k].skip && STEPS[k].skip()))) k--; obShow(k); }
+function obEnd(id) { obLeave(); OBM = false; S.filterOn = id === 'protect' ? false : AN.sw[0]; S.started = true; show(SCREENS.findIndex(x => x.id === id)); }
+
+$('#all tbody').innerHTML = ALL.map(([v, he, we, id], i) => `<tr><td>${i + 1}</td><td>${v}</td><td>${he}</td><td>${we}${id ? ` <button class="go" data-id="${id}">See it</button>` : ''}</td></tr>`).join('');
+$('#all').addEventListener('click', e => { const b = e.target.closest('.go'); if (b) { go(b.dataset.id); $('#tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+$('.obl').outerHTML = [[0, 'Start'], ...[1, 2, 3, 4, 5].map(n => [STEPS.findIndex(x => x.ch === n), 'Part ' + n + ' · ' + ['', 'Problem', 'What it does', 'The fix', 'How', 'Plan'][n]])].map(([k, t]) => `<button role="tab" data-ob="${k}">${t}</button>`).join('');
+obShow(0);
+</script>

@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure extension: one system</title>
+<style>
+:root{
+  --page:#09090a;--popup:#0f0f10;--card:#141415;--card-2:#1a1a1c;
+  --gold:#e7c684;--gold-text:#efd6a0;--gold-ink:#1c1404;--gold-soft:rgba(231,198,132,.14);--gold-line:rgba(231,198,132,.45);
+  --text:#f6f3ed;--quiet:#a29e96;--dim:#6f6c66;
+  --safe:#8fc6a2;--safe-soft:rgba(143,198,162,.14);
+  --line:rgba(255,255,255,.10);--hair:rgba(255,255,255,.07);
+  --sans:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  --serif:ui-serif,"New York",Georgia,serif;
+  --r-l:16px;--r-m:12px;--r-s:8px;
+}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:#050506;color:var(--text);font:14px/1.4 var(--sans);-webkit-font-smoothing:antialiased;padding:48px 56px 120px}
+img{display:block}
+.intro{max-width:980px;margin-bottom:44px}
+.intro h1{font:400 40px/1.1 var(--serif);margin:0 0 10px}
+.intro p{color:var(--quiet);margin:0;font-size:15px}
+.board{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start;margin-bottom:72px}
+.label{font-size:11px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--gold-text);margin:0 0 6px}
+.note{color:var(--quiet);font-size:13px;margin:0 0 14px;max-width:360px}
+h2.sec{font:400 28px/1.2 var(--serif);margin:0 0 6px}
+
+/* ---------- problems ---------- */
+.probs{display:grid;grid-template-columns:repeat(3,minmax(0,300px));gap:14px}
+.prob{background:var(--card);border-radius:var(--r-m);box-shadow:0 0 0 1px var(--line);padding:16px}
+.prob b{display:block;font-size:15px;margin-bottom:4px}
+.prob span{color:var(--quiet);font-size:13px}
+.prob i{font-style:normal;color:#f0a468;font-weight:650;font-size:12px;display:block;margin-bottom:6px}
+
+/* ---------- popup ---------- */
+.pop{width:360px;background:var(--popup);border-radius:14px;box-shadow:0 0 0 1px var(--line),0 30px 80px rgba(0,0,0,.6);padding:14px 14px 12px;overflow:hidden}
+.ptop{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--quiet)}
+.ring{display:inline-flex;align-items:center;gap:6px;color:var(--safe);font-weight:650;font-size:12px}
+.ring::before{content:"";width:11px;height:11px;border-radius:50%;border:2.5px solid var(--safe)}
+.hero{display:flex;align-items:center;gap:12px;margin:10px 0 12px}
+.jar{width:92px;height:104px;position:relative;flex:none}
+.jar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.jar .t{inset:22% 18% 22% 18%;width:64%;height:56%}
+.hero h1{font:400 26px/1.1 var(--serif);margin:0}
+.hero p{margin:3px 0 0;color:var(--quiet);font-size:12.5px}
+.dl{height:4px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:10px;position:relative}
+.dl::after{content:"";position:absolute;inset:0 0 0 0;width:100%;border-radius:3px;background:linear-gradient(90deg,#8a7548,var(--gold))}
+
+.site{background:var(--card);border-radius:var(--r-m);box-shadow:0 0 0 1px var(--line)}
+.site-h{display:flex;align-items:center;gap:10px;padding:11px 12px}
+.mono{width:30px;height:30px;border-radius:9px;background:linear-gradient(160deg,#2a2a2d,#141415);box-shadow:0 0 0 1px var(--hair);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--gold-text);flex:none}
+.site-h .tx{flex:1;min-width:0}
+.site-h b{display:block;font-size:14px;font-weight:600}
+.site-h small{color:var(--quiet);font-size:12px}
+.left{font-weight:650;font-size:13px;color:var(--gold-text);background:var(--gold-soft);padding:4px 8px;border-radius:7px;font-variant-numeric:tabular-nums}
+.bar{height:3px;margin:0 12px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;width:40%;background:var(--gold)}
+.calm-h{display:flex;justify-content:space-between;align-items:baseline;padding:12px 12px 8px}
+.calm-h span{font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--quiet)}
+.calm-h em{font-style:normal;font-size:12px;color:var(--gold-text);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:0 10px 10px}
+
+/* part tile: a small picture of the part, its name, and a switch dot */
+.tile{position:relative;background:var(--card-2);border-radius:10px;box-shadow:0 0 0 1px var(--hair);padding:8px 8px 7px;cursor:pointer;text-align:left;border:0;color:inherit;font:inherit}
+.tile svg{width:100%;height:40px;display:block}
+.tile b{display:block;font-size:12px;font-weight:600;margin-top:6px}
+.tile small{display:block;font-size:10.5px;color:var(--dim)}
+.tile .sw{position:absolute;top:7px;right:7px;width:22px;height:13px;border-radius:5px;background:rgba(255,255,255,.16)}
+.tile .sw::after{content:"";position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:3px;background:#fff;transition:left .15s}
+.tile.on{background:linear-gradient(160deg,#2a2418,#18160f);box-shadow:0 0 0 1px var(--gold-line)}
+.tile.on .sw{background:var(--gold)}.tile.on .sw::after{left:11px;background:var(--gold-ink)}
+.tile.on small{color:var(--gold-text)}
+.tile.na{opacity:.38;cursor:default}
+.tile .page{fill:none;stroke:rgba(255,255,255,.22);stroke-width:1.2}
+.tile .blk{fill:rgba(255,255,255,.16)}
+.tile.on .blk.hit{fill:none;stroke:var(--gold);stroke-dasharray:2 2;stroke-width:1}
+.tile.on .x{opacity:1}.tile .x{opacity:0;stroke:var(--gold);stroke-width:1.2}
+.every{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--hair);font-size:12px;color:var(--quiet)}
+.every b{color:var(--text);font-weight:600}
+.every .sw2{margin-left:auto}
+
+.focus{display:flex;gap:6px;margin:12px 0 8px}
+.chip{flex:1;height:30px;border-radius:9px;background:var(--card);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;font-size:12.5px;font-weight:600}
+.chip.sel{box-shadow:0 0 0 1px var(--gold-line);color:var(--gold-text);background:var(--gold-soft)}
+.acts{display:flex;gap:8px}
+.btn{height:40px;border-radius:11px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;font:650 13.5px var(--sans);padding:0 14px;cursor:pointer}
+.btn img{width:22px;height:22px}
+.btn.gold{background:linear-gradient(180deg,#f0d498,#dcb872);color:var(--gold-ink);flex:1.4}
+.btn.dark{background:var(--card);box-shadow:0 0 0 1px var(--line);color:var(--text);flex:1}
+.btn.small{height:30px;font-size:12.5px;border-radius:9px;padding:0 11px}
+.foot{display:flex;justify-content:space-between;margin-top:11px;font-size:12.5px;font-weight:600;color:var(--gold-text)}
+
+/* switch */
+.sw2{width:36px;height:22px;border-radius:7px;background:rgba(255,255,255,.16);position:relative;flex:none}
+.sw2::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:5px;background:#fff}
+.sw2.on{background:var(--gold)}.sw2.on::after{left:17px;background:var(--gold-ink)}
+
+/* ---------- settings ---------- */
+.set{width:1040px;height:700px;background:var(--page);border-radius:14px;box-shadow:0 0 0 1px var(--line),0 30px 80px rgba(0,0,0,.6);display:flex;overflow:hidden}
+.side{width:220px;border-right:1px solid var(--hair);padding:18px 12px;display:flex;flex-direction:column;gap:2px;background:#0c0c0d}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;padding:0 8px 14px}
+.brand img{width:24px;height:24px}
+.nav{display:flex;align-items:center;gap:10px;padding:8px;border-radius:9px;font-size:13.5px;color:var(--quiet)}
+.nav img{width:22px;height:22px}
+.nav.sel{background:var(--card-2);color:var(--text);box-shadow:0 0 0 1px var(--hair)}
+.nav .n{margin-left:auto;font-size:11px;color:var(--gold-text);font-weight:650}
+.side .st{margin-top:auto;font-size:11.5px;color:var(--safe);display:flex;gap:6px;align-items:center;padding:8px}
+.side .st::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--safe)}
+.main{flex:1;padding:30px 40px;overflow:hidden}
+.main h1{font:400 30px/1.15 var(--serif);margin:0}
+.main .lead{color:var(--quiet);margin:4px 0 22px;font-size:13.5px}
+.grp{font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--quiet);margin:20px 0 8px}
+.card{background:var(--card);border-radius:var(--r-m);box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:11px 14px;position:relative;font-size:13.5px}
+.row+.row{border-top:1px solid var(--hair)}
+.row img.e{width:28px;height:28px;flex:none}
+.row .tx{flex:1}.row b{font-weight:600;display:block}.row small{color:var(--quiet);font-size:12px}
+
+/* site x part matrix */
+.mx{width:100%;border-collapse:collapse;font-size:13px}
+.mx th{font-size:11px;font-weight:650;color:var(--quiet);text-align:center;padding:10px 4px;letter-spacing:.02em;border-bottom:1px solid var(--hair)}
+.mx th:first-child{text-align:left;padding-left:14px}
+.mx td{padding:9px 4px;text-align:center;border-bottom:1px solid var(--hair)}
+.mx tr:last-child td{border-bottom:0}
+.mx td:first-child{text-align:left;padding-left:14px}
+.mx .sn{display:flex;align-items:center;gap:10px;font-weight:600}
+.mx .mono{width:26px;height:26px;font-size:12px;border-radius:8px}
+.cell{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--hair)}
+.cell.on{background:var(--gold);box-shadow:none}
+.cell.on::after{content:"";width:10px;height:6px;border:2px solid var(--gold-ink);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.cell.na{background:none;box-shadow:none;color:var(--dim)}
+.cell.na::after{content:"–"}
+.mx .cnt{font-size:12px;color:var(--gold-text);font-weight:600;text-align:right;padding-right:14px}
+.add{display:flex;gap:8px;margin-top:12px}
+.add .in{flex:1;max-width:320px;height:34px;border-radius:9px;background:var(--card);box-shadow:0 0 0 1px var(--line);color:var(--dim);font-size:13px;display:flex;align-items:center;padding:0 12px}
+
+/* ---------- in page ---------- */
+.yt{width:720px;height:440px;background:#0f0f0f;border-radius:14px;box-shadow:0 0 0 1px var(--line);overflow:hidden;position:relative;font-family:-apple-system,Helvetica,sans-serif}
+.yt .bar0{height:46px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid #222}
+.yt .logo{width:80px;height:14px;border-radius:3px;background:#3a3a3a}
+.yt .search{flex:1;max-width:360px;height:30px;border-radius:15px;background:#121212;box-shadow:inset 0 0 0 1px #303030;margin:0 auto;color:#777;font-size:12px;display:flex;align-items:center;padding:0 14px}
+.yt .rail{position:absolute;top:46px;left:0;bottom:0;width:64px;border-right:1px solid #1d1d1d}
+.yt .rail i{display:block;width:22px;height:22px;border-radius:6px;background:#2a2a2a;margin:16px auto}
+.calmbox{position:absolute;top:46px;left:64px;right:0;bottom:0;display:grid;place-items:center}
+.calmin{text-align:center;max-width:360px}
+.calmin .jar{margin:0 auto 6px;width:110px;height:124px}
+.calmin h3{font:400 26px/1.2 var(--serif);margin:0 0 4px;color:var(--text)}
+.calmin p{color:var(--quiet);margin:0 0 16px;font-size:13px;font-family:var(--sans)}
+.calmin .acts{justify-content:center;font-family:var(--sans)}
+.calmin .btn.gold{flex:none}.calmin .btn.dark{flex:none}
+.tag{position:absolute;right:12px;bottom:12px;font:600 11px var(--sans);color:var(--gold-text);background:rgba(20,20,21,.9);box-shadow:0 0 0 1px var(--gold-line);padding:4px 8px;border-radius:7px}
+
+/* ---------- system sheet ---------- */
+.sys{display:grid;grid-template-columns:repeat(4,240px);gap:14px}
+.sys .card{padding:16px}
+.sys h4{margin:0 0 12px;font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--quiet)}
+.sw-row{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:46px}
+.swatch i{display:block;height:34px;border-radius:8px;box-shadow:0 0 0 1px var(--hair)}
+.swatch span{font-size:10.5px;color:var(--quiet);display:block;margin-top:4px}
+.ts div{margin-bottom:8px}.ts small{color:var(--dim);font-size:11px;margin-left:6px}
+.rule{font-size:12.5px;color:var(--quiet);margin:0 0 6px;padding-left:12px;position:relative}
+.rule::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:2px;background:var(--gold)}
+</style></head>
+<body>
+
+<div class="intro">
+  <p class="label">Unlure extension · 5 Dec · mockup for approval</p>
+  <h1>One system for the extension</h1>
+  <p>Feed switches in one place, shown as pictures of what they hide. Same parts in the popup, settings and on the page.</p>
+</div>
+
+<!-- 0. What is wrong now -->
+<p class="label">Now</p>
+<h2 class="sec">What is wrong today</h2>
+<p class="note">From the extension as built, run in a preview.</p>
+<div class="board">
+  <div class="probs">
+    <div class="prob"><i>Hidden</i><b>Feed switches are buried</b><span>You must tap the site card to find them. The popup's first screen never says they exist.</span></div>
+    <div class="prob"><i>Unclear</i><b>Chips that don't look like switches</b><span>"Home feed" on and off differ only by a faint gold outline. No picture of what goes away.</span></div>
+    <div class="prob"><i>Scattered</i><b>Three homes for one idea</b><span>Popup chips per site, "Calm pages" in settings, and "Short videos" under "Your feeds".</span></div>
+    <div class="prob"><i>Wrong name</i><b>"Your feeds" holds no feeds</b><span>It holds the time pill, the 5-minute word and your reason. Short videos sits beside them.</span></div>
+    <div class="prob"><i>Two looks</i><b>No shared parts</b><span>Popup: pill chips. Settings: switch rows, segments, textareas. Serif titles on one page, sans on the next.</span></div>
+    <div class="prob"><i>Too long</i><b>Long protect page</b><span>Adult lists, feeds, time and app link on one scroll. Small 11px text with two-line hints.</span></div>
+  </div>
+</div>
+
+<!-- 1. Popup -->
+<p class="label">1 · Popup</p>
+<h2 class="sec">The site you're on, with its feed switches up front</h2>
+<p class="note">Tree shrinks to a header. The site card opens straight into six picture tiles. Tap a tile and that part is gone at once.</p>
+<div class="board">
+  <div>
+  <div class="pop" id="pop">
+    <div class="ptop"><span>Saturday 5 December</span><span class="ring">3 of 3 closed</span></div>
+    <div class="hero">
+      <div class="jar"><img src="icons/glass_empty.webp" alt=""><img class="t" src="icons/tree_oak.webp" alt=""><img src="icons/glass_dome.webp" alt=""></div>
+      <div style="flex:1"><h1>Full tree</h1><p>Oak · planted at midnight</p><div class="dl"></div></div>
+    </div>
+
+    <div class="site">
+      <div class="site-h"><span class="mono">Y</span><div class="tx"><b>youtube.com</b><small>24 m today · 1 h limit</small></div><span class="left">36 m left</span></div>
+      <div class="bar"><i></i></div>
+      <div class="calm-h"><span>Hide on this site</span><em id="cnt">2 of 6</em></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="every"><img src="icons/pause.webp" alt="" style="width:20px;height:20px"><span><b>Short videos</b> everywhere</span><span class="sw2 on"></span></div>
+    </div>
+
+    <div class="focus"><span class="chip">15 m</span><span class="chip sel">25 m</span><span class="chip">45 m</span><span class="chip">60 m</span></div>
+    <div class="acts"><button class="btn gold"><img src="icons/target.webp" alt="">Focus · 25 m</button><button class="btn dark"><img src="icons/lifebuoy.webp" alt="">Help now</button></div>
+    <div class="foot"><span>Today ›</span><span>Settings ›</span><span>Open Unlure ›</span></div>
+  </div>
+  </div>
+
+  <div style="max-width:330px">
+    <p class="label">Part tiles · the core piece</p>
+    <p class="note">Each tile draws the part on a tiny page. On: the part turns into a gold dashed outline, the tile turns gold, the corner switch flips. Off: plain. Not on this site: faded, can't tap.</p>
+    <div style="display:grid;grid-template-columns:repeat(3,100px);gap:8px" id="states"></div>
+    <p class="note" style="margin-top:18px">Try it: tap tiles in the popup on the left.</p>
+    <p class="label" style="margin-top:26px">Rules</p>
+    <p class="rule">Gold means "Unlure is doing this now". Nothing else is gold.</p>
+    <p class="rule">One word names a part everywhere: Feed, Shorts, Sidebar, Autoplay, Comments, Gray.</p>
+    <p class="rule">"Short videos everywhere" is the one global switch; it lives under the tiles, so per-site and global sit together.</p>
+  </div>
+</div>
+
+<!-- 2. On the page -->
+<p class="label">2 · On the page</p>
+<h2 class="sec">Where the feed was</h2>
+<p class="note">Today: the feed just disappears, with a small "Feed hidden · Unlure" note. New: a calm jar where the feed was. Search stays.</p>
+<div class="board">
+  <div class="yt">
+    <div class="bar0"><span class="logo"></span><span class="search">Search</span></div>
+    <div class="rail"><i></i><i></i><i></i><i></i></div>
+    <div class="calmbox"><div class="calmin">
+      <div class="jar"><img src="icons/glass_empty.webp" alt=""><img class="t" src="icons/tree_oak.webp" alt=""><img src="icons/glass_dome.webp" alt=""></div>
+      <h3>Search for what you came for</h3>
+      <p>Feed hidden by you</p>
+      <div class="acts"><button class="btn dark small">Show feed for 1 minute</button><button class="btn dark small">Settings</button></div>
+    </div></div>
+    <span class="tag">Feed hidden · Unlure</span>
+  </div>
+</div>
+
+<!-- 3. Settings -->
+<p class="label">3 · Settings</p>
+<h2 class="sec">Feeds get their own page</h2>
+<p class="note">Sidebar reorganised by job. Every site, every part, one table. Same gold check as the tiles.</p>
+<div class="board">
+  <div class="set">
+    <nav class="side">
+      <div class="brand"><img src="icons/sprout.webp" alt="">Unlure</div>
+      <div class="nav"><img src="icons/shield.webp" alt="">Adult content</div>
+      <div class="nav sel"><img src="icons/eye.webp" alt="">Feeds<span class="n">9 hidden</span></div>
+      <div class="nav"><img src="icons/hourglass.webp" alt="">Time</div>
+      <div class="nav"><img src="icons/people.webp" alt="">Pictures and people</div>
+      <div class="nav"><img src="icons/rocket.webp" alt="">Your places</div>
+      <div class="nav"><img src="icons/sprout.webp" alt="">About</div>
+      <div class="st">Adult content blocked</div>
+    </nav>
+    <div class="main">
+      <h1>Feeds</h1>
+      <p class="lead">What Unlure hides. The video or post you came for always stays.</p>
+
+      <div class="card"><div class="row"><img class="e" src="icons/pause.webp" alt=""><div class="tx"><b>Short videos everywhere</b><small>Shorts, Reels, Spotlight</small></div><span class="sw2 on"></span></div></div>
+
+      <div class="grp">Per site</div>
+      <div class="card">
+        <table class="mx">
+          <tr><th>Site</th><th>Feed</th><th>Shorts</th><th>Sidebar</th><th>Autoplay</th><th>Comments</th><th>Gray</th><th></th></tr>
+          <tr><td><span class="sn"><span class="mono">Y</span>YouTube</span></td><td><span class="cell on"></span></td><td><span class="cell on"></span></td><td><span class="cell on"></span></td><td><span class="cell"></span></td><td><span class="cell"></span></td><td><span class="cell"></span></td><td class="cnt">3</td></tr>
+          <tr><td><span class="sn"><span class="mono">I</span>Instagram</span></td><td><span class="cell on"></span></td><td><span class="cell on"></span></td><td><span class="cell na"></span></td><td><span class="cell na"></span></td><td><span class="cell"></span></td><td><span class="cell on"></span></td><td class="cnt">3</td></tr>
+          <tr><td><span class="sn"><span class="mono">X</span>X</span></td><td><span class="cell on"></span></td><td><span class="cell na"></span></td><td><span class="cell on"></span></td><td><span class="cell"></span></td><td><span class="cell"></span></td><td><span class="cell"></span></td><td class="cnt">2</td></tr>
+          <tr><td><span class="sn"><span class="mono">R</span>Reddit</span></td><td><span class="cell on"></span></td><td><span class="cell na"></span></td><td><span class="cell"></span></td><td><span class="cell na"></span></td><td><span class="cell"></span></td><td><span class="cell"></span></td><td class="cnt">1</td></tr>
+          <tr><td><span class="sn"><span class="mono">T</span>TikTok</span></td><td><span class="cell"></span></td><td><span class="cell na"></span></td><td><span class="cell na"></span></td><td><span class="cell"></span></td><td><span class="cell"></span></td><td><span class="cell"></span></td><td class="cnt"></td></tr>
+          <tr><td><span class="sn"><span class="mono">F</span>Facebook</span></td><td><span class="cell"></span></td><td><span class="cell"></span></td><td><span class="cell na"></span></td><td><span class="cell"></span></td><td><span class="cell"></span></td><td><span class="cell"></span></td><td class="cnt"></td></tr>
+        </table>
+      </div>
+      <div class="add"><span class="in">Add a site, like news.com — Gray works anywhere</span><button class="btn dark small">Add</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="board">
+  <div class="set" style="height:520px">
+    <nav class="side">
+      <div class="brand"><img src="icons/sprout.webp" alt="">Unlure</div>
+      <div class="nav"><img src="icons/shield.webp" alt="">Adult content</div>
+      <div class="nav"><img src="icons/eye.webp" alt="">Feeds<span class="n">9 hidden</span></div>
+      <div class="nav sel"><img src="icons/hourglass.webp" alt="">Time</div>
+      <div class="nav"><img src="icons/people.webp" alt="">Pictures and people</div>
+      <div class="nav"><img src="icons/rocket.webp" alt="">Your places</div>
+      <div class="nav"><img src="icons/sprout.webp" alt="">About</div>
+      <div class="st">Adult content blocked</div>
+    </nav>
+    <div class="main">
+      <h1>Time</h1>
+      <p class="lead">How Unlure speaks to you on sites with a limit.</p>
+      <div class="card">
+        <div class="row"><img class="e" src="icons/hourglass.webp" alt=""><div class="tx"><b>Time left in the corner</b></div><span class="sw2 on"></span></div>
+        <div class="row"><img class="e" src="icons/wave.webp" alt=""><div class="tx"><b>A word at 5 minutes left</b></div><span class="sw2 on"></span></div>
+        <div class="row"><img class="e" src="icons/notebook.webp" alt=""><div class="tx"><b>Your reason</b><small style="font-family:var(--serif);font-size:13.5px;color:var(--text)">“I want my evenings back”</small></div><button class="btn dark small">Edit</button></div>
+      </div>
+      <div class="grp">Rules in this browser</div>
+      <div class="card">
+        <div class="row"><span class="mono">Y</span><div class="tx"><b>youtube.com</b><small>1 h a day</small></div><span class="left">36 m left</span></div>
+        <div class="row"><span class="mono">I</span><div class="tx"><b>instagram.com</b><small>Pause before it opens</small></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. System sheet -->
+<p class="label">4 · The system</p>
+<h2 class="sec">Shared tokens and parts</h2>
+<p class="note">Kept from Onyx: near-black, one line per card, gold as the only signal. Added: one type scale, one radius scale, the part tile.</p>
+<div class="board">
+  <div class="sys">
+    <div class="card"><h4>Colour</h4><div class="sw-row">
+      <div class="swatch"><i style="background:#09090a"></i><span>Page</span></div>
+      <div class="swatch"><i style="background:#141415"></i><span>Card</span></div>
+      <div class="swatch"><i style="background:#e7c684"></i><span>Gold = on</span></div>
+      <div class="swatch"><i style="background:#8fc6a2"></i><span>Safe</span></div>
+      <div class="swatch"><i style="background:#f6f3ed"></i><span>Text</span></div>
+      <div class="swatch"><i style="background:#a29e96"></i><span>Quiet</span></div>
+      <div class="swatch"><i style="background:#f0a468"></i><span>Needs you</span></div>
+    </div></div>
+    <div class="card ts"><h4>Type</h4>
+      <div style="font:400 30px/1 var(--serif)">Title<small>serif 30 / 26</small></div>
+      <div style="font-weight:600;font-size:14px">Row title<small>14 semibold</small></div>
+      <div style="font-size:12.5px;color:var(--quiet)">One-line detail<small>12.5</small></div>
+      <div style="font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--quiet)">Group<small style="text-transform:none;letter-spacing:0">11 caps</small></div>
+      <p style="font-size:11.5px;color:var(--dim);margin:8px 0 0">Nothing under 11px. No two-line hints.</p>
+    </div>
+    <div class="card"><h4>Controls</h4>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><span class="sw2"></span><span class="sw2 on"></span><span class="cell"></span><span class="cell on"></span><span class="cell na"></span></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn gold small" style="flex:none">Gold · safe choice</button></div>
+      <div style="display:flex;gap:8px"><button class="btn dark small">Plain</button><span class="left">36 m left</span></div>
+    </div>
+    <div class="card"><h4>Shape</h4>
+      <div style="display:flex;gap:10px;align-items:flex-end">
+        <div><div style="width:56px;height:56px;border-radius:16px;background:var(--card-2);box-shadow:0 0 0 1px var(--line)"></div><small style="color:var(--quiet);font-size:11px">16 popup</small></div>
+        <div><div style="width:44px;height:44px;border-radius:12px;background:var(--card-2);box-shadow:0 0 0 1px var(--line)"></div><small style="color:var(--quiet);font-size:11px">12 card</small></div>
+        <div><div style="width:32px;height:32px;border-radius:8px;background:var(--card-2);box-shadow:0 0 0 1px var(--line)"></div><small style="color:var(--quiet);font-size:11px">8 cell</small></div>
+      </div>
+      <p style="font-size:11.5px;color:var(--dim);margin:12px 0 0">Spacing on a 4px grid. Icons: the brass objects only.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// tiny page drawings: page frame + the part. "hit" blocks become dashed when on.
+const P = {
+  feed:   {n:"Feed",     d:'<rect class="page" x="3" y="3" width="54" height="34" rx="3"/><rect class="blk hit" x="8" y="8" width="13" height="9" rx="1.5"/><rect class="blk hit" x="24" y="8" width="13" height="9" rx="1.5"/><rect class="blk hit" x="40" y="8" width="13" height="9" rx="1.5"/><rect class="blk hit" x="8" y="21" width="13" height="9" rx="1.5"/><rect class="blk hit" x="24" y="21" width="13" height="9" rx="1.5"/><rect class="blk hit" x="40" y="21" width="13" height="9" rx="1.5"/>'},
+  shorts: {n:"Shorts",   d:'<rect class="page" x="3" y="3" width="54" height="34" rx="3"/><rect class="blk" x="8" y="8" width="22" height="22" rx="1.5"/><rect class="blk hit" x="36" y="7" width="13" height="26" rx="2.5"/>'},
+  side:   {n:"Sidebar",  d:'<rect class="page" x="3" y="3" width="54" height="34" rx="3"/><rect class="blk" x="7" y="8" width="30" height="18" rx="1.5"/><rect class="blk hit" x="41" y="8" width="12" height="6" rx="1"/><rect class="blk hit" x="41" y="17" width="12" height="6" rx="1"/><rect class="blk hit" x="41" y="26" width="12" height="6" rx="1"/>'},
+  auto:   {n:"Autoplay", d:'<rect class="page" x="3" y="3" width="54" height="34" rx="3"/><path class="blk" d="M17 12 L17 28 L29 20 Z"/><path class="blk hit" d="M34 15 L34 25 L41 20 Z M43 15 h2 v10 h-2 Z"/>'},
+  comm:   {n:"Comments", d:'<rect class="page" x="3" y="3" width="54" height="34" rx="3"/><rect class="blk" x="8" y="7" width="44" height="10" rx="1.5"/><rect class="blk hit" x="8" y="21" width="34" height="3" rx="1"/><rect class="blk hit" x="8" y="27" width="40" height="3" rx="1"/><rect class="blk hit" x="8" y="33" width="26" height="2" rx="1"/>'},
+  gray:   {n:"Gray",     d:'<rect class="page" x="3" y="3" width="54" height="34" rx="3"/><circle cx="20" cy="20" r="8" fill="#c96b5b"/><circle cx="36" cy="20" r="8" fill="#6b9fc9" opacity=".9"/><rect class="blk hit" x="8" y="9" width="44" height="22" rx="2" style="fill:none"/>'},
+};
+function tile(k, on, na){
+  const b=document.createElement('button'); b.className='tile'+(on?' on':'')+(na?' na':'');
+  b.innerHTML='<span class="sw"></span><svg viewBox="0 0 60 40">'+P[k].d+'</svg><b>'+P[k].n+'</b><small>'+(na?'Not here':on?'Hidden':'Showing')+'</small>';
+  if(!na) b.onclick=()=>{b.classList.toggle('on');b.querySelector('small').textContent=b.classList.contains('on')?'Hidden':'Showing';
+    if(k==='gray'){b.querySelectorAll('circle').forEach(c=>c.style.filter=b.classList.contains('on')?'grayscale(1)':'');}
+    count();};
+  if(k==='gray'&&on) b.querySelectorAll('circle').forEach(c=>c.style.filter='grayscale(1)');
+  return b;
+}
+const T=document.getElementById('tiles');
+[['feed',1],['shorts',1],['side',0],['auto',0],['comm',0],['gray',0]].forEach(([k,o])=>T.append(tile(k,o)));
+function count(){document.getElementById('cnt').textContent=T.querySelectorAll('.tile.on').length+' of 6';}
+const S=document.getElementById('states');
+S.append(tile('feed',0),tile('feed',1),tile('shorts',0,1));
+</script>
+</body></html>

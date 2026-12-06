@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure in Safari, Mac</title>
+<style>
+:root { --canvas:#1F1F1F; --side:#191919; --card:#262628; --ink:#F6F3ED; --muted:#A09C95; --faint:#6E6B66;
+        --gold:#E2B65C; --calm:#7DC98F; --calmSoft:rgba(125,201,143,.14); --warn:#E59A5B; --warnSoft:rgba(229,154,91,.14); }
+* { box-sizing:border-box; }
+body { margin:0; background:#111; color:var(--ink); font:13px/1.4 -apple-system, "SF Pro Text", system-ui, sans-serif; padding:28px 16px 60px; }
+h1 { font-size:20px; font-weight:600; margin:0 0 4px; } .lede { color:var(--muted); margin:0 0 24px; max-width:760px; }
+.boards { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; }
+.board { flex:1 1 520px; max-width:640px; } .label { color:var(--muted); font-size:12px; margin:0 0 8px; }
+.window { background:var(--canvas); border-radius:12px; border:1px solid #333; box-shadow:0 24px 60px rgba(0,0,0,.5); overflow:hidden; }
+.page { padding:26px 28px; } .section { font-size:14px; font-weight:500; margin:18px 0 8px; }
+.row { display:flex; align-items:center; gap:12px; background:var(--card); border-radius:12px; padding:15px 16px; margin-bottom:8px; }
+.row img { width:30px; height:30px; } .obj { width:40px; display:flex; justify-content:center; }
+.t { font-size:16px; font-weight:500; } .d { font-size:12.5px; color:var(--muted); }
+.grow { flex:1; } .pill { display:inline-flex; gap:6px; align-items:center; height:30px; padding:0 11px; border-radius:15px; font-size:12px; font-weight:500; white-space:nowrap; }
+.on { color:var(--calm); background:var(--calmSoft); } .off { color:var(--warn); background:var(--warnSoft); }
+.dot { width:7px; height:7px; border-radius:50%; background:currentColor; } .chev { color:var(--faint); font-weight:600; }
+.dim { opacity:.45; }
+.sheet { width:460px; max-width:100%; margin:0 auto; background:#232325; border-radius:14px; border:1px solid #3a3a3c; padding:22px 24px 20px; box-shadow:0 30px 70px rgba(0,0,0,.6); }
+.sheet h2 { font-size:19px; font-weight:600; margin:10px 0 12px; } .head { display:flex; align-items:center; gap:10px; } .head img { width:44px; }
+.benefit { display:flex; gap:12px; margin:10px 0; } .benefit img { width:30px; height:30px; } .benefit b { display:block; font-size:13px; }
+.benefit span { color:var(--muted); font-size:12px; }
+.steps { background:#2c2c2e; border-radius:10px; padding:12px 14px; margin:14px 0 10px; }
+.step { display:flex; gap:10px; align-items:baseline; margin:6px 0; } .n { width:20px; height:20px; flex:none; border:1.5px solid var(--gold); color:var(--gold); border-radius:50%; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.pane { background:#1b1b1d; border:1px solid #3a3a3c; border-radius:9px; padding:10px 12px; font-size:12px; margin:8px 0 12px; }
+.pane .bar { display:flex; gap:10px; color:var(--muted); border-bottom:1px solid #333; padding-bottom:6px; margin-bottom:8px; font-size:11px; }
+.pane .bar .sel { color:var(--ink); }
+.chk { display:flex; gap:8px; align-items:center; margin:4px 0; } .box { width:14px; height:14px; border-radius:4px; background:var(--gold); color:#1b1b1d; font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+.sel2 { display:inline-block; border:1px solid var(--gold); border-radius:6px; padding:1px 8px; color:var(--gold); }
+.foot { color:var(--faint); font-size:11.5px; margin:8px 0 14px; }
+.buttons { display:flex; justify-content:flex-end; gap:8px; } .btn { height:30px; padding:0 14px; border-radius:8px; display:inline-flex; align-items:center; font-weight:600; font-size:13px; }
+.primary { background:var(--gold); color:#1b1408; } .plain { background:#3a3a3c; color:var(--ink); }
+.notes { color:var(--muted); max-width:760px; margin-top:28px; } .notes li { margin:4px 0; }
+@media (max-width:600px) { .page { padding:18px 14px; } .sheet { padding:18px 14px; } }
+</style>
+</head>
+<body>
+<h1>Unlure in Safari, on the Mac</h1>
+<p class="lede">One new row on the Shield page, under Lock, in a "Browsers" group. It opens a sheet in the Mac's own sheet style: what the extension does, its state from Safari, and one button straight to its switch in Safari's settings.</p>
+<div class="boards">
+  <div class="board">
+    <p class="label">1 · Shield page, Unlure not on yet</p>
+    <div class="window"><div class="page">
+      <div class="section">Lock</div>
+      <div class="row"><div class="obj"><img src="art/lock.png" alt=""></div><div class="grow"><div class="t">No lock running</div><div class="d">Protection stays on. A lock makes it harder to turn off.</div></div><span class="chev">›</span></div>
+      <div class="section">Browsers</div>
+      <div class="row"><div class="obj"><img class="dim" src="art/globe.png" alt=""></div><div class="grow"><div class="t">Unlure in Safari</div><div class="d">Adult words and pictures covered, a breath before feed sites.</div></div><span class="pill off">Not on yet</span><span class="chev">›</span></div>
+      <p class="label" style="margin-top:14px">When Safari reports it on, the row reads <span class="pill on"><span class="dot"></span>On</span> and the globe is lit.</p>
+    </div></div>
+  </div>
+  <div class="board">
+    <p class="label">2 · The sheet</p>
+    <div class="sheet">
+      <div class="head"><img src="art/globe.png" alt=""><span class="pill off">Not on yet</span></div>
+      <h2>Add Unlure to Safari</h2>
+      <div class="benefit"><img src="art/eye.png" alt=""><div><b>Adult words and pictures covered</b><span>Checked on the page, on this Mac.</span></div></div>
+      <div class="benefit"><img src="art/wave.png" alt=""><div><b>A breath before feed sites</b><span>Limits, a pause and Focus, kept inside Safari.</span></div></div>
+      <div class="benefit"><img src="art/shield.png" alt=""><div><b>Nothing leaves Safari</b><span>No address or page is sent anywhere.</span></div></div>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span>Open Unlure's switch and tick Unlure.</span></div>
+        <div class="step"><span class="n">2</span><span>Click Edit Websites, and set Other Websites to Allow.</span></div>
+        <div class="step"><span class="n">3</span><span>Come back here. It ticks itself.</span></div>
+      </div>
+      <div class="pane">
+        <div class="bar"><span>General</span><span>Tabs</span><span>Privacy</span><span class="sel">Extensions</span></div>
+        <div class="chk"><span class="box">✓</span> Unlure</div>
+        <div class="chk"><span class="box">✓</span> Allow in Private Browsing</div>
+        <div class="chk" style="margin-top:6px">Other Websites: <span class="sel2">Allow</span></div>
+      </div>
+      <div class="foot">If Safari asks on a site later, choose Always Allow on Every Website. Otherwise Unlure only sees the sites you allow.</div>
+      <div class="buttons"><span class="btn plain">Done</span><span class="btn primary">Open Unlure's switch</span></div>
+    </div>
+  </div>
+</div>
+<ul class="notes">
+  <li>State comes from <code>SFSafariExtensionManager.getStateOfSafariExtension</code>: On, Off, or "Not on yet" when Safari cannot say. Checked when the sheet opens and each time the app comes back to the front.</li>
+  <li>The button calls <code>SFSafariApplication.showPreferencesForExtension</code>, which opens Safari's Extensions pane with Unlure selected.</li>
+  <li>When it is on, the steps give way to "Unlure is on in Safari: click its icon beside the address for your day and settings", and the drawing stays as a reminder of the website setting.</li>
+  <li>No "Keep it on" guard on the Mac yet: that would be the browser guard counting Safari as covered. A follow-up.</li>
+</ul>
+</body>
+</html>

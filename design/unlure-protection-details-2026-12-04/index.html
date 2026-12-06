@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure: Every check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, honest, short; a shipped Unlure screen, not a report.
+   IDEA: a brass instrument panel: one dial reads the verdict, each switch has its own plate.
+   PICTURE: the phone itself, new page at full size beside the old one.
+   COLOUR and TYPE: Onyx near-black, warm gold, amber for "needs you", soft green for on; serif titles, system text.
+   LAYOUT: note column left, two phones right; stacks on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f0e8,#0b0a08);--ink:light-dark(#1d1a14,#efe9dc);--mut:light-dark(#6b6457,#9d978a);--line:light-dark(#ddd5c6,#26231d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:clamp(20px,3vw,40px);align-items:start}
+h1{font:600 clamp(32px,4vw,46px)/1.05 "Source Serif 4",Georgia,serif;margin:0 0 12px;text-wrap:balance}
+.note p{margin:0 0 12px;max-width:34em}.note ul{margin:0 0 14px;padding-left:1.1em}.note li{margin-bottom:6px}
+.states{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.states button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.states button[aria-pressed=true]{background:#e7c684;color:#1c1404;border-color:#e7c684}
+.states button:focus-visible{outline:2px solid #e7c684;outline-offset:2px}
+.cap{font-size:13px;color:var(--mut);text-align:center;margin-top:10px}
+.old img{width:260px;border-radius:34px;display:block;border:1px solid var(--line);opacity:.9}
+/* the phone */
+.phone{width:390px;height:844px;border-radius:48px;background:#0a0908;border:10px solid #1a1814;box-shadow:0 30px 70px rgba(0,0,0,.35);overflow:hidden;position:relative;color:#efe9dc}
+.scr{position:absolute;inset:0;overflow-y:auto;padding:54px 20px 40px;scrollbar-width:none;background:radial-gradient(120% 40% at 50% 0,rgba(231,198,132,.13),transparent 70%)}
+.scr::-webkit-scrollbar{display:none}
+.top{display:flex;align-items:center;gap:12px;height:44px}
+.back{width:40px;height:40px;border-radius:20px;border:1px solid #2c2923;display:grid;place-items:center;color:#cfc8b8;font-size:20px}
+.t{font:600 34px/1.05 "Source Serif 4",Georgia,serif;margin:14px 0 2px}
+.sub{color:#9d978a;font-size:15px}
+.hero{display:flex;gap:16px;align-items:center;margin:20px 0 6px;padding:16px;border-radius:24px;background:#16140f}
+.hero img{width:82px;height:82px;object-fit:contain;flex:none}
+.big{font:600 26px/1.1 "Source Serif 4",Georgia,serif}
+.small{font-size:13.5px;color:#9d978a;margin-top:4px}
+.again{margin-top:10px;font:600 14px/1 inherit;color:#1c1404;background:linear-gradient(#f5e1b0,#cfa558);border:0;border-radius:16px;min-height:32px;padding:0 14px}
+.steps{display:flex;gap:6px;margin:12px 2px 0}.steps i{flex:1;height:4px;border-radius:2px;background:#2a2722}.steps i.on{background:#e7c684}
+.stepcap{font-size:13px;color:#9d978a;margin:6px 2px 0}
+h2{font:600 20px/1.2 "Source Serif 4",Georgia,serif;margin:24px 2px 10px}
+.card{background:#16140f;border-radius:22px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:64px}
+.row+.row{border-top:1px solid #24211b}
+.row img{width:40px;height:40px;object-fit:contain;flex:none}
+.rt{flex:1}.rt b{display:block;font-size:16px;font-weight:600}.rt span{font-size:13.5px;color:#9d978a}
+.pill{font-size:13px;font-weight:600;padding:4px 11px;border-radius:14px;white-space:nowrap}
+.on{color:#8fd39a;background:rgba(143,211,154,.13)}.off{color:#f2a65a;background:rgba(242,166,90,.13)}.na{color:#9d978a;background:rgba(157,151,138,.13)}
+.chev{color:#6b665c;font-size:18px}
+.need{border:1px solid rgba(242,166,90,.38);background:rgba(242,166,90,.07)}
+.need .rt b{color:#f5c08a}
+.fix{font:600 14px/1 inherit;color:#1c1404;background:linear-gradient(#f5e1b0,#cfa558);border-radius:16px;padding:8px 13px;white-space:nowrap}
+.calm{display:flex;gap:12px;align-items:center;padding:14px;border-radius:22px;background:rgba(143,211,154,.08);color:#bfe3c5;font-size:15px}
+details{margin-top:18px;background:#16140f;border-radius:20px;padding:4px 14px}
+summary{min-height:48px;display:flex;align-items:center;font-weight:600;font-size:15px;cursor:pointer;list-style:none}
+summary::after{content:"›";margin-left:auto;color:#6b665c;font-size:20px;transition:transform .2s}
+details[open] summary::after{transform:rotate(90deg)}
+details p{margin:0 0 12px;font-size:14px;color:#b8b1a2}
+.mark{font-size:12.5px;color:#6b665c;text-align:center;margin-top:18px}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr) auto}.old{display:none}}
+@media(max-width:600px){.wrap{grid-template-columns:minmax(0,1fr)}.phone{width:100%;max-width:390px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){summary::after{transition:none}}
+</style>
+</head>
+<body>
+<div class="band wrap">
+  <div class="note">
+    <h1>All protection details, redrawn</h1>
+    <p>Today this page is the old Hisn status screen. It uses Apple's system icons, says "Not confirmed" and repeats the switches from Protect.</p>
+    <p>The new page is called <b>Every check</b> and keeps everything the old one showed:</p>
+    <ul>
+      <li>The verdict, the last check time and <b>Check again</b>.</li>
+      <li>The setup steps (switches, the lock, the sealed passcode).</li>
+      <li>What needs you, each with one Fix button.</li>
+      <li>Each switch with what iPhone reports, in plain words.</li>
+      <li>The lock: its level, and whether it was checked.</li>
+      <li>What these checks can't see.</li>
+    </ul>
+    <p>Each row opens that switch's own page, the one "Fix it now" now opens.</p>
+    <div class="states" role="group" aria-label="Show the page">
+      <button data-s="today" aria-pressed="true">Your phone today</button>
+      <button data-s="all" aria-pressed="false">Everything on</button>
+      <button data-s="problem" aria-pressed="false">A problem found</button>
+    </div>
+    <p class="cap" style="text-align:left">A mockup. Nothing is built yet.</p>
+  </div>
+  <div class="old"><img src="art/old.png" alt="The old All protection details page"><div class="cap">Now</div></div>
+  <div>
+    <div class="phone"><div class="scr" id="scr"></div></div>
+    <div class="cap">New</div>
+  </div>
+</div>
+<script>
+{
+const S={
+  today:{verdict:"0 of 3 closed",line:"Start with Safari: it works in this copy.",steps:0,
+    need:[["obj_globe","Safari's blockers are off","Unlure 1 to 6 are not on.","Fix"]],
+    rows:[["obj_globe","Adult sites in Safari","2 of 6 blockers on","off","Off"],
+          ["obj_mobile","Adult sites in every app","Not in this test copy","na","Not here"],
+          ["obj_eye","Apple's adult filter","Not in this test copy","na","Not here"]],
+    lock:["Self only · not checked","na","No lock"]},
+  all:{verdict:"All 3 closed",line:"Adult sites are closed in every browser.",steps:3,need:[],
+    rows:[["obj_globe","Adult sites in Safari","6 of 6 blockers on","on","On"],
+          ["obj_mobile","Adult sites in every app","Running","on","On"],
+          ["obj_eye","Apple's adult filter","On in Screen Time","on","On"]],
+    lock:["Sealed passcode until 3 Jan","on","Locked"]},
+  problem:{verdict:"2 of 3 closed",line:"One switch was turned off since yesterday.",steps:2,
+    need:[["obj_mobile","Another DNS filter is on","It replaced Unlure's filter.","See why"],
+          ["obj_eye","Screen Time was turned off","Apple's filter stopped.","Fix"]],
+    rows:[["obj_globe","Adult sites in Safari","6 of 6 blockers on","on","On"],
+          ["obj_mobile","Adult sites in every app","Another filter is on","off","Off"],
+          ["obj_eye","Apple's adult filter","Screen Time is off","off","Off"]],
+    lock:["Self only · checked today","na","No lock"]}
+};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const img=n=>`<img src="art/${n}.png" alt="">`;
+function render(k){
+  const s=S[k];
+  const need=s.need.length
+    ? `<h2>Needs you</h2><div class="card need">${s.need.map(n=>`<div class="row">${img(n[0])}<div class="rt"><b>${esc(n[1])}</b><span>${esc(n[2])}</span></div><span class="fix">${esc(n[3])}</span></div>`).join('')}</div>`
+    : `<h2>Needs you</h2><div class="calm">${img("obj_dial").replace('<img','<img style="width:34px;height:34px"')}Nothing. Every switch read as on.</div>`;
+  document.getElementById('scr').innerHTML=`
+    <div class="top"><span class="back" aria-hidden="true">‹</span></div>
+    <div class="t">Every check</div>
+    <div class="sub">As iPhone reports it</div>
+    <div class="hero">${img("obj_dial")}<div>
+      <div class="big">${esc(s.verdict)}</div>
+      <div class="small">${esc(s.line)}</div>
+      <div class="small">Checked 4:26 PM</div>
+      <button class="again" type="button">Check again</button></div></div>
+    <div class="steps" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<s.steps?'on':''}"></i>`).join('')}</div>
+    <div class="stepcap">Setup: ${s.steps} of 3 · switches, the lock, the sealed passcode</div>
+    ${need}
+    <h2>The switches</h2>
+    <div class="card">${s.rows.map(r=>`<div class="row">${img(r[0])}<div class="rt"><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div><span class="pill ${r[3]}">${esc(r[4])}</span><span class="chev">›</span></div>`).join('')}</div>
+    <h2>Hard to delete</h2>
+    <div class="card"><div class="row">${img("obj_lock")}<div class="rt"><b>The lock</b><span>${esc(s.lock[0])}</span></div><span class="pill ${s.lock[1]}">${esc(s.lock[2])}</span><span class="chev">›</span></div></div>
+    <details><summary>What these checks can't see</summary>
+      <p>They read iPhone's settings. They don't watch your browsing.</p>
+      <p>iPhone doesn't tell Unlure which apps you picked in Screen Time.</p>
+      <p>A check is not a test. To test, open a blocked site in Safari.</p></details>
+    <div class="mark">Pull down to check again</div>`;
+}
+const btns=[...document.querySelectorAll('.states button')];
+btns.forEach(b=>b.addEventListener('click',()=>{btns.forEach(x=>x.setAttribute('aria-pressed',x===b));render(b.dataset.s)}));
+render('today');
+}
+</script>
+</body>
+</html>
