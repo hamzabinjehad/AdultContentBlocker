@@ -60,6 +60,51 @@ class SafariExtensionTests(unittest.TestCase):
             self.assertTrue((out / "visual" / "engine.bundle.js").is_file())
             self.assertTrue((out / "icons" / "icon-128.png").is_file())
 
+    def test_the_safari_copy_follows_the_app_edition(self):
+        """Unlure's Mac ships Unlure's Safari copy; Hisn's ships the scanner alone."""
+        sys.path.insert(0, str(ROOT))
+        import generate_xcodeproj as generator
+        edition = generator.app_edition()
+        self.assertIn(edition, ("hisn", "unrot"))
+        script = next(line for line in PROJECT.splitlines() if "prepare_web_extension.py" in line)
+        if edition == "unrot":
+            self.assertIn("--edition unrot", script)
+            self.assertIn("HISN_SAFARI_DISPLAY_NAME = Unlure;", PROJECT)
+        else:
+            self.assertNotIn("--edition", script)
+            self.assertIn('HISN_SAFARI_DISPLAY_NAME = "Hisn Safari";', PROJECT)
+        self.assertIn("$(HISN_SAFARI_DISPLAY_NAME)", INFO)
+        # The row's identifier must be the target's, or Safari reports nothing.
+        row = (ROOT / "Hisn" / "UnrotSafari.swift").read_text(encoding="utf-8")
+        self.assertIn(f'identifier = "{generator.SAFARI_BUNDLE_ID}"', row)
+
+    def test_unlure_bundle_has_the_popup_settings_closed_page_and_gate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(
+                [sys.executable, str(ROOT.parent / "ios" / "prepare_web_extension.py"),
+                 "--edition", "unrot", "--output", tmp],
+                cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+            out = Path(tmp)
+            manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["name"], "Unlure")
+            self.assertEqual(manifest["action"]["default_popup"], "unrot/popup.html")
+            self.assertEqual(manifest["options_ui"]["page"], "unrot/settings.html")
+            # nativeMessaging is the iPhone app's link (UnlureSafariLink). The Mac handler stays
+            # empty and answers nothing, so on a Mac the check-in gets no reply and the copy
+            # keeps its own rule book.
+            self.assertIn("nativeMessaging", manifest.get("permissions", []))
+            handler = (ROOT / "HisnSafariExtension" / "SafariWebExtensionHandler.swift").read_text(encoding="utf-8")
+            self.assertIn("completeRequest(returningItems: [],", handler,
+                          "the Mac handler answers nothing, so the copy keeps its own rule book")
+            for name in ("unrot/popup.html", "unrot/settings.html", "blocked.html", "blocked.js",
+                         "content/short-video-gate.js", "content/short-video.js", "scanner.js",
+                         "seed/terms.json", "visual/engine.bundle.js"):
+                self.assertTrue((out / name).is_file(), name)
+            gate = [entry["js"] for entry in manifest["content_scripts"]
+                    if "content/short-video.js" in entry.get("js", [])]
+            self.assertEqual(gate, [["content/short-video-gate.js", "content/short-video.js"]])
+            self.assertIn("UNROT_NO_APP = true", (out / "background.js").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

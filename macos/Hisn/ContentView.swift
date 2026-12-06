@@ -743,6 +743,8 @@ private struct OverviewPage: View {
     @ObservedObject private var guardian = BrowserGuard.shared
     @State private var setup: SetupChecklist?
     @State private var readingSetup = false
+    @ObservedObject private var safari = UnrotSafariExtension.shared
+    @State private var showingSafari = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -837,6 +839,11 @@ private struct OverviewPage: View {
         .task { await readSetup() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await readSetup() }
+            if MacEdition.isUnrot { safari.refresh() }
+        }
+        .onAppear { if MacEdition.isUnrot { safari.refresh() } }
+        .sheet(isPresented: $showingSafari) {
+            UnrotSafariSheet(safari: safari) { showingSafari = false }
         }
         .onChange(of: filter.isEnabled) { _ in Task { await readSetup() } }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in
@@ -917,6 +924,9 @@ private struct OverviewPage: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+        }
+        unrotSection("Browsers") {
+            UnrotSafariRow(safari: safari) { showingSafari = true }
         }
         unrotSection("Tools") {
             HStack(spacing: 10) {

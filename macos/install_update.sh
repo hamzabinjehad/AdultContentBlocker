@@ -1,6 +1,6 @@
 #!/bin/bash
 # Privileged, narrow bundle update. Build and test before requesting permission.
-# No policy, DNS, profile, account role or browser preferences are changed here.
+# Refreshes the administrator-owned browser link from the installed bundle.
 set -euo pipefail
 
 APP=/Applications/Hisn.app
@@ -216,6 +216,9 @@ if ! install_guardian "$SCRIPT_DIR/release/installer" "$USER_NAME"; then
     echo "warning: Hisn updated, but the guardian daemon did not load." >&2
 fi
 COMMITTED=1
+if ! /bin/bash "$SCRIPT_DIR/install_native_host.sh" --app-path "$APP"; then
+    echo "warning: Hisn updated, but the administrator-owned browser link could not be refreshed." >&2
+fi
 echo "Installed Hisn $(plist_value "$APP/Contents/Info.plist" CFBundleShortVersionString) (build $(plist_value "$APP/Contents/Info.plist" CFBundleVersion)) for $USER_NAME."
 echo "Previous bundle and agent retained at: $BACKUP"
 echo "Existing protection settings and protected account were not reset."

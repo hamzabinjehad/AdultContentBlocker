@@ -501,6 +501,7 @@ final class DistractionPanelTests: XCTestCase {
                                          protection: "Partly protected", now: store.clock()))),
                                      ("unrot-exceptions", AnyView(ExceptionsSheet(store: store) {}
                                                                   .background(HnPalette.canvas))),
+                                     ("unrot-safari", AnyView(UnrotSafariSheet(safari: .shared) {})),
                                      ("unrot-breathe-start", AnyView(UnrotBreatheView(onClose: {}).frame(width: 520, height: 680))),
                                      ("unrot-breathe-ready", AnyView(UnrotBreatheView(onClose: {}, clock: { Date(timeIntervalSince1970: 1000) }, stage: .ready,
                                          stageStarted: Date(timeIntervalSince1970: 998.55)).frame(width: 520, height: 680))),

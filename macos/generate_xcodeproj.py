@@ -48,6 +48,27 @@ RELAUNCH_BUNDLE_ID = "app.hisn.Hisn.relaunch"
 RELAUNCH_PLIST = f"{RELAUNCH}/{RELAUNCH_BUNDLE_ID}.plist"
 TESTS_BUNDLE_ID = "app.hisn.HisnTests"
 
+
+def app_edition(root: Path = ROOT) -> str:
+    """The product this build is, from `HisnEdition` in Hisn/Info.plist (see
+    `MacEdition`). The app reads the same key at run time; the Safari target
+    needs it at generation time to stage the matching web extension."""
+    import plistlib
+    with open(root / "Hisn" / "Info.plist", "rb") as handle:
+        edition = plistlib.load(handle).get("HisnEdition", "hisn")
+    if edition not in ("hisn", "unrot"):
+        raise SystemExit(f"unknown HisnEdition in Hisn/Info.plist: {edition!r}")
+    return edition
+
+
+# Hisn's Safari carries the scanner alone. Unlure's carries the scanner plus
+# Unlure's popup, settings page, closed page and short-video gate: the same
+# `--edition unrot` copy the Unlure iPhone app ships (ios/UnrotWebExtension).
+# Its background sets UNROT_NO_APP, so it keeps its own rule book in Safari and
+# never asks the app, which is right while SafariWebExtensionHandler answers nothing.
+SAFARI_EDITION_ARGS = {"hisn": "", "unrot": "--edition unrot "}
+SAFARI_DISPLAY_NAMES = {"hisn": "Hisn Safari", "unrot": "Unlure"}
+
 # Sources shared between targets. The app owns them; the other two compile the
 # same files rather than linking a framework, which keeps the extension a
 # single self-contained bundle with no embedded dylib to sign and load.
@@ -140,6 +161,8 @@ APP_SOURCES = SHARED + [
     "Hisn/UnrotToday.swift",
     # Unrot's one page (Now / Later / Ideas), the sidebar glass and New rule pill.
     "Hisn/UnrotHome.swift",
+    # Unlure in Safari: the Shield page's row and sheet for the Safari web extension.
+    "Hisn/UnrotSafari.swift",
     # Progress: the week against your own before, the garden, today's hours.
     "Hisn/UnrotProgress.swift",
     "Hisn/UnrotBreathe.swift",
@@ -302,6 +325,7 @@ def build_settings(pairs: dict) -> str:
 
 def main() -> int:
     p = Project()
+    edition = app_edition()
 
     # Refuse to emit a project referencing files that are not there.
     #
@@ -466,8 +490,8 @@ def main() -> int:
     app_settings = {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "CODE_SIGN_ENTITLEMENTS": "Hisn/Hisn.entitlements",
-        "CURRENT_PROJECT_VERSION": "35",
-        "MARKETING_VERSION": "1.1.18",
+        "CURRENT_PROJECT_VERSION": "36",
+        "MARKETING_VERSION": "1.1.19",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "INFOPLIST_FILE": "Hisn/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": APP_BUNDLE_ID,
@@ -478,8 +502,8 @@ def main() -> int:
     }
     filter_settings = {
         "CODE_SIGN_ENTITLEMENTS": "HisnFilter/HisnFilter.entitlements",
-        "CURRENT_PROJECT_VERSION": "35",
-        "MARKETING_VERSION": "1.1.18",
+        "CURRENT_PROJECT_VERSION": "36",
+        "MARKETING_VERSION": "1.1.19",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "INFOPLIST_FILE": "HisnFilter/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": FILTER_BUNDLE_ID,
@@ -489,8 +513,8 @@ def main() -> int:
     }
     bridge_settings = {
         "CODE_SIGN_ENTITLEMENTS": "HisnBridge/HisnBridge.entitlements",
-        "CURRENT_PROJECT_VERSION": "35",
-        "MARKETING_VERSION": "1.1.18",
+        "CURRENT_PROJECT_VERSION": "36",
+        "MARKETING_VERSION": "1.1.19",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "PRODUCT_NAME": '"$(TARGET_NAME)"',
@@ -498,8 +522,8 @@ def main() -> int:
     }
     relaunch_settings = {
         "CODE_SIGN_ENTITLEMENTS": "HisnRelaunch/HisnRelaunch.entitlements",
-        "CURRENT_PROJECT_VERSION": "35",
-        "MARKETING_VERSION": "1.1.18",
+        "CURRENT_PROJECT_VERSION": "36",
+        "MARKETING_VERSION": "1.1.19",
         "ENABLE_HARDENED_RUNTIME": "YES",
         # A bare executable has no Info.plist file beside it; its identity is
         # this section inside the binary.
@@ -512,10 +536,11 @@ def main() -> int:
     safari_settings = {
         "APPLICATION_EXTENSION_API_ONLY": "YES",
         "CODE_SIGN_ENTITLEMENTS": "HisnSafariExtension/HisnSafariExtension.entitlements",
-        "CURRENT_PROJECT_VERSION": "35",
-        "MARKETING_VERSION": "1.1.18",
+        "CURRENT_PROJECT_VERSION": "36",
+        "MARKETING_VERSION": "1.1.19",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "INFOPLIST_FILE": "HisnSafariExtension/Info.plist",
+        "HISN_SAFARI_DISPLAY_NAME": q(SAFARI_DISPLAY_NAMES[edition]),
         "PRODUCT_BUNDLE_IDENTIFIER": SAFARI_BUNDLE_ID,
         "PRODUCT_NAME": '"$(TARGET_NAME)"',
         "SKIP_INSTALL": "YES",
@@ -629,6 +654,7 @@ def main() -> int:
     # been verified, exactly as the iOS web extension does.
     safari_script = ('set -eu\nPYTHON="${HISN_PYTHON:-python3}"\n'
                      '"$PYTHON" "$SRCROOT/../ios/prepare_web_extension.py" '
+                     + SAFARI_EDITION_ARGS[edition] +
                      '--output "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"\n')
     safari_phase = p.add(oid("phase-safari-resources", SAFARI), "PBXShellScriptBuildPhase", {
         "name": q("Verify signed terms and stage shared Safari scanner"),

@@ -468,6 +468,16 @@
         }
       }
     },
+    "A breath before feed sites" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نَفَس قبل مواقع الخلاصات"
+          }
+        }
+      }
+    },
     "A breath first" : {
       "localizations" : {
         "ar" : {
@@ -864,6 +874,16 @@
         }
       }
     },
+    "Add Unlure to Safari" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أضف Unlure إلى Safari"
+          }
+        }
+      }
+    },
     "Adding here waits until the lock ends." : {
       "localizations" : {
         "ar" : {
@@ -942,6 +962,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تُحجب المواقع والكلمات والصور الإباحية في كل تطبيق ومتصفح، ومنها النوافذ الخاصة. والقفل يصعّب إيقافها."
+          }
+        }
+      }
+    },
+    "Adult words and pictures covered" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمات وصور البالغين مغطاة"
+          }
+        }
+      }
+    },
+    "Adult words and pictures covered, a breath before feed sites." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمات وصور البالغين مغطاة، ونَفَس قبل مواقع الخلاصات."
           }
         }
       }
@@ -1043,12 +1083,32 @@
         }
       }
     },
+    "Allow" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السماح"
+          }
+        }
+      }
+    },
     "Allow Hisn in %@’s private windows" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "اسمح لحصن بالعمل في النوافذ الخاصة في %@"
+          }
+        }
+      }
+    },
+    "Allow in Private Browsing" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السماح في التصفح الخاص"
           }
         }
       }
@@ -1120,6 +1180,56 @@
         }
       }
     },
+    "Checked on the page, on this Mac." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُفحص داخل الصفحة، على هذا الجهاز."
+          }
+        }
+      }
+    },
+    "Click Edit Websites, and set Other Websites to Allow." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انقر «تعديل مواقع الويب»، واجعل «مواقع الويب الأخرى» على «السماح»."
+          }
+        }
+      }
+    },
+    "Click Unlure's icon beside Safari's address for your day and its settings." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انقر أيقونة Unlure بجانب عنوان Safari لترى يومك وإعداداته."
+          }
+        }
+      }
+    },
+    "Come back here. It ticks itself." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ارجع إلى هنا. سيتحدّث وحده."
+          }
+        }
+      }
+    },
+    "Extensions" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الامتدادات"
+          }
+        }
+      }
+    },
     "Fix: on the extensions page, open Hisn’s details and turn on “Allow in Incognito”." : {
       "localizations" : {
         "ar" : {
@@ -1136,6 +1246,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "الحل: حدّث إضافة حصن، ثم فعّل «السماح في وضع التصفح المتخفي» في تفاصيلها."
+          }
+        }
+      }
+    },
+    "General" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عام"
           }
         }
       }
@@ -1188,12 +1308,132 @@
         }
       }
     },
+    "If Safari asks on a site later, choose Always Allow on Every Website. Otherwise Unlure only sees the sites you allow." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إن سألك Safari لاحقًا في موقع ما، فاختر «السماح دائمًا على كل مواقع الويب». وإلا فلن يرى Unlure إلا المواقع التي تسمح بها."
+          }
+        }
+      }
+    },
+    "In Safari's settings, Extensions: tick Unlure and Allow in Private Browsing, then set Other Websites to Allow." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في إعدادات Safari، الامتدادات: حدّد Unlure و«السماح في التصفح الخاص»، ثم اجعل «مواقع الويب الأخرى» على «السماح»."
+          }
+        }
+      }
+    },
+    "Limits, a pause and Focus, kept inside Safari." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحدود والتوقف والتركيز، داخل Safari."
+          }
+        }
+      }
+    },
+    "No address or page is sent anywhere." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يُرسل أي عنوان أو صفحة إلى أي مكان."
+          }
+        }
+      }
+    },
+    "Not on yet" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يُفعَّل بعد"
+          }
+        }
+      }
+    },
+    "Nothing leaves Safari" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا شيء يغادر Safari"
+          }
+        }
+      }
+    },
+    "Off in Safari" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "متوقف في Safari"
+          }
+        }
+      }
+    },
     "Open extensions page" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "افتح صفحة الإضافات"
+          }
+        }
+      }
+    },
+    "Open Safari's settings" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح إعدادات Safari"
+          }
+        }
+      }
+    },
+    "Open Unlure's switch" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح مفتاح Unlure"
+          }
+        }
+      }
+    },
+    "Open Unlure's switch and tick Unlure." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح مفتاح Unlure وحدّد Unlure."
+          }
+        }
+      }
+    },
+    "Other Websites:" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مواقع الويب الأخرى:"
+          }
+        }
+      }
+    },
+    "Privacy" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخصوصية"
           }
         }
       }
@@ -1244,6 +1484,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "النوافذ الخاصة غير محمية: حصن غير مسموح له في وضع التصفح المتخفي"
+          }
+        }
+      }
+    },
+    "Safari did not open. Open Safari, then Settings, then Extensions, and tick Unlure." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يُفتح Safari. افتح Safari، ثم الإعدادات، ثم الامتدادات، وحدّد Unlure."
+          }
+        }
+      }
+    },
+    "Tabs" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "علامات التبويب"
           }
         }
       }
@@ -5267,6 +5527,16 @@
         }
       }
     },
+    "Unlure" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlure"
+          }
+        }
+      }
+    },
     "Unlure blocks adult content on this Mac. It also gives back the time that feeds take, with no decision from you. How long do they take on a normal day?" : {
       "localizations" : {
         "ar" : {
@@ -5294,6 +5564,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unlure يخفي الخلاصة فقط."
+          }
+        }
+      }
+    },
+    "Unlure in Safari" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlure في Safari"
+          }
+        }
+      }
+    },
+    "Unlure is in Safari" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlure في Safari الآن"
           }
         }
       }
@@ -5565,6 +5855,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لماذا يصعب"
+          }
+        }
+      }
+    },
+    "Words, pictures and a breath, in the page." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمات وصور ونَفَس، داخل الصفحة."
           }
         }
       }
