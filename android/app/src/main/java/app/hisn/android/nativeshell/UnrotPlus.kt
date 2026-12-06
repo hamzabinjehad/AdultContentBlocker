@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.hisn.android.PlusMoments
 import app.hisn.android.R
 import app.hisn.core.PlusGate
 
@@ -60,6 +61,10 @@ internal object UnrotPlus {
     private const val PREFS = "unrot_plus"
     private const val PAID_UNTIL = "paid_until"
     private const val LIFETIME = "lifetime"
+    /** The no-card gift month (BUILD.md, gift `nocard`): Plus on this phone until then, no store involved. */
+    private const val GIFT_UNTIL = "gift_until"
+    /** When a store trial was bought here and how long it runs, for the one reminder the paywall promises. */
+    private const val TRIAL_ENDS = "trial_ends"
     /** A subscription seen by the store is trusted this long without the store (offline, no Play). */
     private const val GRACE_MS = 3 * 24 * 3_600_000L
 
@@ -70,8 +75,36 @@ internal object UnrotPlus {
 
     fun active(context: Context): Boolean = runCatching {
         val p = prefs(context)
+        val now = System.currentTimeMillis()
+        PlusGate.active(now, p.getLong(PAID_UNTIL, 0L), p.getBoolean(LIFETIME, false)) || p.getLong(GIFT_UNTIL, 0L) > now
+    }.getOrDefault(false)
+
+    /** True while the store says Plus is paid for (not counting a gift month). */
+    fun paid(context: Context): Boolean = runCatching {
+        val p = prefs(context)
         PlusGate.active(System.currentTimeMillis(), p.getLong(PAID_UNTIL, 0L), p.getBoolean(LIFETIME, false))
     }.getOrDefault(false)
+
+    /** End of the no-card gift month, or 0 if none was opened. */
+    fun giftUntil(context: Context): Long = prefs(context).getLong(GIFT_UNTIL, 0L)
+
+    /** Opens the no-card gift: Plus on this phone for 30 days. Nothing is bought and nothing renews. */
+    fun startGiftMonth(context: Context): Long {
+        val until = System.currentTimeMillis() + 30L * 24 * 3_600_000L
+        prefs(context).edit().putLong(GIFT_UNTIL, until).apply()
+        version.intValue++
+        return until
+    }
+
+    /** A trial was just bought: remember when it ends, so the reminder two days before can be sent. */
+    fun trialStarted(context: Context, days: Int) {
+        if (days <= 0) return
+        val ends = System.currentTimeMillis() + days * 24L * 3_600_000L
+        prefs(context).edit().putLong(TRIAL_ENDS, ends).apply()
+        PlusMoments.scheduleTrialReminder(context, days)
+    }
+
+    fun trialEnds(context: Context): Long = prefs(context).getLong(TRIAL_ENDS, 0L)
 
     /**
      * Whether a paid thing is open. A build with no shop (a direct download) cannot sell Plus, so
@@ -92,10 +125,17 @@ internal object UnrotPlus {
     }
 }
 
-internal enum class PlusPlan { YEARLY, MONTHLY, LIFETIME }
+internal enum class PlusPlan { YEARLY, MONTHLY, WEEKLY, LIFETIME }
 
-/** One thing the store can sell, with the price exactly as the store words it. */
-internal class PlusOffer(val plan: PlusPlan, val price: String, val trialDays: Int, val handle: Any)
+/**
+ * One thing the store can sell, with the price exactly as the store words it. [micros] is the price
+ * as a number (millionths of the currency), only for working out "save N%". [gift] marks the
+ * one-month gift offer, which is never shown on the normal paywall.
+ */
+internal class PlusOffer(
+    val plan: PlusPlan, val price: String, val trialDays: Int, val handle: Any,
+    val micros: Long = 0L, val currency: String = "", val gift: Boolean = false
+)
 
 /**
  * The shop behind Plus. The Play build provides one (Google Play Billing, in the general
@@ -106,22 +146,37 @@ internal interface PlusStore {
     val offers: androidx.compose.runtime.State<List<PlusOffer>>
     /** False once the store has said it cannot be reached (no Play, no network, not signed in). */
     val reachable: androidx.compose.runtime.State<Boolean>
+    /**
+     * The paywall test this person is in, as RevenueCat's current offering names it
+     * (`design`, `plans`, `gift`). Empty where the store is Play directly: [PlusTest] then splits on the phone.
+     */
+    val metadata: androidx.compose.runtime.State<Map<String, String>> get() = NO_METADATA
     fun connect(context: Context)
     fun buy(activity: Activity, offer: PlusOffer)
-    /** Ask the store again what this account owns (also "Restore purchases"). */
+    /** Ask the store again what this account owns. */
     fun refresh(context: Context)
+    /** "Restore purchases": like [refresh], and where the store keeps its own record, rebuilds it from Play. */
+    fun restore(context: Context) = refresh(context)
     fun close()
 }
 
+private val NO_METADATA: androidx.compose.runtime.State<Map<String, String>> = mutableStateOf(emptyMap())
+
 internal object PlusStores {
     private const val PLAY = "app.hisn.android.plus.PlayPlusStore"
+    private const val REVENUECAT = "app.hisn.android.plus.RevenueCatPlusStore"
 
     /** True when this build has a shop (the Play build); a direct build has none. */
     val available: Boolean by lazy { runCatching { Class.forName(PLAY); true }.getOrDefault(false) }
 
-    /** A new store client, or null where this build has no shop. */
+    /**
+     * A new store client, or null where this build has no shop. RevenueCat when the build carries
+     * its key (it runs the paywall tests from its dashboard); otherwise Play Billing directly.
+     */
     fun create(): PlusStore? = runCatching {
-        Class.forName(PLAY).getDeclaredConstructor().newInstance() as PlusStore
+        if (app.hisn.android.BuildConfig.DEBUG && PlusTest.demo) return@runCatching DemoPlusStore()
+        val name = if (app.hisn.android.BuildConfig.REVENUECAT_KEY.isNotBlank()) REVENUECAT else PLAY
+        Class.forName(name).getDeclaredConstructor().newInstance() as PlusStore
     }.getOrNull()
 }
 
@@ -143,6 +198,15 @@ internal fun UnrotPlusScreen(onBack: () -> Unit) {
     val reachable = store?.reachable?.value ?: false
     var picked by rememberSaveable { mutableStateOf(PlusPlan.YEARLY.name) }
     val offer = offers.firstOrNull { it.plan.name == picked } ?: offers.firstOrNull()
+    // Not on Plus and a shop to buy from: the paywall of this person's test arm, or the gift waiting for them.
+    val gift = remember { app.hisn.android.PlusMoments.giftState(context) }
+    // Decided once on opening, so a purchase made here still ends on the paywall's "Plus is on" (and its reminder).
+    val selling = remember { !UnrotPlus.active(context) }
+    if (selling && store != null) {
+        if (gift != app.hisn.android.PlusMoments.GiftState.NONE) UnrotGiftScreen(store, onBack)
+        else UnrotPaywall(store, minutesADay = 0, onFree = onBack, onDone = onBack)
+        return
+    }
 
     DetailScaffold(stringResource(R.string.plus_title), onBack) { innerPadding ->
         LazyColumn(
@@ -222,7 +286,7 @@ internal fun UnrotPlusScreen(onBack: () -> Unit) {
                     if (offer != null) Text(planTerms(offer), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                    TextButton(onClick = { haptics.tap(); store.refresh(context) },
+                    TextButton(onClick = { haptics.tap(); store.restore(context) },
                         modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plus_restore)) }
                     Text(stringResource(R.string.plus_note), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
@@ -284,6 +348,7 @@ private fun PlanCard(offer: PlusOffer, selected: Boolean, modifier: Modifier, on
             stringResource(when (offer.plan) {
                 PlusPlan.YEARLY -> R.string.plus_yearly
                 PlusPlan.MONTHLY -> R.string.plus_monthly
+                PlusPlan.WEEKLY -> R.string.pw_weekly
                 PlusPlan.LIFETIME -> R.string.plus_lifetime
             }),
             style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
@@ -292,6 +357,7 @@ private fun PlanCard(offer: PlusOffer, selected: Boolean, modifier: Modifier, on
             stringResource(when (offer.plan) {
                 PlusPlan.YEARLY -> R.string.plus_price_year
                 PlusPlan.MONTHLY -> R.string.plus_price_month
+                PlusPlan.WEEKLY -> R.string.pw_price_week
                 PlusPlan.LIFETIME -> R.string.plus_price_once
             }, offer.price),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -313,4 +379,5 @@ private fun planTerms(offer: PlusOffer): String = when (offer.plan) {
         else stringResource(R.string.plus_terms_year, offer.price)
     PlusPlan.MONTHLY -> if (offer.trialDays > 0) stringResource(R.string.plus_terms_month_trial, offer.trialDays, offer.price)
         else stringResource(R.string.plus_terms_month, offer.price)
+    PlusPlan.WEEKLY -> paywallTerms(offer)
 }

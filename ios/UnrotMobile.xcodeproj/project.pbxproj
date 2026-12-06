@@ -391,6 +391,24 @@
 			path = "Shared/ShieldTextPolicy.swift";
 			sourceTree = "<group>";
 		};
+		1C58B0C1DE05D5A32F264B94  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnlureGift.swift";
+			sourceTree = "<group>";
+		};
+		AC615CBB7711DDCDD64762D8  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnlurePaywall.swift";
+			sourceTree = "<group>";
+		};
+		5BE736C4A84437CB2F9AF29F  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnlurePaywallText.swift";
+			sourceTree = "<group>";
+		};
 		7D270A5B7FA60410B6F588CA  = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -782,6 +800,9 @@
 				D83ACD8756A1B1ABE39CDD3B,
 				24C82CD6B06A4A65F3A2F063,
 				85E4F1747E8749EE39D50512,
+				1C58B0C1DE05D5A32F264B94,
+				AC615CBB7711DDCDD64762D8,
+				5BE736C4A84437CB2F9AF29F,
 				7D270A5B7FA60410B6F588CA,
 				F39F44DBA27C2F958D80A7A8,
 				810358D14B39D8125B7AE35A,
@@ -1144,6 +1165,18 @@
 			isa = PBXBuildFile;
 			fileRef = 4ECA6D9279FC42236C931EE7;
 		};
+		C74D291792B6DEA7AF25480E  = {
+			isa = PBXBuildFile;
+			fileRef = 5BE736C4A84437CB2F9AF29F;
+		};
+		1659C91AEE1CEB7171ED94CC  = {
+			isa = PBXBuildFile;
+			fileRef = AC615CBB7711DDCDD64762D8;
+		};
+		171EA3AFE239429FBD168402  = {
+			isa = PBXBuildFile;
+			fileRef = 1C58B0C1DE05D5A32F264B94;
+		};
 		2DB02DFA2989AB99AA238947  = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1229,6 +1262,9 @@
 				F49AAC3B34858AC4A81B50D9,
 				753DBE32AC7230EBFA06EBF4,
 				86B9B700284A97E81250B672,
+				C74D291792B6DEA7AF25480E,
+				1659C91AEE1CEB7171ED94CC,
+				171EA3AFE239429FBD168402,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

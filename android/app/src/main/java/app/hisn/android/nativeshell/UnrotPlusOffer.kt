@@ -78,14 +78,13 @@ internal fun UnrotPlusOffer(minutesADay: Int, onLeave: () -> Unit, onDone: () ->
         store?.connect(context)
         onDispose { store?.close() }
     }
-    val offers = store?.offers?.value.orEmpty()
-    var picked by rememberSaveable { mutableStateOf(PlusPlan.YEARLY.name) }
-    val offer = offers.firstOrNull { it.plan.name == picked } ?: offers.firstOrNull()
     var free by rememberSaveable { mutableStateOf(false) }
-    // Bought (or already owned): nothing more to ask.
-    val owned = remember(UnrotPlus.version.intValue) { UnrotPlus.active(context) }
-    LaunchedEffect(owned) { if (owned) onDone() }
-    BackHandler { if (free) free = false else onLeave() }
+    // Already owned when setup reaches here: nothing to ask. A purchase made here shows "Plus is on" first.
+    val ownedAtStart = remember { UnrotPlus.active(context) }
+    LaunchedEffect(Unit) { if (ownedAtStart) onDone() }
+    // The paywall of this person's test arm (UnrotPaywall.kt); "Continue with Free" leads to the calm screen below.
+    if (!free) { UnrotPaywall(store, minutesADay, onFree = { free = true }, onDone = onDone); return }
+    BackHandler { free = false }
 
     val colors = MaterialTheme.colorScheme
     val gold = colors.primary
@@ -119,14 +118,6 @@ internal fun UnrotPlusOffer(minutesADay: Int, onLeave: () -> Unit, onDone: () ->
             return@Column
         }
 
-        // Round 4 (prototype `plus`): the brass key, one plan card, the trial day by day, "Not now".
-        S3PlusOfferBody(
-            offers = offers, offer = offer,
-            status = if (offer != null) null else stringResource(if (store == null || store.reachable.value.not()) R.string.plus_no_store else R.string.plus_loading),
-            onPick = { picked = it.name },
-            onBuy = { val activity = context.activity(); if (activity != null && offer != null) store?.buy(activity, offer) },
-            onNotNow = { free = true }
-        )
     }
 }
 

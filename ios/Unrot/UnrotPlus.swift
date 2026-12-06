@@ -6,43 +6,79 @@ import SwiftUI
 ///
 /// The app never decides that someone has paid: it asks StoreKit which
 /// purchases this Apple ID holds and writes the answer down, so Plus keeps
-/// working offline.
+/// working offline. The one exception is the no-card gift month (BUILD.md, gift
+/// `nocard`): Plus on this device for 30 days, written down here, nothing bought.
 ///
 /// Products to create in App Store Connect (ids are fixed here): an
-/// auto-renewing group with `yearly` and `monthly`, and the non-consumable
-/// `lifetime`. A free-trial introductory offer on the yearly plan is picked up
-/// by itself and shown as "N days free".
+/// auto-renewing group "Plus" with `yearly`, `monthly` and `weekly`, the gift
+/// products `yearly.gift` / `monthly.gift` in the same group with a one-month
+/// free introductory offer, and the non-consumable `lifetime`. Free-trial
+/// introductory offers are picked up by themselves; a product the store does
+/// not return is left out.
+///
+/// RevenueCat is not in this build (BUILD.md step 1 needs its SDK and an API key):
+/// the paywall placement comes from the local split (`UnlurePaywallPlacement`).
 @MainActor
 final class UnrotPlusStore: ObservableObject {
     static let shared = UnrotPlusStore()
 
-    static let yearly = "app.unrot.plus.yearly"
-    static let monthly = "app.unrot.plus.monthly"
-    static let lifetime = "app.unrot.plus.lifetime"
-    private static let order = [yearly, monthly, lifetime]
+    nonisolated static let yearly = "app.unrot.plus.yearly"
+    nonisolated static let monthly = "app.unrot.plus.monthly"
+    nonisolated static let weekly = "app.unrot.plus.weekly"
+    nonisolated static let lifetime = "app.unrot.plus.lifetime"
+    nonisolated static let yearlyGift = "app.unrot.plus.yearly.gift"
+    nonisolated static let monthlyGift = "app.unrot.plus.monthly.gift"
+    private static let order = [yearly, monthly, weekly, lifetime, yearlyGift, monthlyGift]
+    /// The plans of the normal paywall; the gift products show only on the gift screen.
+    nonisolated static let gifts: Set<String> = [yearlyGift, monthlyGift]
 
-    /// Purchases stay closed until the app has something paid to give. Today
-    /// iPhone has no paid limit yet (Android's is the fourth app rule), so the
-    /// page explains Plus and sells nothing. Turn this on with the first gate.
-    static let selling = false
+    /// Purchases stay closed until the app has something paid to give. iPhone has no paid
+    /// limit yet: Android's is the fourth app rule, and iPhone keeps one rule for the whole
+    /// group of picked apps (setup's "How firm", Protect's rule editor), so there is no fourth
+    /// to stop. The paywalls and the gift are built and wait behind this; turn it on with the
+    /// first gate.
+    nonisolated static let selling = false
 
     /// A subscription seen by StoreKit is trusted this long without it.
     private static let grace: TimeInterval = 3 * 24 * 3600
-    private enum Key { static let paidUntil = "unrot.plus.paidUntil"; static let lifetime = "unrot.plus.lifetime" }
+    private enum Key {
+        static let paidUntil = "unrot.plus.paidUntil"
+        static let lifetime = "unrot.plus.lifetime"
+        /// End of a no-card gift month, or 0.
+        static let giftUntil = "unrot.plus.giftUntil"
+        /// Plus or a trial was ever seen on this device: no gift is armed then.
+        static let ever = "unrot.plus.ever"
+        /// A trial bought in the app: when it started and how many days it gives.
+        static let trialStart = "unrot.plus.trialStart"
+        static let trialDays = "unrot.plus.trialDays"
+    }
 
     @Published private(set) var products: [Product] = []
     @Published private(set) var active: Bool
     @Published private(set) var reachable = true
+    /// Plus came from the store (not only a gift month).
+    @Published private(set) var paid: Bool
+    /// End of the no-card gift month, or nil.
+    @Published private(set) var giftUntil: Date?
+    /// Product id -> days of the free-trial introductory offer this Apple ID can still get.
+    @Published private(set) var trials: [String: Int] = [:]
+    #if DEBUG
+    /// Screenshots: `-UnlurePaywallDemo YES` shows sample plans instead of asking the App Store.
+    @Published private(set) var demoPlans: [PlusPlan] = []
+    #endif
 
     private let defaults: UserDefaults
     private var updates: Task<Void, Never>?
 
     init(defaults: UserDefaults = UserDefaults(suiteName: Edition.appGroup) ?? .standard) {
         self.defaults = defaults
-        active = PlusGate.active(now: Date().timeIntervalSince1970,
-                                 paidUntil: defaults.double(forKey: Key.paidUntil),
-                                 lifetime: defaults.bool(forKey: Key.lifetime))
-        guard Self.selling else { return }
+        let now = Date().timeIntervalSince1970
+        let gift = defaults.double(forKey: Key.giftUntil)
+        paid = PlusGate.active(now: now, paidUntil: defaults.double(forKey: Key.paidUntil), lifetime: defaults.bool(forKey: Key.lifetime))
+        active = PlusGate.active(now: now, paidUntil: defaults.double(forKey: Key.paidUntil),
+                                 lifetime: defaults.bool(forKey: Key.lifetime), giftUntil: gift)
+        giftUntil = gift > 0 ? Date(timeIntervalSince1970: gift) : nil
+        guard Self.shopOpen else { return }
         updates = Task { [weak self] in
             for await result in Transaction.updates {
                 if case .verified(let transaction) = result { await transaction.finish() }
@@ -53,15 +89,35 @@ final class UnrotPlusStore: ObservableObject {
 
     deinit { updates?.cancel() }
 
+    /// The App Store is asked only while selling (or when a debug launch argument shows a paywall).
+    static var shopOpen: Bool { selling || UnlurePaywallDebug.forced }
+
     func open(_ feature: PlusGate.Feature, have: Int = 0) -> Bool {
         PlusGate.open(feature, plus: active, have: have)
     }
 
+    /// The plans the paywall can show, in the store's own prices.
+    var plans: [PlusPlan] {
+        #if DEBUG
+        if !demoPlans.isEmpty { return demoPlans }
+        #endif
+        return products.map { PlusPlan($0, trialDays: trials[$0.id] ?? 0) }
+    }
+
     /// Prices from the App Store, then what this Apple ID owns.
     func load() async {
-        guard Self.selling else { return }
+        #if DEBUG
+        if UnlurePaywallDebug.demo { demoPlans = PlusPlan.demo; return }
+        #endif
+        guard Self.shopOpen else { return }
         do {
             let found = try await Product.products(for: Self.order)
+            var days: [String: Int] = [:]
+            for product in found where Self.trialDays(product) > 0 {
+                // A trial this Apple ID already used is not offered again: the page says so by not promising one.
+                if await product.subscription?.isEligibleForIntroOffer ?? false { days[product.id] = Self.trialDays(product) }
+            }
+            trials = days
             products = found.sorted { (Self.order.firstIndex(of: $0.id) ?? 9) < (Self.order.firstIndex(of: $1.id) ?? 9) }
             reachable = true
         } catch {
@@ -81,21 +137,78 @@ final class UnrotPlusStore: ObservableObject {
         let now = Date().timeIntervalSince1970
         defaults.set(subscribed ? now + Self.grace : 0, forKey: Key.paidUntil)
         defaults.set(forGood, forKey: Key.lifetime)
-        active = PlusGate.active(now: now, paidUntil: defaults.double(forKey: Key.paidUntil), lifetime: forGood)
+        if subscribed || forGood { defaults.set(true, forKey: Key.ever) }
+        recompute()
+        // The promised trial reminder goes only while the trial can still turn into a payment.
+        if !paid { PlusNotes.cancelTrialReminder() }
     }
 
-    func buy(_ product: Product) async {
-        guard let result = try? await product.purchase() else { return }
-        if case .success(let verification) = result, case .verified(let transaction) = verification {
-            await transaction.finish()
-            await refresh()
+    private func recompute() {
+        let now = Date().timeIntervalSince1970
+        let gift = defaults.double(forKey: Key.giftUntil)
+        paid = PlusGate.active(now: now, paidUntil: defaults.double(forKey: Key.paidUntil), lifetime: defaults.bool(forKey: Key.lifetime))
+        active = PlusGate.active(now: now, paidUntil: defaults.double(forKey: Key.paidUntil),
+                                 lifetime: defaults.bool(forKey: Key.lifetime), giftUntil: gift)
+        giftUntil = gift > 0 ? Date(timeIntervalSince1970: gift) : nil
+    }
+
+    /// Buys a plan; true once the store says it is bought. A trial bought here gets its one reminder.
+    @discardableResult
+    func buy(_ plan: PlusPlan) async -> Bool {
+        #if DEBUG
+        if plan.product == nil { return false }
+        #endif
+        guard let product = plan.product, let result = try? await product.purchase() else { return false }
+        guard case .success(let verification) = result, case .verified(let transaction) = verification else { return false }
+        await transaction.finish()
+        if transaction.offerType == .introductory, plan.trialDays > 0 {
+            let start = transaction.purchaseDate
+            defaults.set(start.timeIntervalSince1970, forKey: Key.trialStart)
+            defaults.set(plan.trialDays, forKey: Key.trialDays)
+            if let at = PlusGiftClock.trialReminder(start: start, days: plan.trialDays),
+               let ends = Calendar.current.date(byAdding: .day, value: plan.trialDays, to: start) {
+                await PlusNotes.scheduleTrialReminder(at: at, ends: ends)
+            }
         }
+        defaults.set(true, forKey: Key.ever)
+        await refresh()
+        return true
+    }
+
+    /// A trial bought in the app that is still running: its reminder day and its end.
+    var runningTrial: (remind: Date, ends: Date)? {
+        let start = defaults.double(forKey: Key.trialStart), days = defaults.integer(forKey: Key.trialDays)
+        guard start > 0, days > 0 else { return nil }
+        let begun = Date(timeIntervalSince1970: start)
+        guard let ends = Calendar.current.date(byAdding: .day, value: days, to: begun), ends > Date(),
+              let remind = PlusGiftClock.trialReminder(start: begun, days: days) else { return nil }
+        return (remind, ends)
     }
 
     /// "Restore purchases": sign-in may be asked for by the system.
     func restore() async {
         try? await AppStore.sync()
         await refresh()
+    }
+
+    // MARK: - The gift (BUILD.md: after "Continue with Free")
+
+    /// Plus was ever on here, bought or as a trial (a gift month is not counted).
+    var everHadPlus: Bool { defaults.bool(forKey: Key.ever) || paid }
+
+    /// Opens the no-card gift month: Plus on this device for 30 days. Nothing is bought and nothing renews.
+    func startGiftMonth(now: Date = Date()) {
+        guard defaults.double(forKey: Key.giftUntil) == 0,
+              let until = Calendar.current.date(byAdding: .day, value: PlusGiftClock.monthDays, to: now) else { return }
+        defaults.set(until.timeIntervalSince1970, forKey: Key.giftUntil)
+        recompute()
+    }
+
+    /// Whether the store would still give this Apple ID a free introductory offer in the Plus group;
+    /// true when the store was not asked (nothing says otherwise).
+    func introEligible() async -> Bool {
+        guard let sub = products.first(where: { $0.subscription != nil })?.subscription else { return true }
+        return await sub.isEligibleForIntroOffer
     }
 
     /// Days in a free-trial introductory offer, or 0.
@@ -117,9 +230,6 @@ final class UnrotPlusStore: ObservableObject {
 /// a person fighting adult content must never feel the help is behind a wall.
 struct UnrotPlusSheet: View {
     @ObservedObject private var plus = UnrotPlusStore.shared
-    @State private var picked = UnrotPlusStore.yearly
-
-    private var offer: Product? { plus.products.first { $0.id == picked } ?? plus.products.first }
 
     var body: some View {
         USheet(title: "u.plus.title", subtitle: plus.active ? "u.plus.owned" : "u.plus.lede", tall: true) {
@@ -145,27 +255,18 @@ struct UnrotPlusSheet: View {
                 // Until iPhone has a paid limit, every app rule is free here.
                 row("obj_moon", UnrotPlusStore.selling ? "u.plus.freeRules" : "u.plus.freeRulesAll", nil)
             }
-            if !plus.active { shop }
+            shop
             legal
         }
         .task { await plus.load() }
     }
 
+    /// While selling, someone without Plus gets the paywall instead of this page (UnrotYouView), so
+    /// here it is either "not on sale yet" or Plus already on, with Restore for a new iPhone.
     @ViewBuilder private var shop: some View {
         if !UnrotPlusStore.selling {
             note("u.plus.notYet")
-        } else if plus.products.isEmpty {
-            note(plus.reachable ? "u.plus.loading" : "u.plus.noStore")
         } else {
-            HStack(spacing: 10) {
-                ForEach(plus.products, id: \.id) { product in plan(product) }
-            }
-            if let offer {
-                let days = UnrotPlusStore.trialDays(offer)
-                UGoldButton(title: days > 0 ? "u.plus.startTrial \(days)" : "u.plus.start", wide: true) {
-                    Task { await plus.buy(offer) }
-                }
-            }
             Button("u.plus.restore") { Task { await plus.restore() } }
                 .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -208,39 +309,6 @@ struct UnrotPlusSheet: View {
         }
         .font(.subheadline)
     }
-
-    private func plan(_ product: Product) -> some View {
-        let selected = product.id == offer?.id
-        let days = UnrotPlusStore.trialDays(product)
-        return Button { picked = product.id } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(planName(product.id)).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
-                Text(verbatim: product.displayPrice).font(.footnote).foregroundStyle(UPalette.dim)
-                if days > 0 {
-                    Text("u.plus.trialDays \(days)").font(.caption2.weight(.bold)).foregroundStyle(UPalette.onGold)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(UPalette.gold, in: Capsule())
-                }
-            }
-            .padding(.horizontal, 12).padding(.vertical, 14)
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
-            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(selected ? UPalette.gold : UPalette.cardLine, lineWidth: selected ? 2 : 1)
-            }
-        }
-        .buttonStyle(UPressStyle())
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private func planName(_ id: String) -> LocalizedStringKey {
-        switch id {
-        case UnrotPlusStore.yearly: return "u.plus.yearly"
-        case UnrotPlusStore.monthly: return "u.plus.monthly"
-        default: return "u.plus.lifetime"
-        }
-    }
 }
 
 /// The row on You that opens the Plus page.
@@ -274,121 +342,39 @@ struct UnrotPlusRow: View {
 
 // MARK: - Plus, offered once at the end of the first run
 
-/// The offer after the seed is planted (design/unrot-premium-2026-11-25, screens
-/// o_plus and o_free). Protection is already on, so nobody pays to be protected.
-/// It uses the person's own number, puts Free and Plus side by side, says when a
-/// trial would be charged, and "Continue with Free" is a real button. Saying no
-/// leads to one calm screen: Free is theirs for good. Only shown while
-/// `UnrotPlusStore.selling` is on, and it lists only what is really sold.
+/// The offer after the seed is planted: the person's paywall arm (UnlurePaywall.swift,
+/// design/unlure-paywall-2026-12-06). Protection is already on, so nobody pays to be protected.
+/// "Continue with Free" leads to one calm screen: Free is theirs for good (design/unrot-premium-
+/// 2026-11-25, screen o_free). Only shown while `UnrotPlusStore.selling` is on.
 struct UnrotPlusOffer: View {
     let minutesADay: Int
+    var startOnFree = false
     let onDone: () -> Void
-    @ObservedObject private var plus = UnrotPlusStore.shared
-    @State private var picked = UnrotPlusStore.yearly
     @State private var free = false
 
-    private var offer: Product? { plus.products.first { $0.id == picked } ?? plus.products.first }
-
     var body: some View {
-        ZStack {
-            UBackdrop(mood: .day)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) { if free { freeKept } else { offerBody } }
-                    .padding(.horizontal, 22).padding(.vertical, 18)
-                    .frame(maxWidth: 560).frame(maxWidth: .infinity)
+        Group {
+            if free || startOnFree {
+                ZStack {
+                    UBackdrop(mood: .day)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) { freeKept }
+                            .padding(.horizontal, 22).padding(.vertical, 18)
+                            .frame(maxWidth: 560).frame(maxWidth: .infinity)
+                    }
+                    .scrollIndicators(.hidden)
+                }
+                .transition(.opacity)
+            } else {
+                UnlurePaywall(minutesADay: minutesADay, onFree: { withAnimation(.easeInOut(duration: 0.35)) { free = true } },
+                              onDone: onDone)
             }
-            .scrollIndicators(.hidden)
         }
         .preferredColorScheme(.dark)
-        .task { await plus.load() }
-        .onReceive(plus.$active) { active in if active { onDone() } }
     }
 
     private func eyebrow(_ key: LocalizedStringKey) -> some View {
         Text(key).font(.caption2.weight(.semibold)).tracking(1.4).textCase(.uppercase).foregroundStyle(UPalette.gold)
-    }
-
-    @ViewBuilder private var offerBody: some View {
-        eyebrow("u.offer.eyebrow")
-        Text("u.offer.title").font(.uDisplay(26, weight: .medium)).foregroundStyle(UPalette.ink)
-            .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-        let days = max(0, minutesADay) * 365 / 1440
-        if days >= 1 {
-            HStack(spacing: 14) {
-                Text("u.offer.days \(days)").font(.uDisplay(30, weight: .medium)).foregroundStyle(UPalette.goldLight).lineLimit(1)
-                Text("u.offer.daysBody \(UnrotFormat.short(minutes: minutesADay))").font(.caption).foregroundStyle(UPalette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, 16).padding(.vertical, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(UPalette.gold.opacity(0.12), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(UPalette.gold.opacity(0.38), lineWidth: 1) }
-            .accessibilityElement(children: .combine)
-        }
-        // Free and Plus, side by side. Protection is ticked in both: it is never for sale.
-        VStack(spacing: 0) {
-            compare(nil, free: Text("u.offer.free"), plus: Text("u.offer.plus"), head: true)
-            compare("u.offer.rowAdult", free: Text(Image(systemName: "checkmark")), plus: Text(Image(systemName: "checkmark")))
-            compare("u.offer.rowBreathe", free: Text(Image(systemName: "checkmark")), plus: Text(Image(systemName: "checkmark")))
-            compare("u.offer.rowLock", free: Text(Image(systemName: "checkmark")), plus: Text(Image(systemName: "checkmark")))
-            compare("u.offer.rowRules", free: Text(verbatim: "3"), plus: Text("u.offer.all"))
-            compare("u.offer.rowTrees", free: Text(verbatim: "–"), plus: Text("u.offer.soon"))
-        }
-        .background(UTones.of(.rest).card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
-
-        if plus.products.isEmpty {
-            Text(plus.reachable ? "u.plus.loading" : "u.plus.noStore").font(.footnote).foregroundStyle(UPalette.dim)
-                .frame(maxWidth: .infinity).multilineTextAlignment(.center)
-        } else {
-            HStack(spacing: 8) {
-                ForEach(plus.products, id: \.id) { product in
-                    let on = product.id == offer?.id, days = UnrotPlusStore.trialDays(product)
-                    Button { picked = product.id } label: {
-                        VStack(spacing: 2) {
-                            Text(planName(product.id)).font(.caption.weight(.semibold)).foregroundStyle(on ? UPalette.ink : UPalette.dim)
-                            Text(verbatim: product.displayPrice).font(.uDisplay(19, weight: .medium)).foregroundStyle(on ? UPalette.goldLight : UPalette.ink)
-                                .lineLimit(1).minimumScaleFactor(0.7)
-                            if days > 0 { Text("u.plus.trialDays \(days)").font(.caption2).foregroundStyle(UPalette.dim) }
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 12).padding(.horizontal, 6)
-                        .background(on ? UPalette.gold.opacity(0.14) : UTones.of(.rest).card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(on ? UPalette.gold : Color.white.opacity(0.07), lineWidth: on ? 1.5 : 1) }
-                    }
-                    .buttonStyle(UPressStyle())
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-            if let offer {
-                let days = UnrotPlusStore.trialDays(offer)
-                // When a trial would be charged, in the App Store's own price.
-                if days > 0 {
-                    HStack(alignment: .top) {
-                        trialStop("u.offer.today", Text("u.offer.todaySub"), lit: true)
-                        trialStop("u.offer.day \(days)", Text("u.offer.paySub \(offer.displayPrice)"), lit: false)
-                    }
-                }
-                UGoldButton(title: days > 0 ? "u.plus.startTrial \(days)" : "u.plus.start", wide: true) { Task { await plus.buy(offer) } }
-            }
-        }
-        // A real button, the same size as the offer's: saying no is as easy as saying yes.
-        Button { free = true } label: {
-            Text("u.offer.continueFree").font(.headline).foregroundStyle(UPalette.ink)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(Color.white.opacity(0.08), in: Capsule())
-        }
-        .buttonStyle(UPressStyle())
-        Text("u.plus.note").font(.caption).foregroundStyle(UPalette.dim).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-        let terms = UnlureLinks.url(UnlureLinks.terms), privacy = UnlureLinks.url(UnlureLinks.privacy)
-        if terms != nil || privacy != nil {
-            HStack(spacing: 20) {
-                if let terms { Link("u.plus.terms", destination: terms) }
-                if let privacy { Link("u.privacy.policy", destination: privacy) }
-            }
-            .font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
-            .frame(maxWidth: .infinity, minHeight: 44)
-        }
     }
 
     @ViewBuilder private var freeKept: some View {
@@ -408,31 +394,10 @@ struct UnrotPlusOffer: View {
             kept("obj_leaf", "u.plus.soonSub", kept: false)
         }
         UGoldButton(title: "u.offer.go", wide: true) { onDone() }
-        Button("u.offer.again") { free = false }
-            .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight).frame(maxWidth: .infinity, minHeight: 44)
-    }
-
-    private func compare(_ label: LocalizedStringKey?, free: Text, plus: Text, head: Bool = false) -> some View {
-        HStack(spacing: 0) {
-            (label.map { Text($0) } ?? Text(verbatim: "")).font(.subheadline).foregroundStyle(UPalette.ink)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 14).padding(.vertical, 11)
-            free.font(head ? .caption2.weight(.semibold) : .subheadline).textCase(head ? .uppercase : nil).foregroundStyle(UPalette.dim)
-                .frame(width: 64)
-            plus.font(head ? .caption2.weight(.semibold) : .subheadline.weight(.semibold)).textCase(head ? .uppercase : nil).foregroundStyle(UPalette.goldLight)
-                .frame(width: 84).frame(maxHeight: .infinity).background(UPalette.gold.opacity(0.09))
+        if !startOnFree {
+            Button("u.offer.again") { withAnimation(.easeInOut(duration: 0.35)) { free = false } }
+                .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight).frame(maxWidth: .infinity, minHeight: 44)
         }
-        .overlay(alignment: .top) { if !head { Color.white.opacity(0.06).frame(height: 1) } }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func trialStop(_ title: LocalizedStringKey, _ sub: Text, lit: Bool) -> some View {
-        VStack(spacing: 3) {
-            Circle().fill(lit ? UPalette.gold : UTones.of(.rest).track).frame(width: 14, height: 14)
-            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(UPalette.ink)
-            sub.font(.caption2).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
     }
 
     private func kept(_ art: String, _ text: LocalizedStringKey, kept: Bool) -> some View {
@@ -445,13 +410,4 @@ struct UnrotPlusOffer: View {
         .opacity(kept ? 1 : 0.62)
         .accessibilityElement(children: .combine)
     }
-
-    private func planName(_ id: String) -> LocalizedStringKey {
-        switch id {
-        case UnrotPlusStore.monthly: return "u.plus.monthly"
-        case UnrotPlusStore.lifetime: return "u.plus.lifetime"
-        default: return "u.plus.yearly"
-        }
-    }
 }
-

@@ -26,8 +26,10 @@ import com.android.billingclient.api.QueryPurchasesParams
  * [app.hisn.android.nativeshell.PlusStores]; keep the class name and the no-argument constructor.
  *
  * Products to create in the Play Console (ids are fixed here):
- *  - subscription [SUBSCRIPTION] with base plans [YEARLY_PLAN] and [MONTHLY_PLAN]; a free-trial
- *    offer on the yearly plan is picked up by itself and shown as "N days free".
+ *  - subscription [SUBSCRIPTION] with base plans [YEARLY_PLAN], [MONTHLY_PLAN] and [WEEKLY_PLAN]; a
+ *    free-trial offer on a plan is picked up by itself and shown as "N days free";
+ *  - on yearly and monthly, an offer tagged [GIFT_TAG] (one month free, "developer determined"
+ *    eligibility) for the gift after "Continue with Free" (design/unlure-paywall-2026-12-06/BUILD.md).
  *  - one-time product [LIFETIME].
  *
  * The app never decides that someone has paid: it asks Play, and writes Play's answer down.
@@ -38,6 +40,8 @@ internal class PlayPlusStore : PlusStore {
         const val SUBSCRIPTION = "unrot_plus"
         const val YEARLY_PLAN = "yearly"
         const val MONTHLY_PLAN = "monthly"
+        const val WEEKLY_PLAN = "weekly"
+        const val GIFT_TAG = "gift"
         const val LIFETIME = "unrot_plus_lifetime"
     }
 
@@ -91,16 +95,12 @@ internal class PlayPlusStore : PlusStore {
         ) { result, answer ->
             if (result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
             subscriptionOffers = answer.productDetailsList.flatMap { details ->
-                listOf(YEARLY_PLAN to PlusPlan.YEARLY, MONTHLY_PLAN to PlusPlan.MONTHLY).mapNotNull { (planId, plan) ->
-                    val plans = details.subscriptionOfferDetails.orEmpty().filter { it.basePlanId == planId }
+                listOf(YEARLY_PLAN to PlusPlan.YEARLY, MONTHLY_PLAN to PlusPlan.MONTHLY, WEEKLY_PLAN to PlusPlan.WEEKLY).flatMap { (planId, plan) ->
+                    val all = details.subscriptionOfferDetails.orEmpty().filter { it.basePlanId == planId }
+                    val (gifts, plans) = all.partition { GIFT_TAG in it.offerTags }
                     // An offer with a free first phase (the trial) wins over the plain base plan.
                     val best = plans.firstOrNull { o -> o.pricingPhases.pricingPhaseList.any { it.priceAmountMicros == 0L } } ?: plans.firstOrNull()
-                    best?.let { o ->
-                        val phases = o.pricingPhases.pricingPhaseList
-                        val paid = phases.lastOrNull { it.priceAmountMicros > 0L } ?: phases.last()
-                        val trial = phases.firstOrNull { it.priceAmountMicros == 0L }?.billingPeriod
-                        PlusOffer(plan, paid.formattedPrice, days(trial), Handle(details, o.offerToken))
-                    }
+                    listOfNotNull(best?.let { offer(details, plan, it, gift = false) }, gifts.firstOrNull()?.let { offer(details, plan, it, gift = true) })
                 }
             }
             publish()
@@ -110,10 +110,17 @@ internal class PlayPlusStore : PlusStore {
         ) { result, answer ->
             if (result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
             lifetimeOffers = answer.productDetailsList.mapNotNull { details ->
-                details.oneTimePurchaseOfferDetails?.let { PlusOffer(PlusPlan.LIFETIME, it.formattedPrice, 0, Handle(details, null)) }
+                details.oneTimePurchaseOfferDetails?.let { PlusOffer(PlusPlan.LIFETIME, it.formattedPrice, 0, Handle(details, null), it.priceAmountMicros, it.priceCurrencyCode) }
             }
             publish()
         }
+    }
+
+    private fun offer(details: ProductDetails, plan: PlusPlan, o: ProductDetails.SubscriptionOfferDetails, gift: Boolean): PlusOffer {
+        val phases = o.pricingPhases.pricingPhaseList
+        val paid = phases.lastOrNull { it.priceAmountMicros > 0L } ?: phases.last()
+        val trial = phases.firstOrNull { it.priceAmountMicros == 0L }?.billingPeriod
+        return PlusOffer(plan, paid.formattedPrice, days(trial), Handle(details, o.offerToken), paid.priceAmountMicros, paid.priceCurrencyCode, gift)
     }
 
     private fun publish() { offerState.value = subscriptionOffers + lifetimeOffers }

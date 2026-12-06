@@ -105,9 +105,22 @@ class ShellActivity : ComponentActivity(), ShellActions {
         tabRequest++
     }
 
-    /** A reminder's tap names the Islamic page it opens; anything else opens the tabs. */
-    private fun detailOf(intent: Intent?): String? =
-        intent?.getStringExtra(HisnReminders.EXTRA_OPEN)?.takeIf { Edition.islamic && it.startsWith("hisn:") }
+    /**
+     * A reminder's tap names the page it opens: an Islamic page, or Unlure's Plus gift. Anything
+     * else opens the tabs. Debug builds also take `--es paywall "B,wy,store"` to show one test arm.
+     */
+    private fun detailOf(intent: Intent?): String? {
+        if (BuildConfig.DEBUG && !Edition.islamic && intent?.hasExtra("paywall") == true) {
+            app.hisn.android.nativeshell.PlusTest.force(this, intent.getStringExtra("paywall"))
+            // "…,gift" opens the gift page, anything else the Plus page, so each arm can be seen at once.
+            val gift = intent.getStringExtra("paywall").orEmpty().split(',').any { it.trim() == "giftpage" }
+            if (gift) PlusMoments.debugGift(this, app.hisn.android.nativeshell.PlusTest.placement(this, emptyMap()).gift)
+            return if (gift) PlusMoments.ROUTE_GIFT else "plus"
+        }
+        return intent?.getStringExtra(HisnReminders.EXTRA_OPEN)?.takeIf {
+            (Edition.islamic && it.startsWith("hisn:")) || (!Edition.islamic && it == PlusMoments.ROUTE_GIFT)
+        }
+    }
 
     /**
      * The tab to open. Unrot asks with "tab" (Today 0, Forest 1, Protect 2, You 3); a "page" from

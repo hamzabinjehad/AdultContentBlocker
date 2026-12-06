@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unlure Plus Paywalls</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  calm, premium, honest: the app's own night look, a review desk around four working phones
+   IDEA   a row of real phones on a dark desk, one per paywall arm, each tappable end to end
+   PICTURE the four phones themselves, side by side, then the shared moments
+   COLOUR near-black page #09090a, brass gold #e7c684, warm ink #f3ead8, ember only for "never"
+   TYPE   Fraunces for titles inside the phones and page heads, DM Sans for everything else
+   LAYOUT laptop: title row, four phones in one row; 720px: two by two; phone: one phone at a time, swipe */
+:root{color-scheme:dark;--page:#09090a;--desk:#0f0e0d;--card:#141415;--stone:#1b1b1d;--ink:#f3ead8;--ink2:rgba(243,234,216,.74);--ink3:rgba(243,234,216,.56);--gold:#e7c684;--gold2:#efd6a0;--goldInk:#1c1404;--edge:rgba(255,240,210,.09);--ember:#d98b6a;--serif:Fraunces,"Iowan Old Style",Georgia,serif;--sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--page);color:var(--ink)}
+body{font:16px/1.55 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
+a{color:var(--gold2)}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font:400 clamp(32px,4.4vw,50px)/1.05 var(--serif);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:400 clamp(26px,3vw,34px)/1.1 var(--serif);letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+.lede{color:var(--ink2);max-width:68ch;margin:14px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fact{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px}
+.fact b{display:block;font:400 28px/1.1 var(--serif);color:var(--gold2);white-space:nowrap}
+.fact span{font-size:13.5px;color:var(--ink2)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 22px;margin-top:30px}
+.group{grid-column:1/-1;display:flex;align-items:baseline;gap:12px;margin:18px 0 -6px;padding-top:18px;border-top:1px solid var(--edge)}
+.group:first-child{margin-top:0;padding-top:0;border:0}
+.group b{font:400 22px/1.2 var(--serif);color:var(--gold2)}
+.group span{font-size:14px;color:var(--ink3)}
+.arm{display:flex;flex-direction:column;gap:12px}
+.armhead{display:flex;gap:10px;align-items:baseline}
+.tag{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:500 17px var(--serif);background:var(--stone);color:var(--gold2);box-shadow:inset 0 0 0 1px rgba(231,198,132,.35)}
+.armhead h3{margin:0;font:500 17px/1.25 var(--sans)}
+.armhead p{margin:2px 0 0;font-size:13.5px;color:var(--ink3)}
+.why{font-size:14px;color:var(--ink2);margin:0}
+.why b{color:var(--ink);font-weight:500}
+.why small{display:block;color:var(--ink3);font-size:13px;margin-top:4px}
+/* the phone */
+.ph{position:relative;width:100%;max-width:320px;aspect-ratio:320/680;margin:0 auto;border-radius:44px;background:#050505;padding:9px;box-shadow:0 0 0 1px #2a2826,0 30px 60px -30px rgba(0,0,0,.9),inset 0 0 0 2px #1d1c1a}
+.scr{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:radial-gradient(120% 60% at 50% -8%,rgba(231,198,132,.13),transparent 60%),var(--page);container-type:inline-size}
+.sb{position:absolute;top:0;left:0;right:0;height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font:600 12px var(--sans);color:var(--ink);z-index:5}
+.sb i{width:72px;height:20px;border-radius:12px;background:#000;position:absolute;left:50%;top:8px;transform:translateX(-50%)}
+.pg{position:absolute;inset:0;padding:40px 18px 16px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateX(18px);transition:opacity .35s,transform .35s}
+.pg.on{opacity:1;pointer-events:auto;transform:none}
+.x{position:absolute;top:40px;right:14px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink3);font-size:18px;z-index:4}
+.ey{font:500 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--gold);text-align:center;margin:8px 0 0}
+.tt{font:400 23px/1.12 var(--serif);text-align:center;margin:8px 4px 0;text-wrap:balance;letter-spacing:-.01em}
+.tt.l{text-align:left}
+.tt em{font-style:italic;color:var(--gold2)}
+.st{font-size:12.5px;color:var(--ink2);text-align:center;margin:6px 0 0}
+.obj{display:block;margin:0 auto;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))}
+.glow{position:relative;display:grid;place-items:center}
+.glow::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(231,198,132,.22),transparent 66%)}
+.glow img{position:relative}
+.lit{background:linear-gradient(180deg,#1b1b1c,#121213);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 0 0 1px var(--edge)}
+.sp{flex:1}
+.pg>*:not(.sp),.sheet>*{flex:none}
+.cta{position:relative;width:100%;height:52px;border-radius:26px;background:linear-gradient(180deg,#f2d79c,#dbb46a);color:var(--goldInk);font:600 15px var(--sans);display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 10px 24px -10px rgba(231,198,132,.6),inset 0 1px 0 rgba(255,255,255,.5);overflow:hidden}
+.cta::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.45) 50%,transparent 62%);transform:translateX(-130%);animation:sheen 6.5s ease-in-out infinite 1.4s}
+@keyframes sheen{0%,70%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+.quiet{display:block;width:100%;height:40px;font:500 13.5px var(--sans);color:var(--ink2)}
+.fine{font-size:10.5px;line-height:1.45;color:var(--ink3);text-align:center;margin:4px 0 0}
+.fine a{color:var(--ink3)}
+.links{display:flex;justify-content:center;gap:12px;font-size:10.5px;color:var(--ink3);margin-top:4px}
+.chip{font:500 11.5px var(--sans);padding:6px 10px;border-radius:99px;background:rgba(231,198,132,.1);color:var(--gold2);white-space:nowrap}
+.tick{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(231,198,132,.16);color:var(--gold2);display:grid;place-items:center;font-size:11px;margin-top:1px}
+.li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.35}
+.li span small{display:block;color:var(--ink3);font-size:11.5px}
+.plan{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 13px;border-radius:15px;background:#141415;box-shadow:inset 0 0 0 1px var(--edge)}
+.plan.sel{box-shadow:inset 0 0 0 1.5px rgba(231,198,132,.85);background:linear-gradient(180deg,#1d1a14,#141312)}
+.plan .rd{flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink3)}
+.plan.sel .rd{box-shadow:inset 0 0 0 5px var(--gold)}
+.plan b{font:500 14px var(--sans);display:block}
+.plan .pr{margin-left:auto;text-align:right;white-space:nowrap}
+.plan .pr b{font:600 15px var(--sans)}
+.plan .pr small,.plan>span small{display:block;font-size:11px;color:var(--ink3)}
+.badge{font:600 10px var(--sans);letter-spacing:.04em;padding:3px 7px;border-radius:6px;background:var(--gold);color:var(--goldInk);margin-left:6px;vertical-align:2px}
+.tl{display:flex;flex-direction:column;gap:0;padding:4px 0}
+.tl .s{display:grid;grid-template-columns:22px 1fr;gap:10px;position:relative;padding-bottom:12px}
+.tl .s:not(:last-child)::before{content:"";position:absolute;left:10px;top:20px;bottom:-2px;width:2px;background:linear-gradient(rgba(231,198,132,.7),rgba(231,198,132,.15))}
+.tl .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#241f15;box-shadow:inset 0 0 0 1.5px rgba(231,198,132,.75);z-index:1}
+.tl .dot img{width:16px;height:16px}
+.tl b{font:500 13.5px var(--sans);display:block}
+.tl small{font-size:11.5px;color:var(--ink2)}
+table.cmp{width:100%;border-collapse:collapse;font-size:12px}
+.cmp th{font:500 11px var(--sans);color:var(--ink3);text-align:center;padding:3px 4px}
+.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp td{padding:3px 4px;border-top:1px solid var(--edge);text-align:center;color:var(--ink2)}
+.cmp td.y{color:var(--gold2)}
+.cmp .hl td{color:var(--ink)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:14px 2px 0}
+.fg .fi:first-child{grid-column:1/-1;justify-content:center}
+.fi{display:flex;gap:8px;align-items:center;font:500 12.5px/1.2 var(--sans)}
+.fi img{flex:none;width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+.fi small{display:block;font:400 10.5px/1.25 var(--sans);color:var(--ink3);margin-top:1px}
+.soon::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:5px;vertical-align:2px;box-shadow:0 0 6px rgba(231,198,132,.8)}
+.coming{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 5px;margin:10px 0 0;font:500 11px var(--sans);color:var(--ink2)}
+.coming span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.coming b{font:600 9.5px var(--sans);letter-spacing:.06em;padding:3px 6px;border-radius:5px;background:rgba(231,198,132,.14);color:var(--gold2)}
+.coming img{width:20px;height:20px;object-fit:contain}
+.legend{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(231,198,132,.8)}
+.big{font:300 44px/1 var(--serif);color:var(--gold2);text-align:center;margin-top:6px}
+/* journey path */
+.path{position:relative;display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.stop{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:10px}
+.stop img{width:62px;height:62px;object-fit:contain}
+.stop b{font:500 14px var(--sans);display:block}
+.stop small{font-size:11.5px;color:var(--ink3)}
+.stop.dim img{opacity:.45}
+.stop .pl{display:block;font-size:11.5px;color:var(--gold2);margin-top:1px}
+/* sheets inside a phone */
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:8;background:#151516;border-radius:26px 26px 0 0;padding:10px 18px 18px;box-shadow:0 -20px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);transform:translateY(105%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.sheet.on{transform:none}
+.sheet .grab{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin:0 auto 12px}
+.veil{position:absolute;inset:0;z-index:7;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .3s}
+.veil.on{opacity:1;pointer-events:auto}
+.toast{position:absolute;left:16px;right:16px;bottom:18px;z-index:9;padding:11px 14px;border-radius:14px;background:#26231d;color:var(--gold2);font-size:12.5px;text-align:center;opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.reset{font-size:12.5px;color:var(--ink3);text-decoration:underline;text-underline-offset:3px;align-self:center;min-height:32px}
+/* price lab */
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 28px;background:var(--card);border:1px solid var(--edge);border-radius:22px;padding:18px 20px}
+.labin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:start}
+.labt{grid-column:1/-1;margin:0;font:400 20px/1.2 var(--serif);color:var(--gold2)}
+.labt small{font:400 13px var(--sans);color:var(--ink3);margin-left:8px}
+.lab label{display:grid;gap:5px;font-size:12.5px;color:var(--ink3)}
+.lab label.wide{grid-column:1/-1}
+.lab label small{font-size:13px;color:var(--ink2)}
+.lab select{font:500 14px var(--sans);color:var(--ink);background:var(--stone);border:1px solid var(--edge);border-radius:10px;padding:8px 10px}
+.lab input[type=range]{accent-color:var(--gold);width:100%}
+.lab select:focus-visible,.lab input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#bars{display:grid;gap:8px;margin-top:10px}
+.bar{display:grid;grid-template-columns:64px 1fr 58px;grid-template-rows:auto auto;column-gap:10px;align-items:center;font-size:13.5px}
+.bar i{height:10px;border-radius:5px;background:rgba(231,198,132,.12);position:relative;overflow:hidden}
+.bar i::after{content:"";position:absolute;inset:0;width:var(--w);border-radius:5px;background:linear-gradient(90deg,#c9a45e,var(--gold2));transition:width .4s}
+.bar b{font-weight:600;text-align:right}
+.bar small{grid-column:2/4;font-size:11.5px;color:var(--ink3)}
+.labnote{font-size:13px;color:var(--ink2);margin:10px 0 0}
+.labnote.warn{color:var(--ember)}
+/* the path grows in when its page opens */
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pg.on .stop{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.pg.on .stop:nth-child(2){animation-delay:.18s}.pg.on .stop:nth-child(3){animation-delay:.36s}.pg.on .stop:nth-child(4){animation-delay:.54s}
+.pg.on .stop .pl{animation:rise .5s both .9s}
+@keyframes turn{0%{transform:rotate(-35deg) scale(.85);opacity:0}60%{transform:rotate(8deg) scale(1.04);opacity:1}100%{transform:none}}
+.pg.on .turn img{animation:turn 1s cubic-bezier(.2,.8,.2,1) both .15s}
+/* gift */
+.gift{grid-template-columns:repeat(3,minmax(0,1fr))}
+.steps{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:18px;font-size:13.5px;color:var(--ink2)}
+.steps span{display:inline-flex;align-items:center;gap:8px;padding:7px 12px 7px 7px;border-radius:99px;background:var(--card);border:1px solid var(--edge)}
+.steps b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(231,198,132,.16);color:var(--gold2);font:600 12px var(--sans)}
+.steps i{width:18px;height:1px;background:var(--edge)}
+.lock{position:absolute;inset:0;padding:70px 14px 16px;display:flex;flex-direction:column;background:radial-gradient(90% 50% at 50% 0%,rgba(80,70,50,.5),transparent 70%),linear-gradient(#141210,#070707)}
+.lock .clk{font:300 64px/1 var(--serif);text-align:center;letter-spacing:-.02em}
+.lock .day{font:500 13px var(--sans);text-align:center;color:var(--ink2);margin-bottom:22px}
+.note{display:flex;gap:10px;width:100%;text-align:left;padding:11px 12px;border-radius:18px;background:rgba(40,38,34,.82);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px var(--edge)}
+.note .ic{flex:none;width:34px;height:34px;border-radius:9px;background:#1d1a14;display:grid;place-items:center}
+.note .ic img{width:26px;height:26px}
+.note b{font:600 12.5px var(--sans);display:flex;justify-content:space-between}
+.note b small{font:400 11px var(--sans);color:var(--ink3)}
+.note span{font-size:12.5px;line-height:1.35;color:var(--ink2)}
+@keyframes drop{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+.pg.on .note{animation:drop .6s cubic-bezier(.2,.8,.2,1) both .5s}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+.pg.on .bob img{animation:bob 4s ease-in-out infinite}
+/* lower sections */
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:20px;padding:20px}
+.card h3{margin:0 0 8px;font:500 17px var(--sans)}
+ol.ev{margin:0;padding-left:20px;color:var(--ink2);font-size:15px}
+ol.ev li{margin-bottom:9px}
+ol.ev b{color:var(--ink);font-weight:500}
+.src{font-size:12.5px;color:var(--ink3)}
+.scroll{overflow-x:auto}
+table.plan-t{width:100%;border-collapse:collapse;font-size:14.5px}
+.plan-t th{font:500 13px var(--sans);color:var(--ink3);text-align:left;padding:8px 10px;border-bottom:1px solid var(--edge)}
+.plan-t td{padding:10px;border-bottom:1px solid var(--edge);vertical-align:top;color:var(--ink2)}
+.plan-t td:first-child{color:var(--gold2);white-space:nowrap}
+.never li::marker{color:var(--ember)}
+.ul{margin:0;padding-left:20px;color:var(--ink2);font-size:15px}
+.ul li{margin-bottom:7px}
+.shared{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1100px){.row,.shared,.gift{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:40px}.top{grid-template-columns:1fr}}
+@media(max-width:900px){.lab{grid-template-columns:1fr}}
+@media(max-width:640px){.labin{grid-template-columns:1fr 1fr}.group{display:none}.row,.shared,.gift{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding-bottom:10px}.row>.arm,.shared>.arm,.gift>.arm{flex:0 0 86%;scroll-snap-align:center}.cols{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr 1fr}.fact b{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.cta::after,.pg.on .stop,.pg.on .stop .pl,.pg.on .turn img,.pg.on .note,.pg.on .bob img{animation:none}.pg,.sheet,.bar i::after{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap top">
+<div>
+<h1>Seven Plus paywalls, tested four at a time</h1>
+<p class="lede">Round one tests four designs at once. Round two tests how people pay: by the year, the month or the week. Built from five paywall videos and the 2025–26 subscription reports. Every version keeps adult blocking free and shows the full yearly price as the largest price. Tap through each phone; close it to see the exit sheet.</p>
+</div>
+<div class="facts">
+<div class="fact"><b>82%</b><span>of trial starts happen on install day</span></div>
+<div class="fact"><b>~€21.40</b><span>reaches us from €29.99, after VAT and the 15% store fee</span></div>
+<div class="fact"><b>1,900</b><span>people per version to see 4% → 6% starts</span></div>
+</div>
+</div>
+</header>
+
+<main>
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<div class="lab">
+<div class="labin">
+<p class="labt">Price lab <small>Every phone below follows these numbers.</small></p>
+<label>Yearly<select data-k="y"><option value="29.99" selected>€29.99</option><option value="34.99">€34.99</option><option value="39.99">€39.99</option></select></label>
+<label>Monthly<select data-k="m"><option value="3.99">€3.99</option><option value="4.99" selected>€4.99</option><option value="5.99">€5.99</option></select></label>
+<label>Weekly<select data-k="w"><option value="1.25" selected>€1.25 (a month ÷ 4)</option><option value="1.49">€1.49</option><option value="1.99">€1.99</option><option value="2.49">€2.49</option></select></label>
+<label class="wide">Feeds a day<input type="range" data-k="min" min="30" max="240" step="1" value="112"><small id="days"></small></label>
+</div>
+<div class="labout"><p class="labt">Four weeks on each plan</p><div id="bars"></div><p id="labnote" class="labnote"></p></div>
+</div>
+<div class="row" id="arms"></div>
+<p class="src" style="margin-top:22px"><span class="legend"><i></i>Gold dot: proposed for Plus, not in the app yet. It shows only in this mockup and goes on the real paywall once built.</span><br><span id="sample"></span></p>
+</div>
+</section>
+
+<section class="band" style="background:var(--desk);border-block:1px solid var(--edge)">
+<div class="wrap">
+<h2>The same in every arm</h2>
+<p class="lede" style="margin-top:0">These moments are not tested at first; they sit around whichever paywall wins.</p>
+<div class="row shared" id="shared"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>After "Continue with Free": a gift, hours later</h2>
+<p class="lede" style="margin-top:0">Nothing is pushed at the moment they say no. A few hours later, once, the person gets a gift: a month of Plus. Two ways to give it, tested against no gift.</p>
+<div class="steps"><span><b>1</b>Continue with Free</span><i></i><span><b>2</b>About 3 hours later, never 22:00–06:00</span><i></i><span><b>3</b>One notification, if allowed; otherwise a card in Today</span><i></i><span><b>4</b>The gift opens</span></div>
+<div class="row gift" id="gift"></div>
+<p class="src" style="margin-top:18px">Once per person, only if they never started a trial. No timer: an unopened gift waits in You. Never shown on an urge, a block or Breathe. The notification says nothing about what Unlure blocks.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap cols">
+<div>
+<h2>Two rounds of four, then fine-tuning</h2>
+<div class="scroll"><table class="plan-t">
+<thead><tr><th>Round</th><th>Versions, all at once</th><th>Judge by</th></tr></thead>
+<tbody>
+<tr><td>1 · Design</td><td>A table · B list · C journey · D try it first (all yearly first)</td><td>Plus starts per finished setup; revenue per install at day 60</td></tr>
+<tr><td>2 · How to pay</td><td>On round 1's winner: yearly + monthly · E week first · F month first · yearly + weekly</td><td>Revenue per install at day 60 <em>and</em> day 180; refunds</td></tr>
+<tr><td>3 · Trial</td><td>No trial · 7 days · 14 days</td><td>Revenue per install at day 60</td></tr>
+<tr><td>4 · Price</td><td>€29.99 · €34.99 · €39.99 a year</td><td>Revenue per install, not conversion</td></tr>
+<tr><td>Always on</td><td>Button words per platform: "Continue" vs "Try 7 days free"</td><td>Plus starts</td></tr>
+</tbody></table></div>
+<p class="src">RevenueCat runs up to four versions in one experiment, each getting an equal share. Four versions need about 7,600 finished setups per round; drop a clear loser after two weeks and put the next idea in its place. Each round runs two full weeks at least. Counts only, anonymous store IDs, neutral names such as onboarding_end. Never anything about what was blocked.</p>
+</div>
+<div class="card">
+<h3>Weekly: big money, short stays</h3>
+<p class="why" style="font-size:15px;margin-bottom:16px">Weekly plans now earn more than half of all subscription revenue and convert best on the paywall, but after a year only 1.2% of weekly payers remain, against 28% on yearly (RevenueCat 2026). That is why round 2 is judged at day 180 too. It is safe for Unlure: when Plus lapses, adult blocking and every free rule keep working.</p>
+<h3>On every screen, or the stores refuse it</h3>
+<ul class="ul">
+<li>The billed price is the largest price; per month only smaller, below it</li>
+<li>Trial length, the price after it, "renews until cancelled", how to cancel</li>
+<li>Restore purchases, Terms, Privacy</li>
+<li>"Continue with Free" is always there: the app works without paying</li>
+<li>If we promise a day-5 reminder, the app really sends it</li>
+</ul>
+<h3 style="margin-top:16px">Never</h3>
+<ul class="ul never">
+<li>A trial on/off switch (Apple rejects it since early 2026)</li>
+<li>Countdowns, "limited time", spin wheels, fake discounts</li>
+<li>Blurring or locking anything the person already has</li>
+<li>Fake reviews or user counts</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:var(--desk);border-block:1px solid var(--edge)">
+<div class="wrap cols">
+<div>
+<h2>What the research says</h2>
+<ol class="ev">
+<li><b>The choice is made before the paywall.</b> Opal's "years of your life back" moved trial starts from 7% to 17%. So the paywall carries the person's own number from setup.</li>
+<li><b>Journey apps win with a journey paywall.</b> Superwall's designer says a day-by-day path built for an addiction-recovery app works across categories. Our 30 clean days are that path (C).</li>
+<li><b>The bullet list is the benchmark;</b> tables often lose to it, once by 111% (B vs A).</li>
+<li><b>Lay the trial out day by day</b> and say "no payment due now". Blinkist and Cal AI used it; one study found +56% trial starts (D).</li>
+<li><b>Structure beats price.</b> Yearly first with monthly a tap away moved annual picks from 60% to 75–80% at the same price.</li>
+<li><b>A free trial beat a cheaper price</b> by 140% in revenue; 5–9 day trials convert 37%, 3-day ones die on day 0.</li>
+<li><b>Honest screens keep people:</b> clearer billing raised sign-ups with no rise in cancels.</li>
+<li><b>Freemium converts about 2%</b> of downloads, so the fourth-rule moment matters as much as setup.</li>
+</ol>
+<p class="src">Videos: Mobbin "We Studied 2,995 Paywalls"; Superwall "I made 4,000 app paywalls"; App Masters "We've Tested 100s of Paywalls"; Tim Gabe "How Top Apps Scientifically Design Paywalls" and "I Studied 10,000 Paywall Screens". Reports: RevenueCat State of Subscription Apps 2025 and 2026, Adapty 2025–26. Their numbers, not checked by us. Full notes in RESEARCH.md.</p>
+</div>
+<div>
+<h2>How the money is taken</h2>
+<ul class="ul">
+<li><b style="color:var(--ink)">Phones:</b> Google Play Billing and the App Store, 15% fee for small developers</li>
+<li><b style="color:var(--ink)">RevenueCat</b> in between: one Plus switch for both phones, remote paywalls, A/B tests. Free until about $2.5k a month, then 1%</li>
+<li><b style="color:var(--ink)">Web, Mac, extension later:</b> Paddle handles EU VAT; one purchase unlocks every device by a link, no account</li>
+<li><b style="color:var(--ink)">No web links from the phones at launch:</b> they save about 5 points, and the web fee takes that back</li>
+</ul>
+<div class="card" style="margin-top:18px">
+<h3>What Plus could hold</h3>
+<div class="scroll"><table class="plan-t" style="font-size:14px">
+<thead><tr><th>Plus</th><th>Free keeps</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Every app rule</td><td>Three waits or limits</td><td>In the app</td></tr>
+<tr><td>More schedules</td><td>One quiet window</td><td>Proposed; today work and quiet hours share one schedule</td></tr>
+<tr><td>Rare seeds</td><td>The daily tree and forest</td><td>Proposed; seed paintings exist</td></tr>
+<tr><td>Your week</td><td>Today and Forest</td><td>Proposed; counts only, never adult content</td></tr>
+<tr><td>All devices</td><td>Adult blocking on each device</td><td>Coming (your plan). One Plus for phone, Mac and browser; needs the web purchase link</td></tr>
+<tr><td>Breath sounds</td><td>Breathe with one sound</td><td>Proposed</td></tr>
+<tr><td>AI coach</td><td>Help now and Breathe</td><td>Coming (your plan). Shown as "Coming" with no date</td></tr>
+<tr><td>Community</td><td>Your own forest</td><td>Coming (your plan). Shown as "Coming" with no date</td></tr>
+</tbody></table></div>
+<p class="why" style="margin-top:10px">Always free: adult blocking, Breathe, Help now, the lock, the guardian, the forest. A paywall cannot sell more than Plus holds, so these matter more than any screen. Apple can reject a paywall that sells what is not there yet, so "Coming" stays small and is never the reason to pay; each moves into the main list the day it ships. An AI coach would hear about urges and slips: it needs clear consent and must never send adult content off the phone.</p>
+</div>
+</div>
+</div>
+</section>
+</main>
+
+<script>
+{
+/* S: the numbers the owner can try in the price lab above the phones */
+const S = { y: 29.99, m: 4.99, w: 1.25, min: 112 };
+let P, TERMS, PL, DAYS;
+const eur = n => '€' + n.toFixed(2);
+const hm = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} m`;
+const setP = () => {
+  P = { y: eur(S.y), ym: eur(S.y / 12), yw: eur(S.y / 52), m: eur(S.m), w: eur(S.w), once: '€59.99', trial: 7,
+        saveW: Math.round((1 - S.y / 52 / S.w) * 100), saveM: Math.round((1 - S.y / 12 / S.m) * 100) };
+  DAYS = Math.round(S.min * 365 / 1440);
+  TERMS = { y: `${P.trial} days free, then ${P.y} a year.`, m: `${P.trial} days free, then ${P.m} a month.`, w: `First week free, then ${P.w} a week.`, o: `${P.once} once. Nothing renews.`,
+    gy: `30 days free, then ${P.y} a year.`, gm: `30 days free, then ${P.m} a month.`,
+    py: `${P.y} a year, starting today.`, pm: `${P.m} a month, starting today.` };
+  PL = { y: ['Yearly', `${P.ym} a month`, P.y, 'a year', `${P.trial} DAYS FREE`], m: ['Monthly', `${P.trial} days free`, P.m, 'a month', ''], w: ['Weekly', 'First week free', P.w, 'a week', ''],
+    gy: ['Yearly', 'Then ' + P.ym + ' a month', P.y, 'a year', '1 MONTH FREE'], gm: ['Monthly', '1 month free', P.m, 'a month', ''],
+    py: ['Yearly', `${P.ym} a month`, P.y, 'a year', ''], pm: ['Monthly', 'Stop any month', P.m, 'a month', ''] };
+};
+const today = new Date();
+const dt = n => { const d = new Date(today); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+const img = (n, w, cls = 'obj') => `<img class="${cls}" src="art/${n}.webp" width="${w}" height="${w}" alt="">`;
+const tick = '<i class="tick">✓</i>';
+const links = '<div class="links"><a href="#" data-a="toast:Purchases restored.">Restore</a><a href="#" data-a="toast:Terms open in the browser.">Terms</a><a href="#" data-a="toast:Privacy opens in the browser.">Privacy</a></div>';
+const terms = (k = 'y') => `<p class="fine">${TERMS[k]}${k === 'o' ? '' : ' Renews until cancelled in your store account.'}</p>`;
+/* keys: the plans in order; pre: the one selected; sub: per-plan small line overrides; badge: per-plan badge overrides */
+const plans = (pre = 'y', keys = ['y', 'm'], sub = {}, badge = {}) => `<div style="display:grid;gap:8px">${keys.map(k => { const [n, s2, pr, per, bd] = PL[k], b = k in badge ? badge[k] : bd;
+  return `<button class="plan ${pre === k ? 'sel' : ''}" data-plan="${k}"><i class="rd"></i><span><b>${n}${b ? `<span class="badge">${b}</span>` : ''}</b><small>${sub[k] || s2}</small></span><span class="pr"><b>${pr}</b><small>${per}</small></span></button>`; }).join('')}</div>`;
+const tl = () => `<div class="tl">
+  <div class="s"><i class="dot">${img('key', 16, '')}</i><div><b>Today</b><small>Every Plus rule opens. No payment due now.</small></div></div>
+  <div class="s"><i class="dot">${img('bell', 16, '')}</i><div><b>${dt(4)} · Day 5</b><small>We remind you, once.</small></div></div>
+  <div class="s"><i class="dot">${img('star', 16, '')}</i><div><b>${dt(6)} · Day 7</b><small>${P.y} for the year, unless you cancel.</small></div></div></div>`;
+const close = '<button class="x" data-a="exit" aria-label="Close">✕</button>';
+/* What Plus holds. The last field marks what is already in the app (1) or proposed (0, gold dot in the mockup only). */
+const FEATS = [['hourglass', 'Every app rule', 'Free keeps 3', 1], ['moon', 'Schedules', 'Night, work', 0], ['t_cherry', 'Rare seeds', 'New trees', 0], ['notebook', 'Your week', 'Sunday recap', 0], ['music', 'Sounds', 'For Breathe', 0]];
+const COMING = `<p class="coming"><b>COMING</b><span><img src="art/chat.webp" alt="">AI coach</span><span><img src="art/people.webp" alt="">Community</span><span><img src="art/globe.webp" alt="">All devices</span></p>`;
+const FEAT = (n = 6) => `<div class="fg">${FEATS.slice(0, n).map(([o, t, sub, built]) => `<div class="fi"><img src="art/${o}.webp" alt=""><span><span class="${built ? '' : 'soon'}">${t}</span><small>${sub}</small></span></div>`).join('')}</div>`;
+
+const makeArms = () => [
+ { k: 'A', group: ['Round 1 · Design', 'Four ways to show the same yearly-first offer'], name: 'Table', sub: 'What is built now, cleaned up', why: '<b>Control.</b> Shows what Free keeps and what Plus adds, from the person\'s own feed time.<small>Tables often lose to bullet lists; we need the number.</small>',
+   pages: [() => `<h4 class="tt" style="margin-top:4px">Free keeps you safe. Plus wins back <em>${DAYS} days</em> a year.</h4>
+   <div class="lit" style="padding:2px 12px;margin-top:10px"><table class="cmp"><thead><tr><th></th><th>Free</th><th>Plus</th></tr></thead><tbody>
+   <tr><td>Adult content blocked</td><td class="y">✓</td><td class="y">✓</td></tr><tr><td>Breathe, the lock, guardian</td><td class="y">✓</td><td class="y">✓</td></tr><tr class="hl"><td>App waits and limits</td><td>3</td><td class="y">All</td></tr><tr class="hl"><td><span class="soon">Schedules</span></td><td>1</td><td class="y">Many</td></tr><tr class="hl"><td><span class="soon">Seeds, sounds</span></td><td>–</td><td class="y">✓</td></tr><tr class="hl"><td><span class="soon">Your week</span></td><td>–</td><td class="y">✓</td></tr><tr class="hl"><td>Coach, community, all devices</td><td>–</td><td class="y" style="font-size:10.5px">Coming</td></tr></tbody></table></div>
+   <div style="margin-top:10px">${plans()}</div><div class="sp"></div>
+   <button class="cta" data-a="buy">Try ${P.trial} days free</button>${terms()}
+   <button class="quiet" data-a="free">Continue with Free</button>${links}`] },
+ { k: 'B', name: 'Simple list', sub: 'The benchmark paywall', why: '<b>One page:</b> object, six Plus features, yearly first, "no commitment", a chevron.<small>The design that works "across the board" in 4,500 paywalls.</small>',
+   pages: [() => `${close}<div class="glow" style="margin-top:4px">${img('key', 52)}</div>
+   <h4 class="tt">Every rule <em>you need</em>.</h4>
+   ${FEAT()}${COMING}<p class="st" style="margin-top:10px">Adult blocking stays free, for good.</p>
+   <div class="sp"></div>${plans()}
+   <p class="st" style="margin:10px 0 8px;color:var(--gold2)">✓ No commitment. Cancel anytime.</p>
+   <button class="cta" data-a="buy">Continue <span aria-hidden="true">›</span></button>${terms()}
+   <button class="quiet" data-a="free">Continue with Free</button>
+   <div class="links"><a href="#" data-a="all">All plans</a><a href="#" data-a="toast:Purchases restored.">Restore</a><a href="#" data-a="toast:Terms open in the browser.">Terms</a><a href="#" data-a="toast:Privacy opens in the browser.">Privacy</a></div>`] },
+ { k: 'C', name: 'Your 30 days', sub: 'Journey, two pages', why: '<b>The person is the hero:</b> today\'s seed to a great tree on a real date, then the offer.<small>The recovery-app paywall Superwall calls its best for journey apps.</small>',
+   pages: [() => `${close}<p class="ey" style="padding:0 34px">30 days with Plus</p>
+   <h4 class="tt">Win back <em>${DAYS} days</em> this year.</h4>
+   <div class="path">
+   <div class="stop">${img('t_sapling', 62, '')}<div><b>Today</b><small>Your first seed is planted.</small><span class="pl">Every app gets its own rule</span></div></div>
+   <div class="stop">${img('t_olive', 62, '')}<div><b>${dt(7)} · Day 7</b><small>Evenings feel longer.</small><span class="pl">Your first week, looked back</span></div></div>
+   <div class="stop">${img('t_oak', 62, '')}<div><b>${dt(14)} · Day 14</b><small>Feeds stop pulling first thing.</small><span class="pl">A rare seed opens</span></div></div>
+   <div class="stop">${img('great', 62, '')}<div><b>${dt(30)} · Day 30</b><small>A great tree, planted for good.</small><span class="pl">Schedules for nights and work</span></div></div></div>
+   <div class="sp"></div><button class="cta" data-a="next">Continue <span aria-hidden="true">›</span></button>
+   <p class="fine">Gold lines come with Plus. Free grows the same forest.</p>`,
+   () => `${close}<div class="glow" style="margin-top:2px">${img('key', 50)}</div>
+   <h4 class="tt">Keep every feed <em>on your terms</em>.</h4>
+   ${FEAT()}${COMING}
+   <div class="sp"></div>${plans()}<div style="height:10px"></div>
+   <button class="cta" data-a="buy">Start my 30 days <span aria-hidden="true">›</span></button>${terms()}
+   <button class="quiet" data-a="free">Continue with Free</button>${links}`] },
+ { k: 'D', name: 'Try it first', sub: 'The honest timeline', why: '<b>Trust first:</b> the whole trial on one screen, a real reminder, "no payment due now".<small>Blinkist and Cal AI; one study saw +56% trial starts.</small>',
+   pages: [() => `${close}<div class="glow" style="margin-top:12px">${img('bell', 78)}</div>
+   <h4 class="tt">Try Plus <em>for free</em>.</h4>
+   <p class="st">We tell you before you pay anything.</p>
+   <div class="lit" style="padding:14px 14px 4px;margin-top:14px">${tl()}</div>
+   <div class="sp"></div>
+   <p class="st" style="margin:0 0 6px;font-size:14px;color:var(--ink)">${tick.replace('<i class="tick"', '<i class="tick" style="display:inline-grid;margin-right:6px;vertical-align:-3px"')}No payment due now</p>
+   <p class="st" style="margin:0 0 10px"><b style="color:var(--ink);font-weight:600">${P.y} a year</b> after ${P.trial} free days · <a href="#" data-a="all">other plans</a></p>
+   <button class="cta" data-a="buy">Try ${P.trial} days free <span aria-hidden="true">›</span></button>${terms()}
+   <button class="quiet" data-a="free">Continue with Free</button>${links}`] },
+ { k: 'E', group: ['Round 2 · How to pay', 'Shown on the list design; each plan pair is tested against yearly + monthly'], exit: 'free', name: 'Week first', sub: 'A free week, then week by week', why: '<b>The smallest first step:</b> a free week, then ${P.w} a week. Yearly sits below at ${P.yw} a week.<small>Weekly converts 1.7–7.4× better than yearly on the paywall (Adapty, via Tim Gabe), but few stay a year.</small>',
+   pages: [() => `${close}<div class="glow" style="margin-top:4px">${img('hourglass', 50)}</div>
+   <h4 class="tt">Start with <em>one week</em>.</h4><p class="st">Free for seven days. Stop any week.</p>
+   ${FEAT()}${COMING}
+   <div class="sp"></div>${plans('w', ['w', 'y'], { y: `${P.yw} a week · save ${P.saveW}%` }, { w: 'WEEK 1 FREE', y: '' })}<div style="height:10px"></div>
+   <button class="cta" data-a="buy">Start my free week <span aria-hidden="true">›</span></button>${terms('w')}
+   <button class="quiet" data-a="free">Continue with Free</button>${links}`] },
+ { k: 'F', exit: 'w', name: 'Month first', sub: 'Monthly leads, yearly saves half', why: '<b>Monthly leads,</b> yearly one tap below for ${P.saveM}% less. Closing it offers a single week.<small>For people who will not commit to a year yet.</small>',
+   pages: [() => `${close}<div class="glow" style="margin-top:4px">${img('moon', 50)}</div>
+   <h4 class="tt">One month <em>at a time</em>.</h4><p class="st">${P.trial} days free, then month by month.</p>
+   ${FEAT()}${COMING}
+   <div class="sp"></div>${plans('m', ['m', 'y'], { y: `Save ${P.saveM}% · ${P.ym} a month` }, { m: `${P.trial} DAYS FREE`, y: '' })}<div style="height:10px"></div>
+   <button class="cta" data-a="buy">Try ${P.trial} days free <span aria-hidden="true">›</span></button>${terms('m')}
+   <button class="quiet" data-a="free">Continue with Free</button>${links}`] },
+ { k: 'G', exit: 'free', name: 'Year or week', sub: 'Yearly leads, weekly as the way in', why: '<b>Same page as B, different pair:</b> yearly selected, weekly instead of monthly.<small>Superwall\'s designer found yearly + weekly sometimes beats yearly + monthly.</small>',
+   pages: [() => `${close}<div class="glow" style="margin-top:4px">${img('key', 52)}</div>
+   <h4 class="tt">Every rule <em>you need</em>.</h4>
+   ${FEAT()}${COMING}
+   <div class="sp"></div>${plans('y', ['y', 'w'], { y: `${P.yw} a week` }, { w: 'WEEK 1 FREE' })}
+   <p class="st" style="margin:10px 0 8px;color:var(--gold2)">✓ No commitment. Cancel anytime.</p>
+   <button class="cta" data-a="buy">Continue <span aria-hidden="true">›</span></button>${terms()}
+   <button class="quiet" data-a="free">Continue with Free</button>${links}`] }
+];
+
+const EXIT = {
+  m: ['Not ready for <em>a year</em>?', 'Try a month instead, or keep Free.', 'm', 'Try a month free'],
+  w: ['Not ready for <em>a month</em>?', 'Try one week instead, or keep Free.', 'w', 'Start my free week'] };
+const exitSheet = (k = 'm') => k === 'free'
+  ? `<div class="grab"></div><div class="glow">${img('shield', 64)}</div><h4 class="tt" style="margin-top:2px">Free stays <em>yours</em>.</h4>
+  <p class="st">Adult blocking, Breathe, the lock and three rules keep working. Plus waits in You.</p><div style="height:16px"></div>
+  <button class="cta" data-a="free">Keep Free</button><button class="quiet" data-a="back">Back to Plus</button>`
+  : `<div class="grab"></div><h4 class="tt" style="margin-top:2px">${EXIT[k][0]}</h4>
+  <p class="st">${EXIT[k][1]}</p>
+  <div style="margin:14px 0 12px">${plans(k, [k], {}, { [k]: '' })}</div>
+  <button class="cta" data-a="buy">${EXIT[k][3]}</button>${terms(k)}
+  <button class="quiet" data-a="free">Stay on Free. Everything you set up keeps working.</button>`;
+const allSheet = () => `<div class="grab"></div><h4 class="tt" style="margin-top:2px">All plans</h4>
+  <div style="display:grid;gap:8px;margin:14px 0 12px">${plans('y', ['y', 'm', 'w']).replace('<div style="display:grid;gap:8px">', '').replace(/<\/div>$/, '')}
+  <button class="plan" data-plan="o"><i class="rd"></i><span><b>Once</b><small>Yours for good, nothing renews</small></span><span class="pr"><b>${P.once}</b><small>once</small></span></button></div>
+  <button class="cta" data-a="buy">Continue <span aria-hidden="true">›</span></button><p class="fine">Prices include VAT.</p>`;
+
+const makeShared = () => [
+ { k: '1', name: 'Fourth rule', sub: 'The second paywall moment', why: '<b>Shown when a fourth wait or limit is added.</b> The rule is ready, nothing is taken away.<small>Paywall views drive revenue up to about eight.</small>',
+   pages: [() => `<p class="ey" style="text-align:left;margin-left:2px">Protect</p><h4 class="tt l">Your apps</h4>
+   <div class="lit" style="margin-top:12px;padding:4px 12px">${[['hourglass', 'Instagram', 'Waits 10 seconds'], ['moon', 'TikTok', '30 minutes a day'], ['lock', 'YouTube', 'Quiet after 22:00']].map(([o, a, b], i) => `<div style="display:flex;gap:10px;align-items:center;padding:10px 0;${i ? 'border-top:1px solid var(--edge)' : ''}">${img(o, 30, '')}<div><b style="font:500 13.5px var(--sans)">${a}</b><div style="font-size:11.5px;color:var(--ink3)">${b}</div></div></div>`).join('')}</div>
+   <button class="plan" style="margin-top:10px" data-a="rule4"><span style="font-size:20px;color:var(--gold)">+</span><span><b>Add a rule for Reddit</b></span></button>
+   <div class="sp"></div><p class="fine">Tap "Add a rule".</p>`],
+   sheet: () => `<div class="grab"></div><div class="glow">${img('key', 60)}</div><h4 class="tt">Three rules are free. <em>This is your fourth.</em></h4>
+   <p class="st">Reddit · waits 10 seconds, ready to switch on.</p><div style="margin:12px 0">${plans()}</div>
+   <button class="cta" data-a="buy">Try ${P.trial} days free</button>${terms()}<button class="quiet" data-a="close">Not now</button>` },
+ { k: '2', name: 'Exit sheet', sub: 'When the paywall is closed', why: '<b>A smaller step, never a fake discount.</b> Monthly, or Free with nothing lost.<small>The abandon paywall brought 17% of revenue in one study.</small>',
+   pages: [() => `<div class="sp"></div>`], open: 'exit' },
+ { k: '3', name: 'Plus is on', sub: 'Right after paying', why: '<b>Peak-end:</b> the key turns, the reminder date is set, one next step.<small>Ends the payment on the thing they paid for.</small>',
+   pages: [() => `<div class="sp"></div><div class="glow turn">${img('key', 110)}</div><h4 class="tt">Plus is on.</h4>
+   <p class="st">We remind you on ${dt(4)}. Nothing is charged before ${dt(6)}.</p><div class="sp"></div>
+   <button class="cta" data-a="toast:Rule picker opens.">Add a rule <span aria-hidden="true">›</span></button><button class="quiet" data-a="toast:Today opens.">Go to Today</button>`] },
+ { k: '4', name: 'On Free', sub: 'After "Continue with Free"', why: '<b>No push now.</b> Free is complete; one gift comes hours later.<small>Opal\'s test: would a free user recommend it?</small>',
+   pages: [() => `<div class="sp"></div><div class="glow">${img('shield', 100)}</div><h4 class="tt">Free is yours <em>for good</em>.</h4>
+   <div style="display:grid;gap:9px;margin:16px 6px 0">${['Adult content blocked', 'Breathe, Help now, your forest', 'The lock, quiet hours, three rules'].map(t => `<div class="li">${tick}<span>${t}</span></div>`).join('')}</div>
+   <div class="sp"></div><button class="cta" data-a="toast:Today opens.">Go to Today</button><p class="fine">Plus is in You, whenever you want it.</p>`] }
+];
+
+const lockPage = (t, sub) => () => `<div class="lock"><p class="clk">13:40</p><p class="day">${today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+   <button class="note" data-a="next"><i class="ic">${img('gift', 26, '')}</i><span style="flex:1"><b>Unlure<small>now</small></b>${t}<br><span style="color:var(--ink)">${sub}</span></span></button>
+   <div class="sp"></div><p class="fine">Tap the notification.</p></div>`;
+const giftTl = () => `<div class="tl">
+  <div class="s"><i class="dot">${img('key', 16, '')}</i><div><b>Today</b><small>Every Plus rule opens. No payment due now.</small></div></div>
+  <div class="s"><i class="dot">${img('bell', 16, '')}</i><div><b>${dt(27)} · Day 28</b><small>We remind you, once.</small></div></div>
+  <div class="s"><i class="dot">${img('star', 16, '')}</i><div><b>${dt(29)} · Day 30</b><small>Your plan starts, unless you cancel.</small></div></div></div>`;
+const makeGift = () => [
+ { k: 'H', exit: 'free', name: 'Gift: a month, then paid', sub: 'Store trial, 30 days', why: '<b>Your idea:</b> a free month through the store, then the plan they picked. One reminder two days before.<small>Longer trials convert better (17–32 days: 42.5% trial-to-paid, RevenueCat 2026).</small>',
+   pages: [lockPage('A gift for you', 'Your first month of Plus is free.'),
+   () => `${close}<div class="glow bob" style="margin-top:2px">${img('gift', 58)}</div>
+   <h4 class="tt">Your first <em>month</em> is on us.</h4>
+   <div class="lit" style="padding:12px 12px 0;margin-top:10px">${giftTl()}</div>
+   <div class="sp"></div>${plans('gy', ['gy', 'gm'])}<div style="height:10px"></div>
+   <button class="cta" data-a="buy">Open my free month <span aria-hidden="true">›</span></button>${terms('gy')}
+   <button class="quiet" data-a="toast:The gift waits in You.">Not now</button>${links}`] },
+ { k: 'I', exit: 'free', name: 'Gift: a month, no card', sub: 'Plus opens, ends by itself', why: '<b>No store sheet, nothing renews.</b> Plus is simply on for 30 days; on day 30 they choose.<small>A "reverse trial": people feel Plus before deciding. Apple wants it as a €0 trial item (not checked).</small>',
+   pages: [lockPage('A gift for you', 'A month of Plus. No card, nothing to cancel.'),
+   () => `${close}<div class="glow bob" style="margin-top:6px">${img('gift', 76)}</div>
+   <p class="ey">A gift</p><h4 class="tt">A month of Plus, <em>no card</em>.</h4>
+   <p class="st">Nothing to pay. It ends by itself.</p>
+   ${FEAT(5)}
+   <div class="sp"></div>
+   <button class="cta" data-a="next">Open my month <span aria-hidden="true">›</span></button>
+   <p class="fine">On ${dt(30)} Plus ends. Nothing is ever charged.</p>
+   <button class="quiet" data-a="toast:The gift waits in You.">Not now</button>`,
+   () => `<p class="ey" style="margin-top:14px">${dt(30)} · Day 30</p><div class="glow" style="margin-top:6px">${img('t_oak', 80)}</div>
+   <h4 class="tt">Your Plus month <em>ends today</em>.</h4>
+   <p class="st">Keep it, or pick the three rules that stay on. The others wait, ready.</p>
+   <div class="sp"></div>${plans('py', ['py', 'pm'])}<div style="height:10px"></div>
+   <button class="cta" data-a="buy">Keep Plus <span aria-hidden="true">›</span></button>${terms('py')}
+   <button class="quiet" data-a="toast:Rule picker opens. Adult blocking stays on.">Pick my three rules</button>${links}`] },
+ { k: '–', name: 'No gift', sub: 'The control', why: '<b>Free stays quiet.</b> Plus waits in You and at the fourth rule.<small>The gift must beat this on revenue per install at day 60, not only on starts.</small>',
+   pages: [() => `<div class="sp"></div><div class="glow">${img('shield', 100)}</div><h4 class="tt">Free is yours <em>for good</em>.</h4>
+   <p class="st">No gift, no message. Plus is in You.</p><div class="sp"></div><button class="cta" data-a="toast:Today opens.">Go to Today</button>`] }
+];
+
+const build = (host, list) => { host.innerHTML = list.map((a, i) => `${a.group ? `<div class="group"><b>${a.group[0]}</b><span>${a.group[1]}</span></div>` : ''}<div class="arm" data-i="${i}">
+  <div class="armhead"><span class="tag">${a.k}</span><div><h3>${a.name}</h3><p>${a.sub}</p></div></div>
+  <div class="ph"><div class="scr"><div class="sb"><span>9:41</span><i></i><span>100%</span></div>
+  ${a.pages.map((p, j) => `<div class="pg ${j ? '' : 'on'}">${p()}</div>`).join('')}
+  <div class="veil"></div><div class="sheet" data-s="exit">${exitSheet(a.exit)}</div><div class="sheet" data-s="all">${allSheet()}</div>${a.sheet ? `<div class="sheet" data-s="rule">${a.sheet()}</div>` : ''}<div class="toast"></div></div></div>
+  <p class="why">${a.why}</p><button class="reset" data-a="reset">Start this phone again</button></div>`).join('');
+  list.forEach((a, i) => { if (a.open) openSheet(host.querySelector(`.arm[data-i="${i}"]`), a.open); }); };
+
+const openSheet = (arm, s) => { arm.querySelectorAll('.sheet').forEach(x => x.classList.toggle('on', x.dataset.s === s)); arm.querySelector('.veil').classList.add('on'); };
+const closeSheets = arm => { arm.querySelectorAll('.sheet').forEach(x => x.classList.remove('on')); arm.querySelector('.veil').classList.remove('on'); };
+const toast = (arm, t) => { const el = arm.querySelector('.toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1900); };
+const go = (arm, n) => arm.querySelectorAll('.pg').forEach((p, j) => p.classList.toggle('on', j === n));
+
+const onClick = (e, list) => { const arm = e.target.closest('.arm'); if (!arm) return; const a = list[+arm.dataset.i];
+  const pl = e.target.closest('[data-plan]'); if (pl) { pl.parentElement.querySelectorAll('[data-plan]').forEach(b => b.classList.toggle('sel', b === pl)); const f = pl.closest('.pg,.sheet').querySelector('.fine'); if (f) f.innerHTML = terms(pl.dataset.plan).replace(/^<p class="fine">|<\/p>$/g, ''); return; }
+  const b = e.target.closest('[data-a]'); if (!b) { if (e.target.classList.contains('veil') && !a.open) closeSheets(arm); return; } e.preventDefault(); const act = b.dataset.a;
+  if (act === 'next') { const ps = [...arm.querySelectorAll('.pg')]; go(arm, Math.min(ps.findIndex(p => p.classList.contains('on')) + 1, ps.length - 1)); }
+  else if (act === 'exit') openSheet(arm, 'exit');
+  else if (act === 'all') openSheet(arm, 'all');
+  else if (act === 'back') closeSheets(arm);
+  else if (act === 'rule4') openSheet(arm, 'rule');
+  else if (act === 'close') { closeSheets(arm); toast(arm, 'Saved as a draft. Three rules stay on.'); }
+  else if (act === 'buy') { if (!a.open) closeSheets(arm); toast(arm, 'The store\'s own payment sheet opens here.'); }
+  else if (act === 'free') { if (!a.open) closeSheets(arm); toast(arm, 'On Free. Everything set up keeps working.'); }
+  else if (act === 'reset') { closeSheets(arm); go(arm, 0); if (a.open) openSheet(arm, a.open); }
+  else if (act.startsWith('toast:')) toast(arm, act.slice(6)); };
+
+const armsEl = document.getElementById('arms'), sharedEl = document.getElementById('shared'), giftEl = document.getElementById('gift');
+let ARMS, SHARED, GIFT;
+/* the lab: what each plan costs over the same four weeks, so the pairs can be judged side by side */
+const readout = () => {
+  const w4 = S.w * 4, m4 = S.m * 12 / 13, y4 = S.y / 13;
+  const rows = [['Weekly', w4, `${eur(S.w)} × 4`], ['Monthly', m4, `${eur(S.m)} a month`], ['Yearly', y4, `${eur(S.y)} a year`]];
+  const top = Math.max(...rows.map(r => r[1]));
+  document.getElementById('bars').innerHTML = rows.map(([n, v, how]) => `<div class="bar"><span>${n}</span><i style="--w:${(v / top * 100).toFixed(1)}%"></i><b>${eur(v)}</b><small>${how}</small></div>`).join('');
+  const ok = w4 > m4 && m4 > y4;
+  const note = document.getElementById('labnote');
+  note.textContent = ok ? `Each longer plan is cheaper per day, so the week stays the "try it" step and yearly stays the best deal.`
+    : `Careful: a longer plan now costs the same or more per day than a shorter one, so nobody has a reason to pick it.`;
+  note.classList.toggle('warn', !ok);
+  document.getElementById('days').textContent = `${hm(S.min)} a day of feeds is ${DAYS} days a year.`;
+  document.getElementById('sample').textContent = `Sample: ${hm(S.min)} a day of feeds (${DAYS} days a year), trial dates from today. Prices are proposals; real prices come from the stores.`;
+};
+const render = () => { setP(); ARMS = makeArms(); SHARED = makeShared(); GIFT = makeGift(); build(armsEl, ARMS); build(sharedEl, SHARED); build(giftEl, GIFT); readout(); };
+document.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => { S[el.dataset.k] = +el.value; render(); }));
+render();
+armsEl.addEventListener('click', e => onClick(e, ARMS));
+sharedEl.addEventListener('click', e => onClick(e, SHARED));
+giftEl.addEventListener('click', e => onClick(e, GIFT));
+}
+</script>
+</body>
+</html>

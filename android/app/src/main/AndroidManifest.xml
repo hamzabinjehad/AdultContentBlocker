@@ -118,6 +118,8 @@
         </provider>
         <receiver android:name=".HardHoursNudge" android:exported="false" />
         <receiver android:name=".WeeklyReport" android:exported="false" />
+        <!-- Unlure Plus: the gift after "Continue with Free" and the reminder before a trial ends. -->
+        <receiver android:name=".UnlurePlusAlarm" android:exported="false" />
         <!-- The Islamic edition's reminders. The clock and time-zone broadcasts re-arm the next one. -->
         <receiver android:name=".HisnReminders" android:exported="false">
             <intent-filter>

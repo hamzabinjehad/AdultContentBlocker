@@ -31,7 +31,8 @@ UNROT_APP_SOURCES = ["Unrot/UnrotCore.swift", "Unrot/UnrotStore.swift", "Unrot/U
                      "Unrot/UnrotSetup3PagesA.swift", "Unrot/UnrotSetup3PagesB.swift", "Unrot/UnrotSetup3PagesC.swift",
                      "Unrot/UnlureSafariLink.swift",
                      "Unrot/UnrotIdeasText.swift", "Unrot/UnrotIdeasTour.swift", "Unrot/UnrotIdeasUnlock.swift",
-                     "Unrot/UnrotIdeasInstead.swift", "Unrot/UnrotIdeasNote.swift"]
+                     "Unrot/UnrotIdeasInstead.swift", "Unrot/UnrotIdeasNote.swift",
+                     "Unrot/UnlurePaywallText.swift", "Unrot/UnlurePaywall.swift", "Unrot/UnlureGift.swift"]
 # Android's reviewed reminder pack, shared as-is so both phones show the same lines.
 # The Islamic edition's own face (first run, looks, Help now) on the shared protection.
 HISN_ISLAMIC_SOURCES = ["Hisn/Islamic/HisnLook.swift", "Hisn/Islamic/HisnContent.swift",

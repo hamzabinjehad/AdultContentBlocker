@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unlure Plus paywalls, their A/B arms and the gift (design/unlure-paywall-2026-12-06, BUILD.md).
+     Unlure only and English only for now (owner, 26 Nov); the Islamic edition never shows these. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Plans -->
+    <string name="pw_yearly">Yearly</string>
+    <string name="pw_monthly">Monthly</string>
+    <string name="pw_weekly">Weekly</string>
+    <string name="pw_once">Once</string>
+    <string name="pw_per_year">a year</string>
+    <string name="pw_per_month">a month</string>
+    <string name="pw_per_week">a week</string>
+    <string name="pw_per_once">once</string>
+    <string name="pw_a_month">%1$s a month</string>
+    <string name="pw_a_week">%1$s a week</string>
+    <string name="pw_a_week_save">%1$s a week · save %2$d%%</string>
+    <string name="pw_save_month">Save %1$d%% · %2$s a month</string>
+    <string name="pw_days_free">%1$d days free</string>
+    <string name="pw_days_free_badge">%1$d DAYS FREE</string>
+    <string name="pw_week_free">First week free</string>
+    <string name="pw_week_free_badge">WEEK 1 FREE</string>
+    <string name="pw_month_free">1 month free</string>
+    <string name="pw_month_free_badge">1 MONTH FREE</string>
+    <string name="pw_once_sub">Yours for good, nothing renews</string>
+    <string name="pw_stop_any_month">Stop any month</string>
+    <!-- Terms under the button -->
+    <string name="pw_terms_trial">%1$s free, then %2$s. Renews until cancelled in your Google Play account.</string>
+    <string name="pw_terms_now">%1$s, starting today. Renews until cancelled in your Google Play account.</string>
+    <string name="pw_terms_once">%1$s once. Nothing renews.</string>
+    <string name="pw_n_days">%1$d days</string>
+    <string name="pw_first_week">First week</string>
+    <string name="pw_price_year">%1$s a year</string>
+    <string name="pw_price_month">%1$s a month</string>
+    <string name="pw_price_week">%1$s a week</string>
+    <!-- Shared pieces -->
+    <string name="pw_close">Close</string>
+    <string name="pw_continue">Continue</string>
+    <string name="pw_try">Try %1$d days free</string>
+    <string name="pw_free">Continue with Free</string>
+    <string name="pw_restore">Restore</string>
+    <string name="pw_terms">Terms</string>
+    <string name="pw_privacy">Privacy</string>
+    <string name="pw_all_plans">All plans</string>
+    <string name="pw_no_commitment">No commitment. Cancel anytime.</string>
+    <string name="pw_adult_free">Adult blocking stays free, for good.</string>
+    <string name="pw_unreachable">The store can’t be reached right now. Everything free keeps working.</string>
+    <string name="pw_loading">Asking the store for prices…</string>
+    <string name="pw_feat_rules">Every app rule</string>
+    <string name="pw_feat_rules_sub">Free keeps %1$d</string>
+    <string name="pw_coming">COMING</string>
+    <string name="pw_coming_coach">AI coach</string>
+    <string name="pw_coming_community">Community</string>
+    <string name="pw_coming_devices">All devices</string>
+    <!-- A · Table -->
+    <string name="pw_a_title">Free keeps you safe. Plus wins back %1$d days a year.</string>
+    <string name="pw_a_title_em">%1$d days</string>
+    <string name="pw_a_title_plain">Free keeps you safe. Plus adds every rule.</string>
+    <string name="pw_a_title_plain_em">every rule</string>
+    <string name="pw_a_row_adult">Adult content blocked</string>
+    <string name="pw_a_row_help">Breathe, the lock, guardian</string>
+    <string name="pw_a_row_rules">App waits and limits</string>
+    <string name="pw_a_row_all">All</string>
+    <string name="pw_a_row_coming">Coach, community, all devices</string>
+    <string name="pw_a_coming">Coming</string>
+    <!-- B · List -->
+    <string name="pw_b_title">Every rule you need.</string>
+    <string name="pw_b_title_em">you need</string>
+    <!-- C · Journey -->
+    <string name="pw_c_eyebrow">30 days with Plus</string>
+    <string name="pw_c_title">Win back %1$d days this year.</string>
+    <string name="pw_c_title_plain">Thirty days, one tree at a time.</string>
+    <string name="pw_c_today">Today</string>
+    <string name="pw_c_day">%1$s · Day %2$d</string>
+    <string name="pw_c_s1">Your first seed is planted.</string>
+    <string name="pw_c_s1_plus">Every app gets its own rule</string>
+    <string name="pw_c_s2">Evenings feel longer.</string>
+    <string name="pw_c_s3">Feeds stop pulling first thing.</string>
+    <string name="pw_c_s4">A great tree, planted for good.</string>
+    <string name="pw_c_title2">Keep every feed on your terms.</string>
+    <string name="pw_c_title2_em">on your terms</string>
+    <string name="pw_c_go">Start my 30 days</string>
+    <!-- D · Try it first -->
+    <string name="pw_d_title">Try Plus for free.</string>
+    <string name="pw_d_title_em">for free</string>
+    <string name="pw_d_sub">We tell you before you pay anything.</string>
+    <string name="pw_d_today">Every Plus rule opens. No payment due now.</string>
+    <string name="pw_d_remind">We remind you, once.</string>
+    <string name="pw_d_charge">%1$s, unless you cancel.</string>
+    <string name="pw_d_no_payment">No payment due now</string>
+    <!-- Plan-pair arms -->
+    <string name="pw_e_title">Start with one week.</string>
+    <string name="pw_e_title_em">one week</string>
+    <string name="pw_e_sub">Free for seven days. Stop any week.</string>
+    <string name="pw_e_go">Start my free week</string>
+    <string name="pw_f_title">One month at a time.</string>
+    <string name="pw_f_title_em">at a time</string>
+    <string name="pw_f_sub">%1$d days free, then month by month.</string>
+    <!-- Exit sheets -->
+    <string name="pw_exit_year">Not ready for a year?</string>
+    <string name="pw_exit_year_em">a year</string>
+    <string name="pw_exit_month">Not ready for a month?</string>
+    <string name="pw_exit_month_em">a month</string>
+    <string name="pw_exit_year_sub">Try a month instead, or keep Free.</string>
+    <string name="pw_exit_month_sub">Try one week instead, or keep Free.</string>
+    <string name="pw_exit_month_go">Try a month free</string>
+    <string name="pw_exit_stay">Stay on Free. Everything you set up keeps working.</string>
+    <string name="pw_exit_free">Free stays yours.</string>
+    <string name="pw_exit_free_em">yours</string>
+    <string name="pw_exit_free_sub">Adult blocking, Breathe, the lock and three rules keep working. Plus waits in You.</string>
+    <string name="pw_keep_free">Keep Free</string>
+    <string name="pw_back_to_plus">Back to Plus</string>
+    <!-- Plus is on -->
+    <string name="pw_on_title">Plus is on.</string>
+    <string name="pw_on_trial">We remind you on %1$s. Nothing is charged before %2$s.</string>
+    <string name="pw_on_paid">Every rule is open.</string>
+    <string name="pw_on_rule">Add a rule</string>
+    <string name="pw_on_today">Go to Today</string>
+    <!-- Gift -->
+    <string name="gift_note_title">A gift for you</string>
+    <string name="gift_note_store">Your first month of Plus is free.</string>
+    <string name="gift_note_nocard">A month of Plus. No card, nothing to cancel.</string>
+    <string name="gift_channel">Plus</string>
+    <string name="gift_channel_body">A gift after you choose Free, and the reminder before a trial ends.</string>
+    <string name="gift_h_title">Your first month is on us.</string>
+    <string name="gift_h_title_em">month</string>
+    <string name="gift_h_remind">We remind you, once.</string>
+    <string name="gift_h_starts">Your plan starts, unless you cancel.</string>
+    <string name="gift_h_go">Open my free month</string>
+    <string name="gift_not_now">Not now</string>
+    <string name="gift_waits">The gift waits in You.</string>
+    <string name="gift_i_title">A month of Plus, no card.</string>
+    <string name="gift_i_title_em">no card</string>
+    <string name="gift_i_sub">Nothing to pay. It ends by itself.</string>
+    <string name="gift_i_go">Open my month</string>
+    <string name="gift_i_ends">On %1$s Plus ends. Nothing is ever charged.</string>
+    <string name="gift_i_on">Plus is on until %1$s.</string>
+    <string name="gift_end_title">Your Plus month ends today.</string>
+    <string name="gift_end_title_em">ends today</string>
+    <string name="gift_end_sub">Every rule you made keeps working. New ones past three need Plus.</string>
+    <string name="gift_end_keep">Keep Plus</string>
+    <string name="gift_card_title">A gift is waiting</string>
+    <string name="gift_card_store">Your first month of Plus, free</string>
+    <string name="gift_card_nocard">A month of Plus, no card</string>
+    <string name="gift_card_end">Your Plus month ends today</string>
+    <!-- Trial reminder -->
+    <string name="trial_note_title">Your Plus trial ends on %1$s</string>
+    <string name="trial_note_body">Nothing to do if you keep it. To stop, cancel in Google Play.</string>
+</resources>

@@ -92,6 +92,7 @@ import androidx.compose.ui.unit.sp
 import app.hisn.android.DnsVpnService
 import app.hisn.android.FocusSession
 import app.hisn.android.GlassMoments
+import app.hisn.android.PlusMoments
 import app.hisn.android.R
 import app.hisn.android.StepIns
 import app.hisn.core.GlassState
@@ -133,6 +134,8 @@ internal fun UnrotTodayScreen(
     // Read off the main thread, again each time the screen returns.
     var resumes by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
+    // Plus's gift card: read again on every return to Today and whenever Plus changes.
+    val giftCard = remember(resumes, UnrotPlus.version.intValue) { PlusMoments.giftCardShown(context) }
     val wins by produceState<WinsSummary?>(null, resumes, state.personal.day) {
         value = if (Wins.disabled) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { Wins.read(context, state) }.getOrNull()
@@ -490,6 +493,10 @@ internal fun UnrotTodayScreen(
 
             // Morning: today's seed as one pill; Change opens the seed sheet.
             val canChange = !cracked && stage <= 0 && UnrotSeeds.canChangeToday(context, forest)
+            // Plus's gift after "Continue with Free", or the end of a gift month: one card until opened.
+            if (giftCard) item(key = "plus-gift") { EnterRise(2) {
+                PlusGiftCard(Modifier.padding(top = 10.dp)) { haptics.nav(); onOpen(PlusMoments.ROUTE_GIFT) }
+            } }
             if (canChange) item(key = "seed") { EnterRise(2) {
                 SeedPill(forest.todayKind, Modifier.padding(top = 4.dp)) { haptics.tap(); seedSheet = true }
             } }

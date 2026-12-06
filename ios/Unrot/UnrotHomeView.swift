@@ -60,6 +60,8 @@ struct UnrotHomeView: View {
         ScrollView {
             VStack(spacing: 0) {
                 header.id("today-top")
+                // A gift after "Continue with Free", or a no-card month's last day (UnlureGift.swift).
+                UnlureGiftCard(now: now)
                 if stacked { stackedRoom(width: geo.size.width) } else { room(jar: jarSize(geo.size)) }
                 growLine.tourSpot(.next)
                 if seedPillShown { seedPill.padding(.top, 4) }

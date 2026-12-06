@@ -2316,6 +2316,7 @@ fun DetailHost(
         unrotEdition && detail == "lines" -> UnrotLinesPage(onBack)
         unrotEdition && detail.startsWith("newrule") -> UnrotRuleSentencePage(state, detail.substringAfter("newrule:", "").ifEmpty { null }, onBack, onNavigate)
         unrotEdition && detail == "plus" -> UnrotPlusScreen(onBack)
+        unrotEdition && detail == app.hisn.android.PlusMoments.ROUTE_GIFT -> UnrotGiftPage(onBack)
         unrotEdition && app.hisn.android.BuildConfig.DEBUG && detail == "wood:preview" -> UnrotWoodPreview(onBack)
         // Unrot has no "Check a site"; an old link opens the lists instead.
         unrotEdition && detail == "sitecheck" -> UnrotListsScreen(state, onBack, onNavigate)

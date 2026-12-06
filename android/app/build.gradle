@@ -119,6 +119,10 @@ android {
         // API policy may object to this for personal self-control; see the store review notes.
         def direct = providers.gradleProperty('hisnDistribution').orNull == 'direct'
         buildConfigField 'boolean', 'SELF_PROTECTION', 'true'
+        // RevenueCat's public Android key (goog_…) for Unlure Plus: it runs the paywall A/B tests
+        // and reads purchases. Set -PunlureRevenueCatKey=… or the same line in ~/.gradle/gradle.properties.
+        // Empty: the app sells through Play directly and splits the paywall tests on the phone itself.
+        buildConfigField 'String', 'REVENUECAT_KEY', '"' + (providers.gradleProperty('unlureRevenueCatKey').orNull ?: '') + '"'
         // "Show all apps" needs QUERY_ALL_PACKAGES to list apps with no launcher icon. Google Play
         // restricts that permission, so only the direct build declares it; the Play build repeats
         // a permission it already has, which adds nothing.
@@ -231,7 +235,11 @@ dependencies {
         implementation 'org.conscrypt:conscrypt-android:2.5.3'
     }
     // Unrot Plus (general edition only): the Islamic edition ships without billing.
-    generalImplementation 'com.android.billingclient:billing:8.0.0'
+    // Play Billing 9 is what RevenueCat 11 is built on (and Play requires 8 or later).
+    generalImplementation 'com.android.billingclient:billing:9.1.0'
+    // RevenueCat: entitlements, offering metadata for the paywall tests, revenue per variant.
+    // Anonymous IDs only; no attributes, no integrations (see design/unlure-paywall-2026-12-06/BUILD.md).
+    generalImplementation 'com.revenuecat.purchases:purchases:11.7.0'
 
     // UI and UX tests for the shell. Test-only; nothing here reaches a release build.
     androidTestImplementation platform('androidx.compose:compose-bom:2026.09.00')

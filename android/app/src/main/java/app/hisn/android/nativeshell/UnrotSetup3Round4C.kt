@@ -315,11 +315,11 @@ internal fun ColumnScope.S3PlusOfferBody(
     S3Sub(stringResource(R.string.s3_plus_free_line), center = true)
     // One plan card, gold-edged. Yearly leads; the chip moves to the next plan the store sells.
     val shown = offer
-    val planName = stringResource(when (shown?.plan ?: PlusPlan.YEARLY) { PlusPlan.YEARLY -> R.string.plus_yearly; PlusPlan.MONTHLY -> R.string.plus_monthly; PlusPlan.LIFETIME -> R.string.plus_lifetime })
+    val planName = stringResource(when (shown?.plan ?: PlusPlan.YEARLY) { PlusPlan.YEARLY -> R.string.plus_yearly; PlusPlan.MONTHLY -> R.string.plus_monthly; PlusPlan.WEEKLY -> R.string.pw_weekly; PlusPlan.LIFETIME -> R.string.plus_lifetime })
     val terms = when {
         shown == null -> stringResource(R.string.s3_plus_price_later)
         else -> {
-            val price = stringResource(when (shown.plan) { PlusPlan.YEARLY -> R.string.plus_price_year; PlusPlan.MONTHLY -> R.string.plus_price_month; PlusPlan.LIFETIME -> R.string.plus_price_once }, shown.price)
+            val price = stringResource(when (shown.plan) { PlusPlan.YEARLY -> R.string.plus_price_year; PlusPlan.MONTHLY -> R.string.plus_price_month; PlusPlan.WEEKLY -> R.string.pw_price_week; PlusPlan.LIFETIME -> R.string.plus_price_once }, shown.price)
             if (shown.trialDays > 0) stringResource(R.string.s3_plus_trial_then, shown.trialDays, price) else price
         }
     }
@@ -333,7 +333,7 @@ internal fun ColumnScope.S3PlusOfferBody(
         }
         if (offers.size > 1 && shown != null) {
             val nextOffer = offers[(offers.indexOf(shown) + 1) % offers.size]
-            val nextName = stringResource(when (nextOffer.plan) { PlusPlan.YEARLY -> R.string.plus_yearly; PlusPlan.MONTHLY -> R.string.plus_monthly; PlusPlan.LIFETIME -> R.string.plus_lifetime })
+            val nextName = stringResource(when (nextOffer.plan) { PlusPlan.YEARLY -> R.string.plus_yearly; PlusPlan.MONTHLY -> R.string.plus_monthly; PlusPlan.WEEKLY -> R.string.pw_weekly; PlusPlan.LIFETIME -> R.string.plus_lifetime })
             Text(stringResource(R.string.s3_plus_instead, nextName), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), color = S3Gold2,
                 modifier = Modifier.clip(CircleShape).background(S3Gold.copy(alpha = .10f))
                     .drawWithContent { drawContent(); drawRoundRect(S3Gold.copy(alpha = .35f), cornerRadius = CornerRadius(size.height / 2), style = Stroke(1.dp.toPx())) }

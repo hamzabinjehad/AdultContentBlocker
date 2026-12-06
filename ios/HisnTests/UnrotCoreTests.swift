@@ -569,6 +569,57 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertTrue(PlusGate.active(now: 1000, paidUntil: 2000, lifetime: false))
         XCTAssertFalse(PlusGate.active(now: 3000, paidUntil: 2000, lifetime: false))
         XCTAssertTrue(PlusGate.active(now: 3000, paidUntil: 0, lifetime: true))
+        XCTAssertTrue(PlusGate.active(now: 3000, paidUntil: 0, lifetime: false, giftUntil: 4000))
+        XCTAssertFalse(PlusGate.active(now: 5000, paidUntil: 0, lifetime: false, giftUntil: 4000))
+    }
+
+    // MARK: - Plus paywall placement, prices and the gift (BUILD.md, 6 Dec)
+
+    func testLocalSplitCoversEveryDesignAndGiftEvenly() {
+        var designs: [PaywallPlacement.Design: Int] = [:], gifts: [PaywallPlacement.Gift: Int] = [:]
+        for roll in UInt32(0)..<1200 {
+            let p = PaywallPlacement.local(roll: roll)
+            XCTAssertEqual(p.plans, .ym)
+            designs[p.design, default: 0] += 1
+            gifts[p.gift, default: 0] += 1
+        }
+        XCTAssertEqual(designs.values.sorted(), [300, 300, 300, 300])
+        XCTAssertEqual(gifts.values.sorted(), [400, 400, 400])
+        XCTAssertEqual(PaywallPlacement.local(roll: 5), PaywallPlacement(design: .b, plans: .ym, gift: .store))
+    }
+
+    func testRemoteMetadataWinsKeyByKey() {
+        let local = PaywallPlacement.local(roll: 5)
+        let all = PaywallPlacement.resolve(remote: ["design": "D", "plans": "wy", "gift": "nocard"], roll: 5)
+        XCTAssertEqual(all, PaywallPlacement(design: .d, plans: .wy, gift: .nocard))
+        let some = PaywallPlacement.resolve(remote: ["plans": "yw", "design": "Z"], roll: 5)
+        XCTAssertEqual(some, PaywallPlacement(design: local.design, plans: .yw, gift: local.gift))
+        XCTAssertEqual(PaywallPlacement.resolve(remote: [:], roll: 5), local)
+    }
+
+    func testSavePercentComesFromStorePrices() {
+        // €29.99 a year against €1.25 a week and €4.99 a month (the mockup's 54% and 50%).
+        XCTAssertEqual(PlusPrices.savePercent(longer: Decimal(string: "29.99")!, shorter: Decimal(string: "1.25")!, periods: 52), 54)
+        XCTAssertEqual(PlusPrices.savePercent(longer: Decimal(string: "29.99")!, shorter: Decimal(string: "4.99")!, periods: 12), 50)
+        XCTAssertEqual(PlusPrices.savePercent(longer: 100, shorter: 1, periods: 52), 0)
+        XCTAssertEqual(PlusPrices.savePercent(longer: 10, shorter: 0, periods: 12), 0)
+        XCTAssertEqual(PlusPrices.daysAYear(minutesADay: 112), 28)
+        XCTAssertEqual(PlusPrices.daysAYear(minutesADay: 0), 0)
+    }
+
+    func testGiftAndTrialReminderNeverComeAtNight() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+        }
+        XCTAssertEqual(PlusGiftClock.due(chosen: at(6, 13, 40), calendar: calendar), at(6, 16, 40))
+        XCTAssertEqual(PlusGiftClock.due(chosen: at(6, 19, 30), calendar: calendar), at(7, 9))
+        XCTAssertEqual(PlusGiftClock.due(chosen: at(6, 1, 0), calendar: calendar), at(6, 9))
+        XCTAssertEqual(PlusGiftClock.due(chosen: at(6, 3, 30), calendar: calendar), at(6, 6, 30))
+        XCTAssertEqual(PlusGiftClock.trialReminder(start: at(6, 14), days: 7, calendar: calendar), at(11, 14))
+        XCTAssertEqual(PlusGiftClock.trialReminder(start: at(6, 23), days: 30, calendar: calendar), calendar.date(from: DateComponents(year: 2027, month: 1, day: 4, hour: 9))!)
+        XCTAssertNil(PlusGiftClock.trialReminder(start: at(6, 14), days: 0, calendar: calendar))
     }
 
     // MARK: - Your wood (same layout as Android's placeTrees)

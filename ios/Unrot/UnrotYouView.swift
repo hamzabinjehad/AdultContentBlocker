@@ -28,6 +28,9 @@ struct UnrotYouView: View {
     var onMore: () -> Void = {}
 
     @State private var showingPlus = false
+    /// While Plus is on sale and not owned, the Plus row opens the person's paywall (UnlurePaywall.swift).
+    @State private var showingPaywall = false
+    @ObservedObject private var plus = UnrotPlusStore.shared
     @State private var showingPrivacy = false
     @State private var showingNote = false
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -42,6 +45,8 @@ struct UnrotYouView: View {
                 group("u.you.yourDay")
                 yourDay
                 group("u.you.more")
+                // A gift kept for later ("Not now" on the gift screen) waits here.
+                UnlureGiftRow()
                 more
                 Text("u.you.privacy").font(.caption).foregroundStyle(UPalette.dim)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
@@ -55,6 +60,10 @@ struct UnrotYouView: View {
         }
         .scrollIndicators(.hidden)
         .sheet(isPresented: $showingPlus) { UnrotPlusSheet() }
+        .fullScreenCover(isPresented: $showingPaywall) {
+            UnlurePaywall(minutesADay: store.answers.beforeMinutes, onFree: { showingPaywall = false },
+                          onDone: { showingPaywall = false })
+        }
         .sheet(isPresented: $showingNote) { CPNotebookSheet(store: store) }
         .navigationDestination(isPresented: $showingPrivacy) { UnrotPrivacyPage() }
         .onAppear {
@@ -193,7 +202,7 @@ struct UnrotYouView: View {
     private var more: some View {
         let share = ShareCard.image(store: store, locale: Locale(identifier: language.isEmpty || language == "system" ? Locale.current.identifier : language))
         return UCard(padding: 14) {
-            Button { showingPlus = true } label: {
+            Button { if UnrotPlusStore.selling && !plus.active { showingPaywall = true } else { showingPlus = true } } label: {
                 YouRow(icon: "plus", title: "u.plus.title", detail: Text("u.plus.rowSub"))
             }
             .buttonStyle(.plain)

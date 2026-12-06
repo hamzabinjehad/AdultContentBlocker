@@ -970,9 +970,88 @@ enum PlusGate {
         }
     }
 
-    /// Plus is on while a subscription runs or for good after a one-time purchase.
-    static func active(now: TimeInterval, paidUntil: TimeInterval, lifetime: Bool) -> Bool {
-        lifetime || paidUntil > now
+    /// Plus is on while a subscription runs, for good after a one-time purchase, or while a
+    /// no-card gift month runs (`giftUntil`, set on this device only).
+    static func active(now: TimeInterval, paidUntil: TimeInterval, lifetime: Bool, giftUntil: TimeInterval = 0) -> Bool {
+        lifetime || paidUntil > now || giftUntil > now
+    }
+}
+
+/// Which Plus paywall a person sees (design/unlure-paywall-2026-12-06/BUILD.md). Three choices,
+/// fixed for good the first time the app needs them, the same keys and values as Android's.
+/// Nothing about blocking is ever part of it.
+struct PaywallPlacement: Equatable {
+    /// The paywall's look: A table, B list, C journey (two pages), D try it first.
+    enum Design: String, CaseIterable { case a = "A", b = "B", c = "C", d = "D" }
+    /// Which two plans, the first one picked: yearly + monthly, week first, month first, yearly + weekly.
+    enum Plans: String, CaseIterable { case ym, wy, my, yw }
+    /// What happens hours after "Continue with Free": nothing, a month free through the store, or a month of Plus with no card.
+    enum Gift: String, CaseIterable { case none, store, nocard }
+
+    var design: Design
+    var plans: Plans
+    var gift: Gift
+
+    /// The local split (round 1), from an anonymous number made once per install and never sent
+    /// anywhere: the design and the gift evenly and independently, plans always yearly + monthly.
+    static func local(roll: UInt32) -> PaywallPlacement {
+        PaywallPlacement(design: Design.allCases[Int(roll % 4)], plans: .ym,
+                         gift: Gift.allCases[Int((roll / 4) % 3)])
+    }
+
+    /// RevenueCat's offering metadata (`design`, `plans`, `gift`) where it has a valid value,
+    /// the local split for each key it lacks.
+    static func resolve(remote: [String: String], roll: UInt32) -> PaywallPlacement {
+        let local = local(roll: roll)
+        return PaywallPlacement(design: remote["design"].flatMap(Design.init(rawValue:)) ?? local.design,
+                                plans: remote["plans"].flatMap(Plans.init(rawValue:)) ?? local.plans,
+                                gift: remote["gift"].flatMap(Gift.init(rawValue:)) ?? local.gift)
+    }
+}
+
+/// The money sums the paywall shows, all from the store's own prices: never a hardcoded price.
+enum PlusPrices {
+    /// "Save N%": how much less the longer plan costs than paying the shorter one `periods` times
+    /// (a year against 52 weeks or 12 months), rounded; 0 when it saves nothing.
+    static func savePercent(longer: Decimal, shorter: Decimal, periods: Int) -> Int {
+        guard shorter > 0, periods > 0 else { return 0 }
+        let ratio = NSDecimalNumber(decimal: longer / (shorter * Decimal(periods))).doubleValue
+        return max(0, Int(((1 - ratio) * 100).rounded()))
+    }
+
+    /// The days a year's feed time adds up to (BUILD.md: minutes × 365 ÷ 1440, rounded); 0 when unknown.
+    static func daysAYear(minutesADay: Int) -> Int {
+        minutesADay > 0 ? Int((Double(minutesADay) * 365 / 1440).rounded()) : 0
+    }
+}
+
+/// When the gift after "Continue with Free" comes, and when a trial's one reminder is sent.
+enum PlusGiftClock {
+    /// The gift is due this long after Free was picked.
+    static let delay: TimeInterval = 3 * 3600
+    /// A gift month, and the store gift's free month, in days.
+    static let monthDays = 30
+    /// A trial's reminder goes out this many days before it ends.
+    static let remindBefore = 2
+
+    /// `date`, unless it falls in the night (22:00–06:00): then 09:00 that morning.
+    static func awake(_ date: Date, calendar: Calendar = .current) -> Date {
+        let hour = calendar.component(.hour, from: date)
+        guard hour >= 22 || hour < 6 else { return date }
+        let morning = hour >= 22 ? calendar.date(byAdding: .day, value: 1, to: date) ?? date : date
+        return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: morning) ?? date
+    }
+
+    /// When the gift is due after Free was picked at `chosen`.
+    static func due(chosen: Date, calendar: Calendar = .current) -> Date {
+        awake(chosen.addingTimeInterval(delay), calendar: calendar)
+    }
+
+    /// The reminder before a trial of `days` started at `start` ends (day 5 of 7, day 28 of 30);
+    /// nil when the trial is too short to remind before it.
+    static func trialReminder(start: Date, days: Int, calendar: Calendar = .current) -> Date? {
+        guard days > remindBefore, let at = calendar.date(byAdding: .day, value: days - remindBefore, to: start) else { return nil }
+        return awake(at, calendar: calendar)
     }
 }
 

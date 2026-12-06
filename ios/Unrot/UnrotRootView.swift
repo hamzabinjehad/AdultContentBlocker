@@ -68,6 +68,7 @@ struct UnrotRootView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .modifier(UnlurePaywallDebugCover())
         .sheet(item: $sheet) { which in sheetView(which) }
         .fullScreenCover(isPresented: $breathing, onDismiss: {
             if afterBreathe != nil { sheet = afterBreathe; afterBreathe = nil }
