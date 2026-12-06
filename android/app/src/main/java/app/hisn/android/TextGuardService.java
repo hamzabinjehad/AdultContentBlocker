@@ -1407,10 +1407,13 @@ public final class TextGuardService extends AccessibilityService {
             boolean searching = searchField != null || inline != null
                     || app.hisn.core.TelegramSearch.botChat(headerText)
                     || app.hisn.core.TelegramSearch.channelChat(headerText);
+            // A large group is a public room: its messages are read, but only as screen text.
+            boolean room = !searching && app.hisn.core.TelegramSearch.largeGroup(headerText);
             String typed = query.toString().trim();
             if (inline != null) typed = typed.isEmpty() ? inline : typed + " " + inline;
             app.hisn.core.TelegramSearch.Sample sample = new app.hisn.core.TelegramSearch.Sample(
-                    typed, headerText, searching ? results.toString().trim() : "");
+                    typed, headerText, searching ? results.toString().trim() : "",
+                    room ? results.toString().trim() : "");
             if (!app.hisn.core.TelegramSearch.blocks(adult, rules.words, sample)) {
                 if (adult == null && rules.adultWordsEnabled) recordInspection(InspectionHealth.Outcome.INCOMPLETE);
                 return false;

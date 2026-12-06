@@ -85,6 +85,27 @@ public final class TelegramSearchTest {
         check(!TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", "City News\n48,210 subscribers",
                 "City News\nThe bridge reopens on Monday\nFootball: the derby ends 2-1")), "an ordinary channel's posts");
 
+        // Groups: a large public room's messages are read as screen text; a small group never is.
+        check(TelegramSearch.groupMembers("Robotics club\n42 members") == 42
+                && TelegramSearch.groupMembers("Hot room\n12,345 members, 230 online") == 12345
+                && TelegramSearch.groupMembers("Room\n1.2K members") == 1200
+                && TelegramSearch.groupMembers("Room\n3M members") == 3_000_000
+                && TelegramSearch.groupMembers("غرفة\n٣٤٥ عضو") == 345
+                && TelegramSearch.groupMembers("غرفة\n1٬250 أعضاء") == 1250, "a group's member count, English and Arabic");
+        check(TelegramSearch.groupMembers("Daily Clips\n12,345 subscribers") == -1
+                && TelegramSearch.groupMembers("Mom\nonline") == -1 && TelegramSearch.groupMembers("Members only") == -1
+                && TelegramSearch.groupMembers(null) == -1, "a channel, a person or a name is not a group");
+        check(TelegramSearch.largeGroup("Room\n200 members") && !TelegramSearch.largeGroup("Family\n12 members"),
+                "large from " + TelegramSearch.LARGE_GROUP + " members");
+        check(TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", "Chill room\n8,412 members, 301 online", "",
+                "Chill room\nWatch free porn videos here\nJoin for more")), "a large group posting adult material");
+        check(!TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", "Gamers\n5,120 members", "",
+                "Gamers\nthat boss fight was so fucked\nhorny for the new update lol\nwho is online tonight")),
+                "people swearing in a large group");
+        check(!TelegramSearch.blocks(adult, none, new TelegramSearch.Sample("", "Porn Addiction Recovery\n2,400 members", "",
+                "Porn Addiction Recovery\nDay 40 without porn, xxx sites blocked\nKeep going brother")),
+                "a large recovery group talking about porn");
+
         // Searches people actually type, in English, Arabic and Franco-Arabic.
         for (String text : new String[] {"porn", "Porn", "p0rn", "xxx", "onlyfans", "onlyfans leaks", "sex videos",
                 "sex chat", "milf", "xnxx", "pornhub", "سكس", "سكسي", "افلام سكس", "سكس عربي", "شرموطه", "sharmota"}) {

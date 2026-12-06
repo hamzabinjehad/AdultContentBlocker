@@ -25,8 +25,18 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
-/** Native TFLite copy of the bundled NSFWJS MobileNetV2, adult inspection only.
+/** Native adult-picture check: Wingman Jr.'s N017 (MobileNetV4, Apache-2.0), the same model and
+ * the same 0.834 bar as the browser extension (extension/visual/decisions.js n017Decision),
+ * converted to TFLite in half precision by android/visual-eval/convert-n017.py (scores match the
+ * extension's copy within 0.001). The picture is fitted, shape kept, on mid grey with ImageNet
+ * colour scaling, the way Wingman prepares it, so the stretched-screen false alarms of the older
+ * model do not arise.
  *
+ * <p>The older NSFWJS MobileNetV2 below stays for two jobs only: judging clothes under a face for
+ * people blur ({@link #people}), loaded the first time that is asked for, and the adult check
+ * itself on a phone where N017 cannot load.</p>
+ *
+ * <p>NSFWJS notes:
  * <p>The model is derived from the same pinned weights as the WebView engine and uses the same
  * 0.70/0.85 Porn/Hentai thresholds and the same centred near-miss second look. Preprocessing is NSFWJS's own bilinear 224×224 with
  * alignCorners and 0..1 normalization. A tall or wide screen is stretched by that resize, so a block
@@ -42,6 +52,12 @@ final class TfliteClassifier implements VisualRuntime {
     /** region.js AGREE_SUM: Porn + Hentai the shape-keeping view needs before a block stands. */
     static final float AGREE_SUM = 0.30f;
     static final String MODEL_SHA256 = "01215075f6e759bac8931310ed95665295bd662eff547f27a33982bcf2cb4d46";
+    static final String N017_ASSET = "n017_f16.tflite";
+    static final String N017_SHA256 = "c970e3bf33d4332f28185ba980ac697f48c64476766ce7c5717c6ef73b072731";
+    /** decisions.js N017_THRESHOLDS: normal is Wingman's neutral point; NEAR (the strict point)
+     * earns a second, centred look; STRONG acts without a second capture. */
+    static final float N017_BLOCK = 0.834f, N017_NEAR = 0.5341f, N017_STRONG = 0.95f;
+    private static final float[] N017_MEAN = {0.485f, 0.456f, 0.406f}, N017_STD = {0.229f, 0.224f, 0.225f};
     private static final String BACKEND = "tflite-cpu";
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
@@ -58,8 +74,10 @@ final class TfliteClassifier implements VisualRuntime {
     private final float[] fractionX = new float[SIZE];
     private static final float[] ZEROS = new float[SIZE * SIZE * 3];
     private final float[][] output = new float[1][5];
-    private volatile Interpreter interpreter;
-    private volatile boolean ready, closed;
+    private final float[][] n017Output = new float[1][1];
+    /** N017 when it loaded; NSFWJS ({@link #interpreter}) is loaded only when needed. */
+    private volatile Interpreter n017, interpreter;
+    private volatile boolean ready, closed, nsfwTried;
 
     TfliteClassifier(Context context, Consumer<String> loaded) {
         this.context = context.getApplicationContext() == null ? context : context.getApplicationContext();
@@ -69,25 +87,43 @@ final class TfliteClassifier implements VisualRuntime {
 
     private void load() {
         try {
-            // The model is stored uncompressed, so mapping avoids a 9.8 MB copy and lets the
-            // interpreter read the weights from the APK page cache.
-            ByteBuffer weights = map();
-            if (!MODEL_SHA256.equals(sha256(weights))) throw new IOException("TFLite model digest mismatch");
-            weights.rewind();
-            Interpreter.Options options = new Interpreter.Options();
-            options.setNumThreads(4);
-            Interpreter created = new Interpreter(weights, options);
-            if (closed) { created.close(); return; }
-            interpreter = created;
-            ready = true;
-            main.post(() -> { if (!closed) loaded.accept("ready"); });
+            n017 = open(N017_ASSET, N017_SHA256);
+            if (closed) { n017.close(); n017 = null; return; }
         } catch (Throwable unavailable) {
-            main.post(() -> { if (!closed) loaded.accept("unknown"); });
+            n017 = null;
+        }
+        // Without N017 the adult check falls back to NSFWJS, which must then load now.
+        if (n017 == null) loadNsfw();
+        ready = n017 != null || interpreter != null;
+        final String state = ready ? "ready" : "unknown";
+        main.post(() -> { if (!closed) loaded.accept(state); });
+    }
+
+    /** On the worker. Loads NSFWJS once; later calls do nothing. */
+    private void loadNsfw() {
+        if (nsfwTried || closed) return;
+        nsfwTried = true;
+        try {
+            Interpreter created = open("nsfw_mobilenet_v2.tflite", MODEL_SHA256);
+            if (closed) created.close(); else interpreter = created;
+        } catch (Throwable unavailable) {
+            interpreter = null;
         }
     }
 
-    private ByteBuffer map() throws IOException {
-        try (AssetFileDescriptor descriptor = context.getAssets().openFd("nsfw_mobilenet_v2.tflite");
+    private Interpreter open(String asset, String digest) throws IOException {
+        // Models are stored uncompressed, so mapping avoids a copy and lets the interpreter read
+        // the weights from the APK page cache.
+        ByteBuffer weights = map(asset);
+        if (!digest.equals(sha256(weights))) throw new IOException("TFLite model digest mismatch: " + asset);
+        weights.rewind();
+        Interpreter.Options options = new Interpreter.Options();
+        options.setNumThreads(4);
+        return new Interpreter(weights, options);
+    }
+
+    private ByteBuffer map(String asset) throws IOException {
+        try (AssetFileDescriptor descriptor = context.getAssets().openFd(asset);
              FileInputStream stream = descriptor.createInputStream();
              FileChannel channel = stream.getChannel()) {
             MappedByteBuffer mapped = channel.map(FileChannel.MapMode.READ_ONLY,
@@ -96,7 +132,7 @@ final class TfliteClassifier implements VisualRuntime {
             return mapped;
         } catch (IOException | RuntimeException unmappable) {
             // A compressed asset or an unusual storage backend cannot be mapped; read it instead.
-            byte[] model = read(context.getAssets().open("nsfw_mobilenet_v2.tflite"));
+            byte[] model = read(context.getAssets().open(asset));
             ByteBuffer copy = ByteBuffer.allocateDirect(model.length).order(ByteOrder.nativeOrder());
             copy.put(model);
             copy.rewind();
@@ -119,8 +155,8 @@ final class TfliteClassifier implements VisualRuntime {
         worker.execute(() -> {
             VisualResult value;
             try {
-                value = classify(source, width, height);
-                if (context != null && "block".equals(value.verdict)) {
+                value = n017 != null ? classifyN017(source, width, height) : classify(source, width, height);
+                if (n017 == null && context != null && "block".equals(value.verdict)) {
                     float[] surrounding = scores(context, screenWidth, screenHeight,
                             0, 0, screenWidth, screenHeight, false);
                     if (surrounding == null) value = new VisualResult("unknown", false);
@@ -147,7 +183,34 @@ final class TfliteClassifier implements VisualRuntime {
         return pixels;
     }
 
-    /** Same rule as the WebView path (decisions.js adultDecision and region.js nearMiss): a full
+    /** The extension's rule (decisions.js n017Decision) on the whole frame, shape kept. A frame
+     * between the strict and the normal bar gets one centred look; a block found that way is never
+     * strong, so the guard waits for a second explicit capture before acting on it. */
+    private VisualResult classifyN017(int[] source, int width, int height) {
+        float full = n017Score(source, width, height, 0, 0, width, height);
+        if (Float.isNaN(full)) return new VisualResult("unknown", false);
+        if (full >= N017_BLOCK) return new VisualResult("block", false, full >= N017_STRONG);
+        if (full >= N017_NEAR) {
+            int cropWidth = Math.max(1, Math.round(width * CROP_FRACTION));
+            int cropHeight = Math.max(1, Math.round(height * CROP_FRACTION));
+            float crop = n017Score(source, width, height, (width - cropWidth) / 2, (height - cropHeight) / 2,
+                    cropWidth, cropHeight);
+            if (!Float.isNaN(crop) && crop >= N017_BLOCK) return new VisualResult("block", false, false);
+        }
+        return new VisualResult("allow", false);
+    }
+
+    /** N017's unsafe score (0..1) for one region, fitted on mid grey, or NaN. */
+    private float n017Score(int[] source, int width, int height, int left, int top, int regionWidth, int regionHeight) {
+        Interpreter current = n017;
+        if (current == null) return Float.NaN;
+        fill(source, width, height, left, top, regionWidth, regionHeight, true, true);
+        current.run(input, n017Output);
+        float score = n017Output[0][0];
+        return Float.isFinite(score) ? score : Float.NaN;
+    }
+
+    /** NSFWJS fallback, the same rule as the WebView path (decisions.js adultDecision and region.js nearMiss): a full
      * frame block, or an uncertain full frame whose centred crop blocks. A crop block is never
      * strong, so the guard always takes a second look before acting on it.
      *
@@ -199,6 +262,7 @@ final class TfliteClassifier implements VisualRuntime {
             worker.execute(() -> {
                 VisualResult value;
                 try {
+                    loadNsfw();
                     float[] out = faces.clone();
                     for (int i = 0; i + 3 < faces.length; i += 4) {
                         int[] torso = PeopleRegions.torso(faces[i], faces[i + 1], faces[i + 2], faces[i + 3], width, height);
@@ -228,6 +292,17 @@ final class TfliteClassifier implements VisualRuntime {
      * With keepShape the region is scaled evenly and centred on mid-grey instead of stretched. */
     private float[] scores(int[] source, int width, int height, int left, int top, int regionWidth,
             int regionHeight, boolean keepShape) {
+        Interpreter current = interpreter;
+        if (current == null) return null;
+        fill(source, width, height, left, top, regionWidth, regionHeight, keepShape, false);
+        current.run(input, output);
+        return output[0].clone();
+    }
+
+    /** Writes one region into the input buffer, bilinear. imagenet: N017's colour scaling and
+     * mid-grey padding in those units; otherwise NSFWJS's 0..1 with 0.5 padding. */
+    private void fill(int[] source, int width, int height, int left, int top, int regionWidth,
+            int regionHeight, boolean keepShape, boolean imagenet) {
         int longer = Math.max(regionWidth, regionHeight);
         int drawWidth = keepShape ? Math.max(1, Math.round(SIZE * regionWidth / (float) longer)) : SIZE;
         int drawHeight = keepShape ? Math.max(1, Math.round(SIZE * regionHeight / (float) longer)) : SIZE;
@@ -248,25 +323,20 @@ final class TfliteClassifier implements VisualRuntime {
             for (int x = 0; x < SIZE; x++) {
                 int dx = x - offsetX;
                 if (paddedRow || dx < 0 || dx >= drawWidth) {
-                    inputFloats.put(0.5f);
-                    inputFloats.put(0.5f);
-                    inputFloats.put(0.5f);
+                    for (int c = 0; c < 3; c++) inputFloats.put(imagenet ? (128 / 255f - N017_MEAN[c]) / N017_STD[c] : 0.5f);
                     continue;
                 }
                 int x0 = sourceX[dx], x1 = Math.min(x0 + 1, width - 1);
                 float fx = fractionX[dx];
                 int p00 = source[row0 + x0], p10 = source[row0 + x1];
                 int p01 = source[row1 + x0], p11 = source[row1 + x1];
-                inputFloats.put(channel(p00, p10, p01, p11, fx, fy, 16));
-                inputFloats.put(channel(p00, p10, p01, p11, fx, fy, 8));
-                inputFloats.put(channel(p00, p10, p01, p11, fx, fy, 0));
+                for (int c = 0; c < 3; c++) {
+                    float value = channel(p00, p10, p01, p11, fx, fy, 16 - 8 * c);
+                    inputFloats.put(imagenet ? (value - N017_MEAN[c]) / N017_STD[c] : value);
+                }
             }
         }
         input.rewind();
-        Interpreter current = interpreter;
-        if (current == null) return null;
-        current.run(input, output);
-        return output[0].clone();
     }
 
     private static float channel(int p00, int p10, int p01, int p11, float fx, float fy, int shift) {
@@ -297,16 +367,18 @@ final class TfliteClassifier implements VisualRuntime {
         }
     }
 
-    @Override public String actualBackend() { return BACKEND; }
+    @Override public String actualBackend() { return n017 != null ? BACKEND + "-n017" : BACKEND; }
 
     @Override public synchronized void close() {
         if (closed) return;
         closed = true;
         ready = false;
         worker.execute(() -> {
-            Interpreter current = interpreter;
+            Interpreter current = interpreter, adult = n017;
             interpreter = null;
+            n017 = null;
             if (current != null) current.close();
+            if (adult != null) adult.close();
         });
         worker.shutdown();
     }

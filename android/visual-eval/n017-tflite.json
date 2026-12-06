@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "model": "Wingman Jr. N017 (MobileNetV4)",
+  "source": "https://github.com/wingman-jr-addon/wingman_jr/tree/bd88a5f318a11813f60b5a456932ada657288d01/models/n017_graph_model",
+  "license": "Apache-2.0 (extension/visual/notices/wingman-n017-Apache-2.0.md)",
+  "conversion": "tfjs graph model -> GraphDef (fused ops split) -> TFLite, float16 weights; convert-n017.py",
+  "tensorflow": "2.16.2",
+  "tflite_asset": "android/app/src/main/assets/n017_f16.tflite",
+  "tflite_bytes": 19786764,
+  "tflite_sha256": "c970e3bf33d4332f28185ba980ac697f48c64476766ce7c5717c6ef73b072731",
+  "input": "1x224x224x3 float32 RGB, picture fitted on rgb(128,128,128), (x/255 - [0.485,0.456,0.406]) / [0.229,0.224,0.225]",
+  "output": "1x1 float32 unsafe score; block >= 0.834, strict >= 0.5341 (extension/visual/decisions.js)",
+  "parity": "24 inputs (20 design-folder pictures, 4 noise): float32 TFLite vs tfjs-cpu float32 max |d| 1.2e-7; float16 TFLite vs tfjs float32 max |d| 0.00076, vs the extension's float16 copy 0.00016",
+  "limits": "No adult-positive pictures were used; all 24 scores were below 0.22."
+}

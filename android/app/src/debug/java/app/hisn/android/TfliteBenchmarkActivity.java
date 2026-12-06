@@ -63,7 +63,7 @@ public final class TfliteBenchmarkActivity extends Activity {
             started = SystemClock.elapsedRealtime();
             report.put("schema", 1).put("version", BuildConfig.VERSION_NAME)
                     .put("engine", "native TFLite float32 MobileNetV2").put("requested_backend", "cpu")
-                    .put("model_sha256", TfliteClassifier.MODEL_SHA256)
+                    .put("model_sha256", TfliteClassifier.MODEL_SHA256).put("n017_sha256", TfliteClassifier.N017_SHA256)
                     .put("device", android.os.Build.MODEL).put("android_sdk", android.os.Build.VERSION.SDK_INT)
                     .put("interval_ms", interval).put("repeats", repeats).put("case_count", cases.length())
                     .put("state", "loading");

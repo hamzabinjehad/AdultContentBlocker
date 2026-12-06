@@ -26,13 +26,18 @@ import java.util.Set;
  *   <li>the whole screen of a channel ("N subscribers" under its title): a channel is a
  *       broadcast to its subscribers, not a conversation, so an adult channel with an innocent
  *       name is caught by what it posts.</li>
+ *   <li>the screen of a large group ({@link #LARGE_GROUP} members or more): adult groups are big
+ *       public rooms that post the same material, while family and friends' groups are small. A
+ *       large group's messages are judged only as screen text ({@link AdultTextPolicy#blocksAnyLine},
+ *       real evidence, never one swear word), so a big gaming or news group where people swear is
+ *       not closed; its title is judged like any header.</li>
  * </ul>
  *
  * <p>Beside the shared adult terms, these surfaces are read for the words Telegram's adult
  * listings are made of ({@link #SLANG}: "cuckold", "sx", the 🔞 sign), which the shared list
  * leaves out because the same words in prose or between people are often not adult.</p>
  *
- * <p>In a chat with a person or group, message text below the title, an ordinary message being
+ * <p>In a chat with a person or a small group, message text below the title, an ordinary message being
  * typed and unopened chats are not read. A post that is only a picture or a video, with no
  * words, is caught by the image layer whenever picture checks are on. Telegram draws its own views and gives them
  * no view IDs, so the search field is found by position: an input field in the top band. The
@@ -125,16 +130,66 @@ public final class TelegramSearch {
         return false;
     }
 
+    /** Members from which a group's screen is read: a public room, not a circle of people. */
+    public static final int LARGE_GROUP = 200;
+
+    private static final java.util.regex.Pattern MEMBERS = java.util.regex.Pattern.compile(
+            "^([\\d.,\\s\u066c\u066b\u0660-\u0669]+?)\\s*([km])?\\s*(members?|عضو|أعضاء|اعضاء|عضوًا|عضوا)(\\s*[,،].*)?$");
+
+    /**
+     * The member count in a group's header ("12,345 members", "1.2K members, 30 online",
+     * "٣٤٥ عضو"), or -1 when the header is not a group's.
+     */
+    public static long groupMembers(String header) {
+        if (header == null) return -1;
+        for (String line : header.split("\n")) {
+            java.util.regex.Matcher match = MEMBERS.matcher(line.trim().toLowerCase(java.util.Locale.ROOT));
+            if (!match.matches()) continue;
+            StringBuilder digits = new StringBuilder();
+            boolean fraction = false;
+            int decimals = 0;
+            String number = match.group(1).trim();
+            for (int at = 0; at < number.length(); at++) {
+                char c = number.charAt(at);
+                if (c >= '\u0660' && c <= '\u0669') c = (char) ('0' + (c - '\u0660'));
+                if (c >= '0' && c <= '9') { digits.append(c); if (fraction) decimals++; }
+                // "1.2K": a dot or Arabic decimal sign before a K or M suffix is a decimal point;
+                // otherwise dots, commas and spaces group thousands.
+                else if ((c == '.' || c == '\u066b') && match.group(2) != null) fraction = true;
+            }
+            if (digits.length() == 0 || digits.length() > 12) return -1;
+            long value = Long.parseLong(digits.toString());
+            if (match.group(2) != null) {
+                value *= "k".equals(match.group(2)) ? 1_000 : 1_000_000;
+                for (int at = 0; at < decimals; at++) value /= 10;
+            }
+            return value;
+        }
+        return -1;
+    }
+
+    /** True when the header is a group's with {@link #LARGE_GROUP} members or more. */
+    public static boolean largeGroup(String header) {
+        return groupMembers(header) >= LARGE_GROUP;
+    }
+
     /** What one look at a Telegram window read. Any part may be empty. */
     public static final class Sample {
         public final String query;
         public final String header;
         public final String results;
+        /** A large group's messages: judged only as screen text, never by {@link #SLANG}. */
+        public final String room;
 
         public Sample(String query, String header, String results) {
+            this(query, header, results, null);
+        }
+
+        public Sample(String query, String header, String results, String room) {
             this.query = query == null ? "" : query;
             this.header = header == null ? "" : header;
             this.results = results == null ? "" : results;
+            this.room = room == null ? "" : room;
         }
     }
 
@@ -147,7 +202,7 @@ public final class TelegramSearch {
      */
     public static boolean blocks(AdultTextPolicy adult, WordMatcher words, Sample sample) {
         if (sample == null) return false;
-        for (String part : new String[] {sample.query, sample.header, sample.results}) {
+        for (String part : new String[] {sample.query, sample.header, sample.results, sample.room}) {
             if (part.isEmpty() || part.length() > MAX_CHARS) continue;
             if (words != null && words.hasMatch(part)) return true;
         }
@@ -155,7 +210,15 @@ public final class TelegramSearch {
         if (slang(adult, sample)) return true;
         if (!sample.query.isEmpty() && sample.query.length() <= MAX_CHARS
                 && adult.blocksQuery(sample.query.replace('\n', ' '))) return true;
-        return names(adult, sample.header) || names(adult, sample.results);
+        return names(adult, sample.header) || names(adult, sample.results) || room(adult, sample);
+    }
+
+    /** A large group's messages: adult only with real evidence on screen, and never in a group
+     * whose title names recovery or blocking. */
+    private static boolean room(AdultTextPolicy adult, Sample sample) {
+        if (sample.room.isEmpty() || sample.room.length() > MAX_CHARS) return false;
+        if (lines(adult, sample.header) == PROTECTIVE) return false;
+        return adult.blocksAnyLine(sample.room);
     }
 
     // Words Telegram's adult search bots, channels and listings are made of, which the shared list
