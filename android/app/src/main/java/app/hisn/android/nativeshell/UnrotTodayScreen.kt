@@ -125,7 +125,8 @@ internal fun UnrotTodayScreen(
     innerPadding: PaddingValues
 ) {
     val context = LocalContext.current
-    val locale = androidx.core.os.ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: java.util.Locale.ENGLISH
+    // The app's own language, as on every other screen (not the phone's system locale).
+    val locale = appLocale()
     val haptics = rememberHisnHaptics()
     val glass = rememberGlass()
 
@@ -386,7 +387,8 @@ internal fun UnrotTodayScreen(
                 val art = R.drawable.unrot_glass_empty
                 val dryNow = forest.todayDry || broken
                 val inside = treeStageArt(glassStage, forest.todayKind, dryNow)
-                val insideSize = treeStageSize(glassStage, dryNow)
+                // It grows through the day, minute by minute (treeLiveSize), instead of jumping at each stage.
+                val insideSize = treeLiveSize(glassStage, treeMinute, dayEnd, dryNow)
                 val crack = when {
                     cracked -> CRACK_WHITE
                     glass.look == GlassState.Look.GOLD -> CRACK_GOLD
@@ -542,6 +544,15 @@ internal fun UnrotTodayScreen(
                 )
             } }
 
+            // The next real reward (UnrotIdeasUnlock.kt): the next seed by time taken back, else the great tree.
+            if (!cracked && !broken) item(key = "next-unlock") { EnterRise(2) {
+                val measured = remember(resumes) { runCatching { Usage.hasAccess(context) }.getOrDefault(false) }
+                val unlock = cpNextUnlock(forest, givenMin, measured)
+                CpNextUnlockStrip(unlock, Modifier.padding(top = 10.dp)) {
+                    haptics.tap(); if (unlock.seed) onOpen("seedbox") else onSelectTab(UNROT_TAB_FOREST)
+                }
+            } }
+
             // Three painted tools: Breathe, Focus, Note. Everything else is on You.
             item(key = "tools") { EnterRise(3) {
                 val focusLeft = remember(now) { (FocusSession.until(context) - now).coerceAtLeast(0L) }
@@ -607,6 +618,12 @@ internal fun UnrotTodayScreen(
                         stringResource(R.string.ah_for_set, stringResource(UnrotAnswers.insteadTitle(purposeToday)).lowercase(locale)), stringResource(R.string.ah_for_set_body),
                         Modifier.padding(top = 10.dp)) { haptics.tap(); Ahead.setPurpose(context, null); aheadTick++ }
                 }
+            } }
+
+            // A line from a book, one a day: short, the book's own words, and who wrote them.
+            if (!cracked) item(key = "book-line") { EnterRise(4) {
+                val line = remember(personToday) { UnrotLines.load(context)?.daily(personToday, 0) }
+                if (line != null) TodayBookLine(line, Modifier.padding(top = 10.dp)) { haptics.nav(); onOpen("lines") }
             } }
         }
 
@@ -901,9 +918,10 @@ private fun LiveGlass(art: Int, still: Boolean, night: Boolean, air: Int, modifi
                     )
                 }
         )
-        androidx.compose.animation.Crossfade(targetState = Triple(art, inside, insideSize), animationSpec = tween(if (reduce) 0 else 900), label = "glass art") { res ->
+        // Only the jar's own picture cross-fades here; the tree inside changes by itself (JarArt).
+        androidx.compose.animation.Crossfade(targetState = art, animationSpec = tween(if (reduce) 0 else 900), label = "glass art") { res ->
             JarArt(
-                res.first, res.second, res.third, filter,
+                res, inside, insideSize, filter, live = !still,
                 modifier = Modifier.fillMaxSize()
                     .graphicsLayer {
                         compositingStrategy = CompositingStrategy.Offscreen
@@ -951,16 +969,41 @@ private fun LiveGlass(art: Int, still: Boolean, night: Boolean, air: Int, modifi
  * ([inside], [insideSize] as a share of the jar). The glass's own looks come whole.
  */
 @Composable
-private fun JarArt(art: Int, inside: Int?, insideSize: Float, filter: ColorFilter?, modifier: Modifier = Modifier) {
+private fun JarArt(art: Int, inside: Int?, insideSize: Float, filter: ColorFilter?, modifier: Modifier = Modifier, live: Boolean = false) {
     val dome = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.unrot_glass_dome)
+    val reduce = LocalReduceMotion.current
     androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
         Image(painterResource(art), contentDescription = null, contentScale = ContentScale.Crop, colorFilter = filter, modifier = Modifier.fillMaxSize())
         if (inside != null) {
-            val side = maxWidth * insideSize
-            Image(
-                painterResource(inside), contentDescription = null, contentScale = ContentScale.Fit, colorFilter = filter,
-                modifier = Modifier.size(side).offset(x = (maxWidth - side) / 2, y = maxHeight * .715f - side * .93f)
-            )
+            // The tree's size glides to where the clock puts it: it grows, it never jumps.
+            val grown by androidx.compose.animation.core.animateFloatAsState(
+                insideSize, tween(if (reduce) 0 else 1400, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "tree size")
+            // A slow sway from the root, as in still air under glass. Read in the layer, so nothing recomposes.
+            val sway = if (live && !reduce) rememberInfiniteTransition(label = "tree").animateFloat(
+                -1f, 1f, infiniteRepeatable(tween(4600, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse), label = "sway")
+            else null
+            val root = TransformOrigin(.5f, .715f)
+            // A new stage: the old picture sinks back and the new one rises out of the soil.
+            androidx.compose.animation.AnimatedContent(
+                targetState = inside,
+                transitionSpec = {
+                    if (reduce) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                    else (androidx.compose.animation.fadeIn(tween(650, delayMillis = 180)) +
+                        androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = .58f, stiffness = 110f), initialScale = .5f, transformOrigin = root)) togetherWith
+                        (androidx.compose.animation.fadeOut(tween(420)) + androidx.compose.animation.scaleOut(tween(420), targetScale = .82f, transformOrigin = root))
+                },
+                modifier = Modifier.fillMaxSize(), label = "tree"
+            ) { res ->
+                Box(Modifier.fillMaxSize()) {
+                    val side = this@BoxWithConstraints.maxWidth * grown
+                    Image(
+                        painterResource(res), contentDescription = null, contentScale = ContentScale.Fit, colorFilter = filter,
+                        modifier = Modifier.size(side)
+                            .offset(x = (this@BoxWithConstraints.maxWidth - side) / 2, y = this@BoxWithConstraints.maxHeight * .715f - side * .93f)
+                            .graphicsLayer { rotationZ = (sway?.value ?: 0f) * 1.1f; transformOrigin = TransformOrigin(.5f, .93f) }
+                    )
+                }
+            }
             // the dome's glass over the tree, so the tree stands inside the glass, not on it
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 drawImage(dome, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
@@ -1139,7 +1182,7 @@ private fun HelpBar(sealing: Boolean, onHelp: () -> Unit, onHard: () -> Unit, mo
         .padding(top = 44.dp).padding(horizontal = Edge), horizontalAlignment = Alignment.CenterHorizontally) {
         val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 58.dp).touchLift(interaction, 0.975f)
+            Modifier.fillMaxWidth().heightIn(min = 58.dp).coachTarget("today-helpnow").touchLift(interaction, 0.975f)
                 .drawBehind {
                     // the button's own warm light on the page under it
                     drawOval(Brush.radialGradient(listOf(gold.copy(alpha = .20f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height), radius = size.width * .46f),
@@ -1256,6 +1299,7 @@ internal fun UnrotTodayMoreSheet(
                 MoreItem(R.drawable.unrot_3d_leaf, stringResource(R.string.tab_forest), then { onTab(UNROT_TAB_FOREST) })
                 MoreItem(R.drawable.unrot_3d_trophy, stringResource(R.string.bo_more_seeds), then { onOpen("seedbox") })
                 MoreItem(R.drawable.unrot_3d_pencil, stringResource(R.string.ut_more_notes), then { onOpen("notes") })
+                MoreItem(R.drawable.unrot_3d_book, stringResource(R.string.ln_title), then { onOpen("lines") })
                 MoreItem(R.drawable.unrot_3d_tick, stringResource(R.string.ut_more_checkin), then(onCheckIn))
             }
         }

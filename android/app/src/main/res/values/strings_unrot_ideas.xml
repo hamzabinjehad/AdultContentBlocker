@@ -29,13 +29,13 @@
     <string name="cg_title">Close your glass</string>
     <string name="cg_title_done">Your glass is closed</string>
     <string name="cg_sub">Three switches. Each one says what it is for.</string>
-    <string name="cg_why_apps">So feeds can be paused. Unlure reads the app on screen and its visible text, on this phone only, never what you type.</string>
+    <string name="cg_why_apps">So feeds can be paused. Unlure reads the app on screen and its visible text, on this phone only.</string>
     <string name="cg_why_sites">Closes adult sites in every browser, on this phone.</string>
     <string name="cg_why_words">Stops adult searches inside apps before the results load.</string>
     <string name="cg_also">Also helps</string>
     <string name="cg_usage">Show me my day</string>
     <string name="cg_usage_why">Usage access lets Unlure count your minutes. Only you see them.</string>
-    <string name="cg_private">Everything stays on this phone. No account.</string>
+    <string name="cg_private">Your answers and name stay on this phone. No account.</string>
     <string name="cg_first">Turn on the first switch</string>
     <string name="cg_next">Good. Close the next one</string>
     <string name="cg_done_day">It is closed. Show me my day</string>
@@ -183,7 +183,7 @@
     <string name="dy_next">I can do that</string>
     <string name="wv_hold">Press and hold. Stay on it until it passes.</string>
     <string name="wv_again">You let go. Press and hold again.</string>
-    <string name="op_foot">About 4 minutes. Everything stays on this phone.</string>
+    <string name="op_foot">Your answers and name stay on this phone.</string>
     <string name="nw_1">It is not willpower.</string>
     <string name="nw_2">It is design.</string>
     <string name="nw_3">Large teams work to keep you on that feed.</string>
@@ -223,7 +223,7 @@
     <string name="ob2_hello_time_body">A breath before the feeds you pick, limits you set, quiet nights.</string>
     <string name="ob2_hello_tree">A tree for every clean day</string>
     <string name="ob2_hello_tree_body">Your forest only grows. A bad day costs one tree, never the forest.</string>
-    <string name="ob2_quick">Quick start: just turn on the Shield</string>
+    <string name="ob2_quick">Turn on protection</string>
     <string name="demo_0_eyebrow">See it work · 1 of 4</string>
     <string name="demo_0_title">An adult page opens. It closes before it loads.</string>
     <string name="demo_0_word">closes</string>
@@ -272,4 +272,28 @@
     <string name="ob2_plant_eq_body">“Was today clean?” One honest tap.</string>
     <string name="ob2_plant_go">Plant it</string>
     <string name="ob2_plant_foot">First tree tonight. First great tree after %1$d clean days in a row.</string>
+
+    <!-- Setup premium pass (v89): the five parts and the chapter moments. -->
+    <string name="sp_tap">Tap to continue</string>
+    <string name="sp_rail_spoken">Part %1$d of %2$d</string>
+    <string name="sp_part_1">Your problem</string>
+    <string name="sp_part_2">What it does</string>
+    <string name="sp_part_3">We can stop it</string>
+    <string name="sp_part_4">How it works</string>
+    <string name="sp_part_5">Your plan</string>
+    <string name="sp_rail_1">Problem</string>
+    <string name="sp_rail_2">What it does</string>
+    <string name="sp_rail_3">The fix</string>
+    <string name="sp_rail_4">How</string>
+    <string name="sp_rail_5">Plan</string>
+    <string name="sp_ch_1">First, your problem</string>
+    <string name="sp_ch_1_line">A few quick questions.</string>
+    <string name="sp_ch_2">What it does to you</string>
+    <string name="sp_ch_2_line">See what it costs you, so the fix makes sense.</string>
+    <string name="sp_ch_3">We can stop it</string>
+    <string name="sp_ch_3_line">Every trick gets an answer.</string>
+    <string name="sp_ch_4">How it works</string>
+    <string name="sp_ch_4_line">See it before you switch anything on.</string>
+    <string name="sp_ch_5">Now, build your plan</string>
+    <string name="sp_ch_5_line">About two minutes.</string>
 </resources>

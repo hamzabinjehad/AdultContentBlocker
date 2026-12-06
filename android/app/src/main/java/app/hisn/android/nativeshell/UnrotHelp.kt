@@ -159,15 +159,13 @@ internal fun Modifier.tourTarget(key: String): Modifier =
     onGloballyPositioned { Tour.targets[key] = it.boundsInRoot() }
 
 /**
- * The first visit to Today: the hand shows the one thing that does not look like a button (UnrotCoach.kt).
- * The owner asked on 27 Nov 2026 not to explain everything with the hand, so plain buttons get no hint.
- * It replaced the older three-stop tour, whose stops no longer matched the rebuilt Today; a person
- * who finished that tour is not shown Today's hints again.
+ * The first visit to Today, right after setup: three stops lit on the real controls, today's tree,
+ * Help now and Protect (UnrotIdeasTour.kt), once; "Show the hints again" on You brings it back.
+ * A person who finished an older tour is not shown it again.
  */
 @Composable
 internal fun UnrotTour(tab: Int = 0) {
     val context = LocalContext.current
-    // One hint only: tapping the plant is the one thing on Today that does not look like a button.
-    if (tab == 0 && !Tour.done(context)) UnrotCoach("today", listOf(
-        CoachHint("today-plant", R.string.co_plant_t, R.string.co_plant_b, CoachMove.Tap, round = true)))
+    // Idea 1 (UnrotIdeasTour.kt): three stops lit on the real controls, the plant, Help now and Protect.
+    if (tab == 0 && !Tour.done(context)) UnrotIdeasTour()
 }

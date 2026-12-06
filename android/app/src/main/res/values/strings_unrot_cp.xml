@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Six ideas from the CleanPath study (UnrotIdeas*.kt). English only, Unlure only. -->
+
+    <!-- 1. The three-stop tour of Today -->
+    <string name="cp_tour_plant_t">Today’s tree</string>
+    <string name="cp_tour_plant_b">It grows through the day. Tap it to see how.</string>
+    <string name="cp_tour_help_t">Help now</string>
+    <string name="cp_tour_help_b">Hit an urge? Tap here.</string>
+    <string name="cp_tour_protect_t">Protect</string>
+    <string name="cp_tour_protect_b">Your doors and rules live here.</string>
+    <string name="cp_tour_step">%1$d of %2$d</string>
+    <string name="cp_tour_next">Next</string>
+    <string name="cp_tour_done">Done</string>
+    <string name="cp_tour_skip">Skip</string>
+    <string name="cp_tour_again">Show the tour again</string>
+
+    <!-- 2. The next unlock -->
+    <string name="cp_unlock_seed">%1$s seed</string>
+    <string name="cp_unlock_seed_left">%1$s to go</string>
+    <string name="cp_unlock_great">Great tree</string>
+    <plurals name="cp_unlock_days_left">
+        <item quantity="one">%d day to go</item>
+        <item quantity="other">%d days to go</item>
+    </plurals>
+    <string name="cp_unlock_seed_desc">%1$s seed opens after %2$s more taken back. Opens the seed box.</string>
+    <string name="cp_unlock_great_desc">A great tree after 30 clean days in a row. %1$s. Opens the forest.</string>
+
+    <!-- 3. Breath length -->
+    <string name="cp_breath_label">Length</string>
+    <plurals name="cp_breaths">
+        <item quantity="one">%d breath</item>
+        <item quantity="other">%d breaths</item>
+    </plurals>
+    <string name="cp_breath_line">%1$s · %2$s</string>
+
+    <!-- 4. Instead, started -->
+    <string name="cp_instead_title">Instead</string>
+    <string name="cp_instead_start">Start</string>
+    <string name="cp_instead_start_desc">Start %1$s</string>
+    <string name="cp_instead_minutes">%1$d min</string>
+    <string name="cp_instead_length_desc">%1$d minutes</string>
+    <string name="cp_instead_done">Done</string>
+    <string name="cp_instead_close">Close</string>
+    <string name="cp_instead_up">Time’s up. Well done.</string>
+    <string name="cp_instead_call">Open the phone</string>
+    <string name="cp_instead_feeds">Feeds stay closed for 10 min.</string>
+    <string name="cp_instead_back">Back</string>
+    <plurals name="cp_instead_count">
+        <item quantity="one">Done. The first time.</item>
+        <item quantity="other">Done. %d times now.</item>
+    </plurals>
+    <string name="cp_instead_well">You chose your time well.</string>
+
+    <!-- 5. The notebook -->
+    <string name="cp_note_open">Open your note</string>
+    <string name="cp_note_close">Close your note</string>
+    <string name="cp_note_cover_desc">Your notebook, %1$s</string>
+    <string name="cp_note_kept">Kept for the hard moment.</string>
+    <string name="cp_note_edit">Edit</string>
+
+    <!-- 6. The note, replayed -->
+    <string name="cp_replay_from">— you, %1$s</string>
+    <string name="cp_replay_from_plain">— you, earlier</string>
+    <string name="cp_replay_ok">I remember</string>
+    <string name="cp_replay_skip">Show the whole note</string>
+</resources>

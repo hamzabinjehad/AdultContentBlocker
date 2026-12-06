@@ -227,23 +227,19 @@ internal fun UnrotInsteadSheet(state: HisnState, onDismiss: () -> Unit) {
     val haptics = rememberHisnHaptics()
     val picks = remember { UnrotAnswers.instead(context).let { mine -> UnrotAnswers.INSTEAD.filter { mine.isEmpty() || it in mine } } }
     val apps = remember { FeedHistories.feedApps(context, state) }
-    var started by remember { mutableStateOf<String?>(null) }
+    // A tap starts the pick on its own calm page (UnrotIdeasInstead.kt), with the feeds closed meanwhile when it can.
+    var session by remember { mutableStateOf<CpPick?>(null) }
+    var feedsClosed by remember { mutableStateOf(false) }
+    val res = androidx.compose.ui.platform.LocalResources.current
+    session?.let { pick ->
+        CpInsteadSessionDialog(pick, onClose = { session = null; onDismiss() },
+            line = if (feedsClosed) stringResource(R.string.cp_instead_feeds) else null)
+    }
     GlassSheet(onDismiss) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 22.dp).padding(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            val chosen = started
-            if (chosen != null) {
-                Text(stringResource(R.string.instead_go, chosen), style = MaterialTheme.typography.headlineSmall.storySerif(),
-                    modifier = Modifier.semantics { heading() })
-                Text(
-                    stringResource(if (state.apps.on && apps.isNotEmpty()) R.string.instead_go_closed else R.string.instead_go_open),
-                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text(stringResource(R.string.instead_go_done)) }
-                return@Column
-            }
             Text(stringResource(R.string.instead_sheet_title), style = MaterialTheme.typography.headlineSmall.storySerif(),
                 modifier = Modifier.semantics { heading() })
             Text(stringResource(R.string.instead_sheet_body), style = MaterialTheme.typography.bodyMedium,
@@ -255,10 +251,11 @@ internal fun UnrotInsteadSheet(state: HisnState, onDismiss: () -> Unit) {
                         .background(Color(0xFF1A1915), RoundedCornerShape(18.dp))
                         .clickable(role = Role.Button) {
                             haptics.confirm()
+                            feedsClosed = false
                             if (state.apps.on && apps.isNotEmpty() && FocusSession.until(context) <= System.currentTimeMillis()) {
-                                FocusSession.start(context, 10, apps.toSet())
+                                FocusSession.start(context, 10, apps.toSet()); feedsClosed = true
                             }
-                            started = action
+                            session = CpPick(key, res.getString(UnrotAnswers.insteadTitle(key)), CpInstead.art(key))
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,

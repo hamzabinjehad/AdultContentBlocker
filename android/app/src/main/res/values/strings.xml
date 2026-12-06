@@ -40,7 +40,12 @@
     <string name="dns_tcp_stats">TCP DNS queries: %1$d · Replies prepared: %2$d · UDP retry signals: %3$d</string>
     <string name="dns_summary">%1$s\n%2$s\n%3$s\n%4$s\n%5$s\n%6$s\n%7$s</string>
     <string name="dns_notification_title">Hisn DNS filtering</string>
-    <string name="dns_notification_body">Open Hisn for connection status and coverage.</string>
+    <string name="dns_notification_body">DNS filtering runs in the background. Open Hisn to check coverage.</string>
+    <string name="protection_notification_title">Hisn protection</string>
+    <string name="protection_notification_guard">App protection is running in the background.</string>
+    <string name="protection_notification_stop">Stop protection</string>
+    <string name="protection_notification_uninstall">Uninstall</string>
+    <string name="protection_notification_locked">Turn off Keep installed or wait for your protection lock to end before stopping protection.</string>
     <string name="dns_channel">DNS filtering status</string>
     <string name="dns_notification_private_dns">DNS tunnel connected · Android Private DNS can bypass Hisn</string>
     <string name="dns_alert_channel">DNS filtering alerts</string>
@@ -486,8 +491,7 @@
     <string name="shield_home">Go to home screen</string>
     <string name="accessibility_disclosure_direct">Hisn uses Android accessibility to identify selected apps and inspect their visible text. If you separately enable image/video checks, Hisn also takes transient screenshots of selected app windows; review that option’s separate disclosure in Rules. Your app restrictions, daily schedule or matching words can return you to the home screen and show a restriction notice.\n\nIn this direct build, if you turn on either screen-guard switch or start a protection lock, Hisn also reads the visible text of Settings, the package installer and Play Store windows to recognise Hisn’s own uninstall, App info, device-admin and accessibility screens and a new app’s Install confirmation, and of System UI windows (the power menu, which shares System UI with the notification shade) to recognise the Safe Mode prompt. It closes those screens and then shows the protection page.\n\nText is processed on this device and is not saved or sent to a server. Input fields, password fields and their child elements are skipped where Android identifies them. Some sensitive text may still appear in ordinary labels or messages. Select only apps you want inspected.\n\nThis cannot read every app or guarantee a block before content appears. Enable Hisn manually in the next settings screen if you agree.</string>
     <string name="boot_shield_title">Hisn is starting protection</string>
-    <string name="boot_shield_body">You chose to keep Hisn installed. The phone opens again in a minute, once Hisn’s guard is running.</string>
-    <string name="boot_shield_waiting">Waiting for Hisn’s accessibility service…</string>
+    <string name="boot_shield_body">Protection is starting in the background. This screen closes after one minute.</string>
     <string name="boot_shield_permission">To also cover the first minute after a restart, allow Hisn to display over other apps.</string>
     <!-- UI refresh: shared labels for the page structure, states and accessible disclosure. -->
     <string name="show_details">Show details</string>
@@ -1282,7 +1286,7 @@
         <item quantity="one">First pause today</item>
         <item quantity="other">%1$d pauses today</item>
     </plurals>
-    <string name="unrot_setup_start">Set it up · 4 min</string>
+    <string name="unrot_setup_start">Take the guided setup</string>
     <string name="unrot_setup_skip">Skip for now</string>
     <string name="unrot_setup_next">Next</string>
     <string name="unrot_setup_back">Back</string>
@@ -1336,12 +1340,12 @@
     <string name="unrot_setup_save_note">Save my note</string>
     <string name="unrot_setup_skip_note">Skip for now</string>
     <string name="unrot_setup_switches_title">Last step: switch it on.</string>
-    <string name="unrot_setup_switches_body">Android asks for these. Each one does one job, and nothing leaves your phone.</string>
+    <string name="unrot_setup_switches_body">Android asks for these. Each one does one job.</string>
     <string name="unrot_setup_not_saved">Your choices could not be saved because a protection lock is running. You can change them in Rules when it ends.</string>
     <string name="unrot_setup_switch_apps">See which app is open</string>
-    <string name="unrot_setup_switch_apps_body">To pause, limit and close feeds. It reads the app on screen and its visible text, on this phone only, never what you type.</string>
+    <string name="unrot_setup_switch_apps_body">To pause, limit and close feeds. It reads the app on screen and its visible text, on this phone only.</string>
     <string name="unrot_setup_switch_sites">Filter websites</string>
-    <string name="unrot_setup_switch_sites_body">A local filter for adult sites. No browsing leaves the phone.</string>
+    <string name="unrot_setup_switch_sites_body">Adult sites close in every browser. Only site names are checked, never pages.</string>
     <string name="unrot_setup_switch_words">Adult words in apps</string>
     <string name="unrot_setup_switch_words_body">Closes a page when adult words or tags appear.</string>
     <string name="unrot_setup_turn_on">Turn on</string>
@@ -1793,7 +1797,7 @@
     <string name="today_quiet_soon">Quiet hours start at %1$s · in %2$s</string>
     <string name="today_quiet_at">Quiet hours start at %1$s</string>
     <string name="today_peak_hint">The pull is usually strongest around %1$s.</string>
-    <string name="rules_unrot_intro">Grouped by what they do. Everything here stays on this phone.</string>
+    <string name="rules_unrot_intro">Grouped by what they do. Your rules stay on this phone.</string>
     <string name="rules_group_close">What closes</string>
     <string name="rules_group_wait">What waits or runs out</string>
     <string name="rules_group_adult">Adult content</string>
@@ -1921,8 +1925,8 @@
     <string name="how_2_b">A feed? It closes. A wait? A breath first. Limit used up? Closed till tomorrow.</string>
     <string name="how_3_t">Websites pass a filter on the phone</string>
     <string name="how_3_b">Adult sites stop before they load, in every browser.</string>
-    <string name="how_4_t">Nothing leaves the phone</string>
-    <string name="how_4_b">No account, no history, no server that sees what you do.</string>
+    <string name="how_4_t">No account, no history</string>
+    <string name="how_4_b">Nothing you do is saved or sent. The website filter asks a family-safe DNS service about site names only.</string>
     <string name="how_stops">Where it stops</string>
     <string name="how_stops_body">A second phone profile, a computer, or switching the layers off in Android’s settings.</string>
     <string name="how_bypass_link">What can bypass Hisn</string>
@@ -2367,7 +2371,7 @@
     <string name="solve_time_fix">Daily limits and Focus, when you say so.</string>
     <string name="solve_adult_problem">Adult content is one tap away.</string>
     <string name="solve_adult_fix">Blocked in every browser and app.</string>
-    <string name="solve_foot">All of it runs on this phone. No account, nothing uploaded.</string>
+    <string name="solve_foot">No account. Nothing you do is saved.</string>
     <string name="done_quiet_window">%1$s – %2$s</string>
     <string name="done_adult_title">Adult sites and images</string>
     <string name="done_adult_body">Blocked</string>
@@ -2396,11 +2400,11 @@
     <string name="setup_sites_move1">Tap Turn on below</string>
     <string name="setup_sites_move2">Android asks to set up a connection. Tap OK</string>
     <string name="setup_sites_move3">The key icon at the top of the screen means it is on</string>
-    <string name="setup_sites_why_long">Android calls this a VPN, but nothing leaves your phone. Hisn checks each website name against its list on the phone and stops adult sites before they load.</string>
+    <string name="setup_sites_why_long">Android calls this a VPN, but your traffic is not sent through anyone’s server. Hisn checks each website’s name against its list on the phone, then asks a family-safe DNS service. Adult sites stop before they load. Pages are never read.</string>
     <string name="setup_watch_move1">Tap Open settings</string>
     <string name="setup_watch_move2">Find Hisn in the list and tap it. On some phones it is under Downloaded apps or Installed apps</string>
     <string name="setup_watch_move3">Turn on Use Hisn, then come back here</string>
-    <string name="setup_watch_why_long">Android calls this Accessibility. Hisn uses it only to see which app is on screen, so it can close a feed or start a limit. It does not read your messages, and nothing leaves the phone.</string>
+    <string name="setup_watch_why_long">Android calls this Accessibility. Hisn uses it to see which app is on screen, so it can close a feed or start a limit. With the adult words check on, it also reads the words on screen, on the phone. Nothing it reads is kept or sent.</string>
     <string name="setup_usage_move1">Tap Open settings</string>
     <string name="setup_usage_move2">Find Hisn in the list and tap it</string>
     <string name="setup_usage_move3">Turn on Permit usage access, then come back here</string>
@@ -2706,7 +2710,7 @@
     <string name="plus_rules">As many app rules as you need</string>
     <string name="plus_rules_sub">Free keeps three waits or limits</string>
     <string name="plus_support">An app with no ads</string>
-    <string name="plus_support_sub">Nothing is sold and nothing leaves your phone. Plus is how this is paid for</string>
+    <string name="plus_support_sub">No ads, and nothing is sold. Plus is how this is paid for</string>
     <string name="plus_free">Free, for ever</string>
     <string name="plus_free_block">Blocking adult content, all of it</string>
     <string name="plus_free_breathe">Breathe, Help now and your forest</string>

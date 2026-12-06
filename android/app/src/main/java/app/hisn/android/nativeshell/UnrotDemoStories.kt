@@ -74,12 +74,19 @@ private fun ramp(from: Float, to: Float, p: Float): Float { val c = ((p - from) 
  * which legend line is happening, 0..2.
  */
 @Composable
-internal fun DemoStory(shown: Int): Int {
+internal fun DemoStory(shown: Int, reason: String = "", apps: List<String> = emptyList()): Pair<Int, Int> {
+    // Round 4: the adult page has its own film with the prototype's timings (UnrotSetup3Round4C.kt).
+    if (shown == 0) return S3AdultFilm(reason) to 0
     // The three feed films keep their own numbers (0..2); the adult page is the new first one.
     val page = shown - 1
     val reduce = LocalReduceMotion.current
     val t = rememberInfiniteTransition(label = "demo")
-    val raw by t.animateFloat(0f, 1f, infiniteRepeatable(tween(8200, easing = LinearEasing)), label = "p")
+    // One loop is 8.4 s (prototype); four loops in a row, so the breath film can name a new app each loop.
+    val loops = apps.size.coerceAtLeast(1)
+    val clock by t.animateFloat(0f, loops.toFloat(), infiniteRepeatable(tween(8400 * loops, easing = LinearEasing)), label = "p")
+    val loop = if (reduce) 0 else clock.toInt().coerceIn(0, loops - 1)
+    val raw = clock - clock.toInt()
+    val app = apps.getOrNull(loop).orEmpty()
     val p = if (reduce) (if (page == 1) .60f else .70f) else raw
     val marks = when (page) { -1 -> floatArrayOf(.36f, .72f); 0 -> floatArrayOf(.22f, .58f); 1 -> floatArrayOf(.22f, .72f); else -> floatArrayOf(.34f, .60f) }
     val step = if (p < marks[0]) 0 else if (p < marks[1]) 1 else 2
@@ -93,7 +100,7 @@ internal fun DemoStory(shown: Int): Int {
                 scaleX = FRAME_W / INNER_W.toFloat(); scaleY = scaleX
                 alpha = if (reduce) 1f else ramp(0f, .04f, p) * (1f - ramp(.95f, 1f, p))
             }) {
-                when (page) { -1 -> AdultPageCloses(p); 0 -> FeedCloses(p); 1 -> BreathFirst(p); else -> NightFalls(p) }
+                when (page) { -1 -> AdultPageCloses(p); 0 -> FeedCloses(p); 1 -> BreathFirst(p, app); else -> NightFalls(p) }
             }
             if (!reduce) when (page) {
                 -1 -> StoryHand(.50f, .075f, ramp(.04f, .10f, p) * (1f - ramp(.18f, .24f, p)), ramp(.11f, .14f, p) * (1f - ramp(.16f, .19f, p)), (p - .14f) / .10f)
@@ -106,7 +113,7 @@ internal fun DemoStory(shown: Int): Int {
             }
         }
     }
-    return step
+    return step to loop
 }
 
 /** The brass finger at a place in the little phone ([fx], [fy] of its size): how far it has come in, how hard it presses, and the ring from its touch. */
@@ -249,7 +256,7 @@ private fun HomeGrid(asleep: Float = 0f, awake: Float = 0f) {
 }
 
 @Composable
-private fun BreathFirst(p: Float) {
+private fun BreathFirst(p: Float, app: String = "") {
     val up = ramp(.20f, .27f, p)
     Box(Modifier.fillMaxSize().background(Color(0xFF101012))) {
         HomeGrid()
@@ -268,7 +275,7 @@ private fun BreathFirst(p: Float) {
                 color = DInk, modifier = Modifier.padding(top = 20.dp))
             Column(Modifier.padding(top = 30.dp).graphicsLayer { alpha = ramp(.70f, .76f, p) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 UnrotGoldButton(stringResource(R.string.try_live_close), Modifier.fillMaxWidth()) { }
-                Text(stringResource(R.string.demo_open_anyway), style = MaterialTheme.typography.bodyLarge, color = DMut, modifier = Modifier.padding(top = 14.dp))
+                Text(if (app.isNotEmpty()) stringResource(R.string.s3_demo_open_app, app) else stringResource(R.string.demo_open_anyway), style = MaterialTheme.typography.bodyLarge, color = DMut, modifier = Modifier.padding(top = 14.dp))
             }
         }
     }

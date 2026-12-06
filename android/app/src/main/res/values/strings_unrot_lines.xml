@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lines from books: Today's card and the page with every line -->
+    <string name="ln_title">From books</string>
+    <string name="ln_today">From a book</string>
+    <string name="ln_search">Search words, authors, books</string>
+    <string name="ln_clear">Clear search</string>
+    <string name="ln_all">All</string>
+    <string name="ln_t_urge">Urges</string>
+    <string name="ln_t_habit">Habits</string>
+    <string name="ln_t_time">Time</string>
+    <string name="ln_t_focus">Focus</string>
+    <string name="ln_t_self">Self-mastery</string>
+    <string name="ln_t_fall">After a slip</string>
+    <string name="ln_none">No lines found.</string>
+    <string name="ln_byline">%1$s, %2$s</string>
+    <string name="ln_place_tr">%1$s · tr. %2$s</string>
+    <string name="ln_share">Share</string>
+</resources>

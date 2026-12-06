@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lines from books: Today's card and the page with every line -->
+    <string name="ln_title">من الكتب</string>
+    <string name="ln_today">من كتاب</string>
+    <string name="ln_search">ابحث في الكلمات والمؤلفين والكتب</string>
+    <string name="ln_clear">امسح البحث</string>
+    <string name="ln_all">الكل</string>
+    <string name="ln_t_urge">الرغبات</string>
+    <string name="ln_t_habit">العادات</string>
+    <string name="ln_t_time">الوقت</string>
+    <string name="ln_t_focus">التركيز</string>
+    <string name="ln_t_self">ضبط النفس</string>
+    <string name="ln_t_fall">بعد الزلة</string>
+    <string name="ln_none">لا نتائج.</string>
+    <string name="ln_byline">%1$s، %2$s</string>
+    <string name="ln_place_tr">%1$s · ترجمة %2$s</string>
+    <string name="ln_share">مشاركة</string>
+</resources>

@@ -32,7 +32,7 @@
     <string name="cg_also">يساعد أيضاً</string>
     <string name="cg_usage">أرني يومي</string>
     <string name="cg_usage_why">إذن الاستخدام يجعل Unlure يعدّ دقائقك. أنت وحدك تراها.</string>
-    <string name="cg_private">كل شيء يبقى على هذا الهاتف. بلا حساب.</string>
+    <string name="cg_private">إجاباتك واسمك تبقى على هذا الهاتف. بلا حساب.</string>
     <string name="cg_first">شغّل المفتاح الأول</string>
     <string name="cg_next">جيد. أغلق التالي</string>
     <string name="cg_done_day">أُغلقت. أرني يومي</string>
@@ -177,7 +177,7 @@
     <string name="dy_next">أستطيع هذا</string>
     <string name="wv_hold">اضغط مطوّلاً. ابقَ فوقها حتى تمرّ.</string>
     <string name="wv_again">رفعت إصبعك. اضغط مطوّلاً من جديد.</string>
-    <string name="op_foot">نحو 4 دقائق. كل شيء يبقى على هذا الهاتف.</string>
+    <string name="op_foot">إجاباتك واسمك تبقى على هذا الهاتف.</string>
     <string name="nw_1">ليست قوة إرادة.</string>
     <string name="nw_2">إنه التصميم.</string>
     <string name="nw_3">فرق كبيرة تعمل لتبقيك في تلك التغذية.</string>
@@ -217,7 +217,7 @@
     <string name="ob2_hello_time_body">نَفَس قبل التغذيات التي تختارها، وحدود تضعها، وليالٍ هادئة.</string>
     <string name="ob2_hello_tree">شجرة لكل يوم نظيف</string>
     <string name="ob2_hello_tree_body">غابتك تكبر فقط. اليوم السيئ يكلّف شجرة واحدة، لا الغابة.</string>
-    <string name="ob2_quick">بداية سريعة: شغّل الدرع فقط</string>
+    <string name="ob2_quick">شغّل الحماية</string>
     <string name="demo_0_eyebrow">شاهده يعمل · 1 من 4</string>
     <string name="demo_0_title">تُفتح صفحة إباحية. تُغلق قبل أن تظهر.</string>
     <string name="demo_0_word">تُغلق</string>
@@ -266,4 +266,28 @@
     <string name="ob2_plant_eq_body">«هل كان اليوم نظيفاً؟» نقرة صادقة واحدة.</string>
     <string name="ob2_plant_go">ازرعها</string>
     <string name="ob2_plant_foot">الشجرة الأولى الليلة. أول شجرة عظيمة بعد %1$d يوماً نظيفاً متتالياً.</string>
+
+    <!-- Setup premium pass (v89): the five parts and the chapter moments. -->
+    <string name="sp_tap">اضغط للمتابعة</string>
+    <string name="sp_rail_spoken">الجزء %1$d من %2$d</string>
+    <string name="sp_part_1">مشكلتك</string>
+    <string name="sp_part_2">ماذا تفعل بك</string>
+    <string name="sp_part_3">نستطيع إيقافها</string>
+    <string name="sp_part_4">كيف يعمل</string>
+    <string name="sp_part_5">خطتك</string>
+    <string name="sp_rail_1">المشكلة</string>
+    <string name="sp_rail_2">أثرها</string>
+    <string name="sp_rail_3">الحل</string>
+    <string name="sp_rail_4">الطريقة</string>
+    <string name="sp_rail_5">الخطة</string>
+    <string name="sp_ch_1">أولاً، مشكلتك</string>
+    <string name="sp_ch_1_line">بضعة أسئلة سريعة.</string>
+    <string name="sp_ch_2">ماذا تفعل بك</string>
+    <string name="sp_ch_2_line">انظر ما تكلّفك، ليتّضح لك الحل.</string>
+    <string name="sp_ch_3">نستطيع إيقافها</string>
+    <string name="sp_ch_3_line">لكل حيلة جواب.</string>
+    <string name="sp_ch_4">كيف يعمل</string>
+    <string name="sp_ch_4_line">شاهده قبل أن تشغّل أي شيء.</string>
+    <string name="sp_ch_5">والآن، ابنِ خطتك</string>
+    <string name="sp_ch_5_line">نحو دقيقتين.</string>
 </resources>

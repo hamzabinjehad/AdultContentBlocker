@@ -72,6 +72,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material.icons.rounded.Check
@@ -113,6 +114,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.hisn.android.R
 import app.hisn.core.HonestStart
 import app.hisn.core.SetupPlan
@@ -141,27 +143,63 @@ interface UnrotSetupActions : OnboardingActions {
 }
 
 private enum class Step {
-    Hello, Demo0, Demo1, Demo2, Demo3, Name, Age, Goals, When, Feel, Answers, Start, Year, Cost, Tricks, Hard, Glass, Helps, Wave, Lives, Expect, Solve, Day, Instead,
-    // Setup v2: the plan opens with the adult switches, then the feed rules.
-    Switches, Apps, Firm, Try, Quiet, Note, Plan, Notify, Test, Hold, Done
+    // Prototype v120 order: what Unlure is, that it is safe, the seed; then your problem, what it
+    // does, that we can stop it (the adult switches open that part), how it works, your plan.
+    Hello, Sees, Plant, Grown,
+    Name, Goals, Tried, When, Sleep, Feel, Instead, Answers, Start,
+    Year, Cost, Tricks, Hard, Unlure,
+    Switches, Solve, Glass, Wave,
+    Demo0, Demo1, Demo2, Lives, Expect,
+    Apps, Sort, Firm, Try, Quiet, Note, Notify, Plan, Hold, Done, Unlured, FirstDay,
+    // Only on the short way: one real test before the first tree.
+    Test
 }
+
+/** The opening pages stand outside the five parts: no bar, no chapter. */
+private val Opening = setOf(Step.Hello, Step.Sees, Step.Plant, Step.Grown)
+
+/** Pages built to fit one screen: they lay themselves out with weights instead of scrolling. */
+private val Fitted = setOf(Step.Hello, Step.Sees, Step.Plant, Step.Grown, Step.Name, Step.Goals, Step.Tried, Step.When, Step.Sleep,
+    Step.Feel, Step.Instead, Step.Unlure, Step.Sort, Step.Firm, Step.FirstDay, Step.Unlured, Step.Wave, Step.Hard, Step.Solve, Step.Notify, Step.Plan, Step.Tricks, Step.Glass, Step.Expect, Step.Cost)
+
+/** The height, in dp, that a fitted page needs before anything is cut off (measured on a 360 x 640 screen, 3 Dec). */
+private val FitNeeds = mapOf(Step.Sees to 540, Step.Goals to 540, Step.When to 580, Step.Sleep to 560, Step.Feel to 590, Step.Instead to 700,
+    Step.Start to 560, Step.Solve to 480, Step.Expect to 550, Step.FirstDay to 560, Step.Tried to 470, Step.Name to 420, Step.Unlured to 420)
+
+/** Scrolling pages whose body shares the free height under the title instead of hanging at the top. */
+private val Balanced = setOf(Step.Answers, Step.Demo0, Step.Demo1, Step.Demo2, Step.Lives, Step.Apps, Step.Try, Step.Quiet, Step.Note)
 
 /**
  * The four chapters of the Glasshouse story: you, why it's hard, what helps, your plan. The bar at
  * the top has one segment per chapter, so a long setup never feels endless.
  */
-private val Chapters = listOf(R.string.obg_chapter_you, R.string.obg_chapter_why, R.string.obg_chapter_helps, R.string.obg_chapter_plan)
+private val Chapters = SetupParts.names
 
 private fun chapterOf(step: Step): Int = when (step) {
-    Step.Hello, Step.Demo0, Step.Demo1, Step.Demo2, Step.Demo3, Step.Name, Step.Age, Step.Goals, Step.When, Step.Feel, Step.Answers, Step.Start -> 0
-    Step.Year, Step.Cost, Step.Tricks, Step.Hard -> 1
-    Step.Glass, Step.Helps, Step.Wave, Step.Lives, Step.Expect, Step.Solve, Step.Day, Step.Instead -> 2
-    else -> 3
+    Step.Hello, Step.Sees, Step.Plant, Step.Grown, Step.Name, Step.Goals, Step.Tried, Step.When, Step.Sleep, Step.Feel, Step.Instead, Step.Answers, Step.Start -> 0
+    Step.Year, Step.Cost, Step.Tricks, Step.Hard, Step.Unlure -> 1
+    Step.Switches, Step.Solve, Step.Glass, Step.Wave -> 2
+    Step.Demo0, Step.Demo1, Step.Demo2, Step.Lives, Step.Expect -> 3
+    else -> 4
+}
+
+/** Which way through the setup was taken ("quick" or "guided"): one word on this phone, never an answer. */
+private fun rememberPath(context: android.content.Context, path: String) {
+    context.getSharedPreferences("unrot-setup", android.content.Context.MODE_PRIVATE).edit().putString("path", path).apply()
+}
+
+/** How far through the whole setup this step is, 0..1, for the one hairline in the top bar. */
+private fun setupProgress(step: Step, quick: Boolean): Float {
+    if (quick) {
+        val short = listOf(Step.Switches, Step.Apps, Step.Test, Step.Done)
+        return (short.indexOf(step).coerceAtLeast(0) + 1f) / short.size
+    }
+    return step.ordinal.toFloat() / (Step.entries.size - 1)
 }
 
 /** How full the current chapter's segment is, 0..1 (the welcome and the finish show no bar). */
 private fun chapterFill(step: Step): Float {
-    val steps = Step.entries.filter { chapterOf(it) == chapterOf(step) && it != Step.Hello && it != Step.Done }
+    val steps = Step.entries.filter { chapterOf(it) == chapterOf(step) && it !in Opening && it != Step.Done && it != Step.Unlured && it != Step.FirstDay && it != Step.Test }
     val at = steps.indexOf(step)
     return if (at < 0) 0f else (at + 1f) / steps.size
 }
@@ -184,12 +222,27 @@ private fun quietWindow(text: String): Pair<Int, Int> =
     } ?: (-1 to -1)
 
 @Composable
-fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: String) {
-    var step by rememberSaveable { mutableStateOf(Step.Hello) }
-    // The first thing a new person does is plant the seed with their own hand (UnrotPlantOpening.kt).
-    var opened by rememberSaveable { mutableStateOf(initialReason.isNotEmpty()) }
-    if (!opened) { UnrotPlantOpening { opened = true }; return }
+fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: String, startAt: String = "") {
+    // [startAt] opens one page directly: only the screenshot tests pass it.
+    var step by rememberSaveable { mutableStateOf(runCatching { Step.valueOf(startAt) }.getOrDefault(Step.Hello)) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // The seed on the third page: planted by the gold button or a tap on the jar.
+    var seedPlanted by rememberSaveable { mutableStateOf(false) }
+    var tried by rememberSaveable { mutableStateOf("") }
+    var bed by rememberSaveable { mutableStateOf(23 * 60) }
+    var wake by rememberSaveable { mutableStateOf(7 * 60) }
+    var feelOwn by rememberSaveable { mutableStateOf("") }
+    var insteadOwn by rememberSaveable { mutableStateOf("") }
+    // One brass object per own "instead" entry, in order (setup only; the words are what is saved).
+    var insteadIcons by rememberSaveable { mutableStateOf("") }
+    // "Who gets what" lists the apps that were picked when it opened, so one set free stays in view.
+    var sortText by rememberSaveable { mutableStateOf("") }
+    var firmAt by rememberSaveable { mutableStateOf(0) }
+    var trickAt by rememberSaveable { mutableStateOf(0) }
+    var costAt by rememberSaveable { mutableStateOf(0) }
     var forward by rememberSaveable { mutableStateOf(true) }
+    // The part (1..5) whose chapter moment is showing, or 0 for none.
+    var moment by rememberSaveable { mutableStateOf(0) }
     var chosenText by rememberSaveable { mutableStateOf<String?>(null) }
     var strengthText by rememberSaveable { mutableStateOf("") }
     var adult by rememberSaveable { mutableStateOf(true) }
@@ -199,18 +252,22 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     var age by rememberSaveable { mutableStateOf("") }
     var preview by rememberSaveable { mutableStateOf<String?>(null) }
     var saved by rememberSaveable { mutableStateOf(false) }
-    // The short way in: pick a goal, pick the apps, try the pause, switch it on, test it. The story,
-    // the personal questions, quiet hours, the note and notifications wait for later (Replay setup).
+    // The short way in, and the welcome's gold button: the adult switches, the apps, a test when one
+    // can run, the first tree. No question, no lesson, no offer. The story, the personal questions,
+    // quiet hours, the note and notifications stay in the guided setup (and Replay setup).
     var quick by rememberSaveable { mutableStateOf(false) }
     // About you: every answer is used (see UnrotAnswers).
     var name by rememberSaveable { mutableStateOf("") }
     var goalsText by rememberSaveable { mutableStateOf("") }
-    var whenKey by rememberSaveable { mutableStateOf("") }
+    // More than one hard moment can be picked; the first in this order leads where one is needed.
+    var whenText by rememberSaveable { mutableStateOf("") }
     var feelText by rememberSaveable { mutableStateOf("") }
     var insteadText by rememberSaveable { mutableStateOf("") }
     var guessMinutes by rememberSaveable { mutableStateOf(180) }
     var guessSet by rememberSaveable { mutableStateOf(false) }
     var why by rememberSaveable { mutableStateOf(false) }
+    // "Save my note": the note in the brass notebook with today's date, closing and kept, then the next page (UnrotIdeasNote.kt).
+    var noteKept by rememberSaveable { mutableStateOf(false) }
     // Plus is offered once, after the seed is planted (see UnrotPlusOffer.kt). Builds with no shop skip it.
     var plusOffer by rememberSaveable { mutableStateOf(false) }
     // The first real test: when the person left to try it, so the end can say "It worked" only
@@ -224,15 +281,30 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         mutableStateOf(UnrotSeeds.mine(treeContext)?.takeIf { app.hisn.core.TreeRuns.seedMinutes(it) == 0L } ?: "oak")
     }
     var dayEnd by rememberSaveable { mutableStateOf(UnrotTrees.dayEndHour(treeContext)) }
+    var dayEndTouched by rememberSaveable { mutableStateOf(false) }
     var eveningMode by rememberSaveable {
         mutableStateOf(UnrotEvening.mode(treeContext).takeIf { it != UnrotEvening.OFF } ?: UnrotEvening.DAILY)
     }
     // The plan is written once the plan step is passed; until then "not saved" means nothing.
     var planTried by rememberSaveable { mutableStateOf(false) }
+    // The night page was answered (not skipped): the pledge and the answers may then name the bedtime.
+    var sleepSet by rememberSaveable { mutableStateOf(false) }
+    // "Make it live": 0 waiting, 1 turning the rows on one by one, 2 live; and how many rows are lit.
+    var liveStage by rememberSaveable { mutableIntStateOf(0) }
+    var liveLit by rememberSaveable { mutableIntStateOf(0) }
+    // The short line shown when an answer is picked: its text and a counter that starts it again.
+    var react by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    fun reactTo(res: Int?) { if (res != null) react = res to ((react?.second ?: 0) + 1) }
+    // Notifications answered: the page says one line, then goes on.
+    var notifyGoing by remember { mutableStateOf(false) }
+    val haptics = rememberHisnHaptics()
+    val reduceMotion = LocalReduceMotion.current
     fun split(text: String) = text.split(',').filter { it.isNotEmpty() }.toSet()
     val goals = split(goalsText)
     val feel = split(feelText)
     val instead = split(insteadText)
+    val whens = split(whenText)
+    val whenKey = listOf("night", "morning", "stressed", "bored", "between").firstOrNull { it in whens } ?: ""
 
     val context = LocalContext.current
     val apps by produceState<List<SetupApp>?>(initialValue = null, refresh) {
@@ -252,6 +324,10 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     // Goals pre-set how firm each app is; the person's own pick on the Firm step wins.
     fun goalStrength(pkg: String): SetupPlan.Strength? = when {
         "evenings" in goals && pkg == topApp -> SetupPlan.Strength.LIMIT
+        // "Have you tried before?": a gentle, steady or firm first suggestion.
+        tried == "many" -> SetupPlan.suggested(pkg)
+        tried == "few" -> SetupPlan.Strength.LIMIT
+        tried == "first" -> SetupPlan.Strength.WAIT
         "focus" in goals -> SetupPlan.Strength.WAIT
         "less" in goals -> SetupPlan.suggested(pkg)
         else -> null
@@ -281,11 +357,11 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     fun suggestQuiet() {
         if (quietTouched) return
         val start = when {
-            "sleep" in goals || whenKey == "night" -> 23 * 60
-            "mornings" in goals || whenKey == "morning" -> 6 * 60
+            "sleep" in goals || "night" in whens -> 23 * 60
+            "mornings" in goals || "morning" in whens -> 6 * 60
             else -> 22 * 60
         }
-        val end = if ("mornings" in goals || whenKey == "morning") 9 * 60 else 7 * 60
+        val end = if ("mornings" in goals || ("morning" in whens && "night" !in whens)) 9 * 60 else 7 * 60
         quiet = "$start,$end"
     }
 
@@ -322,9 +398,15 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     val worked = testStarted > 0 && remember(refresh) { app.hisn.android.ShieldMoments.last(context) } > testStarted
     fun go(target: Step, ahead: Boolean = true) {
         forward = ahead
+        react = null
+        notifyGoing = false
+        if (target == Step.Plan) { liveStage = 0; liveLit = 0 }
+        // The long way shows a chapter moment each time a new part of the story begins.
+        if (ahead && !quick && unrotEdition && target != Step.Done && target !in Opening &&
+            (step == Step.Grown || (step !in Opening && chapterOf(target) != chapterOf(step)))) moment = chapterOf(target) + 1
         step = target
     }
-    fun saveAnswers() = UnrotAnswers.save(context, goals, whenKey, feel, instead)
+    fun saveAnswers() { UnrotAnswers.save(context, goals, whenKey, feel, instead); UnrotAnswers.saveOwn(context, feelOwn.trim(), insteadOwn.trim()) }
     /** Saves the first tree with the tree rule's own stores: the kind, the day end, the evening question. */
     fun plantFirstTree() {
         runCatching {
@@ -336,14 +418,13 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             else UnrotSeeds.setToday(context, forest.today, seedKind)
         }
     }
-    fun next() {
+    val costAdult = adult || "adult" in goals
+    val costLast = if (costAdult) 3 else 2
+    fun next(skip: Boolean = false) {
         if (quick) when (step) {
-            // Sleep is the one goal that is itself a timed rule, so choosing it brings quiet hours along.
-            Step.Goals -> { saveAnswers(); quiet = if ("sleep" in goals) "${23 * 60},${7 * 60}" else "none"; go(Step.Switches); return }
             Step.Switches -> { go(Step.Apps); return }
-            Step.Apps -> { go(if (chosen.isEmpty()) Step.Plan else Step.Try); return }
-            Step.Try -> { go(Step.Plan); return }
-            Step.Plan -> {
+            // The plan is written as soon as the apps are picked: there is no summary page to confirm.
+            Step.Apps -> {
                 saveAnswers()
                 actions.savePersonal(name.trim(), "", "")
                 saved = actions.applyPlan(plan(), note.trim()); planTried = true
@@ -353,132 +434,200 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             // No Plus offer here: its numbers come from the usage and answers the short way never asked for.
             // Plus is offered later at a real limit, the fourth timed rule.
             Step.Done -> { plantFirstTree(); actions.completeSetup(); return }
+            Step.Hello -> {}
             else -> {}
         }
         when (step) {
-            Step.Hello -> go(Step.Demo0)
+            Step.Hello -> { quick = false; rememberPath(context, "guided"); go(Step.Sees) }
+            Step.Sees -> go(Step.Plant)
+            // The first press plants the seed; the second goes on.
+            Step.Plant -> if (!seedPlanted) seedPlanted = true else go(Step.Grown)
+            Step.Grown -> go(Step.Name)
+            Step.Name -> go(Step.Goals)
+            Step.Goals -> go(Step.Tried)
+            Step.Tried -> go(Step.When)
+            Step.When -> { suggestQuiet(); go(Step.Sleep) }
+            Step.Sleep -> {
+                // Skipping leaves the hours suggested from "when"; an answer sets them half an hour before bed.
+                if (!skip) { quiet = "${((bed - 30) % 1440 + 1440) % 1440},$wake"; quietTouched = true; sleepSet = true }
+                go(Step.Feel)
+            }
+            Step.Feel -> go(Step.Instead)
+            Step.Instead -> { saveAnswers(); go(Step.Answers) }
+            Step.Answers -> go(Step.Start)
+            Step.Start -> { if (!usageOn) guessSet = true; go(Step.Year) }
+            Step.Year -> go(Step.Cost)
+            Step.Cost -> if (costAt < costLast) costAt++ else go(Step.Tricks)
+            Step.Tricks -> if (trickAt < 3) trickAt++ else go(Step.Hard)
+            Step.Hard -> go(Step.Unlure)
+            Step.Unlure -> go(Step.Switches)
+            Step.Switches -> go(Step.Solve)
+            Step.Solve -> go(Step.Glass)
+            Step.Glass -> go(Step.Wave)
+            Step.Wave -> go(Step.Demo0)
             Step.Demo0 -> go(Step.Demo1)
             Step.Demo1 -> go(Step.Demo2)
-            Step.Demo2 -> go(Step.Demo3)
-            Step.Demo3 -> go(Step.Name)
-            Step.Name -> go(Step.Age)
-            Step.Age -> { UnrotAnswers.saveAge(context, age); go(Step.Goals) }
-            Step.Goals -> go(Step.When)
-            Step.When -> { suggestQuiet(); go(Step.Feel) }
-            Step.Feel -> go(Step.Answers)
-            Step.Answers -> go(Step.Start)
-            Step.Start -> if (!usageOn) actions.request("usage") else go(Step.Year)
-            Step.Year -> go(Step.Cost)
-            Step.Cost -> go(Step.Tricks)
-            Step.Tricks -> go(Step.Hard)
-            Step.Hard -> go(Step.Glass)
-            Step.Glass -> go(Step.Helps)
-            Step.Helps -> go(Step.Wave)
-            Step.Wave -> go(Step.Lives)
+            Step.Demo2 -> go(Step.Lives)
             Step.Lives -> go(Step.Expect)
-            Step.Expect -> go(Step.Solve)
-            Step.Solve -> go(Step.Day)
-            Step.Day -> go(Step.Instead)
-            Step.Instead -> { saveAnswers(); go(Step.Switches) }
-            Step.Switches -> go(Step.Apps)
-            Step.Apps -> go(if (chosen.isEmpty()) Step.Note else Step.Firm)
-            Step.Firm -> go(Step.Try)
+            Step.Expect -> go(Step.Apps)
+            Step.Apps -> if (chosen.isEmpty()) go(Step.Note) else { sortText = chosen.joinToString(","); firmAt = 0; go(Step.Sort) }
+            Step.Sort -> if (chosen.isEmpty()) go(Step.Note) else { firmAt = 0; go(Step.Firm) }
+            // One app at a time: the button walks through them, then goes on.
+            Step.Firm -> if (firmAt < chosen.size - 1) firmAt++ else go(Step.Try)
             Step.Try -> { suggestQuiet(); go(Step.Quiet) }
             Step.Quiet -> go(Step.Note)
-            Step.Note -> go(Step.Plan)
+            Step.Note -> if (!skip && unrotEdition && note.isNotBlank()) noteKept = true else go(if (notificationsOn) Step.Plan else Step.Notify)
+            Step.Notify -> {
+                if (notifyGoing) return
+                // The real request goes out at once; the page says one short line and goes on.
+                if (!skip && !notificationsOn) actions.request("notifications")
+                notifyGoing = true
+                if (skip) reactTo(R.string.s3_notify_later) else { reactTo(R.string.s3_notify_ok); haptics.confirm() }
+                scope.launch { kotlinx.coroutines.delay(1000); if (step == Step.Notify) go(Step.Plan) }
+            }
             Step.Plan -> {
-                // The adult switches came first; the feed rules are written here, before the last asks.
+                if (liveStage == 2) { go(Step.Hold); return }
+                if (liveStage == 1) return
+                // The adult switches came first; the feed rules are written here, the moment it is pressed.
                 saveAnswers()
                 actions.savePersonal(name.trim(), "", "")
-                saved = actions.applyPlan(plan(), note.trim()); planTried = true
-                go(if (notificationsOn) (if (canTest) Step.Test else Step.Hold) else Step.Notify)
+                val p = plan()
+                saved = actions.applyPlan(p, note.trim()); planTried = true
+                // Then each row of the plan turns gold, one after another, and the page goes on.
+                val rows = (if (p.adult) 1 else 0) + p.apps.size + (if (instead.isNotEmpty() || insteadOwn.isNotBlank()) 1 else 0) + (if (note.isNotBlank()) 1 else 0)
+                liveStage = 1; liveLit = 0
+                scope.launch {
+                    if (reduceMotion) liveLit = rows
+                    else {
+                        kotlinx.coroutines.delay(250)
+                        repeat(rows) { i -> if (i > 0) kotlinx.coroutines.delay(380); liveLit = i + 1; haptics.tick() }
+                        kotlinx.coroutines.delay(480)
+                    }
+                    if (step != Step.Plan || liveStage != 1) return@launch
+                    liveStage = 2; haptics.confirm()
+                    kotlinx.coroutines.delay(1150)
+                    if (step == Step.Plan && liveStage == 2) go(Step.Hold)
+                }
             }
-            Step.Notify -> {
-                if (!notificationsOn) actions.request("notifications")
-                go(if (canTest) Step.Test else Step.Hold)
-            }
-            Step.Test -> go(Step.Hold)
             Step.Hold -> go(Step.Done)
-            Step.Done -> {
-                plantFirstTree()
-                if (PlusStores.create() != null || app.hisn.android.BuildConfig.DEBUG) plusOffer = true else actions.completeSetup()
-            }
+            Step.Done -> { plantFirstTree(); go(Step.Unlured) }
+            Step.Unlured -> go(Step.FirstDay)
+            Step.FirstDay -> if (PlusStores.create() != null || app.hisn.android.BuildConfig.DEBUG) plusOffer = true else actions.completeSetup()
+            Step.Test -> go(Step.Done)
         }
     }
     fun back() {
         val order = Step.entries
         if (quick) when (step) {
-            Step.Goals -> { quick = false; quiet = "${22 * 60},${7 * 60}"; go(Step.Hello, false); return }
-            Step.Switches -> { go(Step.Goals, false); return }
+            Step.Switches -> { quick = false; quiet = "${22 * 60},${7 * 60}"; go(Step.Hello, false); return }
             Step.Apps -> { go(Step.Switches, false); return }
-            Step.Try -> { go(Step.Apps, false); return }
-            Step.Plan -> { go(if (chosen.isEmpty()) Step.Apps else Step.Try, false); return }
-            Step.Test -> { go(Step.Plan, false); return }
-            Step.Done -> { go(if (canTest) Step.Test else Step.Plan, false); return }
+            Step.Test -> { go(Step.Apps, false); return }
+            Step.Done -> { go(if (canTest) Step.Test else Step.Apps, false); return }
             else -> {}
         }
         when (step) {
             Step.Hello -> actions.completeSetup()
+            Step.Firm -> if (firmAt > 0) firmAt-- else go(Step.Sort, false)
+            Step.Tricks -> if (trickAt > 0) trickAt-- else go(Step.Cost, false)
+            Step.Cost -> if (costAt > 0) costAt-- else go(Step.Year, false)
             Step.Note -> go(if (chosen.isEmpty()) Step.Apps else Step.Quiet, false)
-            Step.Hold -> go(if (canTest) Step.Test else if (notificationsOn) Step.Plan else Step.Notify, false)
-            Step.Test -> go(if (notificationsOn) Step.Plan else Step.Notify, false)
+            Step.Plan -> go(if (notificationsOn) Step.Note else Step.Notify, false)
+            Step.Hold -> go(Step.Plan, false)
             Step.Done -> go(Step.Hold, false)
+            // The first tree is planted: there is nothing behind this page to go back to.
+            Step.Unlured, Step.FirstDay -> {}
+            Step.Test -> go(Step.Apps, false)
             else -> go(order[step.ordinal - 1], false)
         }
     }
-    BackHandler(onBack = ::back)
+    BackHandler { if (moment != 0) moment = 0 else back() }
+    // Round 4: one living background for the whole setup, made here, above the chapter cards and the
+    // pages, so it never restarts between them (UnrotSetup3Round4C.kt).
+    // On the Unlure page, once "Un" cuts the hook: the red room gives way to morning light.
+    var unlureCut by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(step) { if (step != Step.Unlure) unlureCut = false }
+    val freed = step == Step.Unlure && unlureCut
+    val living = if (unrotEdition) rememberS3Living(part = if (moment != 0) moment - 1 else if (freed) 2 else chapterOf(step), page = step, forward = forward) else null
+    val livingStrength = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 1f else .45f
+    if (moment != 0) {
+        androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+            Box(Modifier.fillMaxSize().drawBehind { living?.draw(this, livingStrength) }.graphicsLayer().s3LivingTaps(living).safeDrawingPadding()) { S3ChapterCard(moment, name) { moment = 0 } }
+        }
+        return
+    }
     if (plusOffer) {
         UnrotPlusOffer(minutesADay = if (noSums) 0 else (dailyMs / 60_000L).toInt(), onLeave = { plusOffer = false }, onDone = { actions.completeSetup() })
         return
     }
 
     val primary: String? = when (step) {
-        Step.Hello -> stringResource(R.string.unrot_setup_start)
+        Step.Hello -> stringResource(R.string.s3_hello_go)
+        Step.Sees -> stringResource(R.string.s3_sees_go)
+        Step.Plant -> stringResource(if (seedPlanted) R.string.s3_plant_watch else R.string.s3_plant_go)
         Step.Demo0 -> stringResource(R.string.demo_0_yes)
         Step.Demo1 -> stringResource(R.string.op_demo1_yes)
-        Step.Demo2 -> stringResource(R.string.op_demo2_yes)
-        Step.Demo3 -> stringResource(R.string.demo_set_up)
-        Step.When -> null
+        Step.Demo2 -> stringResource(R.string.s3_demo2_go)
+        // One tap answers it and the page goes on by itself.
+        Step.Tried -> null
         // The pledge has its own hold button; "Next" appears once the seed is planted.
         Step.Hold -> if (planted) stringResource(R.string.unrot_setup_next) else null
-        Step.Name -> stringResource(if (name.isBlank()) R.string.setup_skip_step else R.string.unrot_setup_next)
-        Step.Goals -> stringResource(if (goals.isEmpty()) R.string.setup_skip_step else R.string.ob2_goals_next)
-        Step.Start -> stringResource(if (usageOn) R.string.start_next else R.string.start_allow)
-        // Numbers → what they cost → why it's hard → what the time back is for.
-        Step.Year -> stringResource(R.string.why_year_next)
-        Step.Cost -> stringResource(R.string.why_cost_next)
-        Step.Hard -> stringResource(R.string.solve_next)
+        Step.Goals -> if (goals.isEmpty()) stringResource(R.string.s3_pick_least) else stringResource(R.string.s3_continue_n, goals.size)
+        Step.When -> if (whens.isEmpty()) stringResource(R.string.s3_pick_least) else stringResource(R.string.s3_continue_n, whens.size)
+        Step.Instead -> stringResource(if (instead.isEmpty() && insteadOwn.isBlank()) R.string.s3_pick_least else R.string.unrot_setup_next)
+        Step.Sleep -> stringResource(R.string.s3_sleep_go)
+        Step.Start -> stringResource(if (usageOn) R.string.s3_start_mine else R.string.s3_start_go)
+        Step.Year -> stringResource(R.string.s3_year_go)
+        Step.Cost -> stringResource(if (costAt < costLast) R.string.unrot_setup_next else R.string.why_cost_next)
+        Step.Hard -> stringResource(R.string.unrot_setup_next)
+        Step.Unlure -> stringResource(R.string.s3_unlure_go)
         Step.Glass -> stringResource(R.string.gl_next)
         Step.Answers -> stringResource(R.string.an_next)
-        Step.Tricks -> stringResource(R.string.vo_tricks)
-        Step.Helps -> stringResource(R.string.vo_helps)
-        Step.Wave -> stringResource(R.string.vo_wave)
+        Step.Tricks -> stringResource(if (trickAt < 3) R.string.s3_tr_next else R.string.s3_tr_done)
+        Step.Wave -> stringResource(R.string.unrot_setup_next)
         Step.Lives -> stringResource(R.string.vo_lives)
         Step.Expect -> stringResource(R.string.vo_expect)
-        Step.Firm -> stringResource(R.string.vo_firm)
-        Step.Day -> stringResource(R.string.dy_next)
-        Step.Solve -> stringResource(R.string.year_next)
-        Step.Age -> stringResource(if (age.isBlank()) R.string.setup_skip_step else R.string.unrot_setup_next)
+        Step.Firm -> chosen.toList().getOrNull(firmAt + 1)?.let { stringResource(R.string.s3_firm_next, labels[it] ?: it) } ?: stringResource(R.string.s3_firm_right)
+        Step.Solve -> stringResource(R.string.s3_solve_go)
         Step.Apps -> if (chosen.isEmpty()) stringResource(R.string.unrot_setup_next)
             else pluralStringResource(R.plurals.unrot_setup_apps_next, chosen.size, chosen.size)
         Step.Try -> stringResource(R.string.unrot_setup_fair)
-        Step.Note -> stringResource(if (note.isBlank()) R.string.unrot_setup_skip_note else R.string.unrot_setup_save_note)
-        Step.Plan -> stringResource(R.string.plan_next)
-        Step.Notify -> stringResource(R.string.notify_allow)
+        Step.Note -> stringResource(R.string.unrot_setup_save_note)
+        Step.Plan -> stringResource(when (liveStage) { 1 -> R.string.s3_plan_turning; 2 -> R.string.s3_plan_live; else -> R.string.plan_next })
+        Step.Notify -> stringResource(R.string.s3_notify_go)
         Step.Test -> stringResource(if (testStarted > 0) R.string.unrot_setup_test_back else R.string.unrot_setup_test_skip)
         Step.Done -> stringResource(R.string.ob2_plant_go)
+        Step.FirstDay -> stringResource(R.string.s3_fd_go)
+        Step.Unlured -> stringResource(R.string.s3_unlured_go)
         else -> stringResource(R.string.unrot_setup_next)
     }
-    val secondary: Pair<String, () -> Unit>? = when (step) {
-        // Quiet hours are a rule nobody chose on the short way, so they are left out of its plan.
-        Step.Hello -> stringResource(R.string.ob2_quick) to { quick = true; quiet = "none"; go(Step.Goals) }
-        Step.Start -> if (!usageOn) stringResource(R.string.start_use_guess) to { go(Step.Year) } else null
-        Step.Notify -> stringResource(R.string.notify_not_now) to { go(if (canTest) Step.Test else Step.Hold) }
+    val skipWord = stringResource(R.string.s3_skip)
+    val secondary: Pair<String, () -> Unit>? = if (quick) null else when (step) {
+        // The short way, for those who want protection first: the switches, the apps, the first tree.
+        Step.Hello -> stringResource(R.string.s3_short_setup) to { quick = true; quiet = "none"; rememberPath(context, "quick"); go(Step.Switches) }
+        Step.Name, Step.Goals, Step.Tried, Step.When, Step.Sleep, Step.Feel, Step.Instead -> skipWord to { next(skip = true) }
+        Step.Start -> if (!usageOn) stringResource(R.string.s3_start_real) to { actions.request("usage") } else null
+        Step.Notify -> stringResource(R.string.notify_not_now) to { if (!notifyGoing) next(skip = true) }
         Step.Hold -> if (planted) null else stringResource(R.string.hold_skip) to { go(Step.Done) }
+        Step.Note -> if (note.isBlank()) stringResource(R.string.unrot_setup_skip_note) to { next(skip = true) } else null
         else -> null
+    }
+    val primaryOn = when (step) {
+        Step.Apps -> !(chosen.isEmpty() && !adult)
+        Step.Goals -> goals.isNotEmpty()
+        Step.When -> whens.isNotEmpty()
+        Step.Instead -> instead.isNotEmpty() || insteadOwn.isNotBlank()
+        Step.Plan -> liveStage != 1
+        Step.Notify -> !notifyGoing
+        else -> true
     }
 
     if (why) WhySheet(step.name) { why = false }
+    if (noteKept) androidx.compose.ui.window.Dialog(
+        onDismissRequest = {},
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        CpNotebookSaved(name, note) { noteKept = false; go(if (notificationsOn) Step.Plan else Step.Notify) }
+    }
 
     // A Surface, not a bare background: it also sets the text colour for light and dark.
     // The finish is a green page: the one place the app celebrates with colour.
@@ -488,8 +637,11 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     val surface by androidx.compose.animation.animateColorAsState(
         if (finish) UnrotFinishGreen else MaterialTheme.colorScheme.background, label = "finish"
     )
-    val glow by androidx.compose.animation.animateColorAsState(stepGlow(step), label = "glow")
+    val glow by androidx.compose.animation.animateColorAsState(if (freed) S3Gold else stepGlow(step), if (freed) tween(1400) else androidx.compose.animation.core.spring(), label = "glow")
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val redRoom by androidx.compose.animation.core.animateFloatAsState(
+        if (unrotEdition && dark && !quick && chapterOf(step) == 1 && step != Step.Hello && !freed) 1f else 0f, tween(if (freed) 1400 else 600), label = "red room")
+    val morning by androidx.compose.animation.core.animateFloatAsState(if (unrotEdition && dark && freed) 1f else 0f, tween(1400), label = "morning")
     androidx.compose.material3.Surface(
         color = surface,
         contentColor = if (finish) UnrotFinishPaper else MaterialTheme.colorScheme.onBackground
@@ -498,13 +650,26 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         Modifier
             .fillMaxSize()
             .then(if (finish) Modifier else Modifier.drawBehind {
+                // The living background (round 4) under the wash; it watches taps without taking them.
+                living?.draw(this, livingStrength)
                 // A soft wash of the step's colour at the top: atmosphere, not decoration on content.
                 drawRect(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         listOf(glow.copy(alpha = if (dark) 0.14f else 0.32f), Color.Transparent), endY = size.height * 0.32f
                     )
                 )
+                // v89: "What it does" is told in a dark red room, the one place the page changes colour.
+                if (redRoom > 0f) drawRect(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF4A1210).copy(alpha = 0.62f * redRoom), Color(0xFF2A0B0B).copy(alpha = 0.30f * redRoom), Color(0xFF4A1210).copy(alpha = 0.50f * redRoom)))
+                )
+                // Unlure has cut the hook: warm gold above, the moss of what comes next below.
+                if (morning > 0f) drawRect(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to S3Gold.copy(alpha = 0.22f * morning), 0.55f to Color(0xFFB9C98A).copy(alpha = 0.10f * morning), 1f to Color(0xFFB9C98A).copy(alpha = 0.16f * morning))
+                )
             })
+            // The pages draw in their own layer, so each frame of the background redraws only the background.
+            .then(if (living != null) Modifier.graphicsLayer() else Modifier)
+            .s3LivingTaps(living)
             .safeDrawingPadding()
             .imePadding()
     ) {
@@ -513,8 +678,22 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = actions::completeSetup) { Text(stringResource(R.string.unrot_setup_skip)) }
             }
+        } else if (step in Opening || step == Step.FirstDay || step == Step.Unlured) {
+            // The opening pages are bare: only a way back.
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp).heightIn(min = 48.dp)) {
+                if (step != Step.FirstDay && step != Step.Unlured) androidx.compose.material3.IconButton(onClick = ::back) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.unrot_setup_back))
+                }
+            }
         } else if (step != Step.Done) {
-            SetupBar(chapter = chapterOf(step), fill = chapterFill(step), onBack = ::back, onWhy = { why = true })
+            if (unrotEdition) {
+                val part = stringResource(Chapters[chapterOf(step)])
+                SetupQuietBar(
+                    part = part, index = chapterOf(step), fill = if (quick) setupProgress(step, true) else chapterFill(step),
+                    spoken = stringResource(R.string.obg_chapter_progress, chapterOf(step) + 1, Chapters.size, part),
+                    onBack = ::back, onWhy = { why = true }
+                )
+            } else SetupBar(chapter = chapterOf(step), fill = chapterFill(step), onBack = ::back, onWhy = { why = true })
         }
         AnimatedContent(
             targetState = step,
@@ -526,87 +705,168 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             },
             label = "setup step"
         ) { shown ->
+            val fitted = shown in Fitted || shown == Step.Start
+            val pageScroll = rememberScrollState()
+            // When a page goes on below the fold (small phones, large text), its bottom edge fades: the one sign that it scrolls.
+            val more by androidx.compose.animation.core.animateFloatAsState(if (pageScroll.maxValue != Int.MAX_VALUE && pageScroll.canScrollForward) 1f else 0f, label = "more below")  // MAX_VALUE = not attached to anything
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().drawWithContent {
+                drawContent()
+                if (more > 0f) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF070707).copy(alpha = .86f * more)),
+                    startY = size.height - 34.dp.toPx(), endY = size.height), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 34.dp.toPx()))
+            }) {
             Column(
-                Modifier
+                if (fitted) Modifier.fillMaxSize()
+                    // On a short phone a fitted page keeps the height it needs and scrolls, instead of cutting off its last card.
+                    .then(((FitNeeds[shown] ?: 0).dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)).let { need ->
+                        if (need > maxHeight) Modifier.verticalScroll(pageScroll).height(need) else Modifier })
+                    .padding(horizontal = 22.dp).padding(bottom = 6.dp)
+                else Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(pageScroll)
+                    .heightIn(min = maxHeight)
                     .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = if (fitted) Arrangement.Top else if (shown in Balanced) S3TitleThenMid(14.dp) else if (shown == Step.Switches) S3TitleThenMid(0.dp, after = 2) else if (shown == Step.Test) Arrangement.spacedBy(14.dp, androidx.compose.ui.BiasAlignment.Vertical(-.3f)) else Arrangement.spacedBy(14.dp)
             ) {
                 when (shown) {
-                    Step.Hello -> GlassWelcome()
-                    Step.Demo0 -> DemoStep(0)
+                    Step.Hello -> S3Hello()
+                    Step.Sees -> S3Sees()
+                    Step.Plant -> S3Plant(seedPlanted) { seedPlanted = true }
+                    Step.Grown -> S3Grown()
+                    Step.Demo0 -> DemoStep(0, reason = initialReason)
                     Step.Demo1 -> DemoStep(1)
                     Step.Demo2 -> DemoStep(2)
-                    Step.Demo3 -> DemoStep(3)
-                    Step.Name -> NameStep(name) { name = it }
-                    Step.Goals -> GoalsStep(goals) { key ->
+                    Step.Name -> S3Name(name) { name = it }
+                    Step.Goals -> S3GoalsStep(goals) { key ->
+                        if (key !in goals) reactTo(s3ReactGoal(key))
                         goalsText = (if (key in goals) goals - key else goals + key).joinToString(",")
                     }
-                    Step.When -> WhenStep(whenKey) { key -> if (step == Step.When) { whenKey = key; next() } }
-                    Step.Feel -> FeelStep(feel) { key ->
+                    Step.Tried -> S3Tried(tried) { key ->
+                        if (step == Step.Tried) { tried = key; scope.launch { kotlinx.coroutines.delay(900); if (step == Step.Tried) next() } }
+                    }
+                    Step.When -> S3WhenStep(whens, quietWindow(quiet)) { key ->
+                        if (key !in whens) reactTo(s3ReactWhen(key))
+                        whenText = (if (key in whens) whens - key else whens + key).joinToString(","); suggestQuiet()
+                    }
+                    Step.Sleep -> S3Sleep(name, bed, wake, { bed = it }, { wake = it })
+                    Step.Feel -> S3FeelStep(feel, feelOwn, { key ->
+                        if (key !in feel) reactTo(s3ReactFeel(key))
                         feelText = (if (key in feel) feel - key else feel + key).joinToString(",")
+                    }) { feelOwn = it }
+                    Step.Instead -> S3InsteadPicks(instead, insteadOwn, insteadIcons, { key ->
+                        if (key !in instead) reactTo(s3ReactInstead(key))
+                        insteadText = (if (key in instead) instead - key else instead + key).joinToString(",")
+                    }, onOwn = { words, icons -> insteadOwn = words; insteadIcons = icons }, onAdded = { reactTo(R.string.s3_re_make) })
+                    Step.Unlure -> S3Unlure { unlureCut = true }
+                    Step.Sort -> S3Sort(split(sortText).toList().ifEmpty { chosen.toList() }, labels, strengths,
+                        others = (apps?.size ?: 0) - (split(sortText) + chosen).size,
+                        onStrength = { pkg, strength -> if (pkg !in chosen) chosenText = (chosen + pkg).joinToString(","); setStrength(pkg, strength) },
+                        onFree = { pkg -> chosenText = (chosen - pkg).joinToString(",") },
+                        rest = split(sortText).ifEmpty { chosen }.let { listed -> apps.orEmpty().map { it.packageName }.filter { it !in listed } })
+                    Step.FirstDay -> {
+                        // The app named on "Pause one app": one that waits for a breath when there is one.
+                        val first = plan().apps.entries.sortedBy { if (it.value == SetupPlan.Strength.WAIT) 0 else 1 }.firstOrNull()
+                        S3FirstDay(
+                            switchesOn = listOf(actions.protectionState("dns") == OnboardingProtectionState.ON, accessOn, actions.checkOn("tags")).count { it },
+                            firstApp = first?.key?.let { labels[it] ?: it }, eveningOn = eveningMode != UnrotEvening.OFF,
+                            firstAppWaits = first?.value == SetupPlan.Strength.WAIT)
                     }
-                    Step.Start -> StartStep(point, usageOn, if ((thin || (usageOn && !measured)) && !guessSet) 0 else guessMinutes, labels,
-                        appsLoaded = apps != null) { guessMinutes = it; guessSet = true }
-                    Step.Year -> YearStep(name.trim(), dailyMs, estimate, age, light = noSums)
-                    Step.Cost -> CostStep(point, goals, whenKey, feel, adult || "adult" in goals)
-                    Step.Tricks -> TricksStep()
-                    Step.Hard -> if (unrotEdition) NotWillpowerStep() else HardStep()
-                    Step.Answers -> AnswersStep(goals, whenKey, if (chosen.isEmpty()) "none" else quiet)
-                    Step.Glass -> GlassOverFeedStep()
-                    Step.Day -> DayWithUnrotStep()
-                    Step.Helps -> HelpsStep()
-                    Step.Wave -> WaveStep()
-                    Step.Lives -> LivesStep()
-                    Step.Expect -> ExpectStep()
-                    Step.Solve -> SolveStep()
-                    Step.Age -> AgeStep(age) { key -> if (step == Step.Age) { age = key; next() } }
-                    Step.Instead -> {
-                        // The time back, shown as what grows from it: the sprout under glass.
-                        GlassArt(R.drawable.unrot_glass_sprout, 150.dp, stringResource(R.string.obg_sprout_art))
-                        InsteadStep(name.trim(), HonestStart.daysAYear(if (noSums) 0L else dailyMs) / 2, instead) { key ->
-                            insteadText = (if (key in instead) instead - key else instead + key).joinToString(",")
-                        }
-                    }
+                    Step.Unlured -> S3Unlured(name) { if (step == Step.Unlured) go(Step.FirstDay) }
+                    Step.Start -> S3Start(usageOn, point, appsLoaded = apps != null, guessMinutes = guessMinutes,
+                        onGuess = { guessMinutes = it; guessSet = true }, onCleared = { reactTo(R.string.s3_start_got) })
+                    Step.Year -> S3Year(name.trim(), dailyMs, estimate, light = noSums)
+                    Step.Cost -> S3Cost(costAt.coerceAtMost(costLast), costAdult, goals, whens, feel, feelOwn, quietTouched) { if (costAt < costLast) costAt++ }
+                    Step.Tricks -> S3Tricks(trickAt) { trickAt = it }
+                    Step.Hard -> S3Hard()
+                    Step.Answers -> S3Answers(goals, whens, tried, sleepSet, bed, quietWindow(if (chosen.isEmpty()) "none" else quiet))
+                    Step.Glass -> S3Glass()
+                    Step.Wave -> S3Wave()
+                    Step.Lives -> S3Lives()
+                    Step.Expect -> S3Expect()
+                    Step.Solve -> S3Solve()
                     Step.Apps -> AppsStep(apps, chosen, adult, actions, refresh,
                         onToggle = { pkg ->
                             chosenText = (if (pkg in chosen) chosen - pkg else chosen + pkg).joinToString(",")
                         },
-                        onAdult = { adult = it })
-                    Step.Firm -> FirmStep(chosen.toList(), labels, strengths, ::setStrength)
+                        onAdult = { adult = it }, name = name.trim(), untouched = chosenText == null,
+                        onSeed = { chosenText = it.joinToString(",") })
+                    Step.Firm -> S3Firm(chosen.toList(), firmAt, labels, strengths,
+                        suggested = { goalStrength(it) ?: SetupPlan.suggested(it) }, usage = point?.apps?.toMap().orEmpty(), onStrength = ::setStrength,
+                        onGo = { firmAt = it }, onSet = { reactTo(R.string.s3_firm_set) })
                     Step.Try -> TryStep(chosen.toList(), labels, strengths) { preview = it }
-                    Step.Quiet -> QuietStep(quiet, hint = quietHint(goals, whenKey, point)) { quiet = it; quietTouched = true }
-                    Step.Note -> NoteStep(note, noteTitle(point, labels), noteIdeas(feel, instead, if (chosen.isEmpty()) "none" else quiet)) { note = it }
-                    Step.Plan -> PlanStep(name.trim(), planNodes(plan(), labels), planExtra(plan(), note))
-                    Step.Switches -> SwitchesStep(actions, refresh, adult || "adult" in goals)
-                    Step.Notify -> NotifyStep(note.trim())
+                    Step.Quiet -> QuietStep(quiet, hint = if (sleepSet && quiet == "${((bed - 30) % 1440 + 1440) % 1440},$wake") stringResource(R.string.s3_quiet_from_bed, s3Clock(bed))
+                        else quietHint(goals, whenKey, point)) { quiet = it; quietTouched = true }
+                    Step.Note -> S3Note(note, { note = it }, quietStart = quietWindow(if (chosen.isEmpty()) "none" else quiet).first, appPkg = topApp, appLabel = topApp?.let { labels[it] ?: it },
+                        ideas = s3NoteIdeas(name, S3Instead.map { it.first }.firstOrNull { it in instead }, s3OwnList(insteadOwn).firstOrNull()?.lowercase(appLocale()) ?: "", S3Feel.map { it.first }.firstOrNull { it in feel && it != "fine" }, feelOwn))
+                    Step.Plan -> {
+                        // Only answers that were really given, each with the rule it set.
+                        val said = buildList<Triple<Int?, String, String>> {
+                            if (quietTouched && plan().quietHours()) add(Triple(R.drawable.unlure_obj_moon, stringResource(R.string.s3_plan_a_sleep, s3Clock(bed)), stringResource(R.string.s3_plan_quiet, s3Clock(plan().quietStart), s3Clock(plan().quietEnd))))
+                            if ("adult" in goals) add(Triple(null, stringResource(R.string.s3_plan_a_goal_adult), stringResource(R.string.s3_goal_adult_ch)))
+                            if (tried.isNotEmpty() && chosen.isNotEmpty()) add(Triple(R.drawable.unlure_obj_pause, stringResource(if (tried == "first") R.string.s3_plan_a_first else R.string.s3_plan_a_tried),
+                                stringResource(when (tried) { "first" -> R.string.s3_tried_first_ch; "few" -> R.string.s3_tried_few_ch; else -> R.string.s3_tried_many_ch })))
+                            val words = S3Feel.map { it.first }.filter { it in feel && it != "fine" }.map { stringResource(UnrotAnswers.feelWord(it)) } + listOfNotNull(feelOwn.takeIf { it.isNotBlank() })
+                            if (words.isNotEmpty()) add(Triple(R.drawable.unlure_obj_notebook, stringResource(R.string.s3_plan_a_feel, words.take(2).joinToString(stringResource(R.string.answers_and))), stringResource(R.string.s3_plan_a_feel_to)))
+                        }
+                        val insteadWords = (S3Instead.map { it.first }.filter { it in instead }.map { stringResource(UnrotAnswers.insteadTitle(it)) } + listOfNotNull(insteadOwn.takeIf { it.isNotBlank() })).take(2).joinToString(" · ")
+                        S3Plan(name, plan(), labels, switchesOn = listOf(actions.protectionState("dns") == OnboardingProtectionState.ON, accessOn, actions.checkOn("tags")).count { it },
+                            instead = insteadWords, note = note.trim(), answers = said, live = liveStage, lit = liveLit,
+                            asleepBy = if (sleepSet) s3Clock(bed) else null) { where ->
+                            when (where) { "switches" -> go(Step.Switches, false); "firm" -> { firmAt = 0; go(Step.Firm, false) }; "quiet" -> go(Step.Quiet, false); "instead" -> go(Step.Instead, false); "note" -> go(Step.Note, false) }
+                        }
+                    }
+                    Step.Switches -> S3Switches(actions, refresh)
+                    Step.Notify -> S3Notify()
                     Step.Test -> TestStep(testApp ?: "", labels[testApp] ?: "", started = testStarted > 0) {
                         testStarted = System.currentTimeMillis()
                         testApp?.let { pkg ->
                             context.packageManager.getLaunchIntentForPackage(pkg)?.let { context.startActivity(it) }
                         }
                     }
-                    Step.Hold -> PledgeStep(note.trim(), adult || "adult" in goals, planted) { planted = true }
-                    Step.Done -> PlantFirstTreeStep(seedKind, dayEnd, eveningMode, accessOn = accessOn, worked = worked,
-                        needsAccess = !accessOn && plan().apps.isNotEmpty(), notSaved = planTried && !saved,
-                        onKind = { seedKind = it }, onDayEnd = { dayEnd = it }, onEvening = { eveningMode = it })
+                    Step.Hold -> {
+                        // Up to three promises, built from the person's own answers.
+                        val pledge = buildList {
+                            if ("adult" in goals) add(stringResource(R.string.obg_pledge_adult))
+                            add(topApp?.let { stringResource(R.string.s3_pledge_app, labels[it] ?: it) } ?: stringResource(R.string.obg_pledge_pause))
+                            if (sleepSet || "night" in whens) add(stringResource(R.string.s3_pledge_sleep, s3Clock(bed)))
+                            val doing = S3Instead.map { it.first }.firstOrNull { it in instead }?.let { stringResource(UnrotAnswers.insteadAction(it)) }
+                                ?: s3OwnList(insteadOwn).firstOrNull()?.lowercase(appLocale())
+                            if (size < 3 && doing != null) add(stringResource(R.string.s3_pledge_instead, doing))
+                            if (size < 3) add(stringResource(R.string.obg_pledge_kind))
+                        }.take(3)
+                        S3Pledge(name, pledge, planted, onPlanted = { planted = true }, onSigned = { if (step == Step.Hold) go(Step.Done) })
+                    }
+                    Step.Done -> {
+                        // A bedtime after midnight sets when the day ends, rounded up to the hour, as far as the
+                        // tree rule allows (midnight to 4 am). An earlier bedtime leaves the day ending at midnight.
+                        val fromBed = if (sleepSet && bed <= app.hisn.core.TreeRuns.MAX_DAY_END_HOUR * 60) ((bed + 59) / 60).coerceAtMost(app.hisn.core.TreeRuns.MAX_DAY_END_HOUR) else null
+                        androidx.compose.runtime.LaunchedEffect(Unit) { if (fromBed != null && !dayEndTouched) dayEnd = fromBed }
+                        PlantFirstTreeStep(seedKind, dayEnd, eveningMode, accessOn = accessOn, worked = worked,
+                            needsAccess = !accessOn && plan().apps.isNotEmpty(), notSaved = planTried && !saved,
+                            onKind = { seedKind = it }, onDayEnd = { dayEnd = it; dayEndTouched = true }, onEvening = { eveningMode = it })
+                    }
                 }
+            }
+            // One short line when an answer is picked, near the bottom of the page.
+            val line = react
+            if (line != null && shown == step) S3ReactPill(stringResource(line.first), line.second, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
             }
         }
         secondary?.let { (label, action) ->
             TextButton(onClick = action, modifier = Modifier.fillMaxWidth()) { Text(label) }
         }
+        if (step == Step.Plant && !seedPlanted) Text(stringResource(R.string.s3_plant_fine), style = MaterialTheme.typography.bodySmall, color = S3Ink3,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp))
         if (primary != null) {
             PillButton(
                 text = primary,
                 onClick = ::next,
-                enabled = !(step == Step.Apps && chosen.isEmpty() && !adult),
+                enabled = primaryOn,
                 onGreen = finish
             )
         } else {
             Spacer(Modifier.height(16.dp))
         }
+        if (step == Step.Hello) S3TrustLine(Modifier.padding(bottom = 12.dp))
     }
     }
 }
@@ -680,6 +940,11 @@ private fun SetupBar(chapter: Int, fill: Float, onBack: () -> Unit, onWhy: () ->
 /** The main button: a pill with an arrow circle, so "forward" always looks the same. */
 @Composable
 internal fun PillButton(text: String, onClick: () -> Unit, enabled: Boolean, onGreen: Boolean) {
+    // Unlure: the gold pill with the slow sheen and a centred label (UnrotSetupPremium.kt).
+    if (unrotEdition && !onGreen) {
+        SetupCta(text, onClick, Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 16.dp), enabled = enabled)
+        return
+    }
     val haptics = rememberHisnHaptics()
     Button(
         onClick = { haptics.tap(); onClick() },
@@ -737,20 +1002,8 @@ private fun WhySheet(step: String, onDismiss: () -> Unit) {
     }
 }
 
-private fun stepGlow(step: Step): Color = when (step) {
-    Step.Hello, Step.Demo0, Step.Demo1, Step.Apps, Step.Try, Step.Notify, Step.Hold -> SetupButter
-    Step.Demo2, Step.Goals, Step.When, Step.Quiet, Step.Cost -> SetupSky
-    Step.Hard -> SetupButter
-    Step.Tricks -> SetupSky
-    Step.Helps, Step.Day -> SetupSage
-    Step.Glass -> SetupButter
-    Step.Wave -> SetupSky
-    Step.Lives -> SetupSage
-    Step.Expect -> SetupButter
-    Step.Demo3, Step.Start, Step.Year, Step.Note, Step.Feel, Step.Test -> SetupBlush
-    Step.Name, Step.Instead, Step.Firm, Step.Plan, Step.Switches -> SetupSage
-    else -> Color.Transparent
-}
+/** One light for each part of the story (warm, ember, moss, green-gold, gold), the same on every page of that part. */
+private fun stepGlow(step: Step): Color = if (step in Opening || step == Step.FirstDay || step == Step.Unlured) SetupButter else SetupParts.lamps[chapterOf(step)]
 
 @Composable
 private fun quietHint(goals: Set<String>, whenKey: String, point: StartingPoint?): String? {
@@ -763,75 +1016,6 @@ private fun quietHint(goals: Set<String>, whenKey: String, point: StartingPoint?
         whenKey == "morning" || "mornings" in goals -> stringResource(R.string.quiet_hint_morning)
         hour != null -> stringResource(R.string.quiet_hint_hour, setupHour(hour))
         else -> null
-    }
-}
-
-@Composable
-private fun noteTitle(point: StartingPoint?, labels: Map<String, String>): String? {
-    val hour = point?.hardestHour?.takeIf { it >= 0 } ?: return null
-    val app = point.apps.firstOrNull()?.first?.let { labels[it] } ?: return null
-    return stringResource(R.string.note_title_moment, String.format(java.util.Locale.ROOT, "%02d:40", hour), app)
-}
-
-/** Note ideas from the answers: how scrolling feels, what they would do instead, when quiet starts. */
-@Composable
-private fun noteIdeas(feel: Set<String>, instead: Set<String>, quiet: String): List<String> {
-    val ideas = mutableListOf<String>()
-    if ("tired" in feel) ideas += stringResource(R.string.note_idea_tired)
-    if ("behind" in feel) ideas += stringResource(R.string.note_idea_behind)
-    if ("read" in instead) ideas += stringResource(R.string.note_idea_read)
-    if ("friends" in instead) ideas += stringResource(R.string.note_idea_friends)
-    if ("sleep" in instead) ideas += stringResource(R.string.note_idea_sleep)
-    val (start, _) = quietWindow(quiet)
-    if (start >= 0) ideas += stringResource(R.string.note_idea_said, minuteLabel(start))
-    if (ideas.size < 3) {
-        ideas += stringResource(R.string.unrot_setup_note_idea_1)
-        ideas += stringResource(R.string.unrot_setup_note_idea_2)
-    }
-    return ideas.distinct().take(4)
-}
-
-@Composable
-private fun planNodes(plan: SetupPlan, labels: Map<String, String>): List<Pair<String, String>> {
-    val nodes = plan.apps.entries.take(if (plan.quietHours()) 3 else 4).map { (pkg, strength) ->
-        (labels[pkg] ?: pkg) to when (strength) {
-            SetupPlan.Strength.WAIT -> stringResource(R.string.plan_node_wait, SetupPlan.WAIT_SECONDS)
-            SetupPlan.Strength.LIMIT -> stringResource(R.string.plan_node_limit, SetupPlan.LIMIT_MINUTES)
-            else -> stringResource(R.string.plan_node_close)
-        }
-    }.toMutableList()
-    if (plan.quietHours()) {
-        nodes += stringResource(R.string.plan_node_quiet, minuteLabel(plan.quietStart), minuteLabel(plan.quietEnd)) to
-            stringResource(R.string.plan_node_quiet_body)
-    }
-    return nodes
-}
-
-@Composable
-private fun planExtra(plan: SetupPlan, note: String): String? {
-    val parts = mutableListOf<String>()
-    if (plan.adult) parts += stringResource(R.string.plan_extra_adult)
-    if (note.isNotBlank()) parts += stringResource(R.string.plan_extra_note)
-    return if (parts.isEmpty()) null else "+ " + parts.joinToString(" · ")
-}
-
-@Composable
-private fun StepTitle(title: Int, body: Int? = null, bodyText: String? = null, titleText: String? = null, eyebrow: Int? = null) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (eyebrow != null) {
-            Text(stringResource(eyebrow).uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.6f, androidx.compose.ui.unit.TextUnitType.Sp)),
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text(
-            titleText ?: stringResource(title),
-            style = MaterialTheme.typography.headlineLarge.storySerif(),
-            modifier = Modifier.semantics { heading() }
-        )
-        val text = bodyText ?: body?.let { stringResource(it) }
-        if (text != null) {
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }
 
@@ -867,53 +1051,65 @@ private fun AppsStep(
     actions: UnrotSetupActions,
     refresh: Int,
     onToggle: (String) -> Unit,
-    onAdult: (Boolean) -> Unit
+    onAdult: (Boolean) -> Unit,
+    name: String = "",
+    untouched: Boolean = false,
+    onSeed: (Set<String>) -> Unit = {}
 ) {
     val context = LocalContext.current
     val usageOn = remember(refresh) { Usage.hasAccess(context) }
     var all by rememberSaveable { mutableStateOf(false) }
-    StepTitle(
-        R.string.unrot_setup_apps_title,
-        if (usageOn) R.string.unrot_setup_apps_body_usage else R.string.unrot_setup_apps_body,
-        eyebrow = R.string.eyebrow_apps
-    )
+    val em = stringResource(R.string.s3_apps_em)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        S3Title(if (name.isBlank()) stringResource(R.string.unrot_setup_apps_title) else stringResource(R.string.s3_apps_title_named, name), em, Modifier.padding(top = 8.dp))
+        S3Sub(stringResource(R.string.s3_apps_sub))
+    }
     if (!usageOn) {
-        FilledTonalButton(onClick = { actions.request("usage") }) {
-            Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.unrot_setup_show_minutes))
-        }
+        Row { S3Chip(stringResource(R.string.unrot_setup_show_minutes), false, R.drawable.unlure_obj_hourglass, outline = true) { actions.request("usage") } }
     }
     if (apps == null) return
-    val top = apps.maxOfOrNull { it.usedMs }?.coerceAtLeast(1L) ?: 1L
     val shown = if (all) apps else apps.filter { it.known || it.usedMs > 0 || it.packageName in chosen }.take(10)
-    val shape = MaterialTheme.shapes.large
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .unrotFrame(shape)
-            .background(LocalHisnStatusColors.current.card, shape)
-    ) {
-        shown.forEachIndexed { index, app ->
-            if (index > 0) InsetDivider(start = 68.dp)
-            AppChoiceRow(app, app.packageName in chosen, top, usageOn) { onToggle(app.packageName) }
+    // With usage access: each listed app's real last seven days (time a day, opens, the week's bars).
+    val listed = apps.filter { it.known || it.usedMs > 0 }.map { it.packageName }.toSet()
+    val weeks by produceState<Map<String, S3AppWeek>>(emptyMap(), usageOn, listed) {
+        value = if (usageOn) withContext(Dispatchers.IO) { runCatching { S3AppUse.read(context, listed) }.getOrDefault(emptyMap()) } else emptyMap()
+    }
+    // Apps over 30 minutes a day are picked for the person once, while they have not touched the list.
+    androidx.compose.runtime.LaunchedEffect(weeks) {
+        if (untouched && weeks.isNotEmpty()) {
+            // Only apps setup already suggests (feeds): a messaging-heavy app is the person's call, never a preset.
+            val heavy = shown.filter { it.suggested }.map { it.packageName }.filter { (weeks[it]?.dailyMs ?: 0L) >= 30 * 60_000L }.toSet()
+            if (heavy.isNotEmpty()) onSeed(chosen + heavy)
         }
+    }
+    val mostUsed = weeks.entries.filter { it.value.dailyMs >= 60_000L }.maxByOrNull { it.value.dailyMs }?.key
+    Column(Modifier.fillMaxWidth().s3Lit(20.dp)) {
+        shown.forEachIndexed { index, app ->
+            if (index > 0) InsetDivider(start = 64.dp)
+            S3AppRow(app.packageName, app.label, app.packageName in chosen, weeks[app.packageName], most = usageOn && app.packageName == mostUsed) { onToggle(app.packageName) }
+        }
+    }
+    val together = chosen.sumOf { weeks[it]?.dailyMs ?: 0L }
+    if (usageOn && together >= 60_000L) {
+        Text(androidx.compose.ui.text.buildAnnotatedString {
+            append(stringResource(R.string.s3_apps_together)); append(" ")
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = S3Gold2)); append(stringResource(R.string.s3_apps_together_v, s3Hm(together))); pop()
+        }, style = MaterialTheme.typography.bodyLarge.storySerif().copy(fontSize = 16.sp), color = S3Ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
     if (!all && apps.size > shown.size) {
         TextButton(onClick = { all = true }) {
             Text(pluralStringResource(R.plurals.unrot_setup_all_apps, apps.size, apps.size))
         }
     }
-    val cardShape = MaterialTheme.shapes.large
     Row(
         Modifier
             .fillMaxWidth()
-            .unrotFrame(cardShape)
-            .background(LocalHisnStatusColors.current.card, cardShape)
+            .s3Lit(20.dp, adult)
             .toggleable(value = adult, role = Role.Switch, onValueChange = onAdult)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        S3Coin18(44.dp)
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.unrot_setup_adult_title), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -922,141 +1118,7 @@ private fun AppsStep(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Switch(checked = adult, onCheckedChange = null)
-    }
-}
-
-@Composable
-private fun AppChoiceRow(app: SetupApp, checked: Boolean, top: Long, usageOn: Boolean, onToggle: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .heightIn(min = 64.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        AppIcon(app.packageName, size = 40.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(app.label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            if (usageOn) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .background(colors.onSurface.copy(alpha = 0.08f), RoundedCornerShape(3.dp))
-                ) {
-                    val share = (app.usedMs.toFloat() / top).coerceIn(0f, 1f)
-                    if (share > 0f) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(share)
-                                .height(6.dp)
-                                .background(if (checked) colors.tertiary else colors.outline, RoundedCornerShape(3.dp))
-                        )
-                    }
-                }
-            }
-        }
-        if (usageOn) {
-            Text(
-                if (app.usedMs > 0) Usage.formatDuration(app.usedMs) else "—",
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.onSurfaceVariant
-            )
-        }
-        Checkbox(checked = checked, onCheckedChange = null)
-    }
-}
-
-@Composable
-private fun FirmStep(
-    apps: List<String>,
-    labels: Map<String, String>,
-    strengths: Map<String, SetupPlan.Strength>,
-    onStrength: (String, SetupPlan.Strength) -> Unit
-) {
-    StepTitle(R.string.unrot_setup_firm_title, R.string.unrot_setup_firm_body, eyebrow = R.string.eyebrow_firm)
-    apps.forEach { pkg ->
-        val strength = strengths[pkg] ?: SetupPlan.suggested(pkg)
-        val shape = MaterialTheme.shapes.large
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .unrotFrame(shape)
-                .background(LocalHisnStatusColors.current.card, shape)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppIcon(pkg, size = 32.dp)
-                Text(labels[pkg] ?: pkg, style = MaterialTheme.typography.titleMedium)
-            }
-            StrengthSwitch(pkg, strength) { onStrength(pkg, it) }
-            Text(
-                strengthSentence(pkg, strength),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun strengthSentence(pkg: String, strength: SetupPlan.Strength): String = when (strength) {
-    SetupPlan.Strength.WAIT -> stringResource(R.string.unrot_setup_wait_line, SetupPlan.WAIT_SECONDS)
-    SetupPlan.Strength.LIMIT -> stringResource(R.string.unrot_setup_limit_line, SetupPlan.LIMIT_MINUTES)
-    SetupPlan.Strength.CLOSE -> stringResource(
-        when {
-            SetupPlan.closesFeedOnly(pkg) -> R.string.unrot_setup_close_feed_line
-            SetupPlan.hasFeed(pkg) -> R.string.unrot_setup_close_whole_feed_line
-            else -> R.string.unrot_setup_block_line
-        }
-    )
-}
-
-@Composable
-private fun StrengthSwitch(pkg: String, strength: SetupPlan.Strength, onChoose: (SetupPlan.Strength) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(14.dp)
-    val close = if (SetupPlan.hasFeed(pkg)) R.string.unrot_setup_close_feed else R.string.unrot_setup_block
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .border(1.5.dp, colors.onSurface, shape)
-            .selectableGroup()
-    ) {
-        listOf(
-            SetupPlan.Strength.WAIT to R.string.unrot_setup_wait,
-            SetupPlan.Strength.LIMIT to R.string.unrot_setup_limit,
-            SetupPlan.Strength.CLOSE to close
-        ).forEachIndexed { index, (option, label) ->
-            val selected = option == strength
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 44.dp)
-                    .background(
-                        if (selected) colors.onSurface else androidx.compose.ui.graphics.Color.Transparent,
-                        when (index) {
-                            0 -> RoundedCornerShape(topStart = 13.dp, bottomStart = 13.dp)
-                            2 -> RoundedCornerShape(topEnd = 13.dp, bottomEnd = 13.dp)
-                            else -> RoundedCornerShape(0.dp)
-                        }
-                    )
-                    .selectable(selected = selected, role = Role.RadioButton) { onChoose(option) },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    stringResource(label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (selected) colors.surface else colors.onSurface,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        S3Toggle(adult)
     }
 }
 
@@ -1067,16 +1129,15 @@ private fun TryStep(
     strengths: Map<String, SetupPlan.Strength>,
     onPreview: (String) -> Unit
 ) {
-    StepTitle(R.string.unrot_setup_try_title, R.string.unrot_setup_try_body, eyebrow = R.string.eyebrow_try)
     // Apps set to wait first: that is the screen they will really meet.
     val ordered = apps.sortedBy { if (strengths[it] == SetupPlan.Strength.WAIT) 0 else 1 }
-    TryLive(ordered, labels, onFullScreen = onPreview)
+    S3TryPhone(ordered, labels, onFullScreen = onPreview)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QuietStep(selected: String, hint: String? = null, onSelect: (String) -> Unit) {
-    StepTitle(R.string.unrot_setup_quiet_title, R.string.unrot_setup_quiet_body, eyebrow = R.string.eyebrow_quiet)
+    S3Title(stringResource(R.string.unrot_setup_quiet_title), stringResource(R.string.s3_quiet_em), Modifier.padding(top = 8.dp))
     val (start, end) = quietWindow(selected)
     val off = start < 0
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -1084,181 +1145,27 @@ private fun QuietStep(selected: String, hint: String? = null, onSelect: (String)
             QuietDial(
                 start = if (off) 22 * 60 else start,
                 end = if (off) 7 * 60 else end,
-                onChange = { s, e -> onSelect("$s,$e") }
+                onChange = { s, e -> onSelect("$s,$e") },
+                rich = true
             )
         }
     }
     if (hint != null && !off) {
-        Text(
-            "☾ " + hint,
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().background(chosenFill(), RoundedCornerShape(12.dp)).padding(8.dp)
-        )
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(hint, style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp), color = S3Gold2, textAlign = TextAlign.Center,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(S3Gold.copy(alpha = .10f)).padding(horizontal = 14.dp, vertical = 7.dp))
+        }
     }
     FlowRow(
         Modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        QuietPresets.forEach { (label, s, e) ->
-            androidx.compose.material3.FilterChip(
-                selected = start == s && end == e,
-                onClick = { onSelect("$s,$e") },
-                label = { Text(stringResource(label)) }
-            )
-        }
-        androidx.compose.material3.FilterChip(
-            selected = off,
-            onClick = { onSelect("none") },
-            label = { Text(stringResource(R.string.unrot_setup_quiet_none)) }
-        )
+        QuietPresets.forEach { (label, s, e) -> S3Chip(stringResource(label), start == s && end == e) { onSelect("$s,$e") } }
+        S3Chip(stringResource(R.string.unrot_setup_quiet_none), off, outline = !off) { onSelect("none") }
     }
-    Text(
-        stringResource(if (off) R.string.unrot_setup_quiet_none_detail else R.string.unrot_setup_quiet_always),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
-    )
-}
-
-@Composable
-private fun ChoiceCard(title: String, detail: String, selected: Boolean, onClick: () -> Unit) {
-    val haptics = rememberHisnHaptics()
-    val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .unrotFrame(shape, hero = selected)
-            .background(if (selected) colors.primaryContainer else LocalHisnStatusColors.current.card, shape)
-            .selectable(selected = selected, role = Role.RadioButton) { haptics.tick(); onClick() }
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium,
-                color = if (selected) colors.onPrimaryContainer else colors.onSurface)
-            Text(detail, style = MaterialTheme.typography.bodySmall,
-                color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant)
-        }
-        if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.onPrimaryContainer)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun NoteStep(note: String, title: String?, ideas: List<String>, onNote: (String) -> Unit) {
-    if (title != null) StepTitle(R.string.unrot_setup_note_title, R.string.unrot_setup_note_body, titleText = title, eyebrow = R.string.eyebrow_note)
-    else StepTitle(R.string.unrot_setup_note_title, R.string.unrot_setup_note_body, eyebrow = R.string.eyebrow_note)
-    OutlinedTextField(
-        value = note,
-        onValueChange = { if (it.length <= 120) onNote(it) },
-        label = { Text(stringResource(R.string.unrot_setup_note_label)) },
-        minLines = 3,
-        textStyle = MaterialTheme.typography.titleLarge.storySerif(),
-        modifier = Modifier.fillMaxWidth()
-    )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ideas.forEach { text ->
-            FilledTonalButton(onClick = { onNote(text) }) { Text(text) }
-        }
-    }
-    Text(
-        stringResource(R.string.unrot_setup_note_private),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-}
-
-/**
- * Setup v2: the plan opens here. Adult content first (sites, then words in apps), then the switch the
- * feed rules need. The switches and their Android flows are the same as before; only the place and
- * the words changed.
- */
-@Composable
-private fun SwitchesStep(actions: UnrotSetupActions, refresh: Int, adult: Boolean) {
-    SetupHeader(
-        stringResource(R.string.obg_chapter_plan), stringResource(R.string.ob2_switches_title),
-        stringResource(R.string.ob2_switches_mark), stringResource(R.string.ob2_switches_body)
-    )
-    if (adult) {
-        val dns = remember(refresh) { actions.protectionState("dns") }
-        SwitchCard(
-            art = R.drawable.unrot_3d_globe,
-            title = R.string.unrot_setup_switch_sites,
-            body = R.string.unrot_setup_switch_sites_body,
-            state = dns,
-            onTurnOn = { actions.request("dns") }
-        )
-        val tags = remember(refresh) { actions.checkOn("tags") }
-        SwitchCard(
-            art = R.drawable.unrot_3d_book,
-            title = R.string.unrot_setup_switch_words,
-            body = R.string.unrot_setup_switch_words_body,
-            state = if (tags) OnboardingProtectionState.ON else OnboardingProtectionState.OFF,
-            onTurnOn = { actions.setCheck("tags", true) }
-        )
-    }
-    val access = remember(refresh) { actions.protectionState("accessibility") }
-    SwitchCard(
-        art = R.drawable.unrot_3d_eye,
-        title = R.string.unrot_setup_switch_apps,
-        body = R.string.unrot_setup_switch_apps_body,
-        state = access,
-        onTurnOn = { actions.request("accessibility") }
-    )
-    Text(
-        stringResource(R.string.ob2_switches_then),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-    )
-}
-
-@Composable
-private fun SwitchCard(
-    art: Int,
-    title: Int,
-    body: Int,
-    state: OnboardingProtectionState,
-    onTurnOn: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    val status = LocalHisnStatusColors.current
-    val shape = MaterialTheme.shapes.large
-    val on = state == OnboardingProtectionState.ON
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .unrotFrame(shape)
-            .background(status.card, shape)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // The painted object; once it is on, a small green tick sits on its corner.
-        Box(Modifier.size(48.dp)) {
-            Float3D(art, 48.dp)
-            if (on) Box(
-                Modifier.align(Alignment.BottomEnd).size(18.dp).background(status.success, CircleShape),
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp)) }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-        }
-        when (state) {
-            OnboardingProtectionState.ON -> Text(stringResource(R.string.unrot_setup_on),
-                style = MaterialTheme.typography.labelLarge, color = status.success)
-            OnboardingProtectionState.STARTING -> Text(stringResource(R.string.unrot_setup_starting),
-                style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-            else -> FilledTonalButton(onClick = onTurnOn) { Text(stringResource(R.string.unrot_setup_turn_on)) }
-        }
-    }
+    Text(stringResource(if (off) R.string.unrot_setup_quiet_none_detail else R.string.s3_quiet_calls), style = MaterialTheme.typography.bodySmall, color = S3Ink2,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 }
 
 /**
@@ -1286,6 +1193,11 @@ private fun ColumnScope.PlantFirstTreeStep(
         Text(stringResource(R.string.unrot_setup_done_worked), style = MaterialTheme.typography.labelLarge, color = gold,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
     }
+    SetupStage(Modifier.align(Alignment.CenterHorizontally).size(210.dp)) {
+        androidx.compose.animation.Crossfade(kind, label = "first tree") { k ->
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(treeKindArt(k)), contentDescription = null, modifier = Modifier.size(176.dp).popIn())
+        }
+    }
     Text(
         stringResource(R.string.ob2_plant_title),
         style = MaterialTheme.typography.headlineLarge.storySerif(),
@@ -1305,7 +1217,7 @@ private fun ColumnScope.PlantFirstTreeStep(
         PickRow(
             art = R.drawable.unrot_3d_moon,
             title = stringResource(R.string.tr_day_end_setting),
-            body = stringResource(R.string.tr_day_end_body),
+            body = null,
             value = treeHourWords(context, dayEnd),
             options = (0..app.hisn.core.TreeRuns.MAX_DAY_END_HOUR).map { it to treeHourWords(context, it) },
             selected = dayEnd,
@@ -1320,7 +1232,7 @@ private fun ColumnScope.PlantFirstTreeStep(
         PickRow(
             art = R.drawable.unrot_3d_bell,
             title = stringResource(R.string.tr_eq_setting),
-            body = stringResource(R.string.ob2_plant_eq_body),
+            body = null,
             value = eq.first { it.first == evening }.second,
             options = eq,
             selected = evening,
@@ -1336,13 +1248,6 @@ private fun ColumnScope.PlantFirstTreeStep(
         Text(stringResource(R.string.unrot_setup_done_needs_access), style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
-    Text(
-        stringResource(R.string.ob2_plant_foot, app.hisn.core.TreeRuns.GREAT_RUN),
-        style = MaterialTheme.typography.bodySmall,
-        color = colors.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
-    )
 }
 
 /** One free seed: its tree painting and name; the chosen one has a gold edge. */
@@ -1371,7 +1276,7 @@ private fun SeedCard(kind: String, selected: Boolean, modifier: Modifier, onPick
 
 /** A setting row with a painted object and a value that opens a short list of choices. */
 @Composable
-private fun PickRow(art: Int, title: String, body: String, value: String, options: List<Pair<Int, String>>, selected: Int, onPick: (Int) -> Unit) {
+private fun PickRow(art: Int, title: String, body: String?, value: String, options: List<Pair<Int, String>>, selected: Int, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val haptics = rememberHisnHaptics()
     Row(
@@ -1379,10 +1284,10 @@ private fun PickRow(art: Int, title: String, body: String, value: String, option
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Float3D(art, 46.dp)
+        StoneWell(art, 56.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box {
             Text(value, style = MaterialTheme.typography.labelLarge, color = glassGold(), textAlign = TextAlign.End,
@@ -1432,447 +1337,4 @@ private fun ColumnScope.TestStep(pkg: String, label: String, started: Boolean, o
     ) { Text(stringResource(R.string.unrot_setup_test_open, label), style = MaterialTheme.typography.titleMedium) }
 }
 
-private fun minuteLabel(minute: Int): String =
-    String.format(java.util.Locale.ROOT, "%02d:%02d", minute / 60, minute % 60)
-
 // The Glasshouse pages: painted glass art, the four tricks, what helps, and the pledge.
-
-/** One of the painted glass pictures, centred, round-clipped so its dark corners melt into the page. */
-@Composable
-private fun ColumnScope.GlassArt(art: Int, size: androidx.compose.ui.unit.Dp, description: String?) {
-    androidx.compose.foundation.Image(
-        androidx.compose.ui.res.painterResource(art),
-        contentDescription = description,
-        modifier = Modifier.align(Alignment.CenterHorizontally).size(size).clip(CircleShape)
-    )
-}
-
-/**
- * The promise (setup v2, design/unrot-onboarding-2026-11-29): adult content first, then time, and a
- * tree for every clean day. The same words as the website. The scaffold owns "Set it up · 4 min" and
- * the quiet Quick start link; the app-pause preview lives on the Try step.
- */
-@Composable
-private fun ColumnScope.GlassWelcome() {
-    val colors = MaterialTheme.colorScheme
-    Spacer(Modifier.height(6.dp))
-    Text(
-        stringResource(R.string.ob2_hello_kicker).uppercase(appLocale()),
-        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.6f, androidx.compose.ui.unit.TextUnitType.Sp)),
-        color = glassGold()
-    )
-    val first = stringResource(R.string.ob2_hello_title)
-    val second = stringResource(R.string.ob2_hello_title2)
-    val gold = glassGold()
-    Text(
-        androidx.compose.ui.text.buildAnnotatedString {
-            append(first); append("\n")
-            pushStyle(androidx.compose.ui.text.SpanStyle(color = gold)); append(second); pop()
-        },
-        style = MaterialTheme.typography.displaySmall.storySerif(),
-        modifier = Modifier.fillMaxWidth().semantics { heading() }
-    )
-    Text(stringResource(R.string.ob2_hello_body), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        WelcomePromise(R.drawable.unrot_3d_shield, R.string.ob2_hello_adult, R.string.ob2_hello_adult_body)
-        WelcomePromise(R.drawable.unrot_3d_hourglass, R.string.ob2_hello_time, R.string.ob2_hello_time_body)
-        WelcomePromise(R.drawable.unrot_tree_oak, R.string.ob2_hello_tree, R.string.ob2_hello_tree_body, painting = true)
-    }
-}
-
-@Composable
-private fun WelcomePromise(art: Int, title: Int, detail: Int, painting: Boolean = false) {
-    val shape = MaterialTheme.shapes.large
-    Row(
-        Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape)
-            .padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // The painted objects, and for the tree a tree painting: never a line icon.
-        if (painting) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(art), contentDescription = null,
-            modifier = Modifier.size(52.dp))
-        else Float3D(art, 52.dp)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-/** A numbered row on the tricks and helps pages: a gold mark, a short title, two plain lines. */
-@Composable
-private fun GlassRow(art: Int, title: Int, body: Int, extra: (@Composable () -> Unit)? = null) {
-    val shape = MaterialTheme.shapes.large
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .unrotFrame(shape)
-            .background(LocalHisnStatusColors.current.card, shape)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // The painted brass objects, as in the mockup: never a line icon in a circle.
-        Float3D(art, 48.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        extra?.invoke()
-    }
-}
-
-/** Why it's hard: the four tricks feeds use. Naming them takes away some of their pull. */
-@Composable
-private fun TricksStep() {
-    SetupHeader(
-        stringResource(R.string.obg_tricks_eyebrow), stringResource(R.string.obg_tricks_title),
-        stringResource(R.string.obg_tricks_title_mark), stringResource(R.string.obg_tricks_body)
-    )
-    // Each trick is tried in a little phone instead of read from a list (UnrotTryScenes.kt).
-    TrickLab()
-    Text(
-        stringResource(R.string.obg_tricks_foot),
-        style = MaterialTheme.typography.titleMedium.storySerif(),
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
-    )
-}
-
-/** An urge is a wave: it rises, peaks and passes if you wait it out (urge surfing, Marlatt). */
-@Composable
-private fun WaveStep() {
-    SetupHeader(
-        stringResource(R.string.obg_wave_eyebrow), stringResource(R.string.obg_wave_title),
-        stringResource(R.string.obg_wave_title_mark), stringResource(R.string.obg_wave_body)
-    )
-    val gold = glassGold()
-    val line = MaterialTheme.colorScheme.onSurfaceVariant
-    val desc = stringResource(R.string.obg_wave_art)
-    val rises = stringResource(R.string.obg_wave_rises)
-    val peaks = stringResource(R.string.obg_wave_peaks)
-    val passes = stringResource(R.string.obg_wave_passes)
-    val shape = MaterialTheme.shapes.large
-    // The person rides it: holding moves the dot over the wave; letting go stops it where it is.
-    val ride = remember { androidx.compose.animation.core.Animatable(0f) }
-    val rideScope = androidx.compose.runtime.rememberCoroutineScope()
-    var letGo by remember { mutableStateOf(false) }
-    val waveHaptics = rememberHisnHaptics()
-    Column(
-        Modifier.fillMaxWidth().unrotFrame(shape, hero = true).background(LocalHisnStatusColors.current.card, shape)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown()
-                    letGo = false
-                    val job = rideScope.launch {
-                        ride.animateTo(1f, androidx.compose.animation.core.tween(((1f - ride.value) * 5200).toInt().coerceAtLeast(1), easing = androidx.compose.animation.core.LinearEasing))
-                        waveHaptics.confirm()
-                    }
-                    waitForUpOrCancellation()
-                    job.cancel(); if (ride.value < 1f) letGo = true
-                }
-            }
-            .padding(16.dp).clearAndSetSemantics { contentDescription = desc },
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(150.dp)) {
-            val w = size.width; val h = size.height
-            // The baseline: where the person waits.
-            drawLine(line.copy(alpha = .35f), androidx.compose.ui.geometry.Offset(0f, h * .85f),
-                androidx.compose.ui.geometry.Offset(w, h * .85f), strokeWidth = 2f,
-                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
-            val path = androidx.compose.ui.graphics.Path().apply {
-                moveTo(0f, h * .85f)
-                cubicTo(w * .22f, h * .84f, w * .30f, h * .08f, w * .45f, h * .08f)
-                cubicTo(w * .60f, h * .08f, w * .70f, h * .82f, w, h * .85f)
-            }
-            val fill = androidx.compose.ui.graphics.Path().apply { addPath(path); lineTo(w, h * .85f); lineTo(0f, h * .85f); close() }
-            drawPath(fill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(gold.copy(alpha = .35f), gold.copy(alpha = .02f))))
-            drawPath(path, gold, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 6f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-            val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(path, false) }
-            val at = measure.getPosition(measure.length * ride.value)
-            drawCircle(gold.copy(alpha = .30f), 22f, at)
-            drawCircle(androidx.compose.ui.graphics.Color(0xFFF8E8C0), 11f, at)
-        }
-        Row(Modifier.fillMaxWidth()) {
-            Text(rises, style = MaterialTheme.typography.labelMedium, color = line, modifier = Modifier.weight(1f))
-            Text(peaks, style = MaterialTheme.typography.labelMedium, color = gold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            Text(passes, style = MaterialTheme.typography.labelMedium, color = line, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-        }
-    }
-    Text(stringResource(if (ride.value >= 1f) R.string.obg_wave_line else if (letGo) R.string.wv_again else R.string.wv_hold),
-        style = MaterialTheme.typography.titleMedium.storySerif(), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    Text(stringResource(R.string.obg_wave_source), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-}
-
-/**
- * Setup v2: the tree a day before it ever happens (design/unrot-onboarding-2026-11-29). A day in four
- * pictures (morning seed, young tree, full tree, planted tonight), then the three rules: a slip dries
- * only that day's tree and brings a willow, a closed page cracks the glass and a breath seals it with
- * gold, and the forest only grows. The rules are [app.hisn.core.TreeRuns]'s own.
- */
-@Composable
-private fun LivesStep() {
-    val context = LocalContext.current
-    SetupHeader(
-        stringResource(R.string.obg_helps_eyebrow), stringResource(R.string.ob2_lives_title),
-        stringResource(R.string.ob2_lives_mark)
-    )
-    val day = listOf(
-        R.drawable.unrot_tree_soil to stringResource(R.string.ob2_lives_seed),
-        R.drawable.unrot_tree_sapling to stringResource(R.string.ob2_lives_young, treeHourWords(context, app.hisn.core.TreeRuns.stageHour(3))),
-        R.drawable.unrot_tree_oak to stringResource(R.string.ob2_lives_full, treeHourWords(context, app.hisn.core.TreeRuns.stageHour(4))),
-        R.drawable.unrot_tree_oak to stringResource(R.string.ob2_lives_planted)
-    )
-    val shape = MaterialTheme.shapes.large
-    val art = stringResource(R.string.ob2_lives_art)
-    val gold = glassGold()
-    Row(
-        Modifier.fillMaxWidth().unrotFrame(shape, hero = true).background(LocalHisnStatusColors.current.card, shape)
-            .padding(horizontal = 8.dp, vertical = 12.dp).clearAndSetSemantics { contentDescription = art },
-        horizontalArrangement = Arrangement.SpaceEvenly
-    ) {
-        day.forEachIndexed { i, (picture, label) ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.size(62.dp), contentAlignment = Alignment.BottomCenter) {
-                    // The planted one stands on a thin gold line: it is in the forest now.
-                    if (i == day.lastIndex) Box(Modifier.fillMaxWidth().height(2.dp).background(gold.copy(alpha = .7f), RoundedCornerShape(1.dp)))
-                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(picture), contentDescription = null,
-                        modifier = Modifier.size(if (i == 0) 46.dp else 62.dp))
-                }
-                Text(label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
-                    color = if (i == day.lastIndex) gold else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-    LifeRow(R.drawable.unrot_tree_dry, stringResource(R.string.ob2_lives_dry), stringResource(R.string.ob2_lives_dry_body))
-    LifeRow(R.drawable.unrot_glass_gold, stringResource(R.string.ob2_lives_seal), stringResource(R.string.ob2_lives_seal_body), round = true)
-    LifeRow(R.drawable.unrot_tree_pine, stringResource(R.string.ob2_lives_grows),
-        stringResource(R.string.ob2_lives_grows_body, app.hisn.core.TreeRuns.GREAT_RUN))
-}
-
-@Composable
-private fun LifeRow(art: Int, title: String, body: String, round: Boolean = false) {
-    val shape = MaterialTheme.shapes.large
-    Row(
-        Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape)
-            .padding(12.dp).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(art), contentDescription = null,
-            modifier = Modifier.size(64.dp).then(if (round) Modifier.clip(CircleShape) else Modifier))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = glassGold())
-            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-/** What to expect, honestly: what many people notice week by week, including the boring part. */
-@Composable
-private fun ExpectStep() {
-    SetupHeader(
-        stringResource(R.string.obg_expect_eyebrow), stringResource(R.string.obg_expect_title),
-        stringResource(R.string.obg_expect_title_mark), stringResource(R.string.obg_expect_body)
-    )
-    val gold = glassGold()
-    listOf(
-        R.string.obg_expect_1 to R.string.obg_expect_1_body,
-        R.string.obg_expect_2 to R.string.obg_expect_2_body,
-        R.string.obg_expect_3 to R.string.obg_expect_3_body,
-        R.string.obg_expect_4 to R.string.obg_expect_4_body
-    ).forEachIndexed { i, (when_, body) ->
-        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(14.dp).background(if (i == 0) gold else gold.copy(alpha = .35f), CircleShape))
-                if (i < 3) Box(Modifier.padding(top = 4.dp).width(2.dp).height(58.dp).background(gold.copy(alpha = .25f)))
-            }
-            Column(Modifier.weight(1f).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(when_), style = MaterialTheme.typography.labelLarge, color = gold)
-                Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
-}
-
-/** What helps: how Unrot works, in four parts, ending on the glass that cracks and heals gold. */
-@Composable
-private fun HelpsStep() {
-    SetupHeader(
-        stringResource(R.string.obg_helps_eyebrow), stringResource(R.string.obg_helps_title),
-        stringResource(R.string.obg_helps_title_mark), stringResource(R.string.obg_helps_body)
-    )
-    // Setup v2: adult blocking first, as on the website.
-    GlassRow(R.drawable.unrot_3d_shield, R.string.ob2_help_adult_title, R.string.ob2_hello_adult_body)
-    GlassRow(R.drawable.unrot_3d_mobile, R.string.obg_help_feeds_title, R.string.obg_help_feeds_body)
-    GlassRow(R.drawable.unrot_3d_pause, R.string.obg_help_pause_title, R.string.obg_help_pause_body)
-    GlassRow(R.drawable.unrot_3d_moon, R.string.obg_help_quiet_title, R.string.obg_help_quiet_body)
-    // The glass: the cracked dome, then the same dome sealed with gold after Breathe.
-    val shape = MaterialTheme.shapes.large
-    val gold = glassGold()
-    val art = stringResource(R.string.obg_help_glass_art)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .unrotFrame(shape, hero = true)
-            .background(LocalHisnStatusColors.current.card, shape)
-            .padding(14.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = art },
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            androidx.compose.foundation.Image(
-                androidx.compose.ui.res.painterResource(R.drawable.unrot_glass_cracked), contentDescription = null,
-                modifier = Modifier.size(96.dp).clip(CircleShape)
-            )
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = gold)
-            androidx.compose.foundation.Image(
-                androidx.compose.ui.res.painterResource(R.drawable.unrot_glass_gold), contentDescription = null,
-                modifier = Modifier.size(96.dp).clip(CircleShape)
-            )
-        }
-        Text(stringResource(R.string.obg_help_glass_title), style = MaterialTheme.typography.titleMedium, color = gold)
-        Text(stringResource(R.string.obg_help_glass_body), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Text(
-        stringResource(R.string.obg_helps_foot),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
-    )
-}
-
-/**
- * The pledge, near the end: three short promises (adult content only when it is part of the
- * plan), the person's own note, and a gold button held for three seconds while a ring fills.
- * Once it is full the seed is planted and the scaffold shows "Next". It locks nothing, and
- * "Skip, I'll just start" stays until then. TalkBack gets a plain click action instead of a hold.
- */
-@Composable
-private fun ColumnScope.PledgeStep(note: String, adult: Boolean, planted: Boolean, onPlanted: () -> Unit) {
-    val haptics = rememberHisnHaptics()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val progress = remember { androidx.compose.animation.core.Animatable(if (planted) 1f else 0f) }
-    var holding by remember { mutableStateOf(false) }
-    val view = androidx.compose.ui.platform.LocalView.current
-    val gold = Color(0xFFE7C684)
-    val goldInk = Color(0xFF2A1C02)
-    SetupHeader(
-        stringResource(R.string.obg_pledge_eyebrow), stringResource(R.string.obg_pledge_title),
-        stringResource(R.string.obg_pledge_title_mark), stringResource(R.string.obg_pledge_body)
-    )
-    val lines = buildList {
-        add(R.string.obg_pledge_pause)
-        if (adult) add(R.string.obg_pledge_adult)
-        add(R.string.obg_pledge_kind)
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        lines.forEach { line ->
-            val shape = MaterialTheme.shapes.large
-            Row(
-                Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = glassGold(), modifier = Modifier.size(20.dp))
-                Text(stringResource(line), style = MaterialTheme.typography.titleMedium)
-            }
-        }
-    }
-    if (note.isNotBlank()) {
-        Text(stringResource(R.string.personal_quote, note), style = MaterialTheme.typography.titleLarge.storySerif(),
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    }
-    Spacer(Modifier.height(4.dp))
-    val label = stringResource(R.string.obg_pledge_hold)
-    val plantedText = stringResource(R.string.obg_pledge_planted)
-    fun finish() {
-        if (planted) return
-        haptics.celebrate()
-        onPlanted()
-    }
-    Box(
-        Modifier
-            .align(Alignment.CenterHorizontally)
-            .size(184.dp)
-            .clearAndSetSemantics {
-                contentDescription = if (planted) plantedText else label
-                role = Role.Button
-                if (!planted) onClick(label) { scope.launch { progress.snapTo(1f) }; finish(); true }
-            }
-            .pointerInput(planted) {
-                if (planted) return@pointerInput
-                detectTapGestures(onPress = {
-                    holding = true
-                    val job = scope.launch {
-                        // Real time, so "remove animations" does not skip the three seconds.
-                        val start = android.os.SystemClock.uptimeMillis() - (progress.value * 3000).toLong()
-                        var beat = -1
-                        while (progress.value < 1f) {
-                            val p = ((android.os.SystemClock.uptimeMillis() - start) / 3000f).coerceAtMost(1f)
-                            progress.snapTo(p)
-                            // A building pulse, faster and firmer as the ring fills.
-                            val step = (p * p * 24).toInt()
-                            if (step > beat) { beat = step; UnrotFeel.pulse(view, p) }
-                            kotlinx.coroutines.delay(16)
-                        }
-                        finish()
-                    }
-                    tryAwaitRelease()
-                    holding = false
-                    if (progress.value < 1f) {
-                        job.cancel()
-                        scope.launch { progress.animateTo(0f, tween(250, easing = androidx.compose.animation.core.LinearEasing)) }
-                    }
-                })
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            val s = 8.dp.toPx()
-            drawCircle(track, size.minDimension / 2 - s / 2, style = androidx.compose.ui.graphics.drawscope.Stroke(s))
-            drawArc(
-                gold, -90f, 360f * progress.value, false,
-                androidx.compose.ui.geometry.Offset(s / 2, s / 2),
-                androidx.compose.ui.geometry.Size(size.width - s, size.height - s),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(s, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-            )
-        }
-        if (planted) {
-            androidx.compose.foundation.Image(
-                androidx.compose.ui.res.painterResource(R.drawable.unrot_glass_sprout), contentDescription = null,
-                modifier = Modifier.size(150.dp).clip(CircleShape).popIn()
-            )
-        } else {
-            Box(
-                Modifier.size(140.dp).background(gold, CircleShape).padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(label, style = MaterialTheme.typography.titleSmall, color = goldInk, textAlign = TextAlign.Center)
-            }
-        }
-    }
-    Text(
-        when {
-            planted -> plantedText
-            holding -> stringResource(R.string.obg_pledge_keep)
-            else -> " "
-        },
-        style = if (planted) MaterialTheme.typography.titleLarge.storySerif() else MaterialTheme.typography.bodySmall,
-        color = if (planted) glassGold() else MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
-    )
-}

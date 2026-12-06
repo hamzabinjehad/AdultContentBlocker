@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -258,6 +259,7 @@ private fun StayOffer(state: HisnState, onBack: () -> Unit, onStart: () -> Unit)
 @Composable
 private fun StaySteps(state: HisnState, onBack: () -> Unit, onOwner: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val haptics = rememberHisnHaptics()
     val scope = rememberCoroutineScope()
     val name = appName()
@@ -312,12 +314,12 @@ private fun StaySteps(state: HisnState, onBack: () -> Unit, onOwner: () -> Unit)
             busy = false
             when (outcome.result) {
                 StaySetup.Handover.DONE, StaySetup.Handover.ALREADY -> onOwner()
-                StaySetup.Handover.ACCOUNTS -> failure = context.getString(R.string.stay_fail_accounts)
-                StaySetup.Handover.USERS -> failure = context.getString(R.string.stay_fail_users)
-                StaySetup.Handover.OTHER_OWNER -> failure = context.getString(R.string.stay_fail_owner, name)
-                StaySetup.Handover.MAKER_SWITCH -> failure = context.getString(R.string.stay_fail_maker)
-                StaySetup.Handover.FAILED -> failure = context.getString(R.string.stay_fail_other, outcome.detail)
-                null -> failure = context.getString(R.string.stay_fail_reach)
+                StaySetup.Handover.ACCOUNTS -> failure = resources.getString(R.string.stay_fail_accounts)
+                StaySetup.Handover.USERS -> failure = resources.getString(R.string.stay_fail_users)
+                StaySetup.Handover.OTHER_OWNER -> failure = resources.getString(R.string.stay_fail_owner, name)
+                StaySetup.Handover.MAKER_SWITCH -> failure = resources.getString(R.string.stay_fail_maker)
+                StaySetup.Handover.FAILED -> failure = resources.getString(R.string.stay_fail_other, outcome.detail)
+                null -> failure = resources.getString(R.string.stay_fail_reach)
             }
         }
     }
@@ -401,12 +403,12 @@ private fun StaySteps(state: HisnState, onBack: () -> Unit, onOwner: () -> Unit)
                         busy = false
                         when (outcome.result) {
                             StaySetup.Handover.DONE, StaySetup.Handover.ALREADY -> onOwner()
-                            StaySetup.Handover.ACCOUNTS -> failure = context.getString(R.string.stay_fail_accounts)
-                            StaySetup.Handover.USERS -> failure = context.getString(R.string.stay_fail_users)
-                            StaySetup.Handover.OTHER_OWNER -> failure = context.getString(R.string.stay_fail_owner, name)
-                            StaySetup.Handover.MAKER_SWITCH -> failure = context.getString(R.string.stay_fail_maker)
-                            StaySetup.Handover.FAILED -> failure = context.getString(R.string.stay_fail_other, outcome.detail)
-                            null -> failure = context.getString(R.string.stay_fail_reach)
+                            StaySetup.Handover.ACCOUNTS -> failure = resources.getString(R.string.stay_fail_accounts)
+                            StaySetup.Handover.USERS -> failure = resources.getString(R.string.stay_fail_users)
+                            StaySetup.Handover.OTHER_OWNER -> failure = resources.getString(R.string.stay_fail_owner, name)
+                            StaySetup.Handover.MAKER_SWITCH -> failure = resources.getString(R.string.stay_fail_maker)
+                            StaySetup.Handover.FAILED -> failure = resources.getString(R.string.stay_fail_other, outcome.detail)
+                            null -> failure = resources.getString(R.string.stay_fail_reach)
                         }
                     }
                 }

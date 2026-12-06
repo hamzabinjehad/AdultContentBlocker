@@ -21,7 +21,7 @@ object UnrotAnswers {
 
     val GOALS = listOf("sleep", "focus", "evenings", "adult", "mornings", "less")
     val WHEN = listOf("night", "morning", "bored", "stressed", "between")
-    val FEEL = listOf("tired", "guilty", "behind", "anxious", "numb", "fine")
+    val FEEL = listOf("tired", "guilty", "behind", "anxious", "numb", "lonely", "fine")
     val INSTEAD = listOf("sleep", "read", "train", "friends", "study", "make", "outside", "family")
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -34,6 +34,13 @@ object UnrotAnswers {
             .putStringSet("instead", instead)
             .apply()
     }
+
+    /** The person's own word for how scrolling leaves them, and their own "instead" (up to three entries joined by " · "), or "". */
+    fun saveOwn(context: Context, feel: String, instead: String) {
+        prefs(context).edit().putString("feel_own", feel.take(40)).putString("instead_own", instead.take(124)).apply()
+    }
+    fun feelOwn(context: Context): String = runCatching { prefs(context).getString("feel_own", "") ?: "" }.getOrDefault("")
+    fun insteadOwn(context: Context): String = runCatching { prefs(context).getString("instead_own", "") ?: "" }.getOrDefault("")
 
     fun goals(context: Context): Set<String> =
         runCatching { prefs(context).getStringSet("goals", emptySet())!!.toSet() }.getOrDefault(emptySet())
@@ -59,7 +66,7 @@ object UnrotAnswers {
 
     /** "You said scrolling leaves you tired and behind on things.", or null. */
     fun feelLine(context: Context): String? {
-        val words = FEEL.filter { it in feel(context) && it != "fine" }.map { context.getString(feelWord(it)) }
+        val words = FEEL.filter { it in feel(context) && it != "fine" }.map { context.getString(feelWord(it)) } + listOfNotNull(feelOwn(context).takeIf { it.isNotBlank() })
         if (words.isEmpty()) return null
         val joined = if (words.size == 1) words[0]
             else words.dropLast(1).joinToString(", ") + context.getString(R.string.answers_and) + words.last()
@@ -68,7 +75,7 @@ object UnrotAnswers {
 
     /** "Instead: read 10 pages · text a friend", or null. */
     fun insteadLine(context: Context): String? {
-        val picks = INSTEAD.filter { it in instead(context) }.take(2).map { context.getString(insteadAction(it)) }
+        val picks = (INSTEAD.filter { it in instead(context) }.map { context.getString(insteadAction(it)) } + listOfNotNull(insteadOwn(context).takeIf { it.isNotBlank() })).take(2)
         if (picks.isEmpty()) return null
         return context.getString(R.string.answers_instead_line, picks.joinToString(" · "))
     }
@@ -87,11 +94,11 @@ object UnrotAnswers {
     }
     fun feelTitle(key: String) = when (key) {
         "tired" -> R.string.feel_tired; "guilty" -> R.string.feel_guilty; "behind" -> R.string.feel_behind
-        "anxious" -> R.string.feel_anxious; "numb" -> R.string.feel_numb; else -> R.string.feel_fine
+        "anxious" -> R.string.feel_anxious; "numb" -> R.string.feel_numb; "lonely" -> R.string.s3_feel_lonely; else -> R.string.feel_fine
     }
     fun feelWord(key: String) = when (key) {
         "tired" -> R.string.feel_word_tired; "guilty" -> R.string.feel_word_guilty; "behind" -> R.string.feel_word_behind
-        "anxious" -> R.string.feel_word_anxious; else -> R.string.feel_word_numb
+        "anxious" -> R.string.feel_word_anxious; "lonely" -> R.string.s3_feel_word_lonely; else -> R.string.feel_word_numb
     }
     fun insteadTitle(key: String) = when (key) {
         "sleep" -> R.string.instead_sleep; "read" -> R.string.instead_read; "train" -> R.string.instead_train

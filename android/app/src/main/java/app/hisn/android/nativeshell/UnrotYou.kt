@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,6 +75,7 @@ private val YouMuted = Color(0xFFA99D86)
 @Composable
 internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val haptics = rememberHisnHaptics()
     var resumes by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
@@ -156,12 +158,13 @@ internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit) {
                 Text(stringResource(R.string.you_ask_title), style = MaterialTheme.typography.titleLarge.storySerif(), color = Color.White)
                 Text(stringResource(R.string.you_ask_body), style = MaterialTheme.typography.bodyMedium, color = YouMuted)
                 UnrotGoldButton(stringResource(R.string.you_ask_go), Modifier.fillMaxWidth().padding(top = 4.dp)) { onOpen("personal") }
-            } else Text(
-                stringResource(R.string.personal_quote, summary.reason),
-                style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 19.sp, lineHeight = 25.sp), color = Color.White,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.you_edit)) { onOpen("personal") }
-            )
+            } else {
+                // The reason as the brass notebook (UnrotIdeasNote.kt): closed with the name and the day,
+                // a tap opens it to the words; Edit inside goes to the editor.
+                val written = remember(resumes, summary.reason) { CpNote.writtenDay(context) }
+                CpNotebook(summary.name, summary.reason, written, Modifier.fillMaxWidth(), size = 132.dp,
+                    onEdit = { haptics.tap(); onOpen("personal") })
+            }
         }
 
         YouGroup(stringResource(R.string.you2_week))
@@ -196,9 +199,9 @@ internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit) {
             YouDivider()
             YouRow(R.drawable.unrot_3d_heart, stringResource(R.string.fr2_share), stringResource(R.string.fr2_share_body)) {
                 haptics.tap()
-                val level = context.getString(forestLevelName(app.hisn.core.TreeRuns.level(forest.planted)))
-                val big = context.resources.getQuantityString(R.plurals.tr_chip_trees, forest.planted, forest.planted)
-                shareTreeCard(context, treeKindArt(forest.todayKind), level, big, context.getString(R.string.share_sprout_line))
+                val level = resources.getString(forestLevelName(app.hisn.core.TreeRuns.level(forest.planted)))
+                val big = resources.getQuantityString(R.plurals.tr_chip_trees, forest.planted, forest.planted)
+                shareTreeCard(context, treeKindArt(forest.todayKind), level, big, resources.getString(R.string.share_sprout_line))
             }
             YouDivider()
             YouRow(R.drawable.unrot_3d_point, stringResource(R.string.co_again), stringResource(R.string.co_again_sub)) {

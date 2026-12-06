@@ -99,7 +99,7 @@
     <string name="you2_tools">More tools</string>
     <string name="you2_tools_body">Check in, instead of the feed, open wait and the rest</string>
     <string name="you2_privacy">Privacy and help</string>
-    <string name="you2_privacy_body">Nothing leaves this phone · the lock, theme, how it works</string>
+    <string name="you2_privacy_body">No account · the lock, theme, how it works</string>
 
     <!-- Plus: what is bought, in the shop’s own price -->
     <string name="plus_offline">Can’t reach Google Play right now. Try again when you are online.</string>

@@ -1,6 +1,9 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +41,9 @@ import kotlin.math.sin
 
 private const val DAY = 1440
 private const val STEP = 30
+private val NightBlue = androidx.compose.ui.graphics.Color(0xFF2B3A6B)
+private val NightViolet = androidx.compose.ui.graphics.Color(0xFF5A4E86)
+private val NightGold = androidx.compose.ui.graphics.Color(0xFFE7C684)
 
 /** Minutes from [start] to [end] going forward round the clock. */
 internal fun quietLength(start: Int, end: Int): Int = ((end - start) % DAY + DAY) % DAY
@@ -49,7 +55,16 @@ internal fun quietLength(start: Int, end: Int): Int = ((end - start) % DAY + DAY
  * later), so the dial never needs a drag to use.
  */
 @Composable
-internal fun QuietDial(start: Int, end: Int, onChange: (Int, Int) -> Unit, size: Dp = 272.dp) {
+internal fun QuietDial(start: Int, end: Int, onChange: (Int, Int) -> Unit, size: Dp = 272.dp, rich: Boolean = false) {
+    // Setup's dial (rich, dark only): stars in the night band, a glow under it, 24 hour marks, a dot at
+    // the time now, "Quiet now" or when it starts, and a tick for every half-hour step of a drag.
+    val haptics = rememberHisnHaptics()
+    val nowMinute = remember { java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) } }
+    val reduce = LocalReduceMotion.current
+    val twinkle = if (rich && !reduce) {
+        val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "stars")
+        loop.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(8400, easing = androidx.compose.animation.core.LinearEasing)), label = "t").value
+    } else -1f
     val colors = MaterialTheme.colorScheme
     val resources = LocalResources.current
     val measurer = rememberTextMeasurer()
@@ -62,8 +77,8 @@ internal fun QuietDial(start: Int, end: Int, onChange: (Int, Int) -> Unit, size:
         val (s, e) = current
         // Clean first: the check must see the minute that is saved, or start can land on end.
         val m = clean(minute)
-        if (which == 0) { if (quietLength(m, e) >= STEP) change(m, e) }
-        else { if (quietLength(s, m) >= STEP) change(s, m) }
+        if (which == 0) { if (m != s && quietLength(m, e) >= STEP) { change(m, e); if (rich) haptics.tick() } }
+        else { if (m != e && quietLength(s, m) >= STEP) { change(s, m); if (rich) haptics.tick() } }
     }
     val hours = quietLength(start, end) / 60f
     val label = stringResource(R.string.quiet_dial_description, time(start), time(end))
@@ -88,6 +103,8 @@ internal fun QuietDial(start: Int, end: Int, onChange: (Int, Int) -> Unit, size:
         val arc = if (dark) colors.primary else androidx.compose.ui.graphics.Color(0xFFE0A532)
         val handle = if (dark) colors.onPrimaryContainer else androidx.compose.ui.graphics.Color(0xFFB07A12)
         val handleFill = if (dark) colors.primaryContainer else androidx.compose.ui.graphics.Color.White
+        val moon = androidx.compose.ui.res.painterResource(R.drawable.unlure_obj_moon)
+        val sun = androidx.compose.ui.res.painterResource(R.drawable.unlure_obj_sun)
         Canvas(
             Modifier
                 .size(size)
@@ -119,14 +136,70 @@ internal fun QuietDial(start: Int, end: Int, onChange: (Int, Int) -> Unit, size:
             val box = Size(radius * 2, radius * 2)
             drawCircle(track, radius, center, style = Stroke(stroke))
             val sweep = quietLength(start, end) / DAY.toFloat() * 360f
-            drawArc(arc, -90f + start / DAY.toFloat() * 360f, sweep, false, topLeft, box,
-                style = Stroke(stroke, cap = StrokeCap.Round))
+            val from = -90f + start / DAY.toFloat() * 360f
+            val extras = rich && dark
+            if (extras) {
+                // 24 hour marks inside the ring, longer every three hours
+                for (h in 0 until 24) {
+                    val a = Math.toRadians(h * 15.0 - 90.0)
+                    val r1 = radius - stroke / 2f - 6.dp.toPx()
+                    val r2 = r1 - (if (h % 3 == 0) 6.dp else 3.dp).toPx()
+                    drawLine(androidx.compose.ui.graphics.Color.White.copy(alpha = if (h % 3 == 0) .4f else .14f),
+                        Offset(center.x + r1 * cos(a).toFloat(), center.y + r1 * sin(a).toFloat()), Offset(center.x + r2 * cos(a).toFloat(), center.y + r2 * sin(a).toFloat()),
+                        1.5.dp.toPx(), cap = StrokeCap.Round)
+                }
+                // a soft glow under the night band: the same arc, wider and faint, twice
+                rotate(from, center) {
+                    listOf(2.0f to .07f, 1.5f to .11f).forEach { (w, alpha) ->
+                        drawArc(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(NightViolet, NightGold, NightViolet), center = center),
+                            0f, sweep, false, topLeft, box, alpha = alpha, style = Stroke(stroke * w, cap = StrokeCap.Round))
+                    }
+                }
+            }
+            if (dark) {
+                // The quiet stretch is a band of night: deep blue where it starts, gold where the day comes back.
+                val part = (sweep / 360f).coerceIn(.02f, .98f)
+                rotate(from, center) {
+                    drawArc(androidx.compose.ui.graphics.Brush.sweepGradient(
+                        0f to NightBlue, part * .55f to NightViolet, part to NightGold, (part + 1f) / 2f to NightGold, 1f to NightBlue, center = center),
+                        0f, sweep, false, topLeft, box, style = Stroke(stroke, cap = StrokeCap.Round))
+                }
+            } else drawArc(arc, from, sweep, false, topLeft, box, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (extras) {
+                // about one small star for every quiet hour, twinkling inside the band
+                val len = quietLength(start, end)
+                val n = maxOf(3, Math.round(len / 60f))
+                for (i in 0 until n) {
+                    val m = start + len * (i + .5f) / n
+                    val a = Math.toRadians(m / DAY.toDouble() * 360.0 - 90.0)
+                    val rr = radius + ((i % 3) - 1) * 6.dp.toPx()
+                    val alpha = if (twinkle < 0f) .7f else .2f + .8f * (.5f + .5f * sin(2.0 * Math.PI * (twinkle * (2 + i % 4) + i * .3)).toFloat())
+                    drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = alpha * .9f), (1f + (i % 2) * .6f).dp.toPx(),
+                        Offset(center.x + rr * cos(a).toFloat(), center.y + rr * sin(a).toFloat()))
+                }
+                // the time now: a small white dot just outside the ring
+                val an = Math.toRadians(nowMinute / DAY.toDouble() * 360.0 - 90.0)
+                val rn = radius + stroke / 2f + 6.dp.toPx()
+                val pn = Offset(center.x + rn * cos(an).toFloat(), center.y + rn * sin(an).toFloat())
+                drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = .35f), 6.dp.toPx(), pn)
+                drawCircle(androidx.compose.ui.graphics.Color.White, 3.5.dp.toPx(), pn)
+            }
             listOf(start, end).forEachIndexed { i, m ->
                 val a = Math.toRadians(m / DAY.toDouble() * 360.0 - 90.0)
                 val p = Offset(center.x + radius * cos(a).toFloat(), center.y + radius * sin(a).toFloat())
-                val r = if (dragging == i) 17.dp.toPx() else 14.dp.toPx()
-                drawCircle(handleFill, r, p)
-                drawCircle(handle, r, p, style = Stroke(2.5.dp.toPx()))
+                val r = if (dragging == i) 20.dp.toPx() else 17.dp.toPx()
+                if (extras && dragging == i) drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(
+                    listOf(NightGold.copy(alpha = .55f), androidx.compose.ui.graphics.Color.Transparent), center = p, radius = r * 1.9f), r * 1.9f, p)
+                if (dark) {
+                    // a moon where the quiet begins, a sun where it ends
+                    drawCircle(androidx.compose.ui.graphics.Color(0xFF15151A), r, p)
+                    drawCircle(if (i == 0) NightBlue.copy(alpha = .9f) else NightGold.copy(alpha = .9f), r, p, style = Stroke(1.5.dp.toPx()))
+                    val side = r * 1.5f
+                    translate(p.x - side / 2f, p.y - side / 2f) { with(if (i == 0) moon else sun) { draw(Size(side, side)) } }
+                } else {
+                    drawCircle(handleFill, r * .82f, p)
+                    drawCircle(handle, r * .82f, p, style = Stroke(2.5.dp.toPx()))
+                }
             }
             // Hour marks for 0, 6, 12 and 18, just outside the ring, clear of the centre text.
             listOf(0, 6, 12, 18).forEach { h ->
@@ -138,13 +211,23 @@ internal fun QuietDial(start: Int, end: Int, onChange: (Int, Int) -> Unit, size:
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("${time(start)}–${time(end)}", style = MaterialTheme.typography.titleMedium)
+            Text("${time(start)}–${time(end)}", style = if (dark) MaterialTheme.typography.headlineSmall.storySerif().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal) else MaterialTheme.typography.titleMedium)
             Text(
                 if (hours % 1f == 0f) resources.getQuantityString(R.plurals.fxs_quiet_dial_hours, hours.toInt(), formatHours(hours))
                 else resources.getString(R.string.quiet_dial_hours, formatHours(hours)),
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant
+                color = if (rich && dark) S3Gold2 else colors.onSurfaceVariant
             )
+            if (rich && dark) {
+                val inside = quietLength(start, nowMinute) < quietLength(start, end)
+                val wait = quietLength(nowMinute, start)
+                Text(
+                    if (inside) stringResource(R.string.s3_quiet_now)
+                    else if (wait >= 60) stringResource(R.string.s3_quiet_starts_hm, wait / 60, wait % 60) else stringResource(R.string.s3_quiet_starts_m, wait),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp)),
+                    color = S3Ink3
+                )
+            }
         }
     }
 }

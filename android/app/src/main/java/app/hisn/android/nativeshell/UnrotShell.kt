@@ -176,6 +176,8 @@ internal fun UnrotScaffold(
                         NavigationRailItem(
                             selected = selectedTab == index,
                             onClick = { onSelect(index) },
+                            // The tour's third stop lights the real Protect tab (UnrotIdeasTour.kt).
+                            modifier = if (index == UNROT_TAB_PROTECT) Modifier.coachTarget("tab-protect") else Modifier,
                             icon = { UnrotNavIcon(selectedTab == index, item) },
                             label = { Text(item.label) },
                             colors = NavigationRailItemDefaults.colors(
@@ -217,6 +219,7 @@ internal fun UnrotScaffold(
                             NavigationBarItem(
                                 selected = selectedTab == index,
                                 onClick = { onSelect(index) },
+                                modifier = if (index == UNROT_TAB_PROTECT) Modifier.coachTarget("tab-protect") else Modifier,
                                 icon = { UnrotNavIcon(selectedTab == index, item) },
                                 label = {
                                     Text(item.label, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium)

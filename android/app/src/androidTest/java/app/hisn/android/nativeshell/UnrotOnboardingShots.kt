@@ -54,63 +54,57 @@ class UnrotOnboardingShots {
         rule.waitForIdle()
     }
 
-    @Test fun everyStep() {
-        assumeTrue(InstrumentationRegistry.getArguments().getString("shots") == "1")
+    /** A chapter moment: shoot it if it is still up, then tap it away (it also goes on by itself). */
+    private fun moment(name: String, title: String) {
+        rule.waitForIdle()
+        val node = rule.onAllNodes(hasText(title) and hasClickAction())
+        if (node.fetchSemanticsNodes().isNotEmpty()) {
+            shot(name)
+            runCatching { node[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) }
+            rule.waitForIdle()
+        }
+    }
+
+    /**
+     * Opens the named pages directly and shoots each one: `-e shots 1 -e pages "Hello,Plant@Plant today’s seed"`.
+     * Text after an @ is tapped (by its visible words) and a second shot is taken. `-e wait` is the
+     * time in ms given to each page's entrance before the shot.
+     */
+    @Test fun pages() {
+        val spec = InstrumentationRegistry.getArguments().getString("pages") ?: ""
+        assumeTrue(spec.isNotEmpty())
+        val wait = InstrumentationRegistry.getArguments().getString("wait")?.toLongOrNull() ?: 2500L
+        val at = androidx.compose.runtime.mutableStateOf("")
         rule.setContent {
-            HisnTheme(darkTheme = InstrumentationRegistry.getArguments().getString("dark") == "1") {
-                UnrotOnboarding(actions = actions, refresh = 0, initialReason = "")
+            HisnTheme(darkTheme = true) {
+                androidx.compose.runtime.key(at.value) {
+                    if (at.value.isNotEmpty()) UnrotOnboarding(actions = actions, refresh = 0, initialReason = "", startAt = at.value)
+                }
             }
         }
-        shot("plant")
-        rule.onNode(androidx.compose.ui.test.SemanticsMatcher("plant the seed") {
-            it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }?.label == "Plant the seed"
-        }).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        rule.mainClock.advanceTimeBy(4_000); rule.waitForIdle(); Thread.sleep(1500)
-        shot("grown"); tap("Show me how")
-        shot("hello")
-        if (rule.onAllNodes(hasText("Set it up · 4 min") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) tap("Set it up · 4 min")
-        shot("demo0"); tap("That is what I need")
-        shot("demo1"); tap("I will walk away")
-        shot("demo2"); tap("I will breathe")
-        shot("demo3"); tap("Set mine up")
-        rule.onNode(hasSetTextAction()).performTextInput("Sam")
-        shot("name"); tap("Next")
-        shot("age"); tap("25–34")
-        tap("Porn and adult content"); tap("Too much phone time")
-        shot("goals"); tap("Continue")
-        shot("when"); tap("Late at night, in bed")
-        tap("Tired"); tap("Behind on things")
-        shot("feel"); tap("Next")
-        shot("answers"); tap("Start me there")
-        shot("start")
-        if (rule.onAllNodes(hasText("Use my guess") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) tap("Use my guess")
-        else tap("That’s me · Next")
-        shot("year"); tap("What does it cost me?")
-        shot("cost"); tap("Why is it so hard?")
-        shot("tricks"); tap("I see the tricks")
-        shot("hard"); tap("What does Unlure do?")
-        shot("glass"); tap("That is what I want")
-        shot("helps"); tap("Show me the tools")
-        shot("wave"); tap("I can ride it")
-        shot("lives"); tap("I want that")
-        shot("expect"); tap("I am ready for that")
-        shot("solve"); tap("Let’s get them back")
-        shot("day"); tap("I can do that")
-        tap("Read"); tap("See friends")
-        shot("instead"); tap("Next")
-        shot("switches"); tap("Next")
-        shot("apps")
-        rule.onAllNodes(hasText("· Next", substring = true) and hasClickAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.waitForIdle()
-        shot("firm"); tap("That feels right")
-        shot("try"); tap("That’s fair · Next")
-        shot("quiet"); tap("Next")
-        rule.onAllNodes(hasText("You’ll be tired tomorrow.") and hasClickAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.waitForIdle()
-        shot("note"); tap("Save my note")
-        shot("plan"); tap("Make it live")
-        shot("notify"); tap("Not now")
-        shot("test"); tap("I believe you · skip")
-        shot("hold"); tap("Skip, I’ll just start")
-        shot("done")
+        // Pages with demos that never rest would keep the test waiting for ever: the clock is driven by hand.
+        rule.mainClock.autoAdvance = false
+        spec.split(",").forEach { entry ->
+            val parts = entry.split("@")
+            at.value = parts[0]
+            Thread.sleep(500); rule.mainClock.advanceTimeBy(600); Thread.sleep(500); rule.mainClock.advanceTimeBy(wait); Thread.sleep(400)
+            shotNamed(parts[0])
+            parts.drop(1).forEachIndexed { i, text ->
+                runCatching {
+                    rule.onAllNodes(hasText(text, substring = true) and hasClickAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                }.recoverCatching {
+                    rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(text, substring = true) and hasClickAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                }
+                rule.mainClock.advanceTimeBy(wait); Thread.sleep(400)
+                shotNamed(parts[0] + "-" + (i + 2))
+            }
+        }
+    }
+
+    private fun shotNamed(name: String) {
+        val bitmap: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+        val dir = File(rule.activity.getExternalFilesDir(null), "pages").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /**
@@ -132,13 +126,6 @@ class UnrotOnboardingShots {
                 .fetchSemanticsNodes().flatMap { n -> n.config[textKey].map { it.text } }.joinToString("|")
         }.getOrDefault("")
         val skip = setOf("?", "Back")
-        // the opening seed: plant it, let the glass settle, then go on
-        rule.waitForIdle(); shot("plant")
-        rule.onNode(androidx.compose.ui.test.SemanticsMatcher("plant") {
-            it.config.getOrElseNullable(click) { null }?.label == "Plant the seed"
-        }).performSemanticsAction(click)
-        rule.mainClock.advanceTimeBy(4_000); rule.waitForIdle(); Thread.sleep(1500)
-        shot("grown"); tap("Show me how")
         var last = ""; var tries = 0
         for (step in 0 until 90) {
             rule.waitForIdle(); Thread.sleep(700)
@@ -180,7 +167,7 @@ class UnrotOnboardingShots {
                 HisnTheme(darkTheme = true) { UnrotOnboarding(actions = actions, refresh = 0, initialReason = "x") }
             }
         }
-        tap("Set it up · 4 min")
+        tap("Take the guided setup")
         shot("adult-demo")
     }
 }

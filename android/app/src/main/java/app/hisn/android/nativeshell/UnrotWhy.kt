@@ -130,7 +130,7 @@ internal fun CostContent(point: StartingPoint?, goals: Set<String>, whenKey: Str
         whenKey == "night" || "sleep" in goals -> stringResource(R.string.why_cost_sleep_said)
         else -> null
     }
-    val feelWords = listOf("tired", "behind", "anxious", "guilty", "numb").filter { it in feel }
+    val feelWords = listOf("tired", "behind", "anxious", "guilty", "numb", "lonely").filter { it in feel }
     val moodYours = if (feelWords.isEmpty()) null else stringResource(R.string.why_cost_mood_said,
         feelWords.take(2).map { stringResource(UnrotAnswers.feelWord(it)) }.joinToString(stringResource(R.string.answers_and)))
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -250,20 +250,6 @@ internal fun HardContent() {
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 }
 
-@Composable
-internal fun CostStep(point: StartingPoint?, goals: Set<String>, whenKey: String, feel: Set<String>, adult: Boolean) {
-    val title = stringResource(R.string.why_cost_title)
-    SetupHeader(stringResource(R.string.why_cost_eyebrow), title, stringResource(R.string.why_cost_title_mark))
-    CostContent(point, goals, whenKey, feel, adult)
-}
-
-@Composable
-internal fun HardStep() {
-    SetupHeader(stringResource(R.string.why_hard_eyebrow), stringResource(R.string.why_hard_title),
-        stringResource(R.string.why_hard_title_mark))
-    HardContent()
-}
-
 /** In the app: the same two pages, with the latest week's numbers and the person's saved answers. */
 @Composable
 internal fun UnrotWhyScreen(state: HisnState, onBack: () -> Unit, onOpen: (String) -> Unit) {
@@ -311,28 +297,3 @@ private val SolveRows = listOf(
     Triple(app.hisn.android.R.drawable.unrot_3d_battery, R.string.solve_time_problem, R.string.solve_time_fix),
     Triple(app.hisn.android.R.drawable.unrot_3d_shield, R.string.solve_adult_problem, R.string.solve_adult_fix)
 )
-
-@Composable
-internal fun SolveStep() {
-    SetupHeader(stringResource(R.string.solve_eyebrow), stringResource(R.string.solve_title), stringResource(R.string.solve_title_mark))
-    val gold = if (LocalDarkTheme.current) Color(0xFFE7C684) else Color(0xFF9A6E12)
-    SolveRows.forEachIndexed { i, (art, problem, fix) ->
-        Row(
-            Modifier.fillMaxWidth().riseIn(i + 1).unrotFrame(MaterialTheme.shapes.large)
-                .background(LocalHisnStatusColors.current.card, MaterialTheme.shapes.large)
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-                .semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Float3D(art, 48.dp)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(problem), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(fix), style = MaterialTheme.typography.titleSmall, color = gold)
-            }
-        }
-    }
-    Text(stringResource(R.string.solve_foot), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-}

@@ -119,72 +119,14 @@ internal fun UnrotPlusOffer(minutesADay: Int, onLeave: () -> Unit, onDone: () ->
             return@Column
         }
 
-        Eyebrow(stringResource(R.string.plo_eyebrow), gold)
-        Text(stringResource(R.string.plo_title), style = MaterialTheme.typography.headlineSmall.storySerif(), color = colors.onSurface,
-            modifier = Modifier.semantics { heading() })
-        // Their own number: a year of feeds, in whole days.
-        val days = (minutesADay.coerceAtLeast(0) * 365) / 1440
-        if (days >= 2) {   // a thin or unmeasured week gives no number worth showing (HonestStart)
-            val shape = RoundedCornerShape(22.dp)
-            Row(
-                Modifier.fillMaxWidth().clip(shape).background(gold.copy(alpha = .12f)).border(1.dp, gold.copy(alpha = .38f), shape)
-                    .padding(horizontal = 16.dp, vertical = 14.dp).semantics(mergeDescendants = true) {},
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Text(stringResource(R.string.plo_days, days), style = MaterialTheme.typography.headlineMedium.storySerif(), color = gold, maxLines = 1)
-                Text(stringResource(R.string.plo_days_body, Usage.formatDuration(minutesADay * 60_000L)),
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            }
-        }
-        // Free and Plus, side by side. Protection is ticked in both columns: it is never for sale.
-        OfferCard(pad = 0) {
-            CompareRow("", stringResource(R.string.plo_col_free), stringResource(R.string.plo_col_plus), head = true, gold = gold)
-            val yes = "✓"
-            CompareRow(stringResource(R.string.plo_row_adult), yes, yes, gold = gold)
-            CompareRow(stringResource(R.string.plo_row_breathe), yes, yes, gold = gold)
-            CompareRow(stringResource(R.string.plo_row_lock), yes, yes, gold = gold)
-            CompareRow(stringResource(R.string.plo_row_rules), PlusGate_FREE_RULES.toString(), stringResource(R.string.plo_rules_plus), gold = gold)
-        }
-        if (offers.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                offers.forEach { o ->
-                    val on = o === offer
-                    val shape = RoundedCornerShape(20.dp)
-                    Column(
-                        Modifier.weight(1f).clip(shape).background(if (on) gold.copy(alpha = .14f) else colors.surfaceContainer)
-                            .border(if (on) 1.5.dp else 1.dp, if (on) gold else Color.White.copy(alpha = .07f), shape)
-                            .clickable(role = Role.RadioButton) { haptics.tap(); picked = o.plan.name }
-                            .semantics { selected = on }.padding(vertical = 12.dp, horizontal = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(stringResource(when (o.plan) { PlusPlan.YEARLY -> R.string.plus_yearly; PlusPlan.MONTHLY -> R.string.plus_monthly; PlusPlan.LIFETIME -> R.string.plus_lifetime }),
-                            style = MaterialTheme.typography.labelMedium, color = if (on) colors.onSurface else colors.onSurfaceVariant)
-                        Text(o.price, style = MaterialTheme.typography.titleMedium.storySerif(), color = if (on) gold else colors.onSurface, maxLines = 1)
-                        if (o.trialDays > 0) Text(stringResource(R.string.plus_trial_days, o.trialDays), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                    }
-                }
-            }
-            // When a trial would be charged, in the store's own price. No surprise on day one.
-            offer?.takeIf { it.trialDays > 0 }?.let { o ->
-                Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-                    TrialStop(stringResource(R.string.plo_trial_today), stringResource(R.string.plo_trial_today_sub), lit = true, gold = gold, modifier = Modifier.weight(1f))
-                    TrialStop(stringResource(R.string.plo_trial_day, o.trialDays), stringResource(R.string.plo_trial_pay_sub, o.price), lit = false, gold = gold, modifier = Modifier.weight(1f))
-                }
-            }
-            Button(
-                onClick = { haptics.confirm(); val activity = context.activity(); if (activity != null && offer != null) store?.buy(activity, offer) },
-                enabled = offer != null, modifier = Modifier.fillMaxWidth().height(54.dp)
-            ) {
-                Text(if ((offer?.trialDays ?: 0) > 0) stringResource(R.string.plus_start_trial, offer?.trialDays ?: 0) else stringResource(R.string.plus_start))
-            }
-        } else {
-            Text(stringResource(if (store == null || store.reachable.value.not()) R.string.plus_no_store else R.string.plus_loading),
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        }
-        // A real button, the same size as the offer's: saying no is as easy as saying yes.
-        FilledTonalButton(onClick = { haptics.tap(); free = true }, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text(stringResource(R.string.plo_free)) }
-        Text(stringResource(R.string.plus_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        // Round 4 (prototype `plus`): the brass key, one plan card, the trial day by day, "Not now".
+        S3PlusOfferBody(
+            offers = offers, offer = offer,
+            status = if (offer != null) null else stringResource(if (store == null || store.reachable.value.not()) R.string.plus_no_store else R.string.plus_loading),
+            onPick = { picked = it.name },
+            onBuy = { val activity = context.activity(); if (activity != null && offer != null) store?.buy(activity, offer) },
+            onNotNow = { free = true }
+        )
     }
 }
 
@@ -223,15 +165,6 @@ private fun CompareRow(label: String, free: String, plus: String, head: Boolean 
 /** A tick is read out as a word. */
 @Composable
 private fun spoken(cell: String): String = if (cell == "✓") stringResource(R.string.plo_yes) else cell
-
-@Composable
-private fun TrialStop(title: String, sub: String, lit: Boolean, gold: Color, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Box(Modifier.size(14.dp).background(if (lit) gold else MaterialTheme.colorScheme.surfaceVariant, CircleShape))
-        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-        Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    }
-}
 
 @Composable
 private fun KeptRow(art: Int, text: String, kept: Boolean) {

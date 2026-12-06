@@ -367,6 +367,22 @@ internal fun treeStageSize(stage: Int, dry: Boolean): Float = when {
     else -> when (stage.coerceIn(0, TreeRuns.LAST_STAGE)) { 0 -> .30f; 1 -> .26f; 2 -> .32f; 3 -> .38f; else -> .44f }
 }
 
+/**
+ * The tree's size right now: it grows a little every minute, from this stage's size toward the
+ * next one's, so nothing jumps when a stage arrives. [minute] is the minute of the day.
+ */
+internal fun treeLiveSize(stage: Int, minute: Int, dayEndHour: Int, dry: Boolean): Float {
+    val s = stage.coerceIn(0, TreeRuns.LAST_STAGE)
+    val from = treeStageSize(s, dry)
+    if (dry || s == 0 || minute < dayEndHour * 60) return from
+    val start = TreeRuns.stageHour(s) * 60
+    val end = if (s < TreeRuns.LAST_STAGE) TreeRuns.stageHour(s + 1) * 60 else 24 * 60
+    val part = ((minute - start).toFloat() / (end - start).coerceAtLeast(1)).coerceIn(0f, 1f)
+    // the full tree keeps filling out a touch until the day ends
+    val to = if (s < TreeRuns.LAST_STAGE) treeStageSize(s + 1, false) else from + .025f
+    return from + (to - from) * part
+}
+
 /** "Lemon seed", "Lemon sprout", "Young lemon tree", "Lemon tree", "Dry cherry". */
 @Composable
 internal fun treePlaqueWords(stage: Int, kind: String, dry: Boolean): String {

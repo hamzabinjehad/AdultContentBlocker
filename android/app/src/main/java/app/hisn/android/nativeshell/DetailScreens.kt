@@ -2313,6 +2313,7 @@ fun DetailHost(
         unrotEdition && detail == "closeglass" -> UnrotCloseGlassPage(state, onBack, onNavigate)
         unrotEdition && detail == "yourday" -> UnrotYourDayPage(state, onBack, onNavigate)
         unrotEdition && detail == "hardhour" -> UnrotHardHourPage(state, onBack)
+        unrotEdition && detail == "lines" -> UnrotLinesPage(onBack)
         unrotEdition && detail.startsWith("newrule") -> UnrotRuleSentencePage(state, detail.substringAfter("newrule:", "").ifEmpty { null }, onBack, onNavigate)
         unrotEdition && detail == "plus" -> UnrotPlusScreen(onBack)
         unrotEdition && app.hisn.android.BuildConfig.DEBUG && detail == "wood:preview" -> UnrotWoodPreview(onBack)
