@@ -18,9 +18,9 @@
 <link rel="icon" href="assets/leaf.webp" type="image/webp">
 <link rel="apple-touch-icon" href="assets/touch-icon.png">
 <link rel="preload" href="fonts/display-semibold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="site.css?v=13">
+<link rel="stylesheet" href="site.css?v=14">
 <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.__unlure)document.documentElement.classList.remove("js")},2500);</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Unlure","applicationCategory":"LifestyleApplication","operatingSystem":"Android, macOS, iOS, Chrome","description":"Blocks adult content on your phone, Mac and browser, and helps you spend less time in endless feeds. Every clean day, a tree grows under your glass.","url":"https://unlure.app/","offers":[{"@type":"Offer","price":"0","priceCurrency":"EUR","name":"Free"},{"@type":"Offer","price":"29.99","priceCurrency":"EUR","name":"Plus, yearly"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Unlure","applicationCategory":"LifestyleApplication","operatingSystem":"Android, macOS, Chrome","description":"Blocks adult content on Android, Mac and your browser, and helps you spend less time in endless feeds. Every clean day, a tree grows under your glass.","url":"https://unlure.app/","offers":[{"@type":"Offer","price":"0","priceCurrency":"EUR","name":"Free"},{"@type":"Offer","price":"29.99","priceCurrency":"EUR","name":"Plus, yearly"}]}</script>
 <link rel="canonical" href="https://unlure.app/">
 </head>
 <body>
@@ -46,16 +46,17 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Launches 1 January 2027</p>
         <h1>Block porn.<br><span class="gold">Win back your time.</span></h1>
-        <p class="lede">Unlure blocks porn and other adult content on your phone, Mac and browser. It also puts a pause between you and the endless feed. Every clean day, a tree grows under your glass.</p>
+        <p class="lede">Unlure blocks porn and other adult content on Android, Mac and your browser, with iPhone to follow. It also puts a pause between you and the endless feed. Every clean day, a tree grows under your glass.</p>
         <div class="wl" id="join">
           <p class="wl-note" id="wl-confirmed" role="status" hidden></p>
+          <p class="sr" id="wl-live" role="status" aria-live="polite"></p>
           <p class="wl-invite" id="wl-invite" hidden><img src="assets/leaf.webp" alt="" width="22" height="22">A friend invited you. When you join, they move up the line.</p>
 
           <form class="wl-pane" id="wl-1" novalidate>
-            <div class="wl-head"><div><b>Join the waitlist</b><small>Unlure opens on 1 January. Android testers start in December.</small></div></div>
+            <div class="wl-head"><div><b>Join the waitlist</b><small>Opens 1 January on Android, Mac and browsers. iPhone follows in early 2027.</small></div></div>
             <div class="wl-row">
               <label class="sr" for="wl-email">Your email</label>
-              <input id="wl-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="you@example.com" aria-describedby="wl-hint" required>
+              <input id="wl-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="you@example.com" aria-describedby="wl-hint wl-msg" required>
               <button type="submit">Join</button>
             </div>
             <p class="wl-typo" id="wl-typo" hidden>Did you mean <button type="button" id="wl-typo-fix"></button>?</p>
@@ -68,7 +69,7 @@
             </fieldset>
             <p class="wl-hint" id="wl-hint">Use the Google account on your Android phone, so we can invite you to the early test.</p>
             <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-            <p class="msg" role="status" aria-live="polite"></p>
+            <p class="msg" id="wl-msg" role="status" aria-live="polite"></p>
             <p class="fine">One email on launch day, then the free 31-day Unlure January. Unsubscribe any time. <a href="privacy.html">Privacy</a></p>
             <p class="wl-count" id="wl-count" hidden><span class="wl-dots" aria-hidden="true"><i></i><i></i><i></i></span><span><b id="wl-count-n"></b> people have joined</span></p>
           </form>
@@ -113,7 +114,7 @@
             <ol class="wl-next">
               <li class="on">You’re on the waitlist</li>
               <li id="wl-next-2">December: Android testers get an early invite, in line order</li>
-              <li>1 January: Unlure opens and you plant your first seed</li>
+              <li id="wl-next-3">1 January: Unlure opens and you plant your first seed</li>
             </ol>
             <button type="button" class="wl-reset" id="wl-reset">Not you? Use another email</button>
           </div>
@@ -140,7 +141,7 @@
       <div class="rv"><b>230,000+</b><span>adult sites closed, checked on your device</span></div>
       <div class="rv"><b>1</b><span>clean day plants a tree that can never be lost</span></div>
       <div class="rv"><b>0</b><span>accounts, ads or trackers</span></div>
-      <div class="rv"><b>4</b><span>places it works: Android, Mac, browsers, iPhone</span></div>
+      <div class="rv"><b>3</b><span>places on launch day: Android, Mac, browsers. iPhone follows</span></div>
     </div>
   </section>
 
@@ -281,7 +282,7 @@
       <p class="sub">Scroll through the moments Unlure is built for. These are real screens from the Android app.</p>
       <div class="tour-in">
         <ol class="tour-steps">
-          <li><span class="n">1</span><h3>If a page gets through, it closes</h3><p>Adult content is shut before it loads. A calm screen takes its place, with a way back to your day.</p><figure class="shot tour-inline"><img src="shots/block.webp" alt="This page was closed. This app contains text you asked Unlure to block. Breathe first, or back to my day." width="450" height="1000" loading="lazy"></figure></li>
+          <li><span class="n">1</span><h3>If a page gets through, it closes</h3><p>When Unlure recognises an adult page, it closes it. A calm screen takes its place, with a way back to your day.</p><figure class="shot tour-inline"><img src="shots/block.webp" alt="This page was closed. This app contains text you asked Unlure to block. Breathe first, or back to my day." width="450" height="1000" loading="lazy"></figure></li>
           <li><span class="n">2</span><h3>A breath before the feed</h3><p>Open an app you chose, and Unlure asks for ten seconds first. Often that is enough to put the phone down.</p><figure class="shot tour-inline"><img src="shots/pause.webp" alt="Take a breath first: a breathing flower counting down before Chrome opens" width="450" height="1000" loading="lazy"></figure></li>
           <li><span class="n">3</span><h3>Breathe through the urge</h3><p>A guided breath with the flower: in, a little top-up, and slowly out. Five breaths, about a minute.</p><figure class="shot tour-inline"><img src="shots/breathe.webp" alt="Breathe: a gold flower with the count, Slowly out, breath 1 of 5" width="450" height="1000" loading="lazy"></figure></li>
           <li><span class="n">4</span><h3>Rules in plain words</h3><p>“I limit YouTube to 30 minutes a day.” Feeds only, a wait before opening, quiet hours: each rule reads like a sentence.</p><figure class="shot tour-inline"><img src="shots/rules.webp" alt="Rules: your day as a timeline, a rule that limits YouTube to 30 minutes a day, and ideas like Feeds only, Wait before opening and Quiet hours" width="342" height="760" loading="lazy"></figure></li>
@@ -531,6 +532,6 @@
   </div>
 </footer>
 
-<script src="site.js?v=13" defer></script>
+<script src="site.js?v=14" defer></script>
 </body>
 </html>

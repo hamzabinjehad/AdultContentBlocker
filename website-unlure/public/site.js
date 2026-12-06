@@ -278,7 +278,17 @@
     const f1 = panes[0], f2 = panes[1];
     const email = $("#wl-email"), msg = f1.querySelector(".msg"), joinBtn = f1.querySelector("button[type=submit]");
     const show = (i, focus) => { panes.forEach((p, k) => { p.hidden = k !== i; }); if (focus) focus.focus({ preventScroll: true }); };
-    const say = (text, kind) => { msg.textContent = text; msg.className = "msg " + (kind || ""); };
+    // A wrong email also marks the field (set where it is found), so it is heard on the input too.
+    const say = (text, kind) => {
+      msg.textContent = text; msg.className = "msg " + (kind || "");
+      email.removeAttribute("aria-invalid");
+    };
+    // Changing panes moves focus to a button, so the result itself is spoken from here.
+    const announce = (text) => { const live = $("#wl-live"); if (live) live.textContent = text; };
+    const NEXT3 = {
+      ios: "Early 2027: Unlure for iPhone opens, and we write to you first",
+      other: "1 January: Unlure opens and you plant your first seed",
+    };
 
     // Guess the device from the browser; the person can change it with one tap.
     const ua = navigator.userAgent || "";
@@ -286,7 +296,7 @@
     f1.querySelector(`input[name=platform][value=${guess}]`).checked = true;
     const HINTS = {
       android: "Use the Google account on your Android phone, so we can invite you to the early test.",
-      ios: "Use your Apple ID email, so we can invite you to the iPhone test.",
+      ios: "iPhone comes in early 2027. Use your Apple ID email, so we can invite you to the iPhone test.",
       mac: "We will write when the free Mac beta is ready to download.",
       browser: "We will write when the extension is ready for Chrome, Edge and Brave.",
     };
@@ -326,6 +336,7 @@
       $("#wl-tg").href = "https://t.me/share/url?url=" + encodeURIComponent("https://" + link) + "&text=" + encodeURIComponent(text.trim());
       $("#wl-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(text + "https://" + link);
       $("#wl-next-2").hidden = st.platform !== "android";
+      $("#wl-next-3").textContent = NEXT3[st.platform === "ios" ? "ios" : "other"];
       $("#wl-brand").hidden = st.platform !== "android";
       $("#wl-again").hidden = !st.again;
       $("#wl-check").hidden = !st.confirm;
@@ -343,23 +354,27 @@
       event.preventDefault();
       if (joinBtn.disabled) return;
       const value = email.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) || value.length > 200) { say(ERRORS.email, "err"); email.focus(); return; }
-      joinBtn.disabled = true; joinBtn.textContent = "Joining…"; say("");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) || value.length > 200) { say(ERRORS.email, "err"); email.setAttribute("aria-invalid", "true"); email.focus(); return; }
+      // The device as it was when Join was pressed; the answer can take a while on a slow line.
+      const chosen = platform();
+      joinBtn.disabled = true; joinBtn.textContent = "Joining…"; f1.setAttribute("aria-busy", "true"); say("");
       let out = {}, res;
       try {
         res = await fetch("/api/join", {
           method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ email: value, platform: platform(), consent: "yes", website: f1.website.value,
+          body: JSON.stringify({ email: value, platform: chosen, consent: "yes", website: f1.website.value,
             ref: ss.get("unlure-invite"), source: ss.get("unlure-src"), lang: (navigator.language || "").slice(0, 12) }),
         });
         out = await res.json().catch(() => ({}));
       } catch { out = { error: "network" }; }
-      joinBtn.disabled = false; joinBtn.textContent = "Join";
-      if (!out.ok) { say(ERRORS[out.error] || ERRORS.server, "err"); return; }
+      joinBtn.disabled = false; joinBtn.textContent = "Join"; f1.removeAttribute("aria-busy");
+      if (!out.ok) { say(ERRORS[out.error] || ERRORS.server, "err"); if (out.error === "email") email.setAttribute("aria-invalid", "true"); return; }
       if (out.bot) return;
-      const st = { code: out.code, place: out.place, invited: out.invited || 0, platform: platform(), again: !!out.existed, confirm: !!out.confirm };
+      const st = { code: out.code, place: out.place, invited: out.invited || 0, platform: chosen, again: !!out.existed, confirm: !!out.confirm };
       store.set({ code: st.code, place: st.place, invited: st.invited, platform: st.platform });
       fill(st);
+      announce((st.again ? "You were already on the waitlist. " : "You’re on the waitlist. ") + "Your place in line: " + Number(st.place || 0).toLocaleString("en") + "."
+        + (st.confirm ? " Check your inbox to confirm." : ""));
       if (out.key && !out.existed) { f2.dataset.key = out.key; show(1, f2.querySelector("input")); }
       else show(2, $("#wl-copy"));
     });
@@ -391,7 +406,7 @@
     $("#wl-reset").addEventListener("click", () => {
       store.clear(); f1.reset(); f2.reset();
       f1.querySelector(`input[name=platform][value=${guess}]`).checked = true; hint();
-      typo.hidden = true; say(""); $("#wl-invite").hidden = !ss.get("unlure-invite"); show(0, email);
+      typo.hidden = true; say(""); announce(""); $("#wl-invite").hidden = !ss.get("unlure-invite"); show(0, email);
     });
 
     // Back again: show the place in line, refreshed from the server.
