@@ -127,7 +127,10 @@ class BreatheActivity : ComponentActivity() {
         val reason = if (profile.hasReason()) PersonalStore.reasonLabel(this, profile) else ""
         val prefs = getSharedPreferences(PauseCount.PREFS, MODE_PRIVATE)
         val saved = BreathPattern.fromKey(prefs.getString(PATTERN_KEY, null))
-        val savedRounds = prefs.getInt(ROUNDS_KEY, BreathPattern.BREATHS).takeIf { it in RoundChoices } ?: BreathPattern.BREATHS
+        // A length saved before the choices changed (10) becomes the longest one offered now.
+        val savedRounds = prefs.getInt(ROUNDS_KEY, BreathPattern.BREATHS).let { saved ->
+            if (saved in RoundChoices) saved else if (saved > RoundChoices.last()) RoundChoices.last() else BreathPattern.BREATHS
+        }
         // Opened from a block screen in a hard moment: no choices, straight into 3 · 2 · 1.
         val quick = intent?.getBooleanExtra(EXTRA_QUICK, false) == true
         // Opened from "only an urge": riding it out to the end seals today's tree with gold.
@@ -170,8 +173,8 @@ private val Gold = Color(0xFFF4C34E)
 private val Cream = Color(0xFFF5EFE3)
 private val InkText = Color(0xFF1F2A23)
 
-/** How many breaths the Unrot start screen offers; three is the thirty seconds Today promises. */
-private val RoundChoices = listOf(3, 5, 10)
+/** How many breaths the Unrot start screen offers (UnrotIdeasBreath.kt); three is the thirty seconds Today promises. */
+private val RoundChoices = app.hisn.android.nativeshell.CpBreathChoices
 
 // Unrot's steps before the breathing; the Islamic edition always starts on BREATHING.
 private const val STAGE_START = 0
@@ -185,7 +188,7 @@ private fun breatheBackground(): Color =
     else Color(0xFF0E0D0B) // Unrot: Night gold, a quiet near-black in both themes.
 
 @Composable
-private fun BreatheScreen(
+internal fun BreatheScreen(
     pausesToday: Int,
     reason: String,
     initialPattern: BreathPattern,
@@ -211,6 +214,10 @@ private fun BreatheScreen(
     val glassContext = androidx.compose.ui.platform.LocalContext.current
     // Keep the display awake from the count until the last breath, not while choosing.
     LaunchedEffect(done, stage) { onBreathing(!done && stage != STAGE_START) }
+    // Unrot: the first Help now of the day plays the person's note, word by word (UnrotIdeasNote.kt).
+    // Not after a block page (quick): that page already showed it.
+    var replay by rememberSaveable { mutableStateOf(unrot && !quick && app.hisn.android.nativeshell.CpNote.takeReplay(glassContext, reason)) }
+    val stillMotion = remember { systemReduceMotion(glassContext) }
 
     Box(
         Modifier
@@ -274,6 +281,9 @@ private fun BreatheScreen(
                 },
                 onClose = onClose
             )
+        }
+        if (replay) androidx.compose.runtime.CompositionLocalProvider(app.hisn.android.nativeshell.LocalReduceMotion provides stillMotion) {
+            app.hisn.android.nativeshell.CpNoteReplay(reason, remember { app.hisn.android.nativeshell.CpNote.writtenDay(glassContext) }) { replay = false }
         }
     }
 }
@@ -443,7 +453,7 @@ private fun StartBreathing(
     onClose: () -> Unit
 ) {
     val haptics = rememberHisnHaptics()
-    val resources = LocalResources.current
+    val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -473,55 +483,15 @@ private fun StartBreathing(
             // Unrot: the person's own words from a clean day come back when they help most.
             if (!app.hisn.android.Edition.islamic) app.hisn.android.nativeshell.GoodDayNote(Modifier.padding(top = 6.dp))
         }
-        // The choice sits by the Start button, so the flower has the page to itself.
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.brs_rounds_label).uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Cream.copy(alpha = 0.7f)
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    sessionLength(resources, pattern.breathMillis() * rounds),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Gold
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                RoundChoices.forEach { option ->
-                    val selected = option == rounds
-                    val description = pluralStringResource(R.plurals.brs_rounds_option, option, option)
-                    val shape = RoundedCornerShape(18.dp)
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .heightIn(min = 56.dp)
-                            .background(if (selected) Gold else Cream.copy(alpha = 0.07f), shape)
-                            .border(1.5.dp, if (selected) Gold else Cream.copy(alpha = 0.16f), shape)
-                            .selectable(selected = selected, role = Role.RadioButton) {
-                                if (!selected) {
-                                    haptics.tap()
-                                    onRounds(option)
-                                }
-                            }
-                            .semantics { contentDescription = description },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "$option",
-                            style = MaterialTheme.typography.headlineSmall.storySerif(),
-                            color = if (selected) InkText else Cream
-                        )
-                    }
-                }
-            }
+        // The choice sits by the Start button, so the flower has the page to itself: the length in
+        // breaths with its real time (UnrotIdeasBreath.kt), kept for next time.
+        androidx.compose.runtime.CompositionLocalProvider(
+            app.hisn.android.nativeshell.LocalReduceMotion provides remember { systemReduceMotion(context) }
+        ) {
+            app.hisn.android.nativeshell.CpBreathLength(
+                rounds = rounds, breathMillis = pattern.breathMillis(), onRounds = onRounds,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
+            )
         }
         val startDescription = pluralStringResource(R.plurals.brs_start_description, rounds, rounds)
         Button(
@@ -537,16 +507,6 @@ private fun StartBreathing(
         ) {
             Text(stringResource(R.string.brs_start), style = MaterialTheme.typography.titleLarge)
         }
-    }
-}
-
-/** "30 sec", "1 min", "1 min 40 sec": how long the chosen rounds take. */
-private fun sessionLength(resources: android.content.res.Resources, millis: Long): String {
-    val seconds = (millis / 1000).toInt()
-    return when {
-        seconds < 60 -> resources.getString(R.string.brs_length_sec, seconds)
-        seconds % 60 == 0 -> resources.getString(R.string.brs_length_min, seconds / 60)
-        else -> resources.getString(R.string.brs_length_min_sec, seconds / 60, seconds % 60)
     }
 }
 
@@ -793,6 +753,17 @@ private val Alternatives = listOf(
 private fun AfterPause(pausesToday: Int, onAgain: () -> Unit, onClose: () -> Unit) {
     val haptics = rememberHisnHaptics()
     var chosen by rememberSaveable { mutableIntStateOf(-1) }
+    // Unrot: the person's own "instead" picks, each one a Start (UnrotIdeasInstead.kt).
+    val picks = if (!app.hisn.android.Edition.islamic) app.hisn.android.nativeshell.cpInsteadPicks() else emptyList()
+    var session by rememberSaveable { mutableStateOf<String?>(null) }
+    val running = picks.firstOrNull { it.key == session }
+    if (running != null) {
+        val still = systemReduceMotion(androidx.compose.ui.platform.LocalContext.current)
+        androidx.compose.runtime.CompositionLocalProvider(app.hisn.android.nativeshell.LocalReduceMotion provides still) {
+            app.hisn.android.nativeshell.CpInsteadSession(running, onClose = { session = null })
+        }
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -858,7 +829,8 @@ private fun AfterPause(pausesToday: Int, onAgain: () -> Unit, onClose: () -> Uni
             )
             val context = androidx.compose.ui.platform.LocalContext.current
             val insteadLine = remember { app.hisn.android.nativeshell.UnrotAnswers.insteadLine(context) }
-            if (insteadLine != null) {
+            // With the picks below as cards, the line would say them twice.
+            if (insteadLine != null && picks.isEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text(insteadLine, style = MaterialTheme.typography.titleMedium.storySerif(), color = Gold, textAlign = TextAlign.Center)
             }
@@ -870,7 +842,8 @@ private fun AfterPause(pausesToday: Int, onAgain: () -> Unit, onClose: () -> Uni
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(18.dp))
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (picks.isNotEmpty()) app.hisn.android.nativeshell.CpInsteadGrid(picks) { session = it.key }
+            else Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Alternatives.forEachIndexed { index, alternative ->
                     AlternativeRow(alternative, selected = chosen == index) {
                         chosen = index

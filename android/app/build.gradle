@@ -114,10 +114,11 @@ android {
         buildConfigField 'String', 'DOMAIN_SEED_BUILT', '"' + seedBuilt + '"'
         buildConfigField 'String', 'TERMS_SEED_SHA256', '"' + termsDigest + '"'
         buildConfigField 'String', 'VISUAL_ASSET_REVISION', '"' + visualRevision + '"'
-        // Direct (sideload) builds may leave Hisn's uninstall and disable screens. Google Play's
-        // Accessibility API policy forbids that for personal self-control, so Play builds never do.
+        // Every build covers the app's own uninstall, force-stop and disable screens with the
+        // shield page while blocking is on (owner's call, 2026-12-05). Google Play's Accessibility
+        // API policy may object to this for personal self-control; see the store review notes.
         def direct = providers.gradleProperty('hisnDistribution').orNull == 'direct'
-        buildConfigField 'boolean', 'SELF_PROTECTION', direct.toString()
+        buildConfigField 'boolean', 'SELF_PROTECTION', 'true'
         // "Show all apps" needs QUERY_ALL_PACKAGES to list apps with no launcher icon. Google Play
         // restricts that permission, so only the direct build declares it; the Play build repeats
         // a permission it already has, which adds nothing.
@@ -130,14 +131,16 @@ android {
     // edition-neutral; each edition's name, look and content live in src/<edition>/ and are read
     // in code through app.hisn.android.Edition.
     //  - hisn: the Islamic edition and its Islamic UI. Keeps the published package.
-    //  - general: the non-religious brainrot blocker with the normal UI. Its package is a
-    //    placeholder until the name is chosen; Play never lets a package change after upload.
+    //  - general: Unlure, the non-religious blocker with the normal UI. Its own package,
+    //    app.unlure.android (chosen 2026-11-29 before the first upload; Play never allows a change).
     flavorDimensions = ['edition']
+    def packages = [general: 'app.unlure.android']
     productFlavors {
         editions.each { edition, names ->
             create(edition) {
                 dimension 'edition'
-                if (edition != 'hisn') applicationIdSuffix '.' + edition
+                if (packages[edition]) applicationId packages[edition]
+                else if (edition != 'hisn') applicationIdSuffix '.' + edition
                 buildConfigField 'String', 'EDITION', '"' + edition + '"'
                 buildConfigField 'String', 'APP_NAME', '"' + names.en + '"'
                 buildConfigField 'String', 'APP_NAME_AR', '"' + names.ar + '"'

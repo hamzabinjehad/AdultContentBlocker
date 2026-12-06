@@ -49,6 +49,52 @@ public final class SelfProtectionScreensTest {
         check(SelfProtectionScreens.isTamperScreen("com.android.vending",
                 "Hisn\nUninstall\nOpen", names), "Play Store page");
 
+        // Other phone makers: app managers, stores and home-screen confirmations.
+        List<String> unlure = Arrays.asList("Unlure", "app.unlure.android");
+        check(SelfProtectionScreens.isTamperScreen("com.miui.securitycenter",
+                "App info\nUnlure\nForce stop\nUninstall\nClear data", unlure), "Xiaomi app info");
+        check(SelfProtectionScreens.isTamperScreen("com.miui.home",
+                "Uninstall \"Unlure\"?\nCancel\nUninstall", unlure), "Xiaomi home uninstall");
+        check(SelfProtectionScreens.isTamperScreen("com.bbk.launcher2",
+                "Unlure\nUninstall this app?\nCancel\nUninstall", unlure), "vivo home uninstall");
+        check(SelfProtectionScreens.isTamperScreen("com.huawei.android.launcher",
+                "Unlure deinstallieren?\nAbbrechen\nDeinstallieren", unlure), "Huawei German home uninstall");
+        check(!SelfProtectionScreens.isTamperScreen("com.miui.home",
+                "Gmail\nUnlure\nPhotos\nYouTube\nChrome\nSettings\nUninstall\nApp info",
+                unlure), "home screen with another app's menu treated as Unlure's uninstall");
+        check(!SelfProtectionScreens.isTamperScreen("com.miui.home",
+                "Uninstall \"Maps\"?\nCancel\nUninstall", unlure), "another app's home uninstall blocked");
+        check(SelfProtectionScreens.newWindowsOnly("com.miui.home"), "home content churn checked");
+        check(!SelfProtectionScreens.newWindowsOnly(settings), "Settings content skipped");
+        check(SelfProtectionScreens.watches("com.miui.home", true, false), "Xiaomi home not watched");
+        check(SelfProtectionScreens.isTamperScreen("com.samsung.android.lool",
+                "Unlure\nPut to sleep\nForce stop", unlure), "Samsung Device care");
+        check(SelfProtectionScreens.isTamperScreen("com.sec.android.app.samsungapps",
+                "Unlure\nUninstall\nOpen", unlure), "Galaxy Store page");
+
+        // More Settings languages.
+        check(SelfProtectionScreens.isTamperScreen(settings,
+                "Infos sur l'appli\nUnlure\nDésinstaller\nForcer l'arrêt", unlure), "French App info");
+        check(SelfProtectionScreens.isTamperScreen(settings,
+                "Información de la aplicación\nUnlure\nDesinstalar\nForzar detención", unlure), "Spanish App info");
+        check(SelfProtectionScreens.isTamperScreen(settings,
+                "Unlure\nUsar Unlure\nAcceso directo a Unlure", unlure), "Spanish accessibility toggle");
+        check(SelfProtectionScreens.isTamperScreen(settings,
+                "Unlure\nUnlure gebruiken", unlure), "Dutch accessibility toggle");
+        check(SelfProtectionScreens.isTamperScreen(settings,
+                "Uygulama bilgileri\nUnlure\nKaldır\nDurmaya zorla", unlure), "Turkish App info");
+        check(SelfProtectionScreens.isTamperScreen(settings,
+                "О приложении\nUnlure\nУдалить\nОстановить", unlure), "Russian App info");
+        check(SelfProtectionScreens.isTamperScreen(settings,
+                "Info aplikasi\nUnlure\nUninstal\nPaksa berhenti", unlure), "Indonesian App info");
+        check(SelfProtectionScreens.classify(settings,
+                "Informazioni app\nUnlure\nDisinstalla\nForza interruzione", unlure, true, false)
+                == SelfProtectionScreens.Guard.UNINSTALL, "Italian uninstall not classified");
+        check(SelfProtectionScreens.isSafeModePrompt(systemUiPackage(), "Mode sans échec"), "French safe mode");
+        check(SelfProtectionScreens.isSafeModePrompt(systemUiPackage(), "Güvenli mod"), "Turkish safe mode");
+        check(SelfProtectionScreens.isVpnTamperScreen(settings,
+                "VPN\nUnlure\nVPN immer aktiv", unlure), "German always-on VPN missed");
+
         // Ordinary screens stay usable.
         check(!SelfProtectionScreens.isTamperScreen(settings,
                 "Apps\nCalculator\nHisn\nMaps", names), "apps list blocked");
@@ -164,6 +210,8 @@ public final class SelfProtectionScreensTest {
                 + "accessibility, install, VPN, Arabic and Safe Mode screens; ordinary Settings, "
                 + "app updates and Hisn's own update page left usable");
     }
+
+    private static String systemUiPackage() { return "com.android.systemui"; }
 
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);

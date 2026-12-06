@@ -46,6 +46,13 @@ import app.hisn.core.VisibleTextSample;
  * screen content is never retained. */
 public final class TextGuardService extends AccessibilityService {
     public static volatile boolean connected;
+    private static TextGuardService current;
+
+    /** Android 6 has no way for the service to switch itself off; there it stays on until the
+     * person turns it off in the system's accessibility settings. */
+    static void disableFromNotification() {
+        if (current != null && Build.VERSION.SDK_INT >= 24) current.disableSelf();
+    }
     /** The shell asks a live service instance to re-run its idempotent setup after an update. */
     static final String ACTION_REARM = "app.hisn.android.action.REARM_GUARD";
     /** Increments for every guard instance; a receipt from an earlier one is stale. */
@@ -233,6 +240,7 @@ public final class TextGuardService extends AccessibilityService {
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override public void onCreate() {
         super.onCreate();
+        current = this;
         IntentFilter filter = new IntentFilter(ACTION_REARM);
         // The flagged overload exists only on API 33+; the package-scoped intent is not exported.
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(rearm, filter, Context.RECEIVER_NOT_EXPORTED);
@@ -282,6 +290,7 @@ public final class TextGuardService extends AccessibilityService {
             if (watchedRules.snapshot().adultWordsEnabled) AdultPolicyAssets.ensureLoaded(this);
             textDirty = true;
             ready = true;
+            ProtectionNotificationReceiver.syncGuardStatus(this);
             // Keeps the boot shield's pre-unlock copy current. A running
             // protection lock arms the removal guard even when the switch is off.
             try {
@@ -489,7 +498,7 @@ public final class TextGuardService extends AccessibilityService {
                 handler.removeCallbacks(selfCheck);
                 selfRetries = 3;
                 handler.post(selfCheck);
-            } else if (!selfCheckQueued) {
+            } else if (!selfCheckQueued && !SelfProtectionScreens.newWindowsOnly(name)) {
                 // Settings draws App info before its window-state event arrives, so content
                 // changes are often the first signal; retry while the root is still the old window.
                 selfCheckQueued = true;
@@ -1594,13 +1603,15 @@ public final class TextGuardService extends AccessibilityService {
     }
 
     /**
-     * The removal guard is armed by the explicit keep switch or by any running
-     * protection lock. Unreadable settings keep the explicit switch's value but
-     * cannot prove a lock; the dashboard reports the unreadable state instead of
-     * inventing protection.
+     * The removal guard is armed while blocking is on (App protection not paused
+     * inside the app), by the explicit keep switch, or by any running protection
+     * lock. To remove the app, the person turns blocking off inside it first.
+     * Unreadable settings keep the explicit switch's value but cannot prove a
+     * lock; the dashboard reports the unreadable state instead of inventing
+     * protection.
      */
-    private static boolean screenGuardKeep(PolicyStore store) {
-        boolean keep = store.uninstallLock();
+    private boolean screenGuardKeep(PolicyStore store) {
+        boolean keep = store.uninstallLock() || !GuardPause.paused(this);
         try { return keep || ProtectionLock.locked(store.remainingMillis()); }
         catch (RuntimeException unreadable) { return keep; }
     }
@@ -1933,6 +1944,7 @@ public final class TextGuardService extends AccessibilityService {
     @Override public boolean onUnbind(Intent intent) {
         connected = false;
         ready = false;
+        ProtectionNotificationReceiver.syncGuardStatus(this);
         started = false;
         handler.removeCallbacks(checkpoint);
         stopGuardChecks();
@@ -1951,6 +1963,7 @@ public final class TextGuardService extends AccessibilityService {
     @Override public void onDestroy() {
         OpenWaitOverlay.hide(this);
         destroyed = true;
+        if (current == this) current = null;
         if (grayWatch != null) {
             try { getContentResolver().unregisterContentObserver(grayWatch); }
             catch (RuntimeException ignored) { /* Already gone with the process. */ }
@@ -1966,6 +1979,7 @@ public final class TextGuardService extends AccessibilityService {
         }
         connected = false;
         ready = false;
+        ProtectionNotificationReceiver.syncGuardStatus(this);
         started = false;
         handler.removeCallbacks(checkpoint);
         stopGuardChecks();

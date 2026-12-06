@@ -91,7 +91,8 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
                     }
                 }
             }
-            val dark = when (theme) {
+            // Unlure's setup is painted only for the dark Onyx room, so it stays dark in light mode too.
+            val dark = if (!Edition.islamic) true else when (theme) {
                 "dark" -> true
                 "light" -> false
                 else -> isSystemInDarkTheme()

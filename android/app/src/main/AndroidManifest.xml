@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Unrot's block screen can start a ten-minute timer in the clock app ("instead"). -->
@@ -101,7 +102,6 @@
         <receiver android:name=".BootShieldReceiver" android:exported="false" android:directBootAware="true">
             <intent-filter>
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
-                <!-- Android 6 has no direct boot; the receiver ignores this after Android 7. -->
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
@@ -110,7 +110,6 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Owner-enabled boot cover until the app's accessibility guard is running" />
         </service>
-        <!-- Resumes DNS filtering after reboot or an app update only if left on and VPN approval remains. -->
         <!-- Shares the milestone card picture (day count only) from the app's cache. -->
         <provider android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share" android:exported="false"
@@ -126,6 +125,8 @@
                 <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".ProtectionNotificationReceiver" android:exported="false" />
+        <!-- Resumes DNS filtering after reboot or an app update with saved consent. -->
         <receiver android:name=".VpnBootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

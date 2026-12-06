@@ -78,6 +78,7 @@ class ShellActivity : ComponentActivity(), ShellActions {
         ensureDnsRunning()
         DnsVpnService.refreshAndroidVpnSettings()
         rearmGuard()
+        ProtectionNotificationReceiver.syncGuardStatus(this)
         // The saved gray choice applies itself whenever the app is opened, guard or no guard.
         ScreenGray.reassert(this)
         state?.refreshAll()
@@ -696,7 +697,7 @@ class ShellActivity : ComponentActivity(), ShellActions {
         ) return
         try {
             if (VpnService.prepare(this) != null) return
-            Compat.startForegroundService(this, Intent(this, DnsVpnService::class.java))
+            Compat.startForegroundService(this, Intent(this, DnsVpnService::class.java).setAction(DnsVpnService.ACTION_RESUME))
         } catch (unavailable: RuntimeException) {
             // The dashboard reports the gap.
         }

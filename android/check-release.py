@@ -141,10 +141,14 @@ def main():
     expected_version = expected["versionName"]
     if arguments.expect_distribution == "direct":
         expected_version += "-direct"
-    # Another edition (Unrot is "general") carries the base package with its own suffix,
-    # and the file name says which edition was built: app-<edition>-release*.apk.
+    # The file name says which edition was built: app-<edition>-release*.apk. Unlure ("general")
+    # has its own package (the `packages` map in app/build.gradle); any other edition carries the
+    # base package with its own suffix.
+    edition_packages = {"general": "app.unlure.android"}
     edition = re.match(r"app-([a-z]+)-release", apk.name)
-    if edition and edition.group(1) != "hisn":
+    if edition and edition.group(1) in edition_packages:
+        expected["package"] = edition_packages[edition.group(1)]
+    elif edition and edition.group(1) != "hisn":
         expected["package"] += "." + edition.group(1)
     for key, actual in zip(("package", "versionCode"), package.groups()):
         if actual != expected[key]:

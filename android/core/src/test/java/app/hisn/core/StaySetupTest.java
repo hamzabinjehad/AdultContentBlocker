@@ -51,7 +51,7 @@ public final class StaySetupTest {
         check("…567".equals(StaySetup.shortName("+49 151 234567", "Telegram")), "phone number is shortened");
         check("Family".equals(StaySetup.shortName("Family", "Xiaomi account")), "plain name kept");
 
-        String admin = "app.hisn.android.general/app.hisn.android.CommitmentAdminReceiver";
+        String admin = "app.unlure.android/app.hisn.android.CommitmentAdminReceiver";
         check(StaySetup.handover("Success: Device owner set to package ComponentInfo{" + admin + "}\nActive admin set to component {" + admin + "}", admin)
                 == StaySetup.Handover.DONE, "success");
         check(StaySetup.handover("java.lang.IllegalStateException: Not allowed to set the device owner because there are already some accounts on the device\n\tat android.os.Parcel.createException", admin)
@@ -60,7 +60,7 @@ public final class StaySetupTest {
                 == StaySetup.Handover.USERS, "users in the way");
         check(StaySetup.handover("java.lang.IllegalStateException: Trying to set the device owner, but device owner is already set.", admin)
                 == StaySetup.Handover.OTHER_OWNER, "owner set, not named");
-        check(StaySetup.handover("Error: device owner is already set to app.hisn.android.general", admin)
+        check(StaySetup.handover("Error: device owner is already set to app.unlure.android", admin)
                 == StaySetup.Handover.ALREADY, "we already hold it");
         check(StaySetup.handover("java.lang.SecurityException: Neither user 2000 nor current process has android.permission.MANAGE_DEVICE_ADMINS.", admin)
                 == StaySetup.Handover.MAKER_SWITCH, "maker's extra switch");

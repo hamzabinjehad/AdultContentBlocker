@@ -35,7 +35,8 @@ import org.json.JSONObject;
  */
 final class HybridRuntime implements VisualRuntime {
     /** Native FaceRes: a face is shown only when it leans the other way at least this strongly.
-     * Same values and reasons as decisions.js FACERES_OPPOSITE (women 0.80, men 0.60). */
+     * Same reasons as decisions.js FACERES_OPPOSITE. The browser extension lowered
+     * its women bar to 0.75 on 2026-12-02; this app keeps 0.80 until it is measured here. */
     static final float WOMEN_SHOW_MALE = 0.80f, MEN_SHOW_FEMALE = 0.60f;
     private final TfliteClassifier adult;
     /** The WebView face engine: only for non-native appearance settings, or as the fallback

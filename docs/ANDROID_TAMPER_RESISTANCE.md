@@ -51,6 +51,26 @@ The in-app commitment is called the **protection lock**. While one runs:
 - A lock does not stop Android Settings, data clearing, permission revocation,
   clock changes or another device. Those remain documented limits.
 
+## Protection-screen guard in every build (changed 2026-12-05)
+
+The owner decided on 2026-12-05 that every Android build, Play included, shows
+the protection page instead of the app's own uninstall, App info, clear-data,
+admin, accessibility and VPN screens **while blocking is on** (App protection
+not paused inside the app), as well as with the keep switch or a running lock.
+`BuildConfig.SELF_PROTECTION` is now `true` for all builds. To remove the app,
+the person pauses App protection inside it first; a running lock refuses that.
+This knowingly goes against the Play policy quoted above, so the Play review may
+reject it: decide before uploading. The sections below still describe how the
+guard works.
+
+The guard now also covers other phone makers: Xiaomi, OPPO/OnePlus/realme,
+vivo, Huawei/Honor, Transsion, ASUS and Lenovo app managers and battery tools,
+Samsung Device care, the makers' app stores, and home screens that draw their
+own uninstall confirmation (only a confirmation that names the app counts
+there). Action words cover English, Arabic, German, French, Spanish,
+Portuguese, Italian, Dutch, Turkish, Russian, Indonesian, Malay, Polish,
+Persian and Urdu.
+
 ## Direct (sideload) build: protection-screen guard
 
 Added 2026-10-28, extended 2026-11-01 and 2026-11-02. Building with

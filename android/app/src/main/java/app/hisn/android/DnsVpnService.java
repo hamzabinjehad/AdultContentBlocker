@@ -389,20 +389,27 @@ public final class DnsVpnService extends VpnService {
      *  does not end the tunnel. This action clears the saved intent and closes the session. */
     public static final String ACTION_STOP = "app.hisn.android.action.STOP_DNS";
 
+    static final String ACTION_RESUME = "app.hisn.android.action.RESUME_DNS";
+
+    // Called on the main thread, including from the notification, so a saved resume
+    // and the live tunnel are cleared together.
+    static void stopFiltering(Context context) {
+        setResumeRequested(context, false);
+        setRevoked(context, false);
+        DnsVpnService current = activeService;
+        if (current != null) current.closeSession();
+        state = State.OFF;
+        context.stopService(new Intent(context, DnsVpnService.class));
+    }
+
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
-            setResumeRequested(this, false);
-            // The owner's own stop is not a loss of the slot.
-            setRevoked(this, false);
-            closeSession();
-            state = State.OFF;
-            stopSelf();
+            stopFiltering(this);
             return START_NOT_STICKY;
         }
         if (session != null) return START_STICKY;
-        if (intent == null) {
-            // Android restarted the service after killing the process. Resume only what the
-            // owner left on and Android still approves; never ask for consent from here.
+        if (intent == null || ACTION_RESUME.equals(intent.getAction())) {
+            // A queued background start must never turn a filter back on after Stop.
             boolean allowed;
             try { allowed = resumeRequested(this) && VpnService.prepare(this) == null; }
             catch (RuntimeException unavailable) { allowed = false; }
@@ -434,6 +441,7 @@ public final class DnsVpnService extends VpnService {
                 session = next;
                 activeService = this;
             }
+            ProtectionNotificationReceiver.syncGuardStatus(this);
             new Thread(next::run, "hisn-dns-reader").start();
             // A device owner can keep this DNS-only tunnel always on while managed
             // lockdown holds. A non-owner is a no-op; the VPN must already be prepared.
@@ -471,7 +479,7 @@ public final class DnsVpnService extends VpnService {
             closeSession();
             try {
                 if (VpnService.prepare(this) != null) throw new IllegalStateException("VPN approval is gone");
-                startService(new Intent(this, DnsVpnService.class));
+                startService(new Intent(this, DnsVpnService.class).setAction(ACTION_RESUME));
             } catch (RuntimeException unavailable) {
                 state = State.ERROR;
                 alert(R.string.dns_failed_body);
@@ -505,20 +513,21 @@ public final class DnsVpnService extends VpnService {
         }
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, ShellActivity.class),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return Compat.builder(this, CHANNEL, NotificationManager.IMPORTANCE_LOW)
+        Notification.Builder builder = Compat.builder(this, CHANNEL, NotificationManager.IMPORTANCE_LOW)
                 .setSmallIcon(R.drawable.ic_shield).setColor(getColor(R.color.accent))
                 .setContentTitle(getString(R.string.dns_notification_title))
                 .setContentText(getString(text))
                 .setStyle(new Notification.BigTextStyle().bigText(getString(text) + "\n" + getString(R.string.dns_notification_body)))
                 .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
-                // The notification is always there while filtering, so the pause is one pull away.
+                .setShowWhen(false).setCategory(Notification.CATEGORY_SERVICE);
+        return ProtectionNotificationReceiver.addControls(this, builder)
                 .addAction(new Notification.Action.Builder(
                         android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_breath),
                         getString(R.string.today_tool_breathe),
                         PendingIntent.getActivity(this, 1, PauseEntry.intent(this)
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build())
-                .setShowWhen(false).setCategory(Notification.CATEGORY_SERVICE).build();
+                .build();
     }
 
     private void alert(int body) {
@@ -530,6 +539,7 @@ public final class DnsVpnService extends VpnService {
         closeSession();
         if (state != State.ERROR) state = State.OFF;
         Compat.stopForeground(this);
+        ProtectionNotificationReceiver.syncGuardStatus(this);
         // DNS may have been stopped or revoked; cancel the check when nothing else is armed.
         try { LayerWatchdog.syncSchedule(this); }
         catch (RuntimeException ignored) { /* A stale periodic check is harmless. */ }

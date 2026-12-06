@@ -21,6 +21,8 @@ final class PersonalStore {
     private static final String NAME = "name";
     private static final String PRESET = "preset";
     private static final String REASON = "reason";
+    /** The local day the reason's words last changed: Unlure's notebook and note replay say when it was written. */
+    private static final String REASON_DAY = "reason_day";
     private static final String START_DAY = "start_day";
     private static final String PAUSES = "pauses";
     private static final String PAUSE_HOURS = "pause_hours";
@@ -59,12 +61,21 @@ final class PersonalStore {
             start = 0;
         }
         if (start <= 0) start = LocalDate.now().toEpochDay();
-        prefs.edit()
+        String before;
+        try {
+            before = prefs.getString(REASON, "");
+        } catch (RuntimeException damaged) {
+            before = "";
+        }
+        SharedPreferences.Editor edit = prefs.edit()
                 .putString(NAME, cleaned.name)
                 .putString(PRESET, cleaned.preset)
                 .putString(REASON, cleaned.reason)
-                .putLong(START_DAY, start)
-                .apply();
+                .putLong(START_DAY, start);
+        if (!cleaned.reason.isEmpty() && !cleaned.reason.equals(before)) {
+            edit.putLong(REASON_DAY, LocalDate.now().toEpochDay());
+        }
+        edit.apply();
         DayWidget.update(appContext);
     }
 

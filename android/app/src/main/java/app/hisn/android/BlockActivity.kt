@@ -8,6 +8,12 @@ import app.hisn.android.nativeshell.HisnBlockMoment
 import app.hisn.android.nativeshell.ia
 
 import app.hisn.android.nativeshell.UnrotAnswers
+import app.hisn.android.nativeshell.CpInsteadGrid
+import app.hisn.android.nativeshell.CpInsteadSession
+import app.hisn.android.nativeshell.CpNote
+import app.hisn.android.nativeshell.CpNoteReplay
+import app.hisn.android.nativeshell.CpNotebook
+import app.hisn.android.nativeshell.cpInsteadPicks
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -51,11 +57,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.hisn.android.nativeshell.AppIcon
 import app.hisn.android.nativeshell.HisnTheme
-import app.hisn.android.nativeshell.LocalHisnStatusColors
 import app.hisn.android.nativeshell.SystemBars
 import app.hisn.android.nativeshell.appLabel
 import app.hisn.android.nativeshell.storySerif
-import app.hisn.android.nativeshell.unrotFrame
 import app.hisn.android.nativeshell.unrotBackdrop
 import app.hisn.android.nativeshell.Float3D
 import app.hisn.android.nativeshell.popIn
@@ -143,9 +147,19 @@ class BlockActivity : ComponentActivity() {
               ) {
                 SystemBars(dark)
                 BackHandler(onBack = ::goHome)
-                // A Surface sets the text colour for light and dark, not just the background.
-                androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background) {
-                    BlockPage(reason, raw, app, label, note, tally, reopens)
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                    // A Surface sets the text colour for light and dark, not just the background.
+                    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background) {
+                        BlockPage(reason, raw, app, label, note, tally, reopens)
+                    }
+                    // Unlure: the first hard moment of the day plays the note word by word, over the page
+                    // (UnrotIdeasNote.kt); after it, the page shows the note as the notebook.
+                    var replay by androidx.compose.runtime.saveable.rememberSaveable {
+                        androidx.compose.runtime.mutableStateOf(!Edition.islamic && CpNote.takeReplay(this@BlockActivity, note))
+                    }
+                    if (replay) CpNoteReplay(note, androidx.compose.runtime.remember {
+                        CpNote.writtenDay(this@BlockActivity)
+                    }) { replay = false }
                 }
               }
             }
@@ -215,6 +229,13 @@ class BlockActivity : ComponentActivity() {
             )
             return
         }
+        // Unlure: an "instead" pick started from this page runs on its own calm page (UnrotIdeasInstead.kt).
+        val picks = cpInsteadPicks()
+        var session by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+        picks.firstOrNull { it.key == session }?.let { running ->
+            CpInsteadSession(running, onClose = { session = null })
+            return
+        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -260,36 +281,23 @@ class BlockActivity : ComponentActivity() {
                 )
                 Text(body, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                 if (note.isNotEmpty()) {
-                    val shape = MaterialTheme.shapes.large
-                    Column(
-                        Modifier
-                            .riseIn(2)
-                            .fillMaxWidth()
-                            .padding(top = 6.dp)
-                            .unrotFrame(shape)
-                            .background(LocalHisnStatusColors.current.cardMuted, shape)
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(stringResource(R.string.block_your_note), style = MaterialTheme.typography.labelLarge,
-                            color = colors.onSurfaceVariant)
-                        Text(stringResource(R.string.personal_quote, note),
-                            style = MaterialTheme.typography.titleLarge.storySerif())
+                    // The note as the brass notebook, closed with the name and the day on its plate; a tap opens it.
+                    val owner = androidx.compose.runtime.remember { PersonalStore(this@BlockActivity).profile().name }
+                    val written = androidx.compose.runtime.remember { CpNote.writtenDay(this@BlockActivity) }
+                    androidx.compose.foundation.layout.Box(Modifier.riseIn(2).fillMaxWidth().padding(top = 6.dp),
+                        contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        CpNotebook(owner, note, written, size = 150.dp)
                     }
                 }
                 // The person's own answers from setup: how scrolling leaves them, and what they
                 // said they would rather do. Only shown when they gave them.
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val feelLine = androidx.compose.runtime.remember { UnrotAnswers.feelLine(context) }
-                val res = androidx.compose.ui.platform.LocalResources.current
-                val instead = androidx.compose.runtime.remember(res) {
-                    UnrotAnswers.INSTEAD.filter { it in UnrotAnswers.instead(context) }.take(2)
-                        .map { res.getString(UnrotAnswers.insteadAction(it)) }
-                }
                 if (feelLine != null) {
                     Text(feelLine, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
-                if (instead.isNotEmpty()) InsteadCard(instead)
+                // What they said they would rather do, each one a Start: a calm timed page, not just an intention.
+                CpInsteadGrid(picks, Modifier.riseIn(3)) { session = it.key }
                 if (tally > 0) {
                     Text(
                         pluralStringResource(R.plurals.block_tally, tally, tally),
@@ -325,64 +333,6 @@ class BlockActivity : ComponentActivity() {
             }
         }
     }
-
-    /**
-     * What the person said they would rather do, as a card with one real step: a ten-minute timer
-     * in the phone's own clock app, so the "instead" starts now rather than staying an intention.
-     */
-    @androidx.compose.runtime.Composable
-    private fun InsteadCard(picks: List<String>) {
-        var timerSet by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-        val timer = androidx.compose.runtime.remember { timerIntent(picks.first()) }
-        val canTime = androidx.compose.runtime.remember { timer.resolveActivity(packageManager) != null }
-        val shape = MaterialTheme.shapes.large
-        val haptics = rememberHisnHaptics()
-        Column(
-            Modifier
-                .riseIn(3)
-                .fillMaxWidth()
-                .unrotFrame(shape, hero = true)
-                // Premium: black with gold in Ivory, a warm gold-tinted card at night.
-                .background(when {
-                    Edition.islamic -> androidx.compose.ui.graphics.Color(0xFF9EC39A)
-                    app.hisn.android.nativeshell.LocalDarkTheme.current -> androidx.compose.ui.graphics.Color(0xFF2A2416)
-                    else -> androidx.compose.ui.graphics.Color(0xFF1B1A16)
-                }, shape)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            val ink = androidx.compose.ui.graphics.Color(if (Edition.islamic) 0xFF1F2A23 else 0xFFF7F1E4)
-            val gold = if (Edition.islamic) ink else androidx.compose.ui.graphics.Color(0xFFF2C94F)
-            Text(stringResource(R.string.block_instead_label).uppercase(), style = MaterialTheme.typography.labelMedium, color = gold)
-            Text(picks.first().replaceFirstChar { it.titlecase() },
-                style = MaterialTheme.typography.titleLarge.storySerif(), color = ink)
-            if (picks.size > 1) {
-                Text(stringResource(R.string.block_instead_or, picks[1]), style = MaterialTheme.typography.bodyMedium, color = ink)
-            }
-            if (canTime) {
-                TextButton(
-                    onClick = {
-                        if (runCatching { startActivity(timer) }.isSuccess) { timerSet = true; haptics.confirm() }
-                    },
-                    enabled = !timerSet,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                ) {
-                    Text(
-                        stringResource(if (timerSet) R.string.block_timer_set else R.string.block_timer),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = gold,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
-                }
-            }
-        }
-    }
-
-    private fun timerIntent(label: String): Intent =
-        Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
-            .putExtra(android.provider.AlarmClock.EXTRA_LENGTH, 600)
-            .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label.replaceFirstChar { it.titlecase() })
-            .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
 
     /** The app's own start screen: its home, never the feed that was just closed. */
     private fun openRest(app: String) {

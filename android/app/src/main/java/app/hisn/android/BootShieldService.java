@@ -1,8 +1,8 @@
 package app.hisn.android;
 
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationManager;
-import android.app.KeyguardManager;
 import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -17,7 +17,6 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -26,13 +25,13 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import app.hisn.core.ProtectionLock;
+
 /**
  * Direct builds only: after a reboot, Android starts accessibility services seconds (on a busy
  * boot, minutes) after unlock, which leaves Hisn's uninstall screens unguarded. While the owner
  * keeps Hisn installed or a protection lock is running, this covers the screen from
- * BOOT_COMPLETED for at least a minute and until the guard is running. A cap stops a
- * switched-off accessibility service from holding the phone. Needs "Display over other apps";
- * without it the boot gap stays open.
+ * the first unlock for one minute while protection starts. Needs "Display over other apps".
  *
  * Settings and the package installer hide other apps' overlays, so the shield cannot cover
  * them; it covers the launcher (icons, long-press uninstall) while the guard comes up. It starts
@@ -40,8 +39,9 @@ import android.widget.TextView;
  * screen, and appears on unlock, because BOOT_COMPLETED reaches apps many seconds later.
  */
 public final class BootShieldService extends Service {
-    static final long MIN_MILLIS = 60000;
-    static final long MAX_MILLIS = 180000;
+    private static final long DURATION_MILLIS = 60_000;
+    // The locked and ordinary boot broadcasts may arrive more than a minute apart.
+    private static boolean shownThisBoot;
     private static final String CHANNEL = "boot_shield";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private View shield;
@@ -64,14 +64,17 @@ public final class BootShieldService extends Service {
     }
 
     /** Called from the boot receivers; a no-op unless the shield can and should run. */
-    static void startIfNeeded(Context context) {
-        if (!BuildConfig.SELF_PROTECTION || !Settings.canDrawOverlays(context)) return;
-        // Android disables an app's accessibility service when the app is updated. A cover that
-        // waits for a service the system turned off cannot help: it only blocks the phone for
-        // three minutes. The dashboard reports the missing layer and offers the settings page.
-        if (!Permissions.accessibilityInSettings(context)) return;
+    static void startIfNeeded(Context context, boolean afterUnlock) {
+        if (!BuildConfig.SELF_PROTECTION || shownThisBoot || !Permissions.overlay(context)) return;
         try {
+            if (afterUnlock) {
+                PolicyStore store = PolicyStore.get(context);
+                mirror(context, ProtectionLock.bootShieldArmed(true,
+                        store.uninstallLock(), store.remainingMillis()));
+            }
             if (!bootPrefs(context).getBoolean("armed", false)) return;
+            // Direct Boot can run before secure accessibility settings are readable.
+            // Check the grant again after unlock, before covering the screen.
             Compat.startForegroundService(context, new Intent(context, BootShieldService.class));
         } catch (RuntimeException unavailable) { /* The accessibility guard still starts on its own. */ }
     }
@@ -91,24 +94,28 @@ public final class BootShieldService extends Service {
             startForeground(3, notification);
         }
         if (shield != null || unlockWait != null) return START_NOT_STICKY;
-        if (!getSystemService(KeyguardManager.class).isKeyguardLocked()) {
-            show();
-        } else {
-            // Never cover the lock screen: the PIN must stay reachable. The minute starts at unlock.
-            unlockWait = new BroadcastReceiver() {
-                @Override public void onReceive(Context context, Intent unlocked) {
-                    unregisterReceiver(this);
-                    unlockWait = null;
-                    if (shield == null) show();
-                }
-            };
-            registerReceiver(unlockWait, new IntentFilter(Intent.ACTION_USER_PRESENT));
+        if (shownThisBoot) {
+            stopSelf();
+            return START_NOT_STICKY;
         }
+        // Register before checking keyguard so an unlock cannot slip between the two.
+        unlockWait = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent unlocked) {
+                showAfterUnlock();
+            }
+        };
+        registerReceiver(unlockWait, new IntentFilter(Intent.ACTION_USER_PRESENT));
+        if (!getSystemService(KeyguardManager.class).isKeyguardLocked()) showAfterUnlock();
         return START_NOT_STICKY;
     }
 
-    private void show() {
-        startedAt = SystemClock.elapsedRealtime();
+    private void showAfterUnlock() {
+        unregisterReceiver(unlockWait);
+        unlockWait = null;
+        if (!Permissions.accessibility(this) || !bootPrefs(this).getBoolean("armed", false)) {
+            stopSelf();
+            return;
+        }
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setGravity(Gravity.CENTER);
@@ -169,6 +176,8 @@ public final class BootShieldService extends Service {
         try {
             getSystemService(WindowManager.class).addView(layout, params);
             shield = layout;
+            shownThisBoot = true;
+            startedAt = SystemClock.elapsedRealtime();
             tick.run();
         } catch (RuntimeException denied) {
             stopSelf();
@@ -178,18 +187,16 @@ public final class BootShieldService extends Service {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             long elapsed = SystemClock.elapsedRealtime() - startedAt;
-            boolean guarded = TextGuardService.connected && TextGuardService.ready;
-            if ((elapsed >= MIN_MILLIS && guarded) || elapsed >= MAX_MILLIS) {
+            if (elapsed >= DURATION_MILLIS) {
                 stopSelf();
                 return;
             }
-            long left = Math.max(0, MIN_MILLIS - elapsed);
-            countdown.setText(left > 0 ? String.valueOf((left + 999) / 1000)
-                    : getString(R.string.boot_shield_waiting));
+            long left = DURATION_MILLIS - elapsed;
+            countdown.setText(String.valueOf((left + 999) / 1000));
             if (progress != null) {
-                progress.setProgress((int) Math.min(1000, elapsed * 1000 / MIN_MILLIS));
+                progress.setProgress((int) Math.min(1000, elapsed * 1000 / DURATION_MILLIS));
             }
-            handler.postDelayed(this, 250);
+            handler.postDelayed(this, Math.min(250, left));
         }
     };
 
