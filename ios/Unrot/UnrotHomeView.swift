@@ -25,7 +25,6 @@ struct UnrotHomeView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.uTones) private var t
-    @State private var tourStep: TourSpot?
     @State private var confirmNotClean = false
     @State private var seedSheet = false
     @State private var editingReason = false
@@ -65,6 +64,7 @@ struct UnrotHomeView: View {
                 growLine.tourSpot(.next)
                 if seedPillShown { seedPill.padding(.top, 4) }
                 else if !cracked && !forest.todayDry { tomorrowLine }
+                if let goal = unlockGoal { CPUnlockStrip(goal: goal, onOpen: onProgress).padding(.top, 8) }
                 if firstDaysShown { firstDays.padding(.top, 10) }
                 if let gap { fixLine(gap).padding(.top, 10) }
                 tools.padding(.top, 16).tourSpot(.tools)
@@ -81,17 +81,6 @@ struct UnrotHomeView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
-        .scrollDisabled(tourStep != nil)
-        .overlayPreferenceValue(TourAnchors.self) { anchors in
-            if let step = tourStep {
-                GeometryReader { geo in
-                    // In global coordinates: the overlay itself reaches under the status bar.
-                    let origin = geo.frame(in: .global).origin
-                    TourOverlay(spot: step, rect: anchors[step.rawValue].map { geo[$0].offsetBy(dx: origin.x, dy: origin.y) },
-                                onNext: { advanceTour(scroller) }, onSkip: { endTour(scroller) })
-                }
-            }
-        }
         .onAppear {
             #if DEBUG
             // Screenshots: `-unrot-seed-sheet` opens the seed sheet.
@@ -101,9 +90,6 @@ struct UnrotHomeView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { scroller.scrollTo("tour-3", anchor: .top) }
             }
             #endif
-            if !store.tourSeen && tourStep == nil {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { withAnimation { tourStep = .sprout } }
-            }
             visible = true
             #if DEBUG
             // Screenshots: `-unrot-stage-moment` plays the stage-reached moment for today's stage.
@@ -132,31 +118,12 @@ struct UnrotHomeView: View {
         .fullScreenCover(item: $celebrate) { moment in
             UnrotFullTreeView(moment: moment) { celebrate = nil }
         }
+        // The Today tour (UnrotRootView, UnrotIdeasTour.swift) starts from the top of Today.
         .onChange(of: store.tourSeen) { seen in
-            if !seen && tourStep == nil {
-                scroller.scrollTo("tour-0", anchor: .top)
-                withAnimation { tourStep = .sprout }
-            }
+            if !seen { scroller.scrollTo("today-top", anchor: .top) }
         }
         }
         }
-    }
-
-    private func advanceTour(_ scroller: ScrollViewProxy) {
-        guard let step = tourStep, let next = TourSpot(rawValue: step.rawValue + 1) else { return endTour(scroller) }
-        withAnimation(.easeInOut(duration: 0.35)) {
-            scroller.scrollTo("tour-\(next.rawValue)", anchor: .center)
-            tourStep = next
-        }
-    }
-
-    /// The tour is over: Today goes back to its top, where it began.
-    private func endTour(_ scroller: ScrollViewProxy) {
-        withAnimation(.easeInOut(duration: 0.35)) {
-            tourStep = nil
-            scroller.scrollTo("today-top", anchor: .top)
-        }
-        store.markTourSeen()
     }
 
     // MARK: - Stage reached
@@ -170,7 +137,7 @@ struct UnrotHomeView: View {
     /// Plays the stage-reached moment when the clock passed a stage while Today is in view, or
     /// on the first look at Today after it passed; once per stage per day (the store keeps it).
     private func checkStage() {
-        guard visible, !held, flash == nil, tourStep == nil, store.tourSeen,
+        guard visible, !held, flash == nil, store.tourSeen,
               let reached = store.stageMomentToShow(now: Date()) else { return }
         playStage(reached)
     }
@@ -186,7 +153,7 @@ struct UnrotHomeView: View {
         flash = StageFlash(from: max(0, reached - 1), to: reached, start: Date().addingTimeInterval(0.15))
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            withAnimation(.easeInOut(duration: reduceMotion ? 0.6 : 1.1)) { flashGrown = true }
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.6) : .spring(response: 0.9, dampingFraction: 0.62)) { flashGrown = true }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4.8) {
             withAnimation(.easeOut(duration: 0.6)) { flash = nil }
@@ -240,7 +207,7 @@ struct UnrotHomeView: View {
     private func jarSize(_ size: CGSize) -> CGFloat {
         // header, title, day line, seed pill or tomorrow, the first-days card, the Fix line, tools, help
         let fixed: CGFloat = 56 + 112 + (cracked ? 96 : 44) + (seedPillShown ? 50 : 32)
-            + (firstDaysShown ? 144 : 0) + (gap != nil ? 88 : 0) + (streakShown && plaque == nil ? 24 : 0) + 96 + Self.bottomChrome
+            + (firstDaysShown ? 144 : 0) + (gap != nil ? 88 : 0) + (unlockGoal != nil ? 62 : 0) + (streakShown && plaque == nil ? 24 : 0) + 96 + Self.bottomChrome
         let fit = (size.height - fixed) / 0.775
         let wide = min(size.width, sizeClass == .regular ? 560 : size.width) * 1.04
         let floor: CGFloat = size.height < 700 ? 150 : 200
@@ -292,13 +259,15 @@ struct UnrotHomeView: View {
             if cracked { onTool(.breathe) } else { onInfo() }
         } label: {
             // Today's own tree, always: a crack, a gold seal or the night are drawn over it.
-            LiveGlass(tree: TreeJarPicture.Tree(kind: forest.todayKind, stage: flash?.to ?? stage, dry: forest.todayDry),
+            LiveGlass(tree: TreeJarPicture.Tree(kind: forest.todayKind, stage: flash?.to ?? stage, dry: forest.todayDry,
+                                                part: flash == nil ? store.treeStagePart(now) : 0),
                       marks: marks, still: cracked, night: night,
                       grewFrom: flash?.from, grown: flashGrown, burstStart: flash?.start)
                 .frame(width: jar, height: jar)
         }
         .buttonStyle(.plain)
         .tourSpot(.sprout)
+        .cpTourSpot(0)
         .accessibilityHint(cracked ? Text("u.td.help.seal") : Text("u.water.open"))
     }
 
@@ -577,6 +546,16 @@ struct UnrotHomeView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: - The next unlock (UnrotIdeasUnlock.swift)
+
+    /// The next seed or great tree, never while the glass is cracked, and not twice when the
+    /// evening's forest strip already names the great tree.
+    private var unlockGoal: CPUnlockGoal? {
+        guard !cracked else { return nil }
+        let goal = CPUnlockGoal.next(store: store, now: now, measured: shield.feedWatched)
+        return eveningStrip && !goal.isSeed ? nil : goal
     }
 
     // MARK: - Your first day
@@ -995,7 +974,7 @@ struct LiveGlass: View {
     @State private var breathe = false
 
     var body: some View {
-        TreeJarPicture(tree: tree, marks: marks, glint: !reduceMotion, grewFrom: grewFrom, grown: grown)
+        TreeJarPicture(tree: tree, marks: marks, glint: !reduceMotion, grewFrom: grewFrom, grown: grown, live: !reduceMotion && !still)
             // Moonlight over the jar while the apps rest at night.
             .colorMultiply(night ? Color(red: 0.70, green: 0.77, blue: 1.0) : .white)
             .aspectRatio(1, contentMode: .fit)
@@ -1172,15 +1151,29 @@ struct TreeJarPicture: View {
         let kind: String
         let stage: Int
         var dry = false
+        /// How far through this stage (0 to 1): the tree grows toward the next stage's size all day.
+        var part: Double = 0
     }
     let tree: Tree
     var marks: GlassCracks.Look = .none
     var glint = false
     var grewFrom: Int? = nil
     var grown = true
+    /// Today's living jar: the tree sways from its root and its size glides. Off for small, still pictures.
+    var live = false
+    @State private var sway = false
 
+    private static let sizes: [CGFloat] = [0.30, 0.31, 0.34, 0.37, 0.40]
+
+    /// The tree's size as a share of the jar. It grows from this stage's size toward the next
+    /// one's through the stage, so nothing jumps when a stage arrives.
     static func scale(_ tree: Tree) -> CGFloat {
-        tree.dry ? 0.36 : [0.30, 0.31, 0.34, 0.37, 0.40][max(0, min(TreeRuns.lastStage, tree.stage))]
+        if tree.dry { return 0.36 }
+        let stage = max(0, min(TreeRuns.lastStage, tree.stage))
+        let from = sizes[stage]
+        guard stage > 0 else { return from }
+        let to = stage < TreeRuns.lastStage ? sizes[stage + 1] : from + 0.02
+        return from + (to - from) * CGFloat(max(0, min(1, tree.part)))
     }
 
     var body: some View {
@@ -1189,8 +1182,10 @@ struct TreeJarPicture: View {
             ZStack(alignment: .topLeading) {
                 Image("glass_empty").resizable().scaledToFill().frame(width: side, height: side)
                 if let grewFrom {
-                    treeImage(Tree(kind: tree.kind, stage: grewFrom, dry: tree.dry), side: side).opacity(grown ? 0 : 1)
-                    treeImage(tree, side: side).opacity(grown ? 1 : 0)
+                    // A new stage: the old picture sinks back and the new one rises out of the soil.
+                    treeImage(Tree(kind: tree.kind, stage: grewFrom, dry: tree.dry, part: 1), side: side, rise: grown ? 0.82 : 1)
+                        .opacity(grown ? 0 : 1)
+                    treeImage(tree, side: side, rise: grown ? 1 : 0.5).opacity(grown ? 1 : 0)
                 } else {
                     treeImage(tree, side: side)
                 }
@@ -1203,15 +1198,22 @@ struct TreeJarPicture: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
+        .onAppear { if live { sway = true } }
     }
 
-    private func treeImage(_ tree: Tree, side: CGFloat) -> some View {
+    private func treeImage(_ tree: Tree, side: CGFloat, rise: CGFloat = 1) -> some View {
         let scale = Self.scale(tree)
         return Image(TreeRuns.treeArt(kind: tree.kind, stage: tree.stage, dry: tree.dry))
             .resizable().scaledToFit()
             .frame(width: side * scale, height: side * scale)
             .saturation(tree.dry ? 0.7 : 1)
             .shadow(color: .black.opacity(0.35), radius: side * 0.01, y: side * 0.006)
+            // a slow sway from the root, as in still air under glass
+            .rotationEffect(.degrees(live ? (sway ? 1.1 : -1.1) : 0), anchor: UnitPoint(x: 0.5, y: 0.93))
+            .animation(live ? .easeInOut(duration: 4.6).repeatForever(autoreverses: true) : nil, value: sway)
+            .scaleEffect(rise, anchor: UnitPoint(x: 0.5, y: 0.93))
             .offset(x: side * (0.5 - scale / 2), y: side * (0.735 - scale))
+            // its size glides to where the clock puts it
+            .animation(live ? .easeInOut(duration: 1.4) : nil, value: scale)
     }
 }

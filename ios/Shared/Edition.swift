@@ -8,7 +8,13 @@ import Foundation
 enum Edition {
     #if UNROT
     static let isUnrot = true
+    #if UNLURE_PERSONAL
+    /// The free Personal Team build (`--personal-team`) signs under the owner's
+    /// existing app.hisn.safari IDs: Apple allows only ten new App IDs a week.
+    static let appIdentifier = "app.hisn.safari"
+    #else
     static let appIdentifier = "app.unrot.mobile"
+    #endif
     static let appGroup = "group.app.unrot.mobile"
     static let displayName = "Unlure"
     #else

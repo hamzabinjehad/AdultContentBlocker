@@ -855,6 +855,8 @@ struct UnrotHelpNowSheet: View {
     let onBreathe: () -> Void
     let onCloseFeeds: () -> Bool
     let onHard: () -> Void
+    /// Start one of the person's "instead" picks (UnrotIdeasInstead.swift); called after the sheet closes.
+    var onStartInstead: ((CPInsteadPick) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -886,7 +888,22 @@ struct UnrotHelpNowSheet: View {
             VStack(spacing: 8) {
                 ForEach(ways, id: \.self) { w in row(w) }
             }
-            if way == .reason, let reason {
+            // The person's own "instead" picks, small, right under the ways (UnrotIdeasInstead.swift).
+            if let onStartInstead {
+                let picks = CPInsteadPick.mine(store)
+                if !picks.isEmpty {
+                    CPInsteadRow(picks: picks, compact: true) { pick in
+                        dismiss()
+                        onStartInstead(pick)
+                    }
+                }
+            }
+            if way == .reason, let note = store.futureNote {
+                // The note to future you as its notebook (UnrotIdeasNote.swift), opening by itself.
+                CPNotebook(name: store.answers.name, date: store.noteWrittenAt, text: note, width: 270)
+                    .padding(.vertical, 4)
+                    .transition(.opacity)
+            } else if way == .reason, let reason {
                 Text(verbatim: "“\(reason)”")
                     .font(.uDisplay(19, weight: .regular)).foregroundStyle(UPalette.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -929,8 +946,10 @@ struct UnrotHelpNowSheet: View {
         let picked = way == w
         let art = ["obj_pause", "obj_hourglass", "obj_notebook", "obj_leaf", "obj_people"][w.rawValue]
         let title = uKey("u.now.way.", ["breathe", "feeds", "reason", "goodNote", "message"][w.rawValue])
-        let length: LocalizedStringKey? = [w == .breathe ? "u.now.len.breathe" : nil,
-                                           w == .closeFeeds ? "u.now.len.feeds" : nil, nil, nil, nil][w.rawValue]
+        // Breathe's own length, as the person last chose it (UnrotStore.breathRounds).
+        let breath = Text(verbatim: CPT.duration(store.breathRounds * Int(UnrotBreatheView.inhale + UnrotBreatheView.exhale)))
+        let length: Text? = [w == .breathe ? breath : nil,
+                             w == .closeFeeds ? Text("u.now.len.feeds") : nil, nil, nil, nil][w.rawValue]
         return Button {
             withAnimation(.easeInOut(duration: 0.2)) { way = w }
             UISelectionFeedbackGenerator().selectionChanged()
@@ -941,7 +960,7 @@ struct UnrotHelpNowSheet: View {
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 if let length {
-                    Text(length).font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                    length.font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
                 }
             }
             .padding(.horizontal, 14)
@@ -1133,13 +1152,17 @@ final class UnrotSafariExtension: ObservableObject {
     }
 
     /// Settings, on Unlure's own switch when iOS allows it.
-    func openSettings() {
+    func openSettings() { Self.openSafariExtensions([Self.identifier]) }
+
+    /// Safari's own Extensions list with these switches shown (iOS 26.2 and later). Older iOS
+    /// has no link there, so Settings opens on Unlure's page (which holds only Mobile Data).
+    static func openSafariExtensions(_ identifiers: [String]) {
         if #available(iOS 26.2, *) {
-            SFSafariSettings.openExtensionsSettings(forIdentifiers: [Self.identifier]) { error in
-                if error != nil { Self.openAppSettings() }
+            SFSafariSettings.openExtensionsSettings(forIdentifiers: identifiers) { error in
+                if error != nil { DispatchQueue.main.async { openAppSettings() } }
             }
         } else {
-            Self.openAppSettings()
+            openAppSettings()
         }
     }
 

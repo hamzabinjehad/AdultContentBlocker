@@ -34,6 +34,7 @@ struct UnrotBreatheView: View {
         }
         .preferredColorScheme(.dark)
         .statusBarHidden()
+        .onAppear { if case .ready = phase { rounds = store.breathRounds } }
     }
 
     // MARK: - Ready
@@ -41,8 +42,6 @@ struct UnrotBreatheView: View {
     private var quote: String? {
         store.notes.first ?? (store.answers.reason.isEmpty ? nil : store.answers.reason)
     }
-
-    private var seconds: Int { Int(Double(rounds) * (Self.inhale + Self.exhale)) }
 
     private var ready: some View {
         VStack(spacing: 0) {
@@ -65,31 +64,9 @@ struct UnrotBreatheView: View {
                     .multilineTextAlignment(.center).padding(.top, 18).padding(.horizontal, 28)
             }
             Spacer(minLength: 20)
-            VStack(spacing: 12) {
-                HStack {
-                    ULabel("u.breathe.rounds")
-                    Spacer()
-                    Text("u.breathe.length \(seconds)")
-                        .font(.caption2.weight(.bold)).foregroundStyle(UPalette.dim)
-                }
-                HStack(spacing: 8) {
-                    ForEach([3, 5, 10], id: \.self) { value in
-                        Button { rounds = value } label: {
-                            Text(verbatim: "\(value)").font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .foregroundStyle(rounds == value ? Color(red: 0.14, green: 0.09, blue: 0.03) : UPalette.ink)
-                                .background(rounds == value ? Color(red: 1, green: 0.97, blue: 0.90) : Color.black.opacity(0.3),
-                                            in: Capsule())
-                        }
-                        .buttonStyle(UPressStyle())
-                        .accessibilityLabel(Text("u.breathe.roundsA11y \(value)"))
-                        .accessibilityAddTraits(rounds == value ? .isSelected : [])
-                    }
-                }
-            }
-            .padding(16)
-            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(UPalette.cardLine) }
+            // How many breaths, with the real length; the last choice is kept (idea 3, UnrotIdeasUnlock.swift).
+            CPBreathLength(rounds: Binding(get: { rounds }, set: { rounds = $0; store.setBreathRounds($0) }),
+                           choices: UnrotStore.breathChoices, secondsPerBreath: Int(Self.inhale + Self.exhale))
             .padding(.horizontal, 20)
             UGoldButton(title: "u.breathe.start", wide: true) {
                 phase = reduceMotion ? .breathing(Date()) : .countdown(Date())

@@ -194,6 +194,8 @@ struct UnrotClosedView: View {
     @ObservedObject var store: UnrotStore
     let onBreathe: () -> Void
     let onBack: () -> Void
+    /// Start one of the person's "instead" picks (UnrotIdeasInstead.swift).
+    var onStartInstead: ((CPInsteadPick) -> Void)? = nil
 
     private var reason: String? {
         let own = store.answers.reason.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -233,7 +235,11 @@ struct UnrotClosedView: View {
                         }
                         .font(.subheadline).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
                         .padding(.horizontal, 12)
-                        if let reason {
+                        if let note = store.futureNote {
+                            // The note to future you as its notebook, open (UnrotIdeasNote.swift).
+                            CPNotebook(name: store.answers.name, date: store.noteWrittenAt, text: note, startOpen: true, width: 270)
+                                .padding(.top, 6)
+                        } else if let reason {
                             VStack(alignment: .leading, spacing: 4) {
                                 ULabel("u.closed.reason")
                                 Text(verbatim: reason).font(.uDisplay(18, weight: .regular)).foregroundStyle(UPalette.ink)
@@ -245,9 +251,16 @@ struct UnrotClosedView: View {
                             .overlay(alignment: .leading) { Capsule().fill(UPalette.gold).frame(width: 3).padding(.vertical, 12) }
                             .padding(.top, 6)
                         }
+                        if let onStartInstead {
+                            let picks = CPInsteadPick.mine(store)
+                            if !picks.isEmpty {
+                                CPInsteadRow(picks: picks, onStart: onStartInstead).padding(.top, 10)
+                            }
+                        }
                     }
                     .padding(.horizontal, 24)
                     .padding(.top, 40)
+                    .padding(.bottom, 12)
                 }
                 VStack(spacing: 10) {
                     UGoldButton(title: "u.closed.breathe", wide: true, action: onBreathe)

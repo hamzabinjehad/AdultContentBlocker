@@ -780,6 +780,8 @@ struct S3Hard: View {
 /// gold and the hook falls away; then "Unlure takes the hook out." and one line. A tap skips the wait.
 /// Ports Android `S3Unlure` (UnrotSetup3Plan.kt).
 struct S3UnlureName: View {
+    /// Told when "Un" arrives, so the page around it can turn from red to morning.
+    var onCut: () -> Void = {}
     @State private var cutAt: Date? = nil
     @State private var unWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -790,6 +792,7 @@ struct S3UnlureName: View {
     private func doCut() {
         guard cutAt == nil else { return }
         withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9)) { cutAt = Date() }
+        onCut()
         guard !reduceMotion else { return }
         S3Haptic.tick()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { S3Haptic.confirm() }
@@ -831,7 +834,7 @@ struct S3UnlureName: View {
             S3AirBelow()
         }
         .task {
-            if reduceMotion { cutAt = .distantPast; return }
+            if reduceMotion { cutAt = .distantPast; onCut(); return }
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             if !Task.isCancelled { doCut() }
         }
@@ -1443,12 +1446,7 @@ private struct S3BFilmBlock: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
             .accessibilityElement(children: .combine)
-            HStack(spacing: 6) {
-                ForEach(0..<3, id: \.self) { n in
-                    Capsule().fill(n <= index ? S3Color.gold : Color.white.opacity(0.18)).frame(width: n == index ? 18 : 6, height: 6)
-                }
-            }
-            .accessibilityHidden(true)
+            // One film in the setup now (4 Dec): the pager dots went with the other two.
         }
     }
 

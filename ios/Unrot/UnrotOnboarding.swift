@@ -82,6 +82,8 @@ final class S3SetupModel: ObservableObject {
     @Published var quietEnd = 7 * 60
     @Published var quietTouched = false
     @Published var note = ""
+    /// "Save my note" was pressed: the page shows the note as its notebook before going on.
+    @Published var noteSaved = false
     @Published var notificationsOn = false
     @Published var notifyGoing = false
     /// "Make it live": 0 waiting, 1 turning the rows on one by one, 2 live; and how many rows are lit.
@@ -209,6 +211,11 @@ struct UnrotOnboarding: View {
 
         /// The opening pages stand outside the five parts: no bar, no chapter.
         var opening: Bool { [.hello, .sees, .plant, .grown].contains(self) }
+
+        /// Pages kept in code but taken out of the flow on 4 Dec, because another page already shows
+        /// the same thing: "Today's seed" (the planting page and "A tree for every clean day" tell the
+        /// day), and the films of the shield and the breath ("Try it once" plays both for real).
+        static let retired: Set<Step> = [.grown, .demo1, .demo2]
     }
 
     @StateObject private var model = S3SetupModel()
@@ -219,6 +226,8 @@ struct UnrotOnboarding: View {
     @State private var moment = Self.debugMoment
     @State private var plusOffer = Self.debugPlus
     @State private var why = false
+    /// On the Unlure page, once "Un" cuts the hook: the red room gives way to morning light.
+    @State private var unlureCut = false
     @State private var started = false
     @ObservedObject private var safariExtension = UnrotSafariExtension.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -255,7 +264,7 @@ struct UnrotOnboarding: View {
         ZStack {
             UPalette.base.ignoresSafeArea()
             // One living background for the whole setup, so it never restarts between pages.
-            S3Living(part: moment != 0 ? moment - 1 : step.part, step: step.rawValue, forward: forward)
+            S3Living(part: moment != 0 ? moment - 1 : (freed ? 2 : step.part), step: step.rawValue, forward: forward)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -300,7 +309,11 @@ struct UnrotOnboarding: View {
             model.notificationsOn = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
         }
         .onAppear { safariExtension.refresh() }
+        .onChange(of: step) { _ in unlureCut = false }
     }
+
+    /// The Unlure page after the cut: no longer the lure, so no longer red.
+    private var freed: Bool { step == .unlure && unlureCut }
 
     private var pageTransition: AnyTransition {
         if reduceMotion { return .opacity }
@@ -309,17 +322,24 @@ struct UnrotOnboarding: View {
                            removal: .offset(x: -sign * 45).combined(with: .opacity))
     }
 
-    /// A soft wash of the part's light at the top, and in part two the dark red room.
+    /// A soft wash of the part's light at the top, and in part two the dark red room; once Unlure
+    /// cuts the hook, the red gives way to a warm gold-and-moss morning.
     private var wash: some View {
-        let glow = step.opening || step == .firstDay || step == .unlured ? S3Color.gold : S3Color.lamps[step.part]
-        let red = !quick && step.part == 1
+        let glow = step.opening || step == .firstDay || step == .unlured || freed ? S3Color.gold : S3Color.lamps[step.part]
+        let red = !quick && step.part == 1 && !freed
         return ZStack {
             LinearGradient(stops: [.init(color: glow.opacity(0.14), location: 0), .init(color: .clear, location: 0.32)],
                            startPoint: .top, endPoint: .bottom)
             LinearGradient(colors: [Color(red: 0.29, green: 0.07, blue: 0.063).opacity(0.62), Color(red: 0.165, green: 0.043, blue: 0.043).opacity(0.3),
                                     Color(red: 0.29, green: 0.07, blue: 0.063).opacity(0.5)], startPoint: .top, endPoint: .bottom)
                 .opacity(red ? 1 : 0)
+            LinearGradient(stops: [.init(color: S3Color.gold.opacity(0.22), location: 0),
+                                   .init(color: S3Color.lamps[2].opacity(0.10), location: 0.55),
+                                   .init(color: S3Color.lamps[2].opacity(0.16), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .opacity(freed ? 1 : 0)
         }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 1.4), value: freed)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: step.part)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: glow)
     }
@@ -395,7 +415,7 @@ struct UnrotOnboarding: View {
 
     /// How full this part's segment is, 0 to 1.
     private var partFill: CGFloat {
-        let steps = Step.allCases.filter { $0.part == step.part && !$0.opening && ![.done, .unlured, .firstDay, .test].contains($0) }
+        let steps = Step.allCases.filter { $0.part == step.part && !$0.opening && !Step.retired.contains($0) && ![.done, .unlured, .firstDay, .test].contains($0) }
         guard let at = steps.firstIndex(of: step) else { return 0 }
         return CGFloat(at + 1) / CGFloat(steps.count)
     }
@@ -468,7 +488,7 @@ struct UnrotOnboarding: View {
         case .solve: return S3T.solveGo
         case .apps: return m.appsPicked > 0 ? S3T.appsNext(m.appsPicked) : S3T.next
         case .tryIt: return S3T.tryGo
-        case .note: return S3T.noteSave
+        case .note: return m.noteSaved ? S3T.next : S3T.noteSave
         case .plan: return m.liveStage == 1 ? S3T.planTurning : (m.liveStage == 2 ? S3T.planLive : S3T.planGo)
         case .notify: return S3T.notifyGo
         case .test: return m.testStarted ? S3T.testBack : S3T.testSkip
@@ -520,7 +540,7 @@ struct UnrotOnboarding: View {
             model.dayEnd = min(TreeRuns.maxDayEndHour, (model.bed + 59) / 60)
         }
         // The long way shows a chapter card each time a new part of the story begins.
-        let newPart = step == .grown || (!step.opening && target.part != step.part)
+        let newPart = (step.opening && !target.opening) || (!step.opening && target.part != step.part)
         let showMoment = ahead && !quick && target != .done && !target.opening && newPart
         forward = ahead
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.28)) {
@@ -551,7 +571,7 @@ struct UnrotOnboarding: View {
         case .sees: go(.plant)
         // The first press plants the seed; the second goes on.
         case .plant:
-            if !m.seedPlanted { m.seedPlanted = true } else { go(.grown) }
+            if !m.seedPlanted { m.seedPlanted = true } else { go(.name) }
         case .grown: go(.name)
         case .name: go(.goals)
         case .goals: go(.tried)
@@ -579,7 +599,7 @@ struct UnrotOnboarding: View {
         case .solve: go(.glass)
         case .glass: go(.wave)
         case .wave: go(.demo0)
-        case .demo0: go(.demo1)
+        case .demo0: go(.lives)
         case .demo1: go(.demo2)
         case .demo2: go(.lives)
         case .lives: go(.expect)
@@ -589,7 +609,14 @@ struct UnrotOnboarding: View {
         case .tryIt:
             if m.chosenRule == .quiet { m.suggestQuiet(); go(.quiet) } else { go(.note) }
         case .quiet: go(.note)
-        case .note: go(m.notificationsOn ? .plan : .notify)
+        case .note:
+            // The first press saves: the note turns into its notebook; the second goes on.
+            if !m.noteSaved && !m.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                S3Haptic.confirm()
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { m.noteSaved = true }
+                return
+            }
+            go(m.notificationsOn ? .plan : .notify)
         case .notify:
             if m.notifyGoing { return }
             // The real request goes out at once; the page says one short line and goes on.
@@ -633,7 +660,9 @@ struct UnrotOnboarding: View {
         case .unlured, .firstDay: return
         case .test: go(.apps, ahead: false)
         default:
-            if let previous = Step(rawValue: step.rawValue - 1) { go(previous, ahead: false) }
+            var previous = Step(rawValue: step.rawValue - 1)
+            while let p = previous, Step.retired.contains(p) { previous = Step(rawValue: p.rawValue - 1) }
+            if let previous { go(previous, ahead: false) }
         }
     }
 
@@ -753,7 +782,7 @@ struct UnrotOnboarding: View {
             }
         case .tricks: S3Tricks(index: $model.trickAt)
         case .hard: S3Hard()
-        case .unlure: S3UnlureName()
+        case .unlure: S3UnlureName { unlureCut = true }
         case .switches: S3Switches(protection: protection) { m.react($0) }
         case .solve: S3Solve()
         case .glass: S3Glass()
@@ -778,7 +807,9 @@ struct UnrotOnboarding: View {
             S3Quiet(start: Binding(get: { m.quietStart }, set: { m.quietStart = $0; m.quietTouched = true }),
                     end: Binding(get: { m.quietEnd }, set: { m.quietEnd = $0; m.quietTouched = true }),
                     hint: quietHint)
-        case .note: S3Note(note: $model.note, quietStart: m.picked > 0 && m.chosenRule == .quiet ? m.quietStart : nil, ideas: noteIdeas)
+        case .note: S3Note(note: $model.note, quietStart: m.picked > 0 && m.chosenRule == .quiet ? m.quietStart : nil, ideas: noteIdeas,
+                           saved: m.noteSaved, name: m.name.trimmingCharacters(in: .whitespacesAndNewlines),
+                           onEdit: { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { model.noteSaved = false } })
         case .notify: S3Notify(going: m.notifyGoing)
         case .plan:
             S3Plan(name: m.name.trimmingCharacters(in: .whitespaces), rule: m.picked > 0 ? m.chosenRule : nil,

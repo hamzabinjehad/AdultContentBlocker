@@ -1372,6 +1372,7 @@
 "u.bl.remove %@" = "Remove %@";
 "u.bl.addSite" = "Add a site, like reddit.com";
 "u.bl.oneTap" = "Add in one tap";
+"u.bl.note" = "Up to 49 sites, each with its subdomains. Swipe a site to remove it.";
 "u.bl.chooseApps" = "Apps that are always closed";
 "u.bl.appsBody" = "Chosen in Screen Time. iPhone never tells Unlure which ones.";
 "u.lk.title" = "Hard to delete";

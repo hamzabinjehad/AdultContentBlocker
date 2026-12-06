@@ -397,10 +397,10 @@ struct S3DoorSheet: View {
                     .font(.system(size: 14)).foregroundStyle(S3Color.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 12)
-                // iPhone gives no link straight to Safari's extensions, so the button and the line say where Settings opens and where to go.
+                // iOS 26.2 opens Safari's Extensions list on the Unlure blockers; older iOS opens Unlure's page, so the line still says where to go.
                 S3Cta(door == .safari ? "Open Settings" : S3T.doorOpen) {
                     if door == .safari {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                        UnrotSafariExtension.openSafariExtensions(MobileProtectionPolicy.blockerIdentifiers)
                     } else {
                         Task { await protection.enablePersonalScreenTime() }
                     }
@@ -440,7 +440,7 @@ private struct CSettingsSwitch: View {
 
 /// Settings › Apps › Safari › Extensions, drawn: the content blockers' switches, the Unlure ones lit
 /// and turning on.
-private struct CSafariPicture: View {
+struct CSafariPicture: View {
     let lit: Bool
     let on: Bool
 
@@ -496,7 +496,7 @@ private struct CSafariPicture: View {
 }
 
 /// Apple's Screen Time request, drawn: its title, lines standing for its words, Continue lit gold.
-private struct CScreenTimePicture: View {
+struct CScreenTimePicture: View {
     let lit: Bool
     let pressed: Bool
 
@@ -1257,6 +1257,10 @@ struct S3Note: View {
     @Binding var note: String
     let quietStart: Int?
     let ideas: [String]
+    /// "Save my note" was pressed: the note shows as its notebook (UnrotIdeasNote.swift).
+    var saved = false
+    var name = ""
+    var onEdit: () -> Void = {}
     @State private var rise: CGFloat = 1
     @FocusState private var focused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1266,6 +1270,26 @@ struct S3Note: View {
             S3Title(S3T.noteTitle, em: S3T.noteTitleEm)
             S3Sub(S3T.noteWhereIOS)
             S3AirAbove()
+            if saved { notebook } else { writing }
+            S3AirBelow()
+        }
+    }
+
+    /// Saved: the note in its brass notebook, engraved with the name and today, opening by itself.
+    private var notebook: some View {
+        VStack(spacing: 14) {
+            CPNotebook(name: name, date: Date(), text: note.trimmingCharacters(in: .whitespacesAndNewlines), autoOpen: true, width: 270)
+            Button(action: onEdit) {
+                Text(verbatim: CPT.noteEdit).font(.subheadline.weight(.semibold)).foregroundStyle(S3Color.ink2)
+                    .frame(minHeight: 44).padding(.horizontal, 16).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity)
+        .transition(.opacity)
+    }
+
+    @ViewBuilder private var writing: some View {
             field
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -1291,8 +1315,6 @@ struct S3Note: View {
             }
             .padding(.horizontal, -22)
             preview.padding(.top, 6)
-            S3AirBelow()
-        }
     }
 
     private var field: some View {

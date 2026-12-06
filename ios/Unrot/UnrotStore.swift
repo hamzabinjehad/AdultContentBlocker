@@ -176,6 +176,14 @@ final class UnrotStore: ObservableObject {
         static let stageSeen = "unrot.tree.stageSeen"
         /// "open", "due" or "shown": the fully-protected moment on Protect.
         static let fullyProtected = "unrot.protect.full"
+        /// How many breaths Breathe runs: 3, 5 or 8, the last choice.
+        static let breathRounds = "unrot.breathe.rounds"
+        /// When the note to future you (`answers.reason`) was last written.
+        static let noteAt = "unrot.note.at"
+        /// The person's day the note was last replayed word by word.
+        static let noteReplayDay = "unrot.note.replayDay"
+        /// Instead key -> times the person finished one with Done.
+        static let insteadDone = "unrot.instead.done"
     }
 
     /// Tests get a throwaway suite; the app the shared App Group.
@@ -355,6 +363,16 @@ final class UnrotStore: ObservableObject {
 
     /// Today's stage by the clock: 0 seed, 1 sprout, 2 sapling, 3 young tree, 4 full tree.
     func treeStage(_ now: Date = Date()) -> Int { TreeRuns.stageAt(minute: clockMinute(now), dayEndHour: dayEndHour) }
+
+    /// How far the tree is through its current stage (0 to 1), so it can grow a little every minute.
+    func treeStagePart(_ now: Date = Date()) -> Double {
+        let minute = clockMinute(now)
+        guard minute >= dayEndHour * 60 else { return 0 }
+        let stage = TreeRuns.stageAt(minute: minute, dayEndHour: dayEndHour)
+        let start = TreeRuns.stageHour(stage) * 60
+        let end = stage < TreeRuns.lastStage ? TreeRuns.stageHour(stage + 1) * 60 : 24 * 60
+        return max(0, min(1, Double(minute - start) / Double(max(1, end - start))))
+    }
 
     /// Minutes until the person's day ends and today's tree is planted.
     func minutesToDayEnd(_ now: Date = Date()) -> Int {
@@ -623,6 +641,7 @@ final class UnrotStore: ObservableObject {
     // MARK: - Changes
 
     func finishOnboarding(_ next: Answers, now: Date = Date()) {
+        noteWritten(old: answers.reason, new: next.reason, now: now)
         answers = next
         save(next, Key.answers)
         startedAt = startedAt ?? now
@@ -635,6 +654,7 @@ final class UnrotStore: ObservableObject {
     func update(_ change: (inout Answers) -> Void) {
         var next = answers
         change(&next)
+        noteWritten(old: answers.reason, new: next.reason, now: Date())
         answers = next
         save(next, Key.answers)
         refreshWater()
@@ -802,6 +822,64 @@ final class UnrotStore: ObservableObject {
         defaults.set(false, forKey: Key.onboarded)
     }
 
+    // MARK: - The six ideas (UnrotIdeas*.swift)
+
+    /// The breath counts Breathe offers.
+    static let breathChoices = [3, 5, 8]
+
+    /// How many breaths Breathe runs: the person's last choice, 3 at first.
+    var breathRounds: Int {
+        let saved = defaults.integer(forKey: Key.breathRounds)
+        return Self.breathChoices.contains(saved) ? saved : Self.breathChoices[0]
+    }
+
+    func setBreathRounds(_ rounds: Int) {
+        guard Self.breathChoices.contains(rounds), rounds != breathRounds else { return }
+        defaults.set(rounds, forKey: Key.breathRounds)
+        objectWillChange.send()
+    }
+
+    /// The note to future you (the setup's note, kept as the reason), or nil when there is none.
+    var futureNote: String? {
+        let text = answers.reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    /// When the note was written: saved with it from this version on; before that, the day Unlure was set up.
+    var noteWrittenAt: Date? {
+        guard futureNote != nil else { return nil }
+        return defaults.object(forKey: Key.noteAt) as? Date ?? startedAt
+    }
+
+    private func noteWritten(old: String, new: String, now: Date) {
+        let text = new.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text != old.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        defaults.set(now, forKey: Key.noteAt)
+    }
+
+    /// The note plays word by word once a day, the first time a hard moment shows it.
+    func noteReplayDue(now: Date = Date()) -> Bool {
+        futureNote != nil && defaults.string(forKey: Key.noteReplayDay) != treeDayKey(now)
+    }
+
+    func markNoteReplayed(now: Date = Date()) {
+        defaults.set(treeDayKey(now), forKey: Key.noteReplayDay)
+    }
+
+    /// Instead key -> times finished with Done, on this iPhone.
+    var insteadDone: [String: Int] { defaults.dictionary(forKey: Key.insteadDone) as? [String: Int] ?? [:] }
+
+    /// One "instead" finished; returns how many times it has been now.
+    @discardableResult
+    func finishedInstead(_ key: String) -> Int {
+        var done = insteadDone
+        done[key, default: 0] += 1
+        if done.count > 60 { for old in done.keys.sorted().prefix(done.count - 60) { done[old] = nil } }
+        defaults.set(done, forKey: Key.insteadDone)
+        objectWillChange.send()
+        return done[key] ?? 1
+    }
+
     // MARK: - Storage
 
     private func save<T: Encodable>(_ value: T, _ key: String) {
@@ -918,6 +996,25 @@ final class UnrotStore: ObservableObject {
         if args.contains("-unrot-evening") {
             defaults.set(1, forKey: Key.eveningMode)
             defaults.removeObject(forKey: Key.eveningAnswered)
+        }
+        // `-unrot-idea <name>` (UnrotIdeasText.swift): the note, read and train, and per idea its state.
+        if let j = args.firstIndex(of: "-unrot-idea"), args.indices.contains(j + 1) {
+            let idea = args[j + 1]
+            answers.reason = "Read 10 pages instead. You’ll sleep better."
+            answers.instead = ["read", "train"]
+            answers.insteadOwn = ""
+            defaults.removeObject(forKey: Key.noteAt)
+            defaults.removeObject(forKey: Key.insteadDone)
+            // Only the replay itself plays the replay; every other idea opens with it seen today.
+            if idea == "noteReplay" { defaults.removeObject(forKey: Key.noteReplayDay) } else { markNoteReplayed(now: now) }
+            if idea.hasPrefix("tour") { tourSeen = false }
+            if idea == "unlock" {
+                // 110 minutes taken back: cherry (180) is the next seed.
+                let yesterday = UnrotFormat.dayKey(cal.date(byAdding: .day, value: -1, to: now) ?? now)
+                feed = [yesterday: max(0, answers.beforeMinutes - 110)]
+                defaults.set(feed, forKey: Key.feed)
+                defaults.removeObject(forKey: Key.treeNextSeed)
+            }
         }
         #endif
     }

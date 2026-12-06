@@ -19,7 +19,7 @@ struct UnrotRootView: View {
 
     /// Four tabs (app v2): Shield and Rules are one tab, Protect.
     enum Tab: Int, CaseIterable { case home, progress, protect, you }
-    enum Sheet: String, Identifiable { case checkIn, hard, instead, notes, focus, more, info, rule, lock, recap, helpNow; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case checkIn, hard, instead, notes, focus, more, info, rule, lock, recap, helpNow, note; var id: String { rawValue } }
 
     @State private var tab: Tab = .home
     @State private var sheet: Sheet?
@@ -30,6 +30,17 @@ struct UnrotRootView: View {
     #else
     static let debugFocus = false
     #endif
+    #if DEBUG
+    /// Screenshots: `-unrot-idea tour2` opens the Today tour on its second stop.
+    static let debugTourStart: Int = {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-unrot-idea"), args.indices.contains(i + 1), args[i + 1].hasPrefix("tour"),
+              let n = Int(args[i + 1].dropFirst(4)) else { return 0 }
+        return n - 1
+    }()
+    #else
+    static let debugTourStart = 0
+    #endif
     /// A sheet to open once Breathe has closed.
     @State private var afterBreathe: Sheet?
     @State private var pausePrompt: UnrotPausePrompt?
@@ -38,6 +49,15 @@ struct UnrotRootView: View {
     @State private var notesStart: Date?
     /// The closed-page moment, opened by Safari's block page through unrot://closed.
     @State private var closedPage = false
+    /// The Today tour (UnrotIdeasTour.swift): which stop is lit, and where each real control is.
+    @StateObject private var tourFrames = CPTourFrames()
+    @State private var tourStop: Int?
+    /// The note replayed word by word before Help now, the first hard moment of a day.
+    @State private var replayingNote = false
+    /// An "instead" the person started (UnrotIdeasInstead.swift).
+    @State private var insteadRun: CPInsteadPick?
+    /// The notebook sheet opens on the note itself (screenshots: `-unrot-idea notebookOpen`).
+    @State private var noteStartsOpen = false
 
     var body: some View {
         Group {
@@ -56,10 +76,18 @@ struct UnrotRootView: View {
                              onInstead: { afterBreathe = .instead; breathing = false })
         }
         .fullScreenCover(isPresented: $closedPage) {
-            UnrotClosedView(store: store, onBreathe: {
-                closedPage = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { breathing = true }
-            }, onBack: { closedPage = false })
+            CPNoteReplayGate(store: store) {
+                UnrotClosedView(store: store, onBreathe: {
+                    closedPage = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { breathing = true }
+                }, onBack: { closedPage = false }, onStartInstead: { pick in
+                    closedPage = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { insteadRun = pick }
+                })
+            }
+        }
+        .fullScreenCover(item: $insteadRun) { pick in
+            CPInsteadSession(pick: pick, store: store) { insteadRun = nil }
         }
         .fullScreenCover(item: $treeMoment) { moment in
             switch moment {
@@ -82,14 +110,16 @@ struct UnrotRootView: View {
             }
         }
         .fullScreenCover(item: $pausePrompt) { prompt in
-            // The shield's "pause first" lands here, exactly as in Hisn.
-            PauseRuleGrantView(usage: usage, appName: prompt.request.appName) {
-                // Closed with no session bought while an open was still left: they walked away.
-                if !usage.pauseSessionActive, let config = usage.configuration, config.mode == .pause,
-                   PauseRuleStore.appGroup.budget(opens: config.opens).canOpen {
-                    store.walkedAway()
+            // The shield's "pause first" lands here, exactly as in Hisn; the day's first hard moment plays the note first.
+            CPNoteReplayGate(store: store) {
+                PauseRuleGrantView(usage: usage, appName: prompt.request.appName) {
+                    // Closed with no session bought while an open was still left: they walked away.
+                    if !usage.pauseSessionActive, let config = usage.configuration, config.mode == .pause,
+                       PauseRuleStore.appGroup.budget(opens: config.opens).canOpen {
+                        store.walkedAway()
+                    }
+                    pausePrompt = nil
                 }
-                pausePrompt = nil
             }
         }
         .onOpenURL { url in
@@ -101,7 +131,7 @@ struct UnrotRootView: View {
             case .notes: tab = .home; sheet = .notes
             case .checkin: tab = .home; sheet = .checkIn
             case .focus: tab = .home; sheet = .focus
-            case .help: tab = .home; sheet = .helpNow
+            case .help: tab = .home; openHelpNow()
             case .closed: tab = .home; closedPage = true
             }
         }
@@ -135,6 +165,22 @@ struct UnrotRootView: View {
                 }
             }
             // `-unrot-tab forest` opens a tab at launch (the old names land where their pages went).
+            // `-unrot-idea <name>`: each of the six ideas, directly (UnrotIdeasText.swift lists them).
+            if let i = args.firstIndex(of: "-unrot-idea"), args.indices.contains(i + 1) {
+                let idea = args[i + 1]
+                let later = { (work: @escaping () -> Void) in DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: work) }
+                switch idea {
+                // tour1/2/3 start where `debugTourStart` says (the store has the tour unseen).
+                case "breathPick": later { breathing = true }
+                case "insteadGrid": later { sheet = .helpNow }
+                case "insteadSession": later { insteadRun = CPInsteadPick.mine(store).first ?? .debugRead }
+                case "notebookClosed", "notebookOpen":
+                    noteStartsOpen = idea == "notebookOpen"
+                    later { sheet = .note }
+                case "noteReplay": later { openHelpNow() }
+                default: break
+                }
+            }
             if let i = args.firstIndex(of: "-unrot-tab"), args.indices.contains(i + 1),
                let next = ["home": Tab.home, "today": .home, "forest": .progress, "progress": .progress,
                            "protect": .protect, "shield": .protect, "rules": .protect, "you": .you][args[i + 1]] {
@@ -177,15 +223,66 @@ struct UnrotRootView: View {
             .toolbar(.hidden, for: .tabBar)
             .modifier(ClearTabBackground())
             statusScrim
-            if store.tourSeen || tab != .home {
-                VStack(spacing: 6) {
-                    if tab == .home { helpBar }
-                    dock
+            VStack(spacing: 6) {
+                if tab == .home { helpBar }
+                dock
+            }
+            .background { if tab == .home { helpFade } }
+            if let stop = tourStop {
+                CPTourOverlay(stop: stop, rect: tourFrames.frames[stop], onNext: nextTourStop, onSkip: endTour)
+                    .zIndex(2)
+            }
+            if replayingNote, let note = store.futureNote {
+                CPNoteReplay(text: note, date: store.noteWrittenAt) {
+                    withAnimation(.easeOut(duration: 0.4)) { replayingNote = false }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { sheet = .helpNow }
                 }
-                .background { if tab == .home { helpFade } }
+                .transition(.opacity)
+                .zIndex(3)
             }
         }
         .environment(\.uTones, tones)
+        .environment(\.cpTour, tourFrames)
+        .onAppear { startTourIfDue() }
+        .onChange(of: store.tourSeen) { seen in if !seen { startTourIfDue() } }
+    }
+
+    // MARK: - The Today tour and Help now (UnrotIdeasTour.swift, UnrotIdeasNote.swift)
+
+    /// Once per install, right after setup (and again when asked for in You): Today, from the top.
+    private func startTourIfDue(at first: Int = Self.debugTourStart) {
+        guard store.onboarded, !store.tourSeen, tourStop == nil else { return }
+        tab = .home
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            guard !store.tourSeen, tourStop == nil, sheet == nil, !breathing, !closedPage else { return }
+            withAnimation(.easeInOut(duration: 0.35)) { tourStop = max(0, min(CPT.tourStops.count - 1, first)) }
+        }
+    }
+
+    private func nextTourStop() {
+        guard let stop = tourStop else { return }
+        if stop + 1 < CPT.tourStops.count {
+            UISelectionFeedbackGenerator().selectionChanged()
+            tourStop = stop + 1
+        } else {
+            endTour()
+        }
+    }
+
+    private func endTour() {
+        withAnimation(.easeOut(duration: 0.3)) { tourStop = nil }
+        store.markTourSeen()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showMorningMoment() }
+    }
+
+    /// Help now; the first hard moment of a day plays the note word by word before it.
+    private func openHelpNow() {
+        if store.noteReplayDue() {
+            store.markNoteReplayed()
+            withAnimation(.easeIn(duration: 0.3)) { replayingNote = true }
+        } else {
+            sheet = .helpNow
+        }
     }
 
     /// The prototype's living colour belongs to a screen: Today and Forest grow green, while
@@ -201,7 +298,7 @@ struct UnrotRootView: View {
         let sealing = store.glass(now: protection.now).look == .cracked
         return VStack(spacing: 0) {
             // While cracked, the gold button seals by breathing; otherwise it opens Help now.
-            Button { if sealing { breathing = true } else { sheet = .helpNow } } label: {
+            Button { if sealing { breathing = true } else { openHelpNow() } } label: {
                 HStack(spacing: 10) {
                     Image("obj_lifebuoy").resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
                     Text(sealing ? "u.td.help.seal" : "u.home.helpNow").font(.system(size: 17, weight: .bold))
@@ -216,6 +313,7 @@ struct UnrotRootView: View {
                 }
             }
             .buttonStyle(UPressStyle())
+            .cpTourSpot(1)
             Button { sheet = .hard } label: {
                 Text("u.td.hard").font(.system(size: 14, weight: .semibold)).foregroundStyle(tones.mut)
                     .lineLimit(1).minimumScaleFactor(0.8)
@@ -324,6 +422,7 @@ struct UnrotRootView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(tab == item ? [.isSelected, .isButton] : .isButton)
+                    .cpTourSpot(item == .protect ? 2 : nil)
                 }
             }
             .padding(4)
@@ -332,7 +431,7 @@ struct UnrotRootView: View {
             .background(Color(white: 0.19).opacity(0.78), in: Capsule())
             .overlay { Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5) }
             .shadow(color: .black.opacity(0.4), radius: 15, y: 10)
-            if tab != .home { Button { sheet = .helpNow } label: {
+            if tab != .home { Button { openHelpNow() } label: {
                 Image("obj_lifebuoy").resizable().scaledToFit().frame(width: 36, height: 36)
                     .frame(width: 62, height: 62)
                     .background(.ultraThinMaterial, in: Circle())
@@ -381,7 +480,7 @@ struct UnrotRootView: View {
         case .hard:
             UnrotHardMomentSheet(store: store, onBreathe: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { breathing = true } },
                                  onBroke: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { treeMoment = store.driedMoment() } },
-                                 onHelpNow: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { sheet = .helpNow } })
+                                 onHelpNow: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { openHelpNow() } })
         case .instead:
             UnrotInsteadSheet(store: store, canClose: usage.configuration != nil,
                               onChooseApps: { sheet = .rule }) { startFocus(minutes: 15) }
@@ -400,7 +499,9 @@ struct UnrotRootView: View {
             UnrotHelpNowSheet(store: store, canClose: usage.configuration != nil,
                               onBreathe: { breathing = true },
                               onCloseFeeds: { startFocus(minutes: 15) },
-                              onHard: { sheet = .hard })
+                              onHard: { sheet = .hard },
+                              onStartInstead: { pick in DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { insteadRun = pick } })
+        case .note: CPNotebookSheet(store: store, startOpen: noteStartsOpen)
 
         case .recap:
             if let recap = store.recap(now: protection.now) {

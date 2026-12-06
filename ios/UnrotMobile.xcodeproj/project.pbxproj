@@ -427,6 +427,36 @@
 			path = "Unrot/UnrotHomeView.swift";
 			sourceTree = "<group>";
 		};
+		0E23370C05E03ABA7CD78DF4  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotIdeasInstead.swift";
+			sourceTree = "<group>";
+		};
+		4ECA6D9279FC42236C931EE7  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotIdeasNote.swift";
+			sourceTree = "<group>";
+		};
+		5B873EC3F5E435F1F51D266F  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotIdeasText.swift";
+			sourceTree = "<group>";
+		};
+		D0AB892CA3656F08C0AAE422  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotIdeasTour.swift";
+			sourceTree = "<group>";
+		};
+		B0424D860B377E3BD0613473  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Unrot/UnrotIdeasUnlock.swift";
+			sourceTree = "<group>";
+		};
 		61C650DEB40FB7D4151E7E8E  = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -758,6 +788,11 @@
 				2E17B90DC84D5B9AA08702DC,
 				2E30D3D2E384512698D43CA4,
 				384FA450B5DB2AA8B672CE47,
+				0E23370C05E03ABA7CD78DF4,
+				4ECA6D9279FC42236C931EE7,
+				5B873EC3F5E435F1F51D266F,
+				D0AB892CA3656F08C0AAE422,
+				B0424D860B377E3BD0613473,
 				61C650DEB40FB7D4151E7E8E,
 				9A75B21C78CBEC2421B95EF0,
 				EB5309D46D744267C7CCA00A,
@@ -1089,6 +1124,26 @@
 			isa = PBXBuildFile;
 			fileRef = 7D270A5B7FA60410B6F588CA;
 		};
+		2E425646D43D7BDA67FB9FC4  = {
+			isa = PBXBuildFile;
+			fileRef = 5B873EC3F5E435F1F51D266F;
+		};
+		B8E46F2A8ED42589BD513AA7  = {
+			isa = PBXBuildFile;
+			fileRef = D0AB892CA3656F08C0AAE422;
+		};
+		F49AAC3B34858AC4A81B50D9  = {
+			isa = PBXBuildFile;
+			fileRef = B0424D860B377E3BD0613473;
+		};
+		753DBE32AC7230EBFA06EBF4  = {
+			isa = PBXBuildFile;
+			fileRef = 0E23370C05E03ABA7CD78DF4;
+		};
+		86B9B700284A97E81250B672  = {
+			isa = PBXBuildFile;
+			fileRef = 4ECA6D9279FC42236C931EE7;
+		};
 		2DB02DFA2989AB99AA238947  = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1169,6 +1224,11 @@
 				95E9E9B0A8EBF003575D9E28,
 				D0C5E62C89299D92ED41F598,
 				CE369773B4AEA031AA5899AD,
+				2E425646D43D7BDA67FB9FC4,
+				B8E46F2A8ED42589BD513AA7,
+				F49AAC3B34858AC4A81B50D9,
+				753DBE32AC7230EBFA06EBF4,
+				86B9B700284A97E81250B672,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -56,19 +56,654 @@ struct UnrotPaneDestination: View {
         switch pane {
         case .feeds:
             AppsView(protection: protection, usage: usage, onProtection: {}, onPause: {})
-        case .safari, .everyApp:
-            BlockingLayersSetupView(protection: protection).unrotRoom()
-        case .screenTime:
-            List { ScreenTimeSection(protection: protection) }
-                .listStyle(.insetGrouped)
-                .navigationTitle(Text("u.pane.screenTime"))
-                .unrotRoom()
+        case .safari, .everyApp, .screenTime:
+            UnrotPanePage(pane: pane, protection: protection)
         case .lock:
             UnrotLockView(protection: protection, vault: vault, lockDevice: lockDevice)
         }
     }
 }
 
+
+// MARK: - One switch, its own page
+
+/// A counted switch on its own Unlure page: the brass object, On or Off, the Settings screen
+/// drawn, three short steps and one gold button that does the real thing. The old full list
+/// ("Every detail") stays one tap away, so no setting is lost.
+/// The free Personal Team build (`UNLURE_PERSONAL`) has no Screen Time or DNS entitlement:
+/// there the button says so plainly instead of failing in silence.
+struct UnrotPanePage: View {
+    let pane: UnrotShieldFacts.Pane
+    @ObservedObject var protection: ProtectionController
+    @Environment(\.uTones) private var t
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lit = false
+    @State private var tried = false
+    private let amber = Color(red: 0.949, green: 0.651, blue: 0.353)
+    private let green = Color(red: 0.561, green: 0.827, blue: 0.604)
+
+    private static var personal: Bool {
+        #if UNLURE_PERSONAL
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    private var isOn: Bool {
+        switch pane {
+        case .safari: return protection.safariConfigured
+        case .everyApp: return protection.dns == .enabled
+        case .screenTime: return protection.screenTimeConfigured
+        default: return false
+        }
+    }
+    /// This copy of the app cannot turn it on at all.
+    private var blocked: Bool { Self.personal && pane != .safari }
+
+    private var art: String { ["safari": "obj_globe", "everyApp": "obj_mobile", "screenTime": "obj_eye"][pane.rawValue] ?? "obj_shield" }
+    private var title: String {
+        switch pane {
+        case .safari: return "Adult sites in Safari"
+        case .everyApp: return "Adult sites in every app"
+        default: return "Apple's adult filter"
+        }
+    }
+    private var what: String {
+        switch pane {
+        case .safari: return "Six blockers close adult sites in Safari, even in private tabs."
+        case .everyApp: return "A filter on this iPhone closes adult sites in every app and browser."
+        default: return "Apple's own filter, through Screen Time. It covers every browser."
+        }
+    }
+    private var steps: [String] {
+        switch pane {
+        case .safari: return ["Tap the button. Safari's extensions open.", "Turn on Unlure 1 to 6.", "Come back here."]
+        case .everyApp: return ["Tap the button.", "Tap Allow on iPhone's question.", "That's it."]
+        default: return ["Tap the button.", "Tap Continue on Apple's question.", "Use Face ID or your code."]
+        }
+    }
+    private var button: String {
+        switch pane {
+        case .safari: return isOn ? "Open Safari's extensions" : "Turn on in Safari"
+        case .everyApp: return "Turn on the filter"
+        default: return "Turn on Apple's filter"
+        }
+    }
+    /// What went wrong, in plain words; nil when nothing did.
+    private var problem: String? {
+        if blocked {
+            return pane == .screenTime
+                ? "This test copy of Unlure can't use Screen Time. The App Store version can. Until then, turn on Apple's filter yourself: Settings › Screen Time › Content & Privacy Restrictions › App Store, Media, Web & Games › Web Content › Limit Adult Websites."
+                : "This test copy of Unlure can't add the filter. The App Store version can. Until then, Unlure's lock profile does the same job for every app."
+        }
+        guard tried, !isOn, let key = protection.errorKey else { return nil }
+        if key.hasSuffix(".simulator") { return "This can't be done in the simulator. Try it on an iPhone." }
+        return pane == .screenTime ? "Screen Time didn't turn on. Try again, and tap Continue." : "iPhone didn't allow it. Try again, and tap Allow."
+    }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .center, spacing: 14) {
+                    Image(art).resizable().scaledToFit().frame(width: 64, height: 64).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(verbatim: title).font(.uDisplay(26)).foregroundStyle(t.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                        pill
+                    }
+                }
+                Text(verbatim: what).font(.body).foregroundStyle(t.ink.opacity(0.8))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 14)
+                picture.padding(.top, 20)
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(verbatim: "\(i + 1)").font(.footnote.weight(.bold)).foregroundStyle(t.goldInk)
+                                .frame(width: 24, height: 24).background(t.goldFill, in: Circle())
+                                .accessibilityHidden(true)
+                            Text(verbatim: step).font(.subheadline).foregroundStyle(t.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.top, 20)
+                .opacity(blocked ? 0.45 : 1)
+                if let problem {
+                    Text(verbatim: problem).font(.subheadline).foregroundStyle(amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(amber.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .padding(.top, 18)
+                        .accessibilityIdentifier("pane.problem")
+                }
+                if !blocked {
+                    Button(action: act) {
+                        Text(verbatim: button).font(.body.weight(.semibold)).foregroundStyle(t.goldInk)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(t.goldFill, in: Capsule())
+                            .shadow(color: t.gold.opacity(0.22), radius: 10, y: 6)
+                    }
+                    .buttonStyle(UPressStyle())
+                    .disabled(protection.busy)
+                    .padding(.top, 22)
+                    .accessibilityIdentifier("pane.act")
+                }
+                if pane == .safari {
+                    Button { Task { await protection.reloadSafari() } } label: {
+                        Text(verbatim: "Reload the blockers").font(.subheadline.weight(.semibold)).foregroundStyle(t.gold)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 6)
+                }
+                NavigationLink { BlockingLayersSetupView(protection: protection).unrotRoom() } label: {
+                    HStack {
+                        Text(verbatim: "Every detail").font(.subheadline).foregroundStyle(t.mut)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(t.mut)
+                    }
+                    .padding(.horizontal, 16).frame(minHeight: 50)
+                    .background(t.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 18)
+            }
+            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 120)
+        }
+        .background { UBackdrop().ignoresSafeArea() }
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await protection.refresh()
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.6)) { lit = true }
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { Task { await protection.refresh() } }
+        }
+    }
+
+    private var pill: some View {
+        let text = isOn ? "On" : (blocked ? "Not in this copy" : "Off")
+        let tint = isOn ? green : (blocked ? t.mut : amber)
+        return Text(verbatim: text).font(.footnote.weight(.semibold)).foregroundStyle(tint)
+            .padding(.horizontal, 12).padding(.vertical, 5)
+            .background(tint.opacity(0.13), in: Capsule())
+    }
+
+    @ViewBuilder private var picture: some View {
+        switch pane {
+        case .safari: CSafariPicture(lit: lit && !isOn, on: isOn)
+        case .screenTime: CScreenTimePicture(lit: lit && !isOn && !blocked, pressed: isOn)
+        default:
+            Image(art).resizable().scaledToFit().frame(height: 150).frame(maxWidth: .infinity)
+                .opacity(blocked ? 0.5 : 1)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func act() {
+        tried = true
+        switch pane {
+        case .safari: UnrotSafariExtension.openSafariExtensions(MobileProtectionPolicy.blockerIdentifiers)
+        case .everyApp: Task { await protection.installDNS() }
+        default: Task { await protection.enablePersonalScreenTime() }
+        }
+    }
+}
+
+// MARK: - Every check
+
+/// All protection details, redrawn (design/unlure-protection-details-2026-12-04): the verdict
+/// round the brass dial with the check time and Check again, the three setup steps, what needs
+/// you with one Fix each, the three switches as iPhone reports them, the lock, and what these
+/// checks can't see. It keeps everything the old Hisn status screen showed. Every row opens that
+/// switch's own page. English only for now, like the pane pages.
+struct UnrotEveryCheck: View {
+    @ObservedObject var protection: ProtectionController
+    @ObservedObject var usage: AppUsageController
+    @ObservedObject var vault: PasscodeVaultController
+    let lockDevice: LockConfirmationDevice
+
+    @AppStorage(MobileProtectionPolicy.lockAttestationKey) private var lockAttestationData = Data()
+    @Environment(\.uTones) private var t
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var cantSee = false
+    private let amber = Color(red: 0.949, green: 0.651, blue: 0.353)
+    private let green = Color(red: 0.561, green: 0.827, blue: 0.604)
+
+    private static var personal: Bool {
+        #if UNLURE_PERSONAL
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    private enum Mark { case on, off, none, unknown }
+
+    private struct Need: Identifiable {
+        let id: String
+        let art: String
+        let title: String
+        let sub: String
+        let action: String
+        let pane: UnrotShieldFacts.Pane?
+    }
+
+    private var removal: MobileProtectionPolicy.RemovalProtection {
+        MobileProtectionPolicy.removalProtection(
+            removal: protection.removal,
+            attestation: MobileProtectionPolicy.LockAttestation(storage: lockAttestationData),
+            vault: vault.facts, now: protection.now, deviceMarker: lockDevice.marker)
+    }
+
+    private var closed: [Bool] {
+        [protection.safariConfigured, protection.dns == .enabled, protection.screenTimeConfigured]
+    }
+    private var closedCount: Int { closed.filter { $0 }.count }
+    private var lost: Set<String> { protection.unconfirmedContentLayers }
+    private var checked: Bool { protection.checkedAt != nil }
+
+    private var doneSteps: Int {
+        SetupGuide.Step.allCases.filter {
+            SetupGuide.status(of: $0, hasBlockingLayer: protection.hasBlockingConfiguration,
+                              commitmentActive: protection.commitmentActive,
+                              vaultHoldsPasscode: vault.facts?.holdsPasscode(at: protection.now) == true) == .done
+        }.count
+    }
+
+    private var verdict: String {
+        if !checked { return "Not checked yet" }
+        return closedCount == 3 ? "All 3 closed" : "\(closedCount) of 3 closed"
+    }
+
+    private var verdictLine: String {
+        if !checked { return "Unlure reads iPhone's settings when this page opens." }
+        if closedCount == 3 { return "Adult sites are closed in every browser." }
+        if !lost.isEmpty { return lost.count == 1 ? "A switch was turned off since the last check." : "Some switches were turned off since the last check." }
+        if Self.personal {
+            return protection.safariConfigured
+                ? "Safari is closed. Other apps need the App Store version."
+                : "Start with Safari: it works in this copy."
+        }
+        if !protection.safariConfigured { return "Start with Safari." }
+        if protection.dns != .enabled { return "Next: close adult sites in every app." }
+        return "Next: turn on Apple's adult filter."
+    }
+
+    private var needs: [Need] {
+        var list: [Need] = []
+        if checked && !protection.safariConfigured {
+            list.append(Need(id: "safari", art: "obj_globe", title: "Safari's blockers are off",
+                             sub: lost.contains("safari.title") ? "They were on at the last check." : "Unlure 1 to 6 are not all on.",
+                             action: "Fix", pane: .safari))
+        }
+        if checked && !Self.personal && protection.dns != .enabled {
+            switch protection.dns {
+            case .differentConfiguration:
+                list.append(Need(id: "dns", art: "obj_mobile", title: "Another DNS filter is on",
+                                 sub: "It replaced Unlure's filter.", action: "See why", pane: .everyApp))
+            case .unavailable, .unknown:
+                break
+            default:
+                list.append(Need(id: "dns", art: "obj_mobile", title: "The filter for every app is off",
+                                 sub: lost.contains("dns.title") ? "It was on at the last check." : "Adult sites still open in other apps.",
+                                 action: "Fix", pane: .everyApp))
+            }
+        }
+        if checked && !Self.personal && !protection.screenTimeConfigured && protection.screenTimeState != .unavailable {
+            let removed = protection.screenTimeState == .accessRemoved
+            list.append(Need(id: "screenTime", art: "obj_eye",
+                             title: removed ? "Screen Time was turned off" : "Apple's adult filter is off",
+                             sub: removed || lost.contains("screentime.layer") ? "Apple's filter stopped." : "It covers every browser.",
+                             action: "Fix", pane: .screenTime))
+        }
+        if usage.health.needsAttention {
+            list.append(Need(id: "apps", art: "obj_dial", title: "An app limit stopped",
+                             sub: "Open your feeds to set it again.", action: "Fix", pane: .feeds))
+        }
+        if !protection.historyStorageHealthy {
+            list.append(Need(id: "history", art: "obj_shield", title: "Unlure couldn't save its last check",
+                             sub: "It can't tell you if a switch was turned off.", action: "", pane: nil))
+        }
+        if protection.commitmentActive && !protection.commitmentStorageHealthy {
+            list.append(Need(id: "lockSave", art: "obj_lock", title: "The lock couldn't be saved",
+                             sub: "Open the lock and set it again.", action: "Fix", pane: .lock))
+        }
+        return list
+    }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "Every check").font(.uDisplay(30)).foregroundStyle(t.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(verbatim: "As iPhone reports it").font(.subheadline).foregroundStyle(t.mut)
+                }
+                hero.padding(.top, 18)
+                stepsBar.padding(.top, 14)
+                section("Needs you")
+                needsCard
+                section("The switches")
+                card {
+                    switchRow(.safari, title: "Adult sites in Safari", sub: safariSub, mark: protection.safariConfigured ? .on : .off)
+                    divider
+                    switchRow(.everyApp, title: "Adult sites in every app", sub: dnsSub,
+                              mark: Self.personal ? .none : dnsMark)
+                    divider
+                    switchRow(.screenTime, title: "Apple's adult filter", sub: screenTimeSub,
+                              mark: Self.personal || protection.screenTimeState == .unavailable ? .none
+                                : (protection.screenTimeConfigured ? .on : .off))
+                }
+                section("Hard to delete")
+                card { lockRow }
+                cantSeeCard.padding(.top, 22)
+                if let key = protection.errorKey {
+                    Text(LocalizedStringKey(key)).font(.footnote).foregroundStyle(amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 14).padding(.horizontal, 4)
+                }
+                Text(verbatim: "Pull down to check again").font(.footnote).foregroundStyle(t.mut)
+                    .frame(maxWidth: .infinity).padding(.top, 18)
+            }
+            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 120)
+        }
+        .refreshable { await protection.refresh() }
+        .background { UBackdrop().ignoresSafeArea() }
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await protection.refresh() }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { Task { await protection.refresh() } }
+        }
+        .accessibilityIdentifier("everyCheck")
+    }
+
+    // MARK: Pieces
+
+    private var hero: some View {
+        let next = checked ? closed.firstIndex(of: false) : nil
+        let ring = PaneRing(closed: closed, next: next, checked: checked, size: 98, line: 6) {
+            Image("obj_dial").resizable().scaledToFit().frame(width: 56, height: 56).accessibilityHidden(true)
+        }
+        let words = VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: verdict).font(.uDisplay(26)).foregroundStyle(t.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: verdictLine).font(.subheadline).foregroundStyle(t.ink.opacity(0.8))
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 8) {
+                checkedText.font(.footnote).foregroundStyle(t.mut)
+                Button { Task { await protection.refresh() } } label: {
+                    Text(verbatim: "Check again").font(.footnote.weight(.semibold)).foregroundStyle(t.gold).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 12).frame(minHeight: 32)
+                        .overlay(Capsule().stroke(t.gold.opacity(0.45), lineWidth: 1))
+                }
+                .buttonStyle(UPressStyle())
+                .disabled(protection.busy)
+                .accessibilityIdentifier("everyCheck.again")
+            }
+            .padding(.top, 2)
+        }
+        return Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 14) { ring; words }
+            } else {
+                HStack(spacing: 14) { ring; words; Spacer(minLength: 0) }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(t.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private var checkedText: Text {
+        guard let at = protection.checkedAt else { return Text(verbatim: "Not checked yet") }
+        return Text(verbatim: "Checked ") + Text(at, style: .time)
+    }
+
+    private var stepsBar: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                ForEach(0..<3, id: \.self) { i in
+                    Capsule().fill(i < doneSteps ? AnyShapeStyle(t.goldFill) : AnyShapeStyle(Color.white.opacity(0.10)))
+                        .frame(height: 6)
+                }
+            }
+            .accessibilityHidden(true)
+            Text(verbatim: "Setup: \(doneSteps) of 3 · switches, the lock, the sealed passcode")
+                .font(.footnote).foregroundStyle(t.mut)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var needsCard: some View {
+        let list = needs
+        if list.isEmpty {
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(green)
+                    .frame(width: 30, height: 30).background(green.opacity(0.14), in: Circle())
+                    .accessibilityHidden(true)
+                Text(verbatim: checked ? "Nothing needs you right now." : "Nothing found yet.")
+                    .font(.subheadline).foregroundStyle(t.ink)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .background(t.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        } else {
+            card {
+                ForEach(Array(list.enumerated()), id: \.element.id) { i, need in
+                    if i > 0 { divider }
+                    needRow(need)
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(amber.opacity(0.25), lineWidth: 1))
+        }
+    }
+
+    @ViewBuilder private func needRow(_ need: Need) -> some View {
+        let row = line(art: need.art, title: need.title, sub: need.sub, subTint: amber.opacity(0.85)) {
+            if need.pane != nil {
+                Text(verbatim: need.action).font(.footnote.weight(.semibold)).foregroundStyle(t.goldInk)
+                    .padding(.horizontal, 14).frame(minHeight: 32)
+                    .background(t.goldFill, in: Capsule())
+            }
+        }
+        if let pane = need.pane {
+            NavigationLink { UnrotPaneDestination(pane: pane, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice) } label: { row }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("everyCheck.need.\(need.id)")
+        } else {
+            row
+        }
+    }
+
+    private func switchRow(_ pane: UnrotShieldFacts.Pane, title: String, sub: String, mark: Mark) -> some View {
+        let art = ["safari": "obj_globe", "everyApp": "obj_mobile", "screenTime": "obj_eye"][pane.rawValue] ?? "obj_shield"
+        return NavigationLink {
+            UnrotPaneDestination(pane: pane, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice)
+        } label: {
+            line(art: art, title: title, sub: sub) {
+                HStack(spacing: 8) { pill(mark); chevron }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("everyCheck.\(pane.rawValue)")
+    }
+
+    private var lockRow: some View {
+        let lock = removal
+        let level: String
+        switch lock.level {
+        case .selfOnly: level = "Self only"
+        case .passcodeVault: level = "Sealed passcode"
+        case .familyGuardian: level = "A guardian"
+        case .supervised: level = "Supervised"
+        }
+        let evidence: String
+        switch lock.evidence {
+        case .verified?: evidence = "checked"
+        case .attested?: evidence = "your word, not checked"
+        case nil: evidence = lock.selfTested ? "tested by you" : "not checked"
+        }
+        var sub = "\(level) · \(evidence)"
+        if protection.commitmentActive, let session = protection.commitment {
+            sub += " · until \(session.deadline.formatted(.dateTime.day().month(.abbreviated)))"
+        }
+        let locked = lock.evidence != nil || protection.commitmentActive
+        return NavigationLink { UnrotLockView(protection: protection, vault: vault, lockDevice: lockDevice) } label: {
+            line(art: "obj_lock", title: "The lock", sub: sub) {
+                HStack(spacing: 8) {
+                    Text(verbatim: locked ? "Locked" : "No lock").font(.footnote.weight(.semibold))
+                        .foregroundStyle(lock.evidence == .verified ? green : t.mut).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .background((lock.evidence == .verified ? green : t.mut).opacity(0.13), in: Capsule())
+                    chevron
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("plan.removalProtection")
+    }
+
+    private var cantSeeCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { cantSee.toggle() }
+            } label: {
+                HStack {
+                    Text(verbatim: "What these checks can't see").font(.subheadline.weight(.semibold)).foregroundStyle(t.ink)
+                    Spacer()
+                    Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(t.mut)
+                        .rotationEffect(.degrees(cantSee ? 90 : 0))
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 16).frame(minHeight: 52)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(Text(verbatim: cantSee ? "Open" : "Closed"))
+            if cantSee {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(["They read iPhone's settings. They don't watch your browsing.",
+                             "iPhone doesn't tell Unlure which apps you picked in Screen Time.",
+                             "A check is not a test. To test, open a blocked site in Safari."], id: \.self) { s in
+                        Text(verbatim: s).font(.footnote).foregroundStyle(t.mut)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.horizontal, 16).padding(.bottom, 16)
+            }
+        }
+        .background(t.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    // MARK: What iPhone reports
+
+    private var safariSub: String {
+        let on = protection.safari.filter { $0 == true }.count
+        return "\(on) of \(protection.safari.count) blockers on"
+    }
+
+    private var dnsMark: Mark {
+        switch protection.dns {
+        case .enabled: return .on
+        case .unknown, .unavailable: return .unknown
+        default: return .off
+        }
+    }
+
+    private var dnsSub: String {
+        if Self.personal { return "Not in this test copy" }
+        switch protection.dns {
+        case .unknown: return "Not checked yet"
+        case .absent: return "Off"
+        case .saved: return "Saved, not on"
+        case .enabled: return "Running"
+        case .differentConfiguration: return "Another filter is on"
+        case .unavailable: return "Couldn't check"
+        }
+    }
+
+    private var screenTimeSub: String {
+        if Self.personal { return "Not in this test copy" }
+        switch protection.screenTimeState {
+        case .unavailable: return "Can't be checked here"
+        case .notRequested: return "Not set up"
+        case .declined: return "Access was declined"
+        case .accessRemoved: return "Screen Time is off"
+        case .filterOff: return "Allowed, filter off"
+        case .configured: return "On in Screen Time"
+        }
+    }
+
+    // MARK: Shared look
+
+    private func pill(_ mark: Mark) -> some View {
+        let text: String, tint: Color
+        switch mark {
+        case .on: text = "On"; tint = green
+        case .off: text = "Off"; tint = amber
+        case .none: text = "Not here"; tint = t.mut
+        case .unknown: text = "Unknown"; tint = t.mut
+        }
+        return Text(verbatim: text).font(.footnote.weight(.semibold)).foregroundStyle(tint).lineLimit(1).fixedSize()
+            .padding(.horizontal, 12).padding(.vertical, 5)
+            .background(tint.opacity(0.13), in: Capsule())
+    }
+
+    private func line<Trailing: View>(art: String, title: String, sub: String, subTint: Color? = nil,
+                                      @ViewBuilder trailing: () -> Trailing) -> some View {
+        let words = VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: title).font(.body.weight(.semibold)).foregroundStyle(t.ink).fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: sub).font(.footnote).foregroundStyle(subTint ?? t.mut).fixedSize(horizontal: false, vertical: true)
+        }
+        let icon = Image(art).resizable().scaledToFit().frame(width: 36, height: 36)
+            .shadow(color: .black.opacity(0.45), radius: 2, y: 3)
+            .accessibilityHidden(true)
+        return Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 12) { icon; words }
+                    trailing()
+                }
+            } else {
+                HStack(spacing: 12) { icon; words; Spacer(minLength: 6); trailing() }
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(t.mut).accessibilityHidden(true)
+    }
+
+    private var divider: some View {
+        Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1).padding(.leading, 62)
+    }
+
+    private func section(_ title: String) -> some View {
+        Text(verbatim: title).font(.uDisplay(21)).foregroundStyle(t.ink)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, 26).padding(.bottom, 10).padding(.leading, 2)
+    }
+
+    private func card<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        VStack(spacing: 0) { content() }
+            .background(t.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
 
 // MARK: - Protect: Shield and Rules in one tab
 
@@ -424,7 +1059,7 @@ struct UnrotProtectPage: View {
             .buttonStyle(.plain)
             divider
             NavigationLink {
-                ProtectionDetailView(protection: protection, usage: usage, vault: vault, lockDevice: lockDevice)
+                UnrotEveryCheck(protection: protection, usage: usage, vault: vault, lockDevice: lockDevice)
             } label: {
                 line(art: "obj_dial", title: Text("u.shield.everything"), sub: Text("u.sh.everythingBody")) { chevron }
             }
@@ -489,11 +1124,24 @@ struct UnrotProtectPage: View {
     }
 
     /// Feed apps can't be seen until Screen Time is allowed: said here, in amber, with the way to fix it.
+    /// The free Personal Team build has no Screen Time: say so instead of a tap that does nothing.
+    private static var personal: Bool {
+        #if UNLURE_PERSONAL
+        return true
+        #else
+        return false
+        #endif
+    }
+
     private var detectionNote: some View {
         Button(action: onRule) {
             HStack(alignment: .top, spacing: 10) {
                 Image("obj_eye").resizable().scaledToFit().frame(width: 26, height: 26).accessibilityHidden(true)
-                Text("u.pt.detectOff").font(.footnote).foregroundStyle(amber)
+                Group {
+                    if Self.personal { Text(verbatim: "This test copy of Unlure can't use Screen Time, so it can't limit apps. The App Store version can.") }
+                    else { Text("u.pt.detectOff") }
+                }
+                .font(.footnote).foregroundStyle(amber)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
@@ -504,6 +1152,7 @@ struct UnrotProtectPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(UPressStyle())
+        .disabled(Self.personal)
     }
 
     /// No rule yet: one, already written. Gold only when Fix it now is not on the page.
@@ -911,7 +1560,7 @@ struct UnrotBlockListsView: View {
                 .accessibilityAddTraits(.isHeader)
             FlowChips(items: Array(left)) { site in protection.addCustomSite(site) }
         }
-        Text("sites.scope").font(.caption).foregroundStyle(t.mut)
+        Text("u.bl.note").font(.caption).foregroundStyle(t.mut)
             .fixedSize(horizontal: false, vertical: true).padding(.top, 14)
     }
 

@@ -29,6 +29,7 @@ struct UnrotYouView: View {
 
     @State private var showingPlus = false
     @State private var showingPrivacy = false
+    @State private var showingNote = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
@@ -54,6 +55,7 @@ struct UnrotYouView: View {
         }
         .scrollIndicators(.hidden)
         .sheet(isPresented: $showingPlus) { UnrotPlusSheet() }
+        .sheet(isPresented: $showingNote) { CPNotebookSheet(store: store) }
         .navigationDestination(isPresented: $showingPrivacy) { UnrotPrivacyPage() }
         .onAppear {
             #if DEBUG
@@ -88,9 +90,22 @@ struct UnrotYouView: View {
                     .font(.footnote).foregroundStyle(UPalette.dim)
                 }
             }
-            if !store.answers.reason.isEmpty {
-                Text(verbatim: "“\(store.answers.reason)”").font(.uDisplay(.body, weight: .regular)).foregroundStyle(UPalette.goldLight)
-                    .fixedSize(horizontal: false, vertical: true)
+            if let note = store.futureNote {
+                // The note to future you: its notebook opens in a sheet (UnrotIdeasNote.swift).
+                Button { showingNote = true } label: {
+                    HStack(spacing: 12) {
+                        Image("obj_notebook").resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true)
+                        Text(verbatim: "“\(note)”").font(.uDisplay(.body, weight: .regular)).italic().foregroundStyle(UPalette.goldLight)
+                            .lineLimit(2).multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(UPalette.dim)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(Text(verbatim: CPT.noteRowTitle))
             }
         }
     }
