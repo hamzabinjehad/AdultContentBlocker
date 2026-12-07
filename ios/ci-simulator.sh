@@ -28,11 +28,18 @@ xcodebuild build-for-testing "${FLAGS[@]}" > "$OUT/build.log" 2>&1 || { tail -80
 APP="$DERIVED/Build/Products/Debug-iphonesimulator/UnrotMobile.app"
 rm -rf "$APP/PlugIns/HisnShieldConfig.appex" "$APP/PlugIns/HisnShieldAction.appex"
 
-xcodebuild test-without-building "${FLAGS[@]}" 2>&1 | tee "$OUT/tests.log" | grep -E "Test Suite|error:|failed|passed .* tests|Executed" | tail -60
-status=${PIPESTATUS[0]}
+# A cold simulator can make the test runner hang before it connects, so boot it first and
+# give it one more try if the runner never connected (a real test failure is not retried).
+xcrun simctl boot "$UDID" 2>/dev/null; xcrun simctl bootstatus "$UDID" -b >/dev/null
+for try in 1 2; do
+    xcodebuild test-without-building "${FLAGS[@]}" > "$OUT/tests.log" 2>&1
+    status=$?
+    grep -E "Test Suite .* (passed|failed)|error:|Executed|hung" "$OUT/tests.log" | tail -40
+    [ $status -eq 0 ] || ! grep -q "hung before establishing connection" "$OUT/tests.log" && break
+    echo "test runner never connected; trying once more"
+done
 
 # 2. Screenshots. A failed shot never fails the run; the tests above do.
-xcrun simctl boot "$UDID" 2>/dev/null; xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
 shot() {  # name, then launch arguments
     local name="$1"; shift
