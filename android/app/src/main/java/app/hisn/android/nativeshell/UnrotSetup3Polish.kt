@@ -95,8 +95,9 @@ internal fun ColumnScope.S3Glass() {
         if (done) S3Title(stringResource(R.string.gl_done_title), stringResource(R.string.s3_glass_done_em))
         else S3Title(stringResource(R.string.gl_title), stringResource(R.string.s3_glass_em))
     }
+    // Fewer words: the dome and the phone say it; one line only once the glass is down.
     Crossfade(covered, animationSpec = tween(450), label = "glass sub", modifier = Modifier.padding(top = 6.dp)) { done ->
-        S3Sub(stringResource(if (done) R.string.gl_done_body else R.string.gl_body))
+        if (done) S3Sub(stringResource(R.string.gl_done_body)) else Spacer(Modifier.fillMaxWidth())
     }
     BoxWithConstraints(
         Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp)
@@ -108,7 +109,8 @@ internal fun ColumnScope.S3Glass() {
             .semantics { if (!covered) contentDescription = pull }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = !covered, role = Role.Button, onClickLabel = pull) { land() }
     ) {
-        val domeH = minOf(maxHeight * .92f, 420.dp)
+        // One object in the middle of the page: the dome and the phone as large as the height allows.
+        val domeH = minOf(maxHeight * .97f, 600.dp)
         val domeW = domeH * (470f / 889f)
         val phoneH = domeH * .62f
         val phoneW = phoneH * .48f
@@ -142,7 +144,9 @@ internal fun ColumnScope.S3Glass() {
                 Text(stringResource(R.string.s3_glass_stays), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 12.sp), color = S3Ink2, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 4.dp, start = 10.dp, end = 10.dp))
             }
-            Box(Modifier.fillMaxSize().border(1.2.dp, Color.White.copy(alpha = .16f), shape).border(1.5.dp, S3Gold.copy(alpha = .5f * closed), shape))
+            // a dark metal bezel, lit at the top, as the prototype's phone
+            Box(Modifier.fillMaxSize().border(phoneW * .035f, Brush.verticalGradient(listOf(Color(0xFF4A4A50), Color(0xFF1C1C1F), Color(0xFF2C2C30))), shape)
+                .border(1.2.dp, Color.White.copy(alpha = .16f), shape).border(1.5.dp, S3Gold.copy(alpha = .5f * closed), shape))
         }
         // the dome: small and lifted, then full size over the phone
         Image(painterResource(R.drawable.unlure_jar3_dome), contentDescription = null,
@@ -266,7 +270,7 @@ internal fun ColumnScope.S3Cost(at: Int, adult: Boolean, goals: Set<String>, whe
             Box(Modifier.size(168.dp).drawBehind {
                 drawCircle(Brush.radialGradient(listOf(S3Ember.copy(alpha = .16f), S3Gold.copy(alpha = .06f), Color.Transparent), center, size.width * .62f), size.width * .62f)
             }, contentAlignment = Alignment.Center) {
-                if (f.art != null) Image(painterResource(f.art), contentDescription = null, modifier = Modifier.size(140.dp)) else S3Coin18(112.dp)
+                if (f.art != null) Image(painterResource(f.art), contentDescription = null, modifier = Modifier.size(140.dp)) else S3AdultEye(140.dp)
             }
             Row(Modifier.padding(top = 14.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 S3Label(stringResource(f.label), color = S3Ink3)

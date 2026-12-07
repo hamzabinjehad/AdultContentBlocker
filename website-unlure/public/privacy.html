@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy · Unlure</title>
-<meta name="description" content="What the Unlure website and waitlist keep, and why.">
+<meta name="description" content="What the Unlure app, the website and the waitlist keep, and why.">
 <meta name="theme-color" content="#0b0a08">
 <link rel="icon" href="assets/leaf.webp" type="image/webp">
-<link rel="stylesheet" href="site.css?v=14">
+<link rel="stylesheet" href="site.css?v=15">
 </head>
 <body>
 <header class="bar">
@@ -17,11 +17,30 @@
   </div>
 </header>
 <main class="wrap doc">
-  <p class="eyebrow">Last updated 28 November 2026</p>
+  <p class="eyebrow">Last updated 7 December 2026</p>
   <h1>Privacy</h1>
-  <p>This page covers the website unlure.app and its waitlist. The Unlure app has its own privacy policy in the app and in the stores.</p>
+  <p>This page covers the Unlure app on Android and iPhone, Unlure Plus purchases, and the website unlure.app with its waitlist.</p>
 
-  <h2>The waitlist</h2>
+  <h2>The app, in short</h2>
+  <p>Unlure has <strong>no account, no analytics, no ads and no tracking</strong>. It checks pages, searches and apps <strong>on your phone</strong>, and never sends us the sites you visit, the text it reads, pictures, or what it closed. Your trees, notes, reason and setup answers stay on your phone; deleting the app deletes them. Nothing about adult content ever appears on a share card, a widget or a notification.</p>
+
+  <h2>What the app sends, and to whom</h2>
+  <ul>
+    <li><strong>The website filter.</strong> To close adult sites in every app, the names your phone looks up (not the pages) are asked of a family DNS service, Cloudflare for Families, over encrypted DNS. Cloudflare sees those names and your IP address under its own policy; we see none of them.</li>
+    <li><strong>Block-list updates.</strong> The app downloads the latest block list from GitHub, where the list is published. That request carries only your IP address and the time, like any download.</li>
+    <li><strong>Plus purchases.</strong> See below.</li>
+  </ul>
+  <p>On Android, the accessibility service reads text on screen only in the apps you choose, to close adult content; it is checked on the phone and dropped, never kept or sent. Picture checks, if you turn them on, run on the phone too. On iPhone, Screen Time data stays inside Apple’s Screen Time.</p>
+
+  <h2>Unlure Plus purchases</h2>
+  <p>If you buy Unlure Plus, <strong>Google Play or the App Store takes the payment</strong> under its own privacy policy. We never receive your card details, name or email from the store.</p>
+  <p>On Android, the subscription is managed through <strong>RevenueCat</strong> (RevenueCat, Inc.), which checks with Google Play what you own. RevenueCat receives a <strong>random ID made by the app</strong> (not your name, email or Google account), your purchase and renewal records from Google Play, and basic device details such as the app version, system version, country and IP address. It also tells the app which version of the Plus page to show you. It never receives anything about what Unlure blocks or what you do on your phone. On iPhone, Apple’s StoreKit checks the purchase on the phone.</p>
+  <p>Unlure also uses <strong>Superwall</strong> (Superwall, Inc.) to choose which Plus page to show at a few moments (the end of setup, the Plus page, and adding a fourth wait or limit), and to count which page works best. Superwall receives a <strong>random ID it makes itself</strong> (never your name, email or Google or Apple account), which Plus page was shown and whether it was closed or used to buy, your purchase records from the store, and basic device details such as the app version, system version, language, country and IP address. We switch off its advertising and attribution features: no advertising ID, no ad tracking, no install attribution, no push messages. It never receives anything about what Unlure blocks, your setup answers or what you do on your phone. Once you have Plus, the app no longer starts it.</p>
+  <p>Purchase data is used only to give you Plus, to restore it, to count which Plus page works best, and to handle refunds. The legal basis is the contract you enter by buying (GDPR Article 6(1)(b)).</p>
+
+  <h2>The website and waitlist</h2>
+
+  <h3>The waitlist</h3>
   <p>When you join, we keep <strong>your email address</strong>, <strong>your main device</strong> (Android, iPhone, Mac or browser), <strong>the date you joined</strong>, <strong>your browser’s language</strong> (so we can write in it), <strong>your invite code</strong>, and, if you came from a friend’s invite or a link with a tag in it, <strong>that code or tag</strong> (so we can count who brought whom, and which video sent you). Your place in line is worked out from these.</p>
   <p>If you fill in the optional second step, we also keep <strong>your first name</strong>, <strong>your phone’s brand</strong> and <strong>where you heard about Unlure</strong>. We keep nothing else: no IP address, no device details, no cookies.</p>
   <p>We use your email for <strong>one email when Unlure launches</strong>, for the <strong>31-day Unlure January</strong> that follows, and, if you chose Android or iPhone, for <strong>an invite to the early test</strong> before launch. For the Android test we add your email to Google Play’s list of testers. Every email has a link to unsubscribe. We never sell or share the list, and we never use it for ads.</p>
@@ -29,10 +48,10 @@
   <p>The invite message you share says nothing about you. A friend who joins through it only moves you up the line.</p>
   <p>The legal basis is your consent (GDPR Article 6(1)(a)). You can withdraw it at any time.</p>
 
-  <h2>Where it is kept</h2>
+  <h3>Where it is kept</h3>
   <p>The site and the waitlist run on Cloudflare (Cloudflare, Inc.), which hosts them for us. Like any host, Cloudflare handles your IP address to deliver the page and to stop attacks, under its own privacy policy. Before launch we may move the list into an email service to send the launch email; this page will name it before we do.</p>
 
-  <h2>No tracking</h2>
+  <h3>No tracking on the site</h3>
   <p>The site has no analytics, no ads, no social buttons and no cookies. Fonts and pictures load from unlure.app itself, not from Google or anyone else.</p>
 
   <h2>Your rights</h2>
@@ -42,7 +61,7 @@
   <p>[Your full name or company, postal address and email go here before the site goes live.]</p>
 </main>
 <footer>
-  <div class="wrap foot"><span>© 2026 Unlure</span><a href="./">Home</a><span class="mail">info@unlure.app</span></div>
+  <div class="wrap foot"><span>© 2026 Unlure</span><a href="./">Home</a><a href="terms.html">Terms</a><span class="mail">info@unlure.app</span></div>
 </footer>
 </body>
 </html>

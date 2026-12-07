@@ -1,0 +1,82 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap");
+
+/*
+ * Unlure's values (DESIGN.md says what they are for), taken from the Android app's Onyx room:
+ * UnrotSetup3.kt (S3Gold, S3Ink…), UnrotPaywall.kt (PwPage) and UnrotSetupPremium.kt (SetupCta).
+ * Unlure is always dark: the same values in both schemes, so :root.dark changes nothing.
+ */
+:root {
+  --color-page: #09090a;
+  --color-bg: var(--color-page);
+  --color-fg: #f5f1e9;
+  --color-fg-secondary: rgb(245 241 233 / 0.74);
+  --color-fg-tertiary: rgb(245 241 233 / 0.56);
+  --color-fg-muted: rgb(245 241 233 / 0.4);
+
+  --color-gold: #e7c684;
+  --color-gold-pale: #f3dfa8;
+  --color-gold-ink: #1c1404;
+  --color-cta-top: #f2d79c;
+  --color-cta-bottom: #dbb46a;
+
+  /* The lit stone card: stone, a hairline, a little lamp light on the top edge. */
+  --color-stone-top: #202022;
+  --color-stone-bottom: #161617;
+  --color-stone-picked-top: #2e2718;
+  --color-stone-picked-bottom: #1e1a11;
+  --color-edge: rgb(245 241 233 / 0.1);
+  --color-lamp: rgb(255 240 210 / 0.1);
+
+  --color-accent: var(--color-gold);
+  --color-accent-ink: var(--color-gold-ink);
+  --color-border: var(--color-edge);
+  --color-border-strong: rgb(245 241 233 / 0.2);
+  --color-wash: rgb(245 241 233 / 0.05);
+
+  --font-serif: Fraunces, "Iowan Old Style", Georgia, serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-2xs: 0.59375rem;
+  --text-xs: 0.71875rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.90625rem;
+  --text-lg: 1rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.5625rem;
+
+  --leading-tight: 1.16;
+  --leading-snug: 1.3;
+  --leading-normal: 1.45;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+
+  --tracking-tight: 0;
+  --tracking-snug: 0;
+  --tracking-normal: 0;
+  --tracking-badge: 0.04em;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 15px;
+  --radius-lg: 18px;
+  --radius-cta: 29px;
+  --radius-full: 999px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-hover: 150ms;
+  --duration-press: 80ms;
+
+  color-scheme: dark;
+}

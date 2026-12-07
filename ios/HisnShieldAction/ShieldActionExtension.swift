@@ -51,6 +51,13 @@ final class ShieldActionExtension: ShieldActionDelegate {
     /// but close. Everything else stays the hard shield it was.
     private func respond(action: ShieldAction, appName: String?,
                          completionHandler: @escaping (ShieldActionResponse) -> Void) {
+        #if UNROT
+        // Unlure's Focus: "Back to focus" counts one pull held (UnrotStore.Key.focusPulls).
+        if action == .primaryButtonPressed, let defaults = UserDefaults(suiteName: AppUsageConfiguration.group),
+           defaults.double(forKey: "unrot.focus.until") > Date().timeIntervalSince1970 {
+            defaults.set(defaults.integer(forKey: "unrot.focus.pulls") + 1, forKey: "unrot.focus.pulls")
+        }
+        #endif
         guard action == .secondaryButtonPressed,
               let defaults = UserDefaults(suiteName: AppUsageConfiguration.group),
               let config = AppUsageConfiguration.read(defaults),

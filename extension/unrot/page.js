@@ -108,6 +108,12 @@
              animation: nudge-in .35s ease-out; }
     .nudge b { font-weight: 700; }
     @keyframes nudge-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+    .card.still { left: 50%; bottom: 28px; width: 360px; transform: translateX(-50%); text-align: center; padding: 20px 18px 18px;
+                  animation: still-in .24s ease-out; }
+    .card.still img { width: 44px; height: 44px; object-fit: contain; display: block; margin: 0 auto 8px; }
+    .card.still .big { font-size: 25px; margin-bottom: 4px; }
+    .card.still small { margin-bottom: 16px; }
+    @keyframes still-in { from { opacity: 0; transform: translate(-50%, 10px); } }
     @media (prefers-reduced-motion: reduce) { .pill, .pill .bar i { transition: none; } .nudge, .card { animation: none; } }
   `;
   let layer = null;
@@ -363,6 +369,75 @@
     setTimeout(() => box.remove(), 10000);
   }
 
+  // ── "Still need YouTube?" once a visit ─────────────────────────────────
+  // A visit is this tab on this site; it starts again after half an hour away.
+  // Asked after `reply.still` minutes in front; "5 more minutes" asks once more.
+  const VISIT_KEY = `unrot-visit:${HOST}`;
+  const VISIT_GAP_MS = 30 * 60 * 1000;
+  const MORE_SECONDS = 5 * 60;
+  const NAMES = { "youtube.com": "YouTube", "x.com": "X", "twitter.com": "X", "reddit.com": "Reddit", "instagram.com": "Instagram",
+                  "tiktok.com": "TikTok", "facebook.com": "Facebook", "linkedin.com": "LinkedIn", "twitch.tv": "Twitch",
+                  "netflix.com": "Netflix", "pinterest.com": "Pinterest", "snapchat.com": "Snapchat", "threads.net": "Threads" };
+  const siteName = () => NAMES[Object.keys(NAMES).find((h) => HOST === h || HOST.endsWith(`.${h}`)) ?? ""] ?? HOST;
+  let visit = null;               // { seconds, at, askAt, done }
+  let stillBox = null;
+  function readVisit() {
+    if (visit) return visit;
+    try { visit = JSON.parse(sessionStorage.getItem(VISIT_KEY) || "null"); } catch { visit = null; }
+    if (!visit || !Number.isFinite(visit.seconds) || Date.now() - (visit.at || 0) > VISIT_GAP_MS) {
+      visit = { seconds: 0, at: Date.now(), askAt: null, done: false };
+    }
+    return visit;
+  }
+  function saveVisit() {
+    try { sessionStorage.setItem(VISIT_KEY, JSON.stringify(visit)); } catch { /* the page forbids storage: the count lives in memory */ }
+  }
+  function closeStill() { stillBox?.remove(); stillBox = null; }
+  function stillTick(seconds) {
+    if (!reply?.still || stillBox) return;
+    const v = readVisit();
+    v.seconds += seconds;
+    v.at = Date.now();
+    if (v.askAt == null) v.askAt = reply.still * 60;
+    saveVisit();
+    if (v.done || v.seconds < v.askAt || document.visibilityState !== "visible") return;
+    const box = document.createElement("div");
+    box.className = "card still";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", `Still need ${siteName()}?`);
+    const img = document.createElement("img");
+    img.src = icon("pause");
+    img.alt = "";
+    const big = document.createElement("div");
+    big.className = "big";
+    big.textContent = `Still need ${siteName()}?`;
+    const small = document.createElement("small");
+    small.textContent = `${Math.round(v.seconds / 60)} minutes on this visit`;
+    const acts = document.createElement("div");
+    acts.className = "acts";
+    const done = document.createElement("button");
+    done.type = "button";
+    done.className = "gold";
+    done.textContent = "I’m done";
+    done.addEventListener("click", () => { v.done = true; saveVisit(); closeStill(); act("unrotLeave"); });
+    const more = document.createElement("button");
+    more.type = "button";
+    // Once more after five minutes; after that this visit is left alone.
+    const last = v.askAt > reply.still * 60;
+    more.textContent = last ? "Keep going" : "5 more minutes";
+    more.addEventListener("click", () => {
+      if (last) v.done = true; else v.askAt = v.seconds + MORE_SECONDS;
+      saveVisit();
+      closeStill();
+    });
+    acts.append(done, more);
+    box.append(img, big, small, acts);
+    box.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.stopPropagation(); more.click(); } });
+    ui().root.append(box);
+    stillBox = box;
+    done.focus();
+  }
+
   // ── Pictures hidden on the page ─────────────────────────────────────────
   const HIDDEN = '[data-hisn-visual="adult-hidden"], [data-hisn-visual="person-hidden"]';
   function hiddenCount() {
@@ -461,6 +536,7 @@
       }
       if (answer?.ok === true) {
         reply = { calm: C.cleanCalm(answer.calm), gray: answer.gray === true || answer.calm?.gray === true, nudge: answer.nudge === true,
+                  still: Number.isInteger(answer.still) && answer.still > 0 ? answer.still : null,
                   pill: answer.pill && Number.isFinite(answer.pill.leftSeconds) ? answer.pill : null };
         replyAt = Date.now();
         counted = 0;
@@ -494,7 +570,9 @@
     if (stopped) return;
     const now = Date.now();
     const visible = document.visibilityState === "visible";
-    if (visible && reply?.pill) counted += Math.min(2, Math.max(0, (now - lastTick) / 1000));
+    const step = Math.min(2, Math.max(0, (now - lastTick) / 1000));
+    if (visible && reply?.pill) counted += step;
+    if (visible && reply?.still) stillTick(step);
     lastTick = now;
     onNavigate();
     if (reply?.pill) {

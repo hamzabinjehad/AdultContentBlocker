@@ -107,7 +107,15 @@ internal fun UnrotPaywall(
     val context = LocalContext.current
     val haptics = rememberHisnHaptics()
     val metadata = store?.metadata?.value.orEmpty()
-    val placement = remember(metadata) { PlusTest.placement(context, metadata) }
+    // With RevenueCat, its test arm arrives a moment after the store connects. Wait for it (at most
+    // 2.5 s) before drawing, so the design never changes on screen; then the arm is kept for good.
+    val mustWait = remember {
+        store != null && app.hisn.android.BuildConfig.REVENUECAT_KEY.isNotBlank() && PlusTest.saved(context) == null
+    }
+    var waited by remember { mutableStateOf(!mustWait) }
+    LaunchedEffect(Unit) { if (!waited) { kotlinx.coroutines.delay(2_500L); waited = true } }
+    val settled = waited || metadata.isNotEmpty() || store?.reachable?.value == false
+    val placement = remember(metadata, settled) { PlusTest.placement(context, metadata, keep = settled) }
     val all = store?.offers?.value.orEmpty().filter { !it.gift }
     val pair = remember(all, placement) { pairOffers(all, placement.plans) }
     var pickedPlan by rememberSaveable { mutableStateOf<String?>(null) }
@@ -141,6 +149,7 @@ internal fun UnrotPaywall(
 
     PwFrame {
         if (bought) { PlusIsOn(pending, onDone, onAddRule); return@PwFrame }
+        if (!settled) return@PwFrame
         val status = when {
             store == null || !store.reachable.value -> stringResource(R.string.pw_unreachable)
             all.isEmpty() -> stringResource(R.string.pw_loading)
@@ -242,9 +251,9 @@ private fun ColumnScope.DesignC1(c: PwContext, onNext: () -> Unit) {
     val today = LocalDate.now()
     Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Stop(R.drawable.unrot_tree_sapling, stringResource(R.string.pw_c_today), stringResource(R.string.pw_c_s1), stringResource(R.string.pw_c_s1_plus), 0)
-        Stop(R.drawable.unrot_tree_olive, stringResource(R.string.pw_c_day, today.plusDays(7).format(Day), 7), stringResource(R.string.pw_c_s2), null, 1)
-        Stop(R.drawable.unrot_tree_oak, stringResource(R.string.pw_c_day, today.plusDays(14).format(Day), 14), stringResource(R.string.pw_c_s3), null, 2)
-        Stop(R.drawable.unrot_tree_gold, stringResource(R.string.pw_c_day, today.plusDays(30).format(Day), 30), stringResource(R.string.pw_c_s4), null, 3)
+        Stop(R.drawable.unrot_tree_olive, stringResource(R.string.pw_c_day, today.plusDays(6).format(Day), 7), stringResource(R.string.pw_c_s2), null, 1)
+        Stop(R.drawable.unrot_tree_oak, stringResource(R.string.pw_c_day, today.plusDays(13).format(Day), 14), stringResource(R.string.pw_c_s3), null, 2)
+        Stop(R.drawable.unrot_tree_gold, stringResource(R.string.pw_c_day, today.plusDays(29).format(Day), 30), stringResource(R.string.pw_c_s4), null, 3)
     }
     Spacer(Modifier.weight(1f).heightIn(min = 20.dp))
     SetupCta(stringResource(R.string.pw_continue) + " ›", onNext)
@@ -538,7 +547,7 @@ private fun ColumnScope.PlusIsOn(offer: PlusOffer?, onDone: () -> Unit, onAddRul
     S3Title(stringResource(R.string.pw_on_title), center = true, size = 30.sp)
     val n = offer?.trialDays ?: 0
     val today = LocalDate.now()
-    S3Sub(if (n > 3) stringResource(R.string.pw_on_trial, today.plusDays(n - 3L).format(Day), today.plusDays(n - 1L).format(Day)) else stringResource(R.string.pw_on_paid), center = true)
+    S3Sub(if (n > 3) stringResource(R.string.pw_on_trial, today.plusDays(n - 3L).format(Day), today.plusDays(n.toLong()).format(Day)) else stringResource(R.string.pw_on_paid), center = true)
     Spacer(Modifier.weight(1f))
     if (onAddRule != null) { SetupCta(stringResource(R.string.pw_on_rule) + " ›", onAddRule); TextLink(stringResource(R.string.pw_on_today), Modifier.fillMaxWidth(), onDone) }
     else SetupCta(stringResource(R.string.pw_on_today), onDone)

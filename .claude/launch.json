@@ -204,8 +204,8 @@
       "runtimeExecutable": "/usr/bin/python3",
       "runtimeArgs": [
         "-I",
-        "/private/tmp/claude-501/-Users-x--claude-spares-spare-L3ai9h/d89b5260-daf1-411c-88d5-669fef9f5bb7/scratchpad/serve.py",
-        "/private/tmp/claude-501/-Users-x--claude-spares-spare-L3ai9h/d89b5260-daf1-411c-88d5-669fef9f5bb7/scratchpad/preview"
+        "/private/tmp/claude-501/s/768778188022/scratchpad/serve.py",
+        "/private/tmp/claude-501/s/768778188022/scratchpad/build"
       ],
       "port": 8772,
       "autoPort": false
@@ -237,6 +237,112 @@
         "import os; os.chdir('/private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/2b7f10a4-100d-4db5-b767-9c66652f7a47/scratchpad/serve'); import http.server; http.server.test(HandlerClass=http.server.SimpleHTTPRequestHandler, port=8776, bind='127.0.0.1')"
       ],
       "port": 8776
+    },
+    {
+      "name": "hisn-site-dist",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/08cebfb6-f488-44eb-8f64-9b36fc6daaf6/scratchpad/site && exec /usr/bin/python3 -m http.server 8779 --bind 127.0.0.1"
+      ],
+      "port": 8779,
+      "autoPort": false
+    },
+    {
+      "name": "unlure-site",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-I",
+        "/private/tmp/claude-501/-Users-x--claude-spares-spare-xVESvz/c9a0f8f2-f894-4378-b455-4473010c0ecb/scratchpad/unlure_serve.py",
+        "/private/tmp/claude-501/-Users-x--claude-spares-spare-xVESvz/c9a0f8f2-f894-4378-b455-4473010c0ecb/scratchpad/unlure-public"
+      ],
+      "port": 8790
+    },
+    {
+      "name": "hisn-mockup",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/08cebfb6-f488-44eb-8f64-9b36fc6daaf6/scratchpad/mock && exec /usr/bin/python3 -m http.server 8797 --bind 127.0.0.1"
+      ],
+      "port": 8797
+    },
+    {
+      "name": "unlure-setup-premium",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x--claude-spares-spare-pnH9e3/8857bf72-95ff-4f20-8a58-c0dc76f760cf/scratchpad/serve && exec /usr/bin/python3 -m http.server 8781 --bind 127.0.0.1"
+      ],
+      "port": 8781
+    },
+    {
+      "name": "setup-proposed-shots",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x--claude-spares-spare-XJWlHz/b562492b-6594-4a76-b3ba-7cb24e4db022/scratchpad/artifact-files/42de6d94-b705-4454-9a2f-8428c3c2b374 && exec /usr/bin/python3 -m http.server 8798 --bind 127.0.0.1"
+      ],
+      "port": 8798
+    },
+    {
+      "name": "picture-speed-lab",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-I",
+        "/private/tmp/claude-501/-Users-x--claude-spares-spare-UIahEb/2a6f414d-e18a-4df2-9706-a772ab8c1a3f/scratchpad/lab/serve.py"
+      ],
+      "port": 8801,
+      "autoPort": false
+    },
+    {
+      "name": "unlure-ideas",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/f48c090e-8bf1-42c9-9d42-5cb4c5eeb959/scratchpad/ideas && exec /usr/bin/python3 -m http.server 8803 --bind 127.0.0.1"
+      ],
+      "port": 8803
+    },
+    {
+      "name": "unlure-paywall",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/s/440346216010/scratchpad/paywall && exec /usr/bin/python3 -m http.server 8813 --bind 127.0.0.1"
+      ],
+      "port": 8813
+    },
+    {
+      "name": "unlure-site-check",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/s/193757073327/scratchpad/site && exec /usr/bin/python3 -m http.server 8799 --bind 127.0.0.1"
+      ],
+      "port": 8799,
+      "autoPort": false
+    },
+    {
+      "name": "streak-preview",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8741",
+        "-d",
+        "/Users/x/Desktop/GitHub/AdultContentBlocker/design/unlure-streak-2026-12-07"
+      ],
+      "port": 8741
+    },
+    {
+      "name": "breathe-mockup",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/x/Desktop/GitHub/AdultContentBlocker/design/unlure-breathe-open-2026-12-07 && exec /usr/bin/python3 -m http.server 8771 --bind 127.0.0.1"
+      ],
+      "port": 8771
     }
   ]
 }

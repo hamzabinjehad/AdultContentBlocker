@@ -1129,7 +1129,7 @@
 "u.help.q1" = "Why isn't my time given back growing?";
 "u.help.a1" = "Choose your feed apps in Protect first. Unlure counts whole days, from the first full day after that, in ten-minute steps that Screen Time reports. Today joins tomorrow.";
 "u.help.q2" = "What does Unlure see?";
-"u.help.a2" = "Very little. iPhone never shows Unlure which sites you visit or what you watch. It keeps one number a day, how far your chosen apps got, plus what you write yourself. All of it stays on this iPhone.";
+"u.help.a2" = "Very little. Unlure keeps no list of the sites you visit or what you watch. It keeps one number a day, how far your chosen apps got, plus what you write yourself. All of it stays on this iPhone.";
 "u.help.q3" = "Why did my glass crack?";
 "u.help.a3" = "Because you said you went looking for adult content and it was stopped. iPhone does not tell apps when a page is blocked, so only you can say so. Finish one breathing pause within 10 minutes to seal it with gold.";
 "u.help.q4" = "Is adult content blocked everywhere?";
@@ -1263,7 +1263,7 @@
 "u.plus.rules" = "As many app rules as you need";
 "u.plus.rulesSub" = "Free keeps three";
 "u.plus.support" = "An app with no ads";
-"u.plus.supportSub" = "Nothing is sold and nothing leaves your iPhone. Plus is how this is paid for";
+"u.plus.supportSub" = "Nothing is sold and your answers stay on your iPhone. Plus is how this is paid for";
 "u.plus.soon" = "Coming to Plus";
 "u.plus.soonSub" = "More than one forest";
 "u.plus.free" = "Free, for ever";
@@ -1994,7 +1994,7 @@
 "u.you.settingsRow" = "Your plan, reminders, language and everything else";
 "u.more.row" = "Instead, check in, a hard moment, rules, the lock";
 "u.privacy.title" = "Privacy and help";
-"u.privacy.row" = "Nothing leaves this phone";
+"u.privacy.row" = "No account, nothing sold";
 "u.privacy.lede" = "Unlure keeps your story with you.";
 "u.privacy.account" = "No account";
 "u.privacy.accountBody" = "You never sign up or log in. There is no Unlure account and no server that knows who you are.";

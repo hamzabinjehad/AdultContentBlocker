@@ -259,7 +259,7 @@ internal fun UnrotYourAppsScreen(state: HisnState, onBack: () -> Unit, onOpen: (
         }
     }
     sheetFor?.let { row ->
-        AppRuleSheet(row, state, onPlus = { onOpen("plus") }, onDismiss = { sheetFor = null; version++ })
+        AppRuleSheet(row, state, onPlus = { onOpen("plus_rule") }, onDismiss = { sheetFor = null; version++ })
     }
 }
 

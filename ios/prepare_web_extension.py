@@ -184,6 +184,9 @@ VISUAL_ASSETS = frozenset({
     # N017, the adult-picture model (Wingman Jr., Apache-2.0), half precision, about 19 MB.
     "models/n017/model.json", "notices/wingman-n017-Apache-2.0.md",
     *(f"models/n017/group1-shard{i}of5.bin" for i in range(1, 6)),
+    # Marqo, the second opinion on borderline pictures (Apache-2.0), half precision, about 11 MB.
+    "models/marqo/model.json", "notices/marqo-nsfw-Apache-2.0.md",
+    *(f"models/marqo/group1-shard{i}of3.bin" for i in range(1, 4)),
 })
 # In the shared build inventory for the Android app only (FaceRes); verified, never staged.
 ANDROID_ONLY_VISUAL = frozenset({"models/faceres.json", "models/faceres.bin",
@@ -234,6 +237,13 @@ def verified_visual_resources(repo: Path = ROOT) -> dict[str, bytes]:
     except (ValueError, UnicodeError, KeyError, TypeError) as error:
         raise Rejected("malformed bundled model manifest") from error
     if paths != [f"group1-shard{i}of5.bin" for i in range(1, 6)]:
+        raise Rejected("unexpected visual model shard path")
+    try:
+        graph = json.loads(result["visual/models/marqo/model.json"])
+        paths = [name for group in graph["weightsManifest"] for name in group["paths"]]
+    except (ValueError, UnicodeError, KeyError, TypeError) as error:
+        raise Rejected("malformed bundled model manifest") from error
+    if paths != [f"group1-shard{i}of3.bin" for i in range(1, 4)]:
         raise Rejected("unexpected visual model shard path")
     return result
 

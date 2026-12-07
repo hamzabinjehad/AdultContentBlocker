@@ -2949,4 +2949,7 @@
     <string name="pane_see_apps">رؤية التطبيق المفتوح</string>
     <string name="home_help_now">ساعدني الآن</string>
     <string name="unrot_setup_quick">بداية سريعة</string>
+    <!-- Unlure's streak fire widget: named from XML, so it has an Arabic twin. -->
+    <string name="uf_widget_name">شعلة الأيام</string>
+    <string name="uf_widget_desc">شعلتك وعدد أيامها</string>
 </resources>

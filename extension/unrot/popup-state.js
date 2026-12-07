@@ -252,3 +252,67 @@ export function siteRow(reply) {
   }
   return { host: reply.tab.host, sub: "Not counted here", chip: "Add a rule", lit: false };
 }
+
+// ── Calm presets, open pages and pause styles (v5, 6 Dec 2026) ───────────
+
+/** One tap for a whole site: the parts each preset hides. Gray only in Bare. */
+export const CALM_PRESETS = Object.freeze({
+  off: Object.freeze([]),
+  light: Object.freeze(["shorts", "autoplay"]),
+  calm: Object.freeze(["feed", "shorts", "suggestions"]),
+  bare: Object.freeze(["feed", "shorts", "suggestions", "autoplay", "comments", "gray"]),
+});
+export const PRESET_NAMES = Object.freeze({ off: "Off", light: "Light", calm: "Calm", bare: "Bare" });
+
+/** The tile names: short, one word. */
+export const PART_TILES = Object.freeze({ feed: "Feed", shorts: "Shorts", suggestions: "Sidebar", autoplay: "Autoplay",
+                                          comments: "Comments", gray: "Gray" });
+
+/** Every part a site offers, on or off, as one preset sets them. */
+export function presetParts(name, parts) {
+  const hide = CALM_PRESETS[name];
+  if (!hide || !Array.isArray(parts)) return null;
+  return Object.fromEntries(parts.map((part) => [part, hide.includes(part)]));
+}
+
+/** The preset the site's switches match, or null for a mix of the person's own. */
+export function presetOf(calm, parts) {
+  if (!Array.isArray(parts) || !parts.length) return null;
+  for (const name of Object.keys(CALM_PRESETS)) {
+    if (parts.every((part) => (calm?.[part] === true) === CALM_PRESETS[name].includes(part))) return name;
+  }
+  return null;
+}
+
+/** "Feed hidden on youtube.com", "Feed back on youtube.com", "Calm on youtube.com". */
+export function calmToast(host, change) {
+  if (change.preset) return `${PRESET_NAMES[change.preset]} on ${host}`;
+  return `${PART_TILES[change.part] ?? change.part} ${change.on ? "hidden" : "back"} on ${host}`;
+}
+
+/** Pages people still need inside a site they closed: messages, search, their own settings. */
+export const OPEN_PAGES = Object.freeze({
+  "x.com": ["/messages", "/search", "/settings"],
+  "twitter.com": ["/messages", "/search", "/settings"],
+  "instagram.com": ["/direct", "/accounts"],
+  "facebook.com": ["/messages", "/groups", "/settings"],
+  "reddit.com": ["/message", "/search", "/settings"],
+  "youtube.com": ["/results", "/feed/subscriptions", "/account"],
+  "linkedin.com": ["/messaging", "/jobs"],
+  "tiktok.com": ["/messages"],
+});
+
+/** The open-page choices for a closed site: the well-known ones, plus any the person already left open. */
+export function openPageChoices(host, allow) {
+  const key = Object.keys(OPEN_PAGES).find((h) => host === h || host?.endsWith(`.${h}`));
+  return [...new Set([...(key ? OPEN_PAGES[key] : []), ...(Array.isArray(allow) ? allow : [])])].slice(0, 8);
+}
+
+/** How a pause asks. */
+export const PAUSE_STYLES = Object.freeze([["breath", "Breath"], ["type", "Type a line"], ["wait", "Wait 30 s"]]);
+
+/** The Focus minutes after these ones, round and round. */
+export function nextFocusMinutes(now) {
+  const i = FOCUS_CHOICES.indexOf(now);
+  return FOCUS_CHOICES[(i + 1) % FOCUS_CHOICES.length];
+}

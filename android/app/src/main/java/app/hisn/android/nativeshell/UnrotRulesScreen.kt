@@ -561,9 +561,13 @@ internal fun UnrotNewRuleSheet(state: HisnState, onDismiss: () -> Unit, onOpen: 
             Text(stringResource(R.string.unr_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             Text(stringResource(R.string.unr_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 4.dp))
-            UnrotRow(R.drawable.unrot_3d_hourglass, stringResource(R.string.unr_limit), stringResource(R.string.unr_limit_body), onClick = go { onOpen("limit") })
+            // A new wait or limit past the free three is Plus: the Plus page instead of the tool.
+            UnrotRow(R.drawable.unrot_3d_hourglass, stringResource(R.string.unr_limit), stringResource(R.string.unr_limit_body), onClick = go {
+                if (UnrotPlus.mayAddTimedRule(context, state)) onOpen("limit") else onOpen("plus_rule")
+            })
             UnrotRow(R.drawable.unrot_3d_pause, stringResource(R.string.unr_wait), stringResource(R.string.unr_wait_body), onClick = go {
-                context.startActivity(Intent(context, app.hisn.android.OpenWaitSettingsActivity::class.java))
+                if (UnrotPlus.mayAddTimedRule(context, state)) context.startActivity(Intent(context, app.hisn.android.OpenWaitSettingsActivity::class.java))
+                else onOpen("plus_rule")
             })
             UnrotRow(R.drawable.unrot_3d_notebook, stringResource(R.string.unr_hours), stringResource(R.string.unr_hours_body), onClick = go { onOpen("schedule") })
             UnrotRow(R.drawable.unrot_3d_mobile, stringResource(R.string.unr_feeds), stringResource(R.string.unr_feeds_body), onClick = go { state.shortVideos.set(true) })

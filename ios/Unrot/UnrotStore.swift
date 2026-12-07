@@ -113,6 +113,15 @@ final class UnrotStore: ObservableObject {
     @Published private(set) var focusMinutes: Int
     /// The running session's length, for the ring.
     @Published private(set) var focusLength: Int
+    /// Focus, unlimited: the running session's plan, start, end and breaks (nil for the quick
+    /// 15-minute feed close from Instead and Help now, which keeps the old fields only).
+    @Published private(set) var focusRun: FocusRun?
+    /// Finished sessions, newest last (at most FocusLog.keep). On the phone only.
+    @Published private(set) var focusLog: [FocusLogEntry]
+    /// Saved Focus, one tap to start (FocusPresets.most).
+    @Published private(set) var focusPresets: [FocusPreset]
+    /// The pick screen opens on the last choice.
+    @Published private(set) var focusLastPlan: FocusPlan
     @Published private(set) var tourSeen: Bool
     /// The week key of the last recap the person opened or dismissed.
     @Published private(set) var recapSeen: String?
@@ -145,6 +154,16 @@ final class UnrotStore: ObservableObject {
         static let focusUntil = "unrot.focus.until"
         static let focusMinutes = "unrot.focus.minutes"
         static let focusLength = "unrot.focus.length"
+        static let focusRun = "unrot.focus.run"
+        static let focusLog = "unrot.focus.log"
+        static let focusPresets = "unrot.focus.presets"
+        static let focusLastPlan = "unrot.focus.lastPlan"
+        /// Written by the shield action: times "Back to focus" was tapped this session.
+        static let focusPulls = "unrot.focus.pulls"
+        /// Read by the shield (ShieldTextPolicy.focusCopy): what it is for, when it began, ∞ or not.
+        static let focusFor = "unrot.focus.for"
+        static let focusStart = "unrot.focus.start"
+        static let focusOpen = "unrot.focus.open"
         static let tour = "unrot.tour"
         static let recapSeen = "unrot.recap.seen"
         static let pauseTimes = "unrot.pause.times"
@@ -159,6 +178,8 @@ final class UnrotStore: ObservableObject {
         static let seenTrees = "unrot.water.seenTrees"
         /// The last person's day the morning moment looked at (a TreeRuns day number).
         static let treeSeenDay = "unrot.tree.seenDay"
+        /// The streak fire's day moment: the day it last showed.
+        static let fireSeenDay = "unrot.fire.seenDay"
         static let treeRings = "unrot.tree.rings"
         /// Day number -> kind of that day's tree.
         static let treeDayKinds = "unrot.tree.dayKinds"
@@ -222,11 +243,20 @@ final class UnrotStore: ObservableObject {
         focusUntil = defaults.double(forKey: Key.focusUntil)
         focusMinutes = defaults.integer(forKey: Key.focusMinutes)
         focusLength = defaults.integer(forKey: Key.focusLength)
+        let savedRun = Self.decode(FocusRun.self, defaults.data(forKey: Key.focusRun))
+        focusRun = savedRun
+        focusLog = Self.decode([FocusLogEntry].self, defaults.data(forKey: Key.focusLog)) ?? []
+        focusPresets = Self.decode([FocusPreset].self, defaults.data(forKey: Key.focusPresets)) ?? []
+        focusLastPlan = Self.decode(FocusPlan.self, defaults.data(forKey: Key.focusLastPlan)) ?? FocusPlan()
+        // The monitor zeroes `focusUntil` when the schedule ends; the run keeps its own end.
         tourSeen = defaults.bool(forKey: Key.tour)
         recapSeen = defaults.string(forKey: Key.recapSeen)
         walkAways = defaults.dictionary(forKey: Key.walkAways) as? [String: Int] ?? [:]
         brokenDays = Set(defaults.stringArray(forKey: Key.brokenDays) ?? [])
+        // The monitor zeroes `focusUntil` when the schedule ends; the run keeps its own end.
+        if let savedRun { focusUntil = savedRun.end }
         applyLaunchArguments()
+        applyFocusLaunchArguments()
         refreshWater()
     }
 
@@ -387,6 +417,50 @@ final class UnrotStore: ObservableObject {
         let start = startedAt.map { TreeRuns.dayNumber($0) } ?? today
         return TreeRuns.read(startDay: start, today: today, brokenDays: Self.dayNumbers(allBrokenDays),
                              sealedDays: Self.dayNumbers(sealedDays), chosen: dayKinds, todayChoice: mySeed)
+    }
+
+    /// The streak fire (StreakFire, design/unlure-streak-2026-12-07): the same days as the forest.
+    func streakFire(now: Date = Date()) -> StreakFire.Read {
+        let today = treeDay(now)
+        let start = startedAt.map { TreeRuns.dayNumber($0) } ?? today
+        return StreakFire.read(startDay: start, today: today, brokenDays: Self.dayNumbers(allBrokenDays))
+    }
+
+    /// The fire's moment for the first look of a day: the run grew, a lone slip restarted only the
+    /// day (a zalla), or a second slip restarted the run. Once a day; nothing on the first look ever.
+    func fireMomentToShow(now: Date = Date()) -> FireMoment? {
+        let f = streakFire(now: now)
+        let seen = defaults.object(forKey: Key.fireSeenDay) as? Int
+        defaults.set(f.today, forKey: Key.fireSeenDay)
+        // The first look ever stores quietly, as the trees do.
+        guard let seen, seen < f.today else { return nil }
+        return Self.fireMoment(f)
+    }
+
+    /// What last night did to the fire, whether or not it was seen.
+    static func fireMoment(_ f: StreakFire.Read) -> FireMoment? {
+        let yesterday = f.today - 1
+        guard yesterday >= f.startDay else { return nil }
+        if f.restDays.contains(yesterday) { return .rest(run: f.run, held: f.daysToRest ?? 0) }
+        if f.outDays.contains(yesterday) { return .out(longest: f.longest, total: f.total) }
+        if f.cleanDays.contains(yesterday) { return .day(run: f.run, comeback: f.comeback, longest: f.longest) }
+        return nil
+    }
+
+    enum FireMoment: Equatable, Identifiable {
+        /// Yesterday was clean: the run grew to `run`.
+        case day(run: Int, comeback: Bool, longest: Int)
+        /// Yesterday slipped and a rest day kept the run.
+        case rest(run: Int, held: Int)
+        /// Yesterday slipped with no rest day held: the fire went out.
+        case out(longest: Int, total: Int)
+        var id: String {
+            switch self {
+            case .day(let run, _, _): return "day\(run)"
+            case .rest: return "rest"
+            case .out: return "out"
+            }
+        }
     }
 
     private static func dayNumbers(_ keys: Set<String>) -> Set<Int> {
@@ -774,6 +848,140 @@ final class UnrotStore: ObservableObject {
         defaults.set(focusMinutes, forKey: Key.focusMinutes)
     }
 
+    // MARK: - Focus, unlimited (design/unlure-focus-unlimited-2026-12-07/BUILD.md)
+
+    /// A session began (Screen Time already closed the apps). `focusUntil` keeps meaning "closed
+    /// until", so Today, Protect, the widget and Safari's link go on working unchanged.
+    func startedFocus(run: FocusRun) {
+        focusRun = run
+        focusLastPlan = run.plan
+        save(run, Key.focusRun)
+        save(run.plan, Key.focusLastPlan)
+        defaults.set(0, forKey: Key.focusPulls)
+        defaults.set(run.plan.intention, forKey: Key.focusFor)
+        defaults.set(run.start, forKey: Key.focusStart)
+        defaults.set(run.plan.kind != .minutes, forKey: Key.focusOpen)
+        focusMinutes += Int(run.plan.span / 60)
+        mirror(run)
+    }
+
+    /// Breaks, "+5 m", "Still here?" and the emergency wait change the run.
+    func changedFocus(_ run: FocusRun) {
+        let before = focusRun?.end ?? run.end
+        focusRun = run
+        save(run, Key.focusRun)
+        focusMinutes = max(0, focusMinutes + Int((run.end - before) / 60))
+        mirror(run)
+    }
+
+    /// The "Back to focus" taps the shield counted this session.
+    var focusPulls: Int { defaults.integer(forKey: Key.focusPulls) }
+
+    /// Ends the running session and logs it. Nil when no session ran.
+    @discardableResult
+    func finishFocus(ending: FocusLogEntry.Ending, now: Date = Date()) -> FocusLogEntry? {
+        guard let run = focusRun else { return nil }
+        let t = now.timeIntervalSince1970
+        let entry = FocusLogEntry.make(run: run, now: t, pulls: focusPulls, ending: ending)
+        focusLog = FocusLog.appending(entry, to: focusLog)
+        save(focusLog, Key.focusLog)
+        focusRun = nil
+        defaults.removeObject(forKey: Key.focusRun)
+        for key in [Key.focusFor, Key.focusStart, Key.focusOpen] { defaults.removeObject(forKey: key) }
+        endedFocus(now: now)
+        return entry
+    }
+
+    /// The End card's note and felt answer.
+    func noteFocus(at: TimeInterval, note: String? = nil, felt: String? = nil) {
+        focusLog = FocusLog.updating(focusLog, at: at, note: note, felt: felt)
+        save(focusLog, Key.focusLog)
+    }
+
+    /// "Save as Study": false when one of that name is there already.
+    @discardableResult
+    func saveFocusPreset(_ plan: FocusPlan) -> Bool {
+        let result = FocusPresets.saving(plan, into: focusPresets)
+        guard result.added else { return false }
+        focusPresets = result.list
+        save(focusPresets, Key.focusPresets)
+        return true
+    }
+
+    func removeFocusPreset(_ name: String) {
+        focusPresets = FocusPresets.removing(name, from: focusPresets)
+        save(focusPresets, Key.focusPresets)
+    }
+
+    func focusWeek(now: Date = Date()) -> FocusWeek { FocusWeek.make(log: focusLog, now: now) }
+
+    /// The last session, for "Last time: 48 m, quieter".
+    var lastFocus: FocusLogEntry? { focusLog.last }
+
+    private func mirror(_ run: FocusRun) {
+        focusUntil = run.end
+        focusLength = max(1, Int((run.end - run.start) / 60))
+        defaults.set(focusUntil, forKey: Key.focusUntil)
+        defaults.set(focusLength, forKey: Key.focusLength)
+        defaults.set(focusMinutes, forKey: Key.focusMinutes)
+    }
+
+    /// Screenshots: `-unrot-focus pick|breath|run|runOpen|runRounds|runLocked|break|firm|emergency|still|end|week`.
+    /// A week of sessions and two presets; the run screens a session 48 minutes in with two pulls held.
+    private func applyFocusLaunchArguments() {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-unrot-focus"), args.indices.contains(i + 1) else { return }
+        let screen = args[i + 1]
+        let now = Date()
+        let cal = Calendar.current
+        let weekStart = cal.dateInterval(of: .weekOfYear, for: now)?.start ?? cal.startOfDay(for: now)
+        func day(_ offset: Int, _ hour: Int) -> Date {
+            (cal.date(byAdding: .day, value: offset, to: weekStart) ?? now).addingTimeInterval(Double(hour * 3600))
+        }
+        let samples: [(Int, String, Int, String, String, String)] = [
+            (0, "Work", 6_000, "4 × 25 · Gentle", "Chapter 3 draft", "gentle"),
+            (1, "Read", 2_700, "50 m · Gentle", "", "gentle"),
+            (2, "Family", 5_400, "90 m · Locked", "", "locked"),
+            (3, "Study", 4_320, "∞ · Firm", "Read 40 pages", "firm"),
+            (4, "Workout", 1_800, "25 m · Gentle", "", "gentle"),
+        ]
+        focusLog = samples.enumerated().map { index, sample in
+            let (offset, intention, focused, kind, note, strength) = sample
+            // Days still ahead this week move into today, earlier in the day.
+            var at = day(offset, 20)
+            if at >= now { at = max(cal.startOfDay(for: now).addingTimeInterval(60), now.addingTimeInterval(-Double((samples.count - index) * 1800))) }
+            return FocusLogEntry(at: at.timeIntervalSince1970, day: UnrotFormat.dayKey(at), intention: intention, focused: focused,
+                                 kind: kind, strength: strength, note: note, felt: nil, pulls: 1, ending: .complete,
+                                 marks: focused / FocusPlan.beadLength, rounds: kind.hasPrefix("4 ×"))
+        }
+        focusPresets = [FocusPreset(name: "Study", plan: FocusPlan(kind: .open, strength: .firm, closes: .all, intention: "Study")),
+                        FocusPreset(name: "Work", plan: FocusPlan(kind: .rounds, strength: .gentle, closes: .feeds, intention: "Work"))]
+        focusLastPlan = FocusPlan(kind: .open, strength: .gentle, closes: .feeds, intention: "Study")
+        focusRun = nil
+        let t = now.timeIntervalSince1970
+        var plan: FocusPlan?
+        switch screen {
+        case "run", "firm", "end": plan = FocusPlan(kind: .minutes, minutes: 90, strength: screen == "firm" ? .firm : .gentle, intention: "Study")
+        case "runOpen", "break", "still": plan = FocusPlan(kind: .open, strength: .gentle, intention: "Study")
+        case "runRounds": plan = FocusPlan(kind: .rounds, intention: "Work")
+        case "runLocked", "emergency": plan = FocusPlan(kind: .open, strength: .locked, closes: .all, intention: "Family")
+        default: break
+        }
+        if let plan {
+            var run = FocusRun(plan: plan, start: t - (screen == "runRounds" ? 27 * 60 : 48 * 60))
+            if screen == "still" { run.start = t - (4 * 3600 + 2 * 60); run.end = run.start + FocusPlan.openSpan }
+            if screen == "break" { run.takeBreak(t - 60) }
+            if screen == "emergency" { run.emergencyFrom = t - 3 * 60 - 20 }
+            if screen == "end" { run.start = t - 72 * 60 }
+            focusRun = run
+            focusUntil = run.end
+            focusLength = Int((run.end - run.start) / 60)
+            defaults.set(2, forKey: Key.focusPulls)
+        }
+        #endif
+    }
+
     /// Last week's recap, when there is something in it and it is not yet seen.
     func pendingRecap(now: Date = Date()) -> WeeklyRecap? {
         guard let recap = recap(now: now), recap.hasAnything, recap.weekKey != recapSeen else { return nil }
@@ -930,7 +1138,7 @@ final class UnrotStore: ObservableObject {
         brokenDays = []
         // Water is worked out again from these records; moments start unseen.
         for key in [Key.waterLedger, Key.lastAct, Key.seenActs, Key.seenTrees, Key.walkAways, Key.brokenDays, Key.celebrated,
-                    Key.treeSeenDay, Key.treeDayKinds, Key.treeNextSeed, Key.sealedDays, Key.urgeAt, Key.eveningAnswered,
+                    Key.treeSeenDay, Key.fireSeenDay, Key.treeDayKinds, Key.treeNextSeed, Key.sealedDays, Key.urgeAt, Key.eveningAnswered,
                     Key.stageSeen, Key.fullyProtected] {
             defaults.removeObject(forKey: key)
         }
@@ -983,6 +1191,13 @@ final class UnrotStore: ObservableObject {
             journal.append(Note(text: "Tired, alone, phone in bed. Next time: charge it outside.",
                                 day: key(9), at: TreeRuns.date(ofDay: todayNumber - 9).addingTimeInterval(23 * 3600)))
             journal.sort { NotesCalendar.newestFirst(($0.day, $0.at), ($1.day, $1.at)) }
+        // The streak fire: a 45-day run that went out (two rest days, then a third slip), a
+        // comeback since with one rest day used: 21 days, longest 45.
+        case "fire":
+            startedAt = cal.date(byAdding: .day, value: -70, to: now)
+            let todayNumber = treeDay(now)
+            brokenDays = Set([25, 24, 23, 12].map { UnrotFormat.dayKey(TreeRuns.date(ofDay: todayNumber - $0)) })
+            defaults.set(Array(brokenDays).sorted(), forKey: Key.brokenDays)
         case "focus": focusUntil = now.timeIntervalSince1970 + 18 * 60 + 42; focusLength = 25
         case "onboarding": onboarded = false
         case "first":

@@ -43,7 +43,12 @@ internal object Spread {
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun today() = java.time.LocalDate.now().toEpochDay()
 
-    fun storeLink(context: Context) = "https://play.google.com/store/apps/details?id=" + context.packageName
+    private val galaxy get() = app.hisn.android.BuildConfig.STORE == "galaxy"
+
+    /** The app's public store page: Galaxy Store for the Galaxy build, Google Play otherwise. */
+    fun storeLink(context: Context) =
+        if (galaxy) "https://galaxystore.samsung.com/detail/" + context.packageName
+        else "https://play.google.com/store/apps/details?id=" + context.packageName
 
     fun shouldAsk(context: Context, w: WinsSummary): Boolean {
         if (disabled || w.heavier || w.day < 7 || w.givenBackMs < 3_600_000L) return false
@@ -55,10 +60,11 @@ internal object Spread {
     fun snooze(context: Context) = prefs(context).edit().putLong("snoozeUntil", today() + SNOOZE_DAYS).apply()
     private fun done(context: Context) = prefs(context).edit().putBoolean("done", true).apply()
 
-    /** Opens the store page in the Play app, or in the browser without it. */
+    /** Opens the store page in the store's app (Play, or Galaxy Store), or in the browser without it. */
     fun rate(context: Context) {
         done(context)
-        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + context.packageName))
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse(
+            if (galaxy) "samsungapps://ProductDetail/" + context.packageName else "market://details?id=" + context.packageName))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(market) }.onFailure {
             runCatching {

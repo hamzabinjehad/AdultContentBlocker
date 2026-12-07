@@ -178,7 +178,7 @@ internal fun ColumnScope.S3Switches(actions: UnrotSetupActions, refresh: Int) {
                 if (arcs[i] > 0f) drawArc(Brush.sweepGradient(listOf(S3Gold, S3Gold2, S3Gold)), start, 110f * arcs[i], false, Offset(pad, pad), box, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
             }
         }
-        S3Coin18(68.dp, Modifier.graphicsLayer { scaleX = coin.value; scaleY = coin.value })
+        S3AdultEye(78.dp, Modifier.graphicsLayer { scaleX = coin.value; scaleY = coin.value })
     }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (all) stringResource(R.string.s3_sw_closed) else stringResource(R.string.s3_sw_count, count),
@@ -261,26 +261,28 @@ internal fun ColumnScope.S3Sort(
     val free = others + listed.count { it !in strengths }
     Spacer(Modifier.height(12.dp))
     S3Title(stringResource(R.string.s3_sort_title), stringResource(R.string.s3_sort_title_em))
-    Column(Modifier.weight(1f).padding(top = 14.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp, androidx.compose.ui.BiasAlignment.Vertical(-.5f))) {
-    Row(Modifier.padding(bottom = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // The counters sit right under the title and the rows follow (prototype), with no band of air between.
+    Column(Modifier.weight(1f).padding(top = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         listOf(Triple(R.drawable.unlure_obj_pause, breathe, R.string.s3_sort_slow), Triple(R.drawable.unlure_obj_lock, closed, R.string.s3_sort_closed), Triple(R.drawable.unlure_obj_tick, free, R.string.s3_sort_free)).forEach { (art, n, label) ->
             val pop = remember { Animatable(1f) }
             LaunchedEffect(n) { pop.snapTo(1.25f); pop.animateTo(1f, tween(300)) }
-            Column(Modifier.weight(1f).s3Lit(16.dp).padding(vertical = 10.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(painterResource(art), contentDescription = null, modifier = Modifier.size(30.dp))
-                Text(n.toString(), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 24.sp, fontWeight = FontWeight.Normal), color = S3Gold2,
+            Column(Modifier.weight(1f).s3Lit(18.dp).padding(vertical = 12.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(art), contentDescription = null, modifier = Modifier.size(40.dp))
+                Text(n.toString(), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Normal),
+                    color = if (art == R.drawable.unlure_obj_lock && n > 0) S3Ember else S3Gold2,
                     modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value })
-                Text(stringResource(label), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp), color = S3Ink2)
+                Text(stringResource(label), style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.5.sp), color = S3Ink2)
             }
         }
     }
         listed.forEachIndexed { i, pkg -> SortRow(pkg, i, labels, strengths, onStrength, onFree) }
-        if (others > 0 && !more) Row(Modifier.fillMaxWidth().s3Lit(16.dp).clickable(role = Role.Button) { haptics.tick(); more = true }
-            .padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Image(painterResource(R.drawable.unlure_obj_tick), contentDescription = null, modifier = Modifier.size(44.dp))
+        if (others > 0 && !more) Row(Modifier.fillMaxWidth().s3Lit(18.dp).clickable(role = Role.Button) { haptics.tick(); more = true }
+            .padding(horizontal = 14.dp, vertical = 14.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Image(painterResource(R.drawable.unlure_obj_tick), contentDescription = null, modifier = Modifier.size(48.dp))
             Column(Modifier.weight(1f)) {
-                Text(pluralStringResource(R.plurals.s3_sort_others, others, others), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp), color = S3Ink)
-                Text(stringResource(R.string.s3_sort_more), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = S3Ink3)
+                Text(pluralStringResource(R.plurals.s3_sort_others, others, others), style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.5.sp), color = S3Ink)
+                Text(stringResource(R.string.s3_sort_more), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = S3Ink3)
             }
             Text("›", style = MaterialTheme.typography.titleLarge, color = S3Gold2, modifier = Modifier.clearAndSetSemantics {})
         }
@@ -294,10 +296,10 @@ private fun SortRow(pkg: String, i: Int, labels: Map<String, String>, strengths:
     val haptics = rememberHisnHaptics()
     run {
             val strength = strengths[pkg]
-            Row(Modifier.fillMaxWidth().riseIn(i).s3Lit(16.dp).padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                AppIcon(pkg, size = 34.dp)
+            Row(Modifier.fillMaxWidth().riseIn(i).heightIn(min = 72.dp).s3Lit(18.dp).padding(start = 14.dp, end = 9.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppIcon(pkg, size = 40.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(labels[pkg] ?: pkg, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp), color = S3Ink, maxLines = 1)
+                    Text(labels[pkg] ?: pkg, style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.5.sp), color = S3Ink, maxLines = 1)
                     Text(if (strength == null) stringResource(R.string.s3_sort_untouched) else if (strength == SetupPlan.Strength.CLOSE && SetupPlan.closesFeedOnly(pkg)) stringResource(R.string.s3_rule_feed_short) else s3RuleLine(pkg, strength), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = S3Ink3, maxLines = 1)
                 }
                 Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFF151517)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -313,13 +315,13 @@ private fun SortRow(pkg: String, i: Int, labels: Map<String, String>, strengths:
 @Composable
 private fun SortChoice(art: Int, label: String, on: Boolean, onClick: () -> Unit) {
     Column(
-        Modifier.width(52.dp).heightIn(min = 46.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Color(0x33E7C684) else Color.Transparent)
+        Modifier.width(52.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Color(0x33E7C684) else Color.Transparent)
             .drawWithContent { drawContent(); if (on) drawRoundRect(S3Gold, cornerRadius = CornerRadius(9.dp.toPx(), 9.dp.toPx()), style = Stroke(1.5.dp.toPx())) }
             .clickable(role = Role.RadioButton, onClick = onClick).semantics { selected = on }.graphicsLayer { alpha = if (on) 1f else .55f }.padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(painterResource(art), contentDescription = null, modifier = Modifier.size(22.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold), color = if (on) S3Gold2 else S3Ink3, maxLines = 1)
+        Image(painterResource(art), contentDescription = null, modifier = Modifier.size(26.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold), color = if (on) S3Gold2 else S3Ink3, maxLines = 1)
     }
 }
 
@@ -430,17 +432,18 @@ internal fun ColumnScope.S3FirstDay(switchesOn: Int, firstApp: String?, eveningO
     LaunchedEffect(Unit) { delay(120); go = true }
     val bar by animateFloatAsState(if (go) done / 4f else 0f, tween(1000, 300), label = "first day")
     Text(stringResource(R.string.s3_fd_eyebrow).uppercase(appLocale()), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 3.8.sp), color = S3Ink3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 34.dp))
-    S3Title(stringResource(R.string.s3_fd_title), stringResource(R.string.s3_fd_title_em), Modifier.padding(top = 10.dp), center = true)
+    S3Title(stringResource(R.string.s3_fd_title), stringResource(R.string.s3_fd_title_em), Modifier.padding(top = 10.dp), center = true, size = 34.sp)
     Box(Modifier.fillMaxWidth().padding(top = 22.dp).height(3.dp).clip(CircleShape).background(Color(0x1AFFFFFF))) { Box(Modifier.fillMaxWidth(bar).fillMaxHeight().background(S3Gold)) }
     Text(stringResource(R.string.s3_fd_count, done), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = S3Ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
     Column(Modifier.fillMaxWidth().padding(top = 14.dp).s3Lit(20.dp)) {
         items.forEachIndexed { i, (art, text, on) ->
             Row(Modifier.fillMaxWidth().riseIn(i).drawBehind { if (i > 0) drawLine(S3Edge, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-                .padding(horizontal = 12.dp, vertical = 11.dp).semantics(mergeDescendants = true) { stateDescription = if (on) "done" else "" },
+                .padding(horizontal = 12.dp, vertical = 12.dp).semantics(mergeDescendants = true) { stateDescription = if (on) "done" else "" },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                S3Well(art, 56.dp)
+                // Whole brass objects, free-standing (no tile); adult content is the struck eye.
+                S3Obj(art, 60.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(text.first, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.5.sp), color = if (on) S3Gold2 else S3Ink)
+                    Text(text.first, style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp), color = if (on) S3Gold2 else S3Ink)
                     Text(text.second, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = S3Ink2)
                 }
                 S3Seal(on)
@@ -560,7 +563,7 @@ internal fun ColumnScope.S3Plan(
                 }
             }
             if (plan.adult) row("switches", stringResource(R.string.s3_goal_adult),
-                when (switchesOn) { 3 -> stringResource(R.string.s3_plan_adult_all); 0 -> stringResource(R.string.s3_plan_adult_none); else -> stringResource(R.string.s3_plan_adult_some, switchesOn) }, warn = switchesOn == 0) { S3Coin18(36.dp) }
+                when (switchesOn) { 3 -> stringResource(R.string.s3_plan_adult_all); 0 -> stringResource(R.string.s3_plan_adult_none); else -> stringResource(R.string.s3_plan_adult_some, switchesOn) }, warn = switchesOn == 0) { S3AdultEye(40.dp) }
             plan.apps.forEach { (pkg, strength) -> row("firm", labels[pkg] ?: pkg, s3RuleLine(pkg, strength)) { AppIcon(pkg, size = 36.dp) } }
             if (!instead.isNullOrBlank()) row("instead", stringResource(R.string.s3_plan_instead), instead) { Image(painterResource(R.drawable.unlure_obj_star), null, Modifier.size(40.dp)) }
             if (note.isNotBlank()) row("note", stringResource(R.string.s3_plan_note), "“$note”") { Image(painterResource(R.drawable.unlure_obj_notebook), null, Modifier.size(40.dp)) }

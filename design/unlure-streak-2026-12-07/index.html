@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure streak fire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: bright, bouncy and proud, like Duolingo's streak; never shaming.
+IDEA: our own cartoon fire that every clean day feeds, changing colour as it grows, with no last level.
+PICTURE: a big living fire on a day slider, then seven phone screens of the streak flow.
+COLOUR and TYPE: Unlure night #0E0D0B ground, fire orange #FF7A1A, gold #FFC53D; Nunito 800/900, round and friendly.
+LAYOUT: fire and slider first, phones that scroll sideways, then fire colours, how to build it, other apps.
+*/
+:root{color-scheme:dark;--bg:#0d0c0a;--ink:#fff7ea;--dim:rgba(255,247,234,.62);--fire:#ff7a1a;--gold:#ffc53d;--line:rgba(255,247,234,.12);--card:rgba(255,247,234,.05)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;font-weight:600;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.line{border-top:1px solid var(--line)}
+h1{font:900 clamp(32px,5vw,52px)/1.05 Nunito,sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font:900 28px/1.1 Nunito,sans-serif;margin:0 0 14px}
+.lead{color:var(--dim);max-width:64ch;margin:0}
+a{color:var(--gold)}
+small.note{color:var(--dim);font-size:13px}
+/* fire */
+.fire{display:block;overflow:visible}
+.fire .o,.fire .m,.fire .c{transform-box:fill-box;transform-origin:50% 100%}
+.live .o{animation:fo 1.6s ease-in-out infinite}
+.live .m{animation:fm 1.2s ease-in-out infinite}
+.live .c{animation:fc .9s ease-in-out infinite}
+@keyframes fo{0%,100%{transform:scale(1,1) skewX(0)}30%{transform:scale(1.03,.97) skewX(-2deg)}65%{transform:scale(.98,1.04) skewX(2deg)}}
+@keyframes fm{0%,100%{transform:scale(1,1) translateX(0)}50%{transform:scale(1.04,.95) translateX(1.5px)}}
+@keyframes fc{0%,100%{transform:scale(1,1)}50%{transform:scale(.92,1.07)}}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:22px}
+.stage{position:relative;height:380px;display:grid;place-items:center;border-radius:32px;background:radial-gradient(60% 55% at 50% 60%,rgba(255,122,26,.22),transparent 70%),#15120d;border:1px solid var(--line);overflow:hidden}
+.stage .rings{position:absolute;bottom:26px;display:flex;gap:6px}
+.stage .rings i{width:14px;height:14px;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 8px rgba(255,197,61,.7)}
+.num{font:900 clamp(56px,9vw,96px)/1 Nunito,sans-serif;color:var(--fire)}
+.tier{font-weight:800;font-size:20px;margin:4px 0 14px}
+input[type=range]{width:100%;accent-color:var(--fire);height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:inherit;font-size:14px;font-weight:800;border:2px solid var(--line);border-radius:99px;padding:5px 12px;background:none;color:var(--dim);cursor:pointer;min-height:36px}
+.chips button.hit{background:var(--fire);color:#fff;border-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* phones */
+.row{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 4px 18px}
+.shot{flex:none;width:300px;scroll-snap-align:start}
+.cap{font-size:14px;color:var(--dim);margin-top:10px}
+.cap b{color:var(--ink);display:block;font-size:15px;margin-bottom:2px}
+.phone{position:relative;width:300px;height:620px;border-radius:38px;background:#121010;border:1px solid #2a2622;overflow:hidden;box-shadow:0 30px 60px -30px #000}
+.top{display:flex;justify-content:space-between;align-items:center;padding:22px 18px 0;font-weight:900}
+.streakpill{display:flex;align-items:center;gap:4px;font:900 20px/1 Nunito;color:var(--fire)}
+.big{font:900 76px/1 Nunito;text-align:center;color:var(--fire)}
+.bigsub{text-align:center;font:900 24px/1.1 Nunito;color:var(--fire);margin-top:2px}
+.sub{text-align:center;color:var(--dim);font-size:15px;padding:0 24px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:18px 16px 0;padding:12px 8px;border-radius:20px;border:2px solid var(--line);text-align:center;font-size:12px;font-weight:800;color:var(--dim)}
+.week span{display:grid;place-items:center;width:30px;height:30px;margin:4px auto 0;border-radius:50%;background:rgba(255,247,234,.1);color:transparent;font-size:15px}
+.week .d span{background:var(--fire);color:#fff}
+.week .t span{background:var(--fire);color:#fff;animation:pop .5s .9s both}
+.week .r span{background:#5ab8ff;color:#fff}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.go{position:absolute;left:16px;right:16px;bottom:22px;height:54px;border-radius:16px;background:var(--fire);color:#fff;display:grid;place-items:center;font:900 17px Nunito;border:0;box-shadow:0 5px 0 #c4500a;cursor:pointer;letter-spacing:.02em}
+.go.gold{background:var(--gold);color:#3a2400;box-shadow:0 5px 0 #c48d10}
+.go.blue{background:#5ab8ff;box-shadow:0 5px 0 #2a7fc4}
+.roll{display:inline-block;height:76px;overflow:hidden;vertical-align:top}
+.roll span{display:block;transition:transform .8s cubic-bezier(.2,1.4,.4,1)}
+.card{margin:12px 16px 0;padding:12px 14px;border-radius:20px;border:2px solid var(--line);font-size:14px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:6px;margin-top:8px;text-align:center;font-size:12px;font-weight:800}
+.cal i{font-style:normal;height:28px;display:grid;place-items:center;color:var(--dim)}
+.cal i.on{background:rgba(255,122,26,.28);color:#fff}
+.cal i.on.s{border-radius:14px 0 0 14px}.cal i.on.e{border-radius:0 14px 14px 0}.cal i.on.s.e{border-radius:14px}
+.cal i.tdy{background:var(--fire);border-radius:50%;color:#fff}
+.cal i.rest{background:#5ab8ff;border-radius:50%;color:#fff}
+.bar{height:14px;border-radius:9px;background:rgba(255,247,234,.1);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ff7a1a,#ffc53d)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 16px 0}
+.duo>div{border:2px solid var(--line);border-radius:18px;padding:10px;display:flex;align-items:center;gap:8px;font-size:13px}
+.duo b{display:block;font:900 20px/1 Nunito}
+.rays{position:absolute;left:50%;top:180px;width:520px;height:520px;margin:-260px 0 0 -260px;background:repeating-conic-gradient(rgba(255,197,61,.16) 0 8deg,transparent 8deg 20deg);border-radius:50%;animation:spin 18s linear infinite;mask:radial-gradient(circle,#000 20%,transparent 65%);-webkit-mask:radial-gradient(circle,#000 20%,transparent 65%)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.share{margin:14px 40px 0;border-radius:22px;padding:12px;background:linear-gradient(160deg,#3a1e08,#1a0f06);border:2px solid rgba(255,197,61,.4);text-align:center;font-weight:900}
+.lad{margin:12px 14px 0;display:grid;gap:6px}
+.lad div{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:16px;border:2px solid var(--line);font-size:14px}
+.lad b{font:900 17px/1 Nunito;width:48px}
+.lad .lock{opacity:.4}
+.lad .now{border-color:var(--fire);background:rgba(255,122,26,.1)}
+.wall{position:absolute;inset:0;background:linear-gradient(#3b4a5c,#1a2230 60%,#10151d)}
+.lockt{position:relative;text-align:center;color:#fff;padding-top:54px;font:300 64px/1 system-ui}
+.lockd{position:relative;text-align:center;color:#dfe6ef;font-size:15px;margin-top:6px}
+.note-card{position:relative;margin:26px 12px 0;padding:12px 14px;border-radius:20px;background:rgba(30,30,30,.75);display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;color:#fff}
+.note-card .ic{width:38px;height:38px;border-radius:9px;background:#1b1209;display:grid;place-items:center}
+.widget{position:relative;margin:22px auto 0;width:150px;height:150px;border-radius:30px;background:linear-gradient(160deg,#2b170a,#120b06);border:1px solid #4a2a12;display:grid;place-items:center;text-align:center}
+.sb{display:flex;justify-content:space-between;padding:12px 24px 0;font:800 13px/1 Nunito;color:#fff;position:relative;z-index:3}
+.sb i{font-style:normal;letter-spacing:1px;font-size:11px}
+.sparks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sparks i{position:absolute;bottom:30%;width:5px;height:5px;border-radius:50%;background:#ffd27a;box-shadow:0 0 8px #ff9a2a;opacity:0;animation:spark 2.6s linear infinite}
+@keyframes spark{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-170px)}}
+.conf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.conf i{position:absolute;top:-12px;width:7px;height:12px;border-radius:2px;animation:fall 3.4s linear infinite}
+@keyframes fall{to{transform:translateY(660px) rotate(540deg)}}
+.plus{position:absolute;left:50%;top:250px;transform:translateX(30px);font:900 26px Nunito;color:var(--gold);opacity:0}
+.plus.go1{animation:plus 1.4s .9s ease-out both}
+@keyframes plus{0%{opacity:0;transform:translate(30px,10px)}30%{opacity:1}100%{opacity:0;transform:translate(40px,-50px)}}
+.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bump{0%{transform:scale(.7)}100%{transform:scale(1)}}
+.lad .lock{position:relative}
+.lad .lock::after{content:"";position:absolute;right:12px;top:50%;width:12px;height:10px;margin-top:-3px;border-radius:2px;background:var(--dim)}
+.lad .lock::before{content:"";position:absolute;right:14px;top:50%;width:8px;height:9px;margin-top:-11px;border:2px solid var(--dim);border-bottom:0;border-radius:6px 6px 0 0}
+.lad .lock .fire{filter:saturate(.55) brightness(.75)}
+.lad small{display:block;color:var(--dim);font-size:11px}
+.mini{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.mini span{width:26px;height:26px;border-radius:50%;background:rgba(255,247,234,.1);display:grid;place-items:center;font-size:12px;color:#fff;font-weight:900}
+.mini .d{background:var(--fire)}.mini .r{background:#5ab8ff}.mini .x{background:#4a4540}
+.circ{position:relative;margin:14px auto 0;width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;text-align:center;color:#fff;font:900 16px/1 Nunito}
+.snd{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font:800 14px Nunito;color:var(--ink);background:none;border:2px solid var(--line);border-radius:99px;padding:8px 14px;cursor:pointer;min-height:40px}
+.fire .lk{transform-box:fill-box;transform-origin:50% 100%}
+.live .lk{animation:lick 1.8s ease-in-out infinite}
+@keyframes lick{0%{opacity:0;transform:translateY(6px) scale(.6)}30%{opacity:1}100%{opacity:0;transform:translateY(-14px) scale(.3)}}
+.stage{cursor:pointer}
+.burst{position:absolute;left:50%;top:55%;width:6px;height:6px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px #ff9a2a;animation:burst .8s ease-out forwards;pointer-events:none}
+@keyframes burst{to{transform:translate(var(--bx),var(--by));opacity:0}}
+.tap{position:absolute;top:14px;right:16px;font-size:13px;color:var(--dim)}
+.grow{display:inline-flex;align-items:center;gap:6px;margin:14px 8px 0 0;font:800 14px Nunito;color:#fff;background:var(--fire);border:0;border-radius:99px;padding:9px 16px;cursor:pointer;min-height:40px;box-shadow:0 4px 0 #c4500a}
+.dim2{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:10px;right:10px;top:84px;border-radius:24px;background:#1c1916;border:2px solid #2e2924;padding:14px;box-shadow:0 20px 40px rgba(0,0,0,.6);animation:drop .5s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+.sheet .caret{position:absolute;top:-9px;right:34px;width:16px;height:16px;background:#1c1916;border-left:2px solid #2e2924;border-top:2px solid #2e2924;transform:rotate(45deg)}
+.wk2{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;font-weight:800;color:var(--dim);gap:2px;margin-top:10px}
+.wk2 span{display:grid;place-items:center;width:26px;height:26px;margin:3px auto 0;border-radius:50%;background:rgba(255,247,234,.1);font-size:12px;color:#fff}
+.wk2 .d span{background:var(--fire)}.wk2 .r span{background:#5ab8ff}.wk2 .t span{background:none;border:2px dashed var(--fire)}
+.pair{display:flex;justify-content:center;align-items:flex-end;gap:0;margin-top:44px;position:relative}
+.pair>div{text-align:center}
+.pair b{display:block;font:900 30px/1 Nunito}
+.pair small{color:var(--dim);font-size:12px}
+.link{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);font-size:22px}
+.story{position:absolute;inset:44px 24px 96px;border-radius:26px;background:radial-gradient(70% 45% at 50% 42%,rgba(79,168,255,.35),transparent 70%),linear-gradient(170deg,#0d1b33,#08101f);border:2px solid #23406e;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.story .brand{position:absolute;bottom:16px;font-size:13px;color:#9fc4ff;font-weight:800}
+.states{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.states button{font:800 14px Nunito;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:#181512;color:var(--ink);cursor:pointer;min-height:40px}
+.states button.on{border-color:var(--fire);background:rgba(255,122,26,.14)}
+.stage .rays{top:55%;opacity:0;transition:opacity .4s}.stage.ms .rays{opacity:1}
+.tabs{display:flex;gap:4px;background:rgba(255,247,234,.07);border-radius:12px;padding:3px;margin-bottom:8px}
+.tabs button{flex:1;font:800 12px Nunito;border:0;border-radius:9px;padding:6px;background:none;color:var(--dim);cursor:pointer}
+.tabs button.on{background:var(--fire);color:#fff}
+.year{display:grid;gap:3px;margin-top:4px}
+.year div{display:grid;grid-template-columns:22px repeat(31,1fr);gap:1.5px;align-items:center;font-size:9px;color:var(--dim)}
+.year i{aspect-ratio:1;border-radius:2px;background:rgba(255,247,234,.08)}
+.year i.l{background:var(--fire)}.year i.r{background:#5ab8ff}.year i.x{background:#4a4540}.year i.n{background:none}
+.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:150px;height:34px;border-radius:20px;background:#000;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:4;color:var(--fire);font:900 15px Nunito}
+.live-act{position:relative;margin:24px 12px 0;padding:14px;border-radius:24px;background:rgba(20,16,12,.85);color:#fff}
+.live-act .bar{height:8px}
+.cel{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin-top:16px}
+.cel div{flex:none;width:86px;border:2px solid var(--line);border-radius:16px;padding:8px 4px;text-align:center;font-size:12px;color:var(--dim)}
+.cel b{display:block;font:900 20px/1.1 Nunito;color:var(--ink)}
+.cel .done{border-color:rgba(255,122,26,.6)}.cel .done b{color:var(--fire)}
+/* lower */
+.list{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.app{border:2px solid var(--line);border-radius:20px;padding:16px 18px}
+.app h3{margin:0 0 4px;font-size:17px;font-weight:900}.app p{margin:0;color:var(--dim);font-size:15px}
+.app .t{color:var(--gold);font-size:14px;margin-top:8px}
+.app.win{border-color:var(--fire)}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.tiers div{border:2px solid var(--line);border-radius:20px;padding:14px 8px;text-align:center}
+.tiers b{display:block;font:900 22px/1.1 Nunito;margin-top:6px}.tiers small{color:var(--dim)}
+.take li{margin:0 0 10px;max-width:72ch}.take b{color:var(--gold)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.stage{height:300px}}
+@media(prefers-reduced-motion:reduce){.live .o,.live .m,.live .c,.rays,.week .t span{animation:none}}
+</style>
+</head>
+<body>
+
+<section class="band">
+  <h1>A streak fire, Duolingo style</h1>
+  <p class="lead">A bright fire next to your day count, fed by every clean day. It changes colour as it grows and has no last level. Drag the day.</p>
+  <div class="hero">
+    <div class="stage" id="stage" role="button" tabindex="0" aria-label="Tap the fire"><div class="rays"></div><span class="tap">Tap the fire</span><div class="sparks" data-sparks="14"></div><div id="heroFire"></div><div class="rings" id="rings"></div></div>
+    <div>
+      <div class="num" id="hNum">23</div>
+      <div class="tier" id="hTier"></div>
+      <input type="range" id="day" min="0" max="1500" value="23" aria-label="Days in a row">
+      <div class="chips" id="chips"></div>
+      <button class="grow" id="grow" type="button">▶ Watch it grow</button><button class="snd" id="snd" type="button">♪ Streak sound</button>
+      <div class="states" id="states" aria-label="Fire states"><button type="button" data-s="burn" class="on">Burning</button><button type="button" data-s="up">Day up</button><button type="button" data-s="ms">Milestone</button><button type="button" data-s="rest">Rest day</button><button type="button" data-s="out">Went out</button><button type="button" data-s="back">Comeback</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="band line">
+  <h2>On the phone</h2>
+<div class="row">
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div class="top"><span style="font-size:24px">Today</span><span class="streakpill" data-fire="orange" data-size="26">23</span></div>
+      <img src="img/jar.webp" alt="" style="mix-blend-mode:lighten;display:block;width:250px;margin:30px auto 0">
+      <div class="sub" style="margin-top:6px">Oak · day 23</div>
+    </div>
+    <div class="cap"><b>1 · Always on top</b>The fire and the number sit at the top of Today from day 1. Tap to open your streak.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div class="top"><span style="font-size:24px">Today</span><span class="streakpill" data-fire="orange" data-size="26">23</span></div>
+      <img src="img/jar.webp" alt="" style="mix-blend-mode:lighten;display:block;width:250px;margin:30px auto 0">
+      <div class="dim2"></div>
+      <div class="sheet"><span class="caret"></span>
+        <div style="display:flex;align-items:center;gap:10px"><span data-fire="orange" data-size="44"></span><div><div style="font:900 26px/1 Nunito;color:var(--fire)">23 days</div><div style="font-size:13px;color:var(--dim)">Flame · gold in 7 days</div></div></div>
+        <div class="wk2"><div class="d">M<span>✓</span></div><div class="d">T<span>✓</span></div><div class="d">W<span>✓</span></div><div class="t">T<span></span></div><div>F<span></span></div><div>S<span></span></div><div>S<span></span></div></div>
+        <div style="font-size:13px;margin-top:12px">Today counts at midnight · <b>14 h left</b><div class="bar" style="height:8px"><i style="width:42%"></i></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:13px"><span><span data-fire="blue" data-size="16"></span> 2 rest days</span><span style="color:var(--fire);font-weight:900">See streak ›</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>2 · Quick look</b>Tap the fire for a small card: this week, how long until today counts, rest days. One more tap opens the full streak.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone" id="extend"><div class="sb"><span>9:41</span><i>●●● ▮</i></div><div class="sparks" data-sparks="10"></div><div class="plus" id="plus">+1</div>
+      <div style="margin:40px auto 0;width:150px;position:relative" data-fire="orange" data-size="150"></div>
+      <div class="big"><span class="roll"><span id="rollIn">22<br>23</span></span></div>
+      <div class="bigsub">day streak!</div>
+      <div class="week" id="wk"></div>
+      <div class="sub" style="margin-top:14px">Yesterday stayed clean. Your fire grew.</div>
+      <button class="go" id="replay" type="button">CONTINUE</button>
+    </div>
+    <div class="cap"><b>3 · Streak extended</b>The first time you open the app each day: the fire bounces, the number rolls up, today's circle pops. Tap Continue to see it again.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div class="top"><span>✕</span><span>Streak</span><span></span></div>
+      <div style="display:flex;align-items:center;gap:12px;padding:16px 18px 0"><div data-fire="orange" data-size="64"></div><div><div style="font:900 40px/1 Nunito;color:var(--fire)">23</div><div style="font-weight:800">day streak</div></div></div>
+      <div class="card"><div class="tabs" id="calTabs"><button type="button" class="on" data-v="m">Month</button><button type="button" data-v="y">Year</button></div><div id="mView"><div style="display:flex;justify-content:space-between"><b>December</b><span style="color:var(--dim)">23 days</span></div><div class="cal" id="cal"></div></div><div id="yView" hidden><div style="display:flex;justify-content:space-between"><b>2026</b><span style="color:var(--dim)">61 clean days</span></div><div class="year" id="year"></div></div></div>
+      <div class="card">Streak goal: <b>30 days</b> · 7 to go<div class="bar"><i style="width:77%"></i></div></div>
+      <div class="duo"><div><span data-fire="blue" data-size="30"></span><div><b>2</b>rest days<small style="display:block;color:var(--dim);font-size:11px">+1 in 5 days</small></div></div><div><span data-fire="orange" data-size="30"></span><div><b>23</b>longest</div></div></div>
+    </div>
+    <div class="cap"><b>4 · Your streak</b>Big number, a calendar where the run is one orange band, a goal bar, rest days and your longest streak.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div class="rays"></div><div class="conf" id="conf"></div>
+      <div style="position:relative;margin:70px auto 0;width:160px" data-fire="gold" data-size="160"></div>
+      <div class="big" style="color:var(--gold);position:relative">30</div>
+      <div class="bigsub" style="color:var(--gold)">day streak!</div>
+      <div class="sub" style="margin-top:6px">Your fire turned gold.</div>
+      <div class="share"><span data-fire="gold" data-size="22"></span> 30 days on Unlure</div>
+      <button class="go gold" type="button">SHARE</button>
+    </div>
+    <div class="cap"><b>5 · Milestone</b>At 7, 30, 100, 365 days the fire changes colour, light rays spin, confetti and a sound. The share card shows only the number.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div class="story"><div class="sparks" data-sparks="8"></div><span data-fire="blue" data-size="120"></span><div style="font:900 64px/1 Nunito;color:#8fd0ff;margin-top:6px">100</div><div style="font:900 20px Nunito;color:#d4efff">days strong</div><div class="brand">unlure.app</div></div>
+      <button class="go blue" type="button">SHARE TO STORY</button>
+    </div>
+    <div class="cap"><b>6 · Story card</b>A 9:16 card for Instagram or WhatsApp in the fire's colour. Only the number and "days strong": nothing about what you quit.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div class="top"><span>✕</span><span>Friend fire</span><span></span></div>
+      <div class="pair"><div><span data-fire="orange" data-size="90"></span><b style="color:var(--fire)">23</b><small>You</small></div><div style="margin-left:-14px"><span data-fire="gold" data-size="90"></span><b style="color:var(--gold)">41</b><small>Sam</small></div></div>
+      <div class="card" style="text-align:center;margin-top:18px">Together: <b style="font-size:20px">12 days</b><br><small class="note">both clean every day since you joined</small></div>
+      <div class="wk2" style="margin:12px 16px 0"><div class="d">M<span>✓</span></div><div class="d">T<span>✓</span></div><div class="d">W<span>✓</span></div><div class="t">T<span></span></div><div>F<span></span></div><div>S<span></span></div><div>S<span></span></div></div>
+      <button class="go" type="button">SEND A CHEER</button>
+    </div>
+    <div class="cap"><b>7 · Friend fire (optional)</b>With the partner you invite: both fires, a shared run, a cheer. They see only numbers, never what you blocked.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div class="top"><span>✕</span><span>Fires</span><span></span></div>
+      <div class="lad" id="lad"></div>
+    </div>
+    <div class="cap"><b>8 · No last level</b>New fire colours up to a year, then a crown, then a ring for every year after.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div style="margin:64px auto 0;width:140px" data-fire="blue" data-size="140"></div>
+      <div class="big" style="color:#5ab8ff;font-size:56px">Rest day</div>
+      <div class="sub" style="margin-top:8px">You slipped yesterday. A rest day kept your 23-day streak safe.</div>
+      <div class="mini"><span class="d">✓</span><span class="d">✓</span><span class="r">❄</span><span></span><span></span><span></span><span></span></div>
+      <div class="duo" style="margin-top:20px"><div><b>23</b>still safe</div><div><b>1</b>rest day left</div></div>
+      <button class="go blue" type="button">BREATHE, THEN CONTINUE</button>
+    </div>
+    <div class="cap"><b>9 · Rest day (our freeze)</b>The fire turns ice blue instead of dying. You earn a rest day every 7 clean days and can hold 2 (3 with Plus). Used with a breath and one line. Never sold.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div style="margin:50px auto 0;width:130px" data-fire="grey" data-size="130"></div>
+      <div class="big" style="color:#c9c3bc;font-size:44px">Your fire went out</div>
+      <div class="sub" style="margin-top:8px">No rest days were left. It happens. Your record stays.</div>
+      <div class="duo" style="margin-top:18px"><div><b>23</b>longest</div><div><b>61</b>clean days</div></div>
+      <div class="mini"><span class="d">✓</span><span class="d">✓</span><span class="x">✕</span><span></span><span></span><span></span><span></span></div>
+      <button class="go" type="button">LIGHT A NEW FIRE</button>
+    </div>
+    <div class="cap"><b>10 · Fire went out</b>Only when no rest days are left. Grey fire, no red, no shame: your longest streak and total clean days stay forever, and one tap lights a new fire.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div style="margin:56px auto 0;width:130px;position:relative" data-fire="orange" data-size="130"></div>
+      <div class="big" style="font-size:60px">3</div>
+      <div class="bigsub">day comeback!</div>
+      <div class="card" style="margin-top:16px">Beat your best: <b>23 days</b> · 20 to go<div class="bar"><i style="width:13%"></i></div></div>
+      <div class="mini"><span class="x">✕</span><span class="d">✓</span><span class="d">✓</span><span class="d">✓</span><span></span><span></span><span></span></div>
+      <button class="go" type="button">CONTINUE</button>
+    </div>
+    <div class="cap"><b>11 · Comeback</b>After a fire goes out, the first days are a comeback, with their own screen and a bar to beat your best. Coming back is celebrated, not just starting over.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="wall"></div>
+      <div class="island"><span data-fire="orange" data-size="18"></span><span>23</span></div>
+      <div class="lockt" style="padding-top:64px">22:40</div>
+      <div class="lockd">Monday 7 December</div>
+      <div class="live-act"><div style="display:flex;align-items:center;gap:10px"><span data-fire="orange" data-size="40"></span><div style="flex:1"><div style="font:900 22px/1 Nunito;color:var(--fire)">23 days</div><div style="font-size:13px;color:#c6ccd4">Hard hours · protected until 01:00</div></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:10px;color:#c6ccd4"><span>Day 24 counts in</span><b style="color:#fff">1 h 20 m</b></div><div class="bar"><i style="width:94%"></i></div></div>
+    </div>
+    <div class="cap"><b>12 · Live on the lock screen</b>iPhone: during your hard hours, a Live Activity and the Dynamic Island show the fire and the countdown to midnight. Android: an ongoing notification does the same.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone"><div class="sb"><span>9:41</span><i>●●● ▮</i></div>
+      <div class="wall"></div>
+      <div class="lockt">21:30</div>
+      <div class="lockd">Monday 7 December</div>
+      <div class="note-card"><span class="ic" data-fire="orange" data-size="28"></span><div><b>Unlure</b><br>23 days! Keep your fire burning tonight.</div></div>
+      <div style="display:flex;gap:14px;justify-content:center;align-items:center;position:relative"><div class="circ"><div><span data-fire="orange" data-size="22"></span><br>23</div></div></div>
+      <div class="widget"><div><div data-fire="orange" data-size="64" style="margin:0 auto"></div><div style="font:900 34px/1 Nunito;color:var(--fire)">23</div></div></div>
+    </div>
+    <div class="cap"><b>13 · Nudge and widgets</b>One evening line before the hard hours, plus a widget with the fire. Never mentions adult content.</div>
+  </div>
+
+</div>
+</section>
+
+<section class="band line">
+  <h2>Fire colours</h2>
+  <div class="tiers" id="tiers"></div>
+  <h2 style="margin-top:32px">Celebrations ahead</h2>
+  <p class="lead">Lots of early wins, then one every 50 or 100 days, and every year. The list never ends.</p>
+  <div class="cel" id="cel"></div>
+</section>
+
+<section class="band line">
+  <h2>How to make it feel premium</h2>
+  <div class="list">
+    <div class="app win"><h3>Rive · both phones</h3><p>The tool for this cartoon style: one small vector file for Android (API 21+) and iOS, with a state machine for idle, bounce, colour change and going ice blue, driven by the day count.</p><p class="t">Best result. Needs the fire animated once in Rive.</p></div>
+    <div class="app win"><h3>Our own vector fire · both phones</h3><p>The same three-layer shape as on this page, drawn with Compose Path and SwiftUI Shape, flickering with simple animation. Works on every supported phone, no library.</p><p class="t">Ship this first, swap in Rive later.</p></div>
+    <div class="app"><h3>Lottie · both phones</h3><p>Fine for this flat style too, and there are ready-made flames, but no state machine, so colour changes and the number need extra code.</p><p class="t">Second choice.</p></div>
+    <div class="app"><h3>Confetti, sound, haptics</h3><p>Konfetti (Android) and a small particle view (iOS) for milestones, a short "whoosh" sound, a haptic thump when the number rolls.</p><p class="t">Yes: this is what makes it feel expensive.</p></div>
+  </div>
+  <p><small class="note">Sources: <a href="https://rive.app/marketplace/27337-51650-dynamic-streak-fire/">Rive streak fire</a> · <a href="https://blog.duolingo.com/streak-milestone-design-animation/">Duolingo milestone animation</a> · <a href="https://rive.app/blog/duolingo-s-ai-powered-video-call-brings-lily-to-life">Duolingo on Rive</a></small></p>
+</section>
+
+<section class="band line">
+  <h2>What we take from other apps</h2>
+  <div class="list">
+    <div class="app"><h3>Duolingo</h3><p>Fire and number always on top, "streak extended" screen with the week row, calendar, freeze, milestone animation.</p><p class="t">Take all of it, with our own fire.</p></div>
+    <div class="app"><h3>I Am Sober · NoMo</h3><p>Live clock, milestone coins, hold to check in.</p><p class="t">Take: milestones you can see ahead.</p></div>
+    <div class="app"><h3>Snapchat</h3><p>🔥 with an hourglass warning, paid restore.</p><p class="t">Refuse: paying to save a streak.</p></div>
+  </div>
+  <p class="lead" style="margin-top:20px">Duolingo says people who reach 7 days are 2.4× more likely to come back the next day. A Mobbin study of 859 streak designs says one missed day barely changes whether a habit sticks, so rest days protect the run.</p>
+  <p><small class="note">Sources: <a href="https://blog.duolingo.com/how-duolingo-streak-builds-habit">Duolingo blog</a> · <a href="https://blog.duolingo.com/improving-the-streak">Improving the streak</a> · <a href="https://mobbin.com/blog/streaks-are-about-losing-a-study-of-859-streak-designs">Mobbin, 859 streak designs</a></small></p>
+</section>
+
+<section class="band line">
+  <h2>The rules</h2>
+  <ul class="take">
+    <li><b>Counts clean days</b> in a row, the same run the trees use.</li>
+    <li><b>Rest days:</b> earned every 7 clean days, hold up to 2 (3 with Plus), used with a breath and one line. Never sold. Earning them is a second reason to stay clean all week.</li>
+    <li><b>Longest streak and total clean days</b> never go down.</li>
+    <li><b>Private:</b> share card, widget and nudges show only the number.</li>
+    <li><b>Our own fire</b>, not Duolingo's drawing; replaces the leaf chip on Android and iPhone.</li>
+  </ul>
+  <p><small class="note">Mockup only, not built. Day 23 is sample data. The earlier lantern idea is kept in lantern.html.</small></p>
+</section>
+
+<script>
+{
+const T={orange:["#ff5a1f","#ff8a1f","#ffb52e","#ffe08a","#fff6d8"],gold:["#f29a00","#ffc21a","#ffd84d","#fff0a8","#ffffff"],blue:["#2f86ff","#4fa8ff","#8fd0ff","#d4efff","#ffffff"],purple:["#8a3cff","#b05cff","#e08aff","#f6d4ff","#ffffff"],rainbow:["#ff3d7f","#ff8a1f","#ffd84d","#fff0a8","#ffffff"],grey:["#5b5652","#77716b","#9a948d","#c9c3bc","#e8e3dc"]};
+let n=0;
+const fire=(tier,size,live=true,crown=false)=>{const c=T[tier],id="g"+(n++);
+ return `<svg class="fire ${live?"live":""}" width="${size}" height="${size*1.2}" viewBox="0 0 100 120" aria-hidden="true">
+ <defs><linearGradient id="${id}a" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>
+ <linearGradient id="${id}b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c[2]}"/><stop offset="1" stop-color="${c[3]}"/></linearGradient>
+ <radialGradient id="${id}s" cx=".5" cy=".9" r=".6"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+ <radialGradient id="${id}g" cx=".5" cy=".62" r=".5"><stop offset="0" stop-color="${c[1]}" stop-opacity=".55"/><stop offset="1" stop-color="${c[1]}" stop-opacity="0"/></radialGradient></defs>
+ ${live&&size>=60?`<ellipse cx="50" cy="72" rx="56" ry="56" fill="url(#${id}g)"/>`:""}
+ <ellipse cx="50" cy="117" rx="30" ry="3.5" fill="#000" opacity=".35"/>
+ ${crown?`<path d="M30 14 L38 2 L46 12 L50 0 L54 12 L62 2 L70 14 Z" fill="#ffd84d" stroke="#c48d10" stroke-width="2" stroke-linejoin="round"/>`:""}
+ <path class="o" fill="url(#${id}a)" d="M50 8C58 26 82 36 85 64C88 94 70 116 50 116C30 116 12 101 14 75C15 59 24 49 31 41C32 53 37 59 43 61C39 41 44 23 50 8Z"/>
+ <path class="o" fill="url(#${id}s)" d="M50 8C58 26 82 36 85 64C88 94 70 116 50 116C30 116 12 101 14 75C15 59 24 49 31 41C32 53 37 59 43 61C39 41 44 23 50 8Z"/>
+ ${size>=60?`<path class="lk" fill="${c[1]}" d="M76 30C79 36 82 39 82 44C82 48 79 50 76 50C73 50 70 48 70 44C70 39 74 36 76 30Z"/>`:""}
+ <path class="m" fill="url(#${id}b)" d="M52 42C58 56 72 63 72 83C72 101 62 111 50 111C38 111 28 101 29 87C30 75 38 69 42 63C44 73 48 77 52 77C50 65 48 53 52 42Z"/>
+ <path d="M30 70C29 60 34 52 38 47" stroke="#fff" stroke-opacity=".45" stroke-width="5" stroke-linecap="round" fill="none"/>
+ <path class="c" fill="${c[4]}" d="M50 76C56 84 62 89 62 97C62 104 56 108 50 108C44 108 38 104 38 97C38 90 44 84 50 76Z"/></svg>`};
+const tierOf=d=>d<=0?["grey","not lit yet"]:d<7?["orange","Spark"]:d<30?["orange","Flame"]:d<100?["gold","Gold fire"]:d<200?["blue","Blue fire"]:d<365?["purple","Violet fire"]:["rainbow",d>=730?`Crown · ${Math.floor(d/365)} rings`:"Crown"];
+const TIERNAMES=[[1,"Spark"],[7,"Flame"],[30,"Gold fire"],[100,"Blue fire"],[200,"Violet fire"],[365,"Crown"]];
+document.querySelectorAll("[data-fire]").forEach(el=>{const s=+el.dataset.size;const html=fire(el.dataset.fire,s,s>=40);
+ if(el.classList.contains("streakpill"))el.insertAdjacentHTML("afterbegin",html);else el.innerHTML=html});
+
+// hero
+const r=document.getElementById("day"),MILES=[1,7,30,100,200,365,730,1095];
+let sound=()=>{};
+let lastTier="";
+const draw=()=>{const d=+r.value,[t,name]=tierOf(d);
+ const size=Math.round(120+Math.min(1,Math.log10(d+1)/3)*110);
+ const hf=document.getElementById("heroFire");hf.innerHTML=fire(t,size,d>0,d>=365);
+ const key=t+(d>=365);if(lastTier&&key!==lastTier){hf.classList.remove("bump");void hf.offsetWidth;hf.classList.add("bump")}lastTier=key;
+ document.querySelector("#stage .sparks").style.display=d>=7?"":"none";
+ document.getElementById("hNum").textContent=d.toLocaleString();
+ document.getElementById("hNum").style.color=d<=0?"#77716b":T[t][1];
+ const nx=TIERNAMES.find(x=>x[0]>d);const nxt=nx?`next: ${nx[1]} in ${nx[0]-d} ${nx[0]-d===1?"day":"days"}`:`next ring in ${365-d%365} days`;
+ document.getElementById("hTier").innerHTML=`${d===1?"day":"days"} · <span style="color:${d<=0?"#9a948d":T[t][1]}">${name}</span><br><small class="note">${nxt}</small>`;
+ const yrs=Math.floor(d/365);document.getElementById("rings").innerHTML=Array.from({length:Math.min(yrs,8)},()=>"<i></i>").join("");
+ document.getElementById("chips").innerHTML=[0,...MILES].map(m=>`<button type="button" data-d="${m}" class="${d>=m&&m>0?"hit":""}">${m}</button>`).join("")};
+const setState=st=>{document.querySelectorAll("#states button").forEach(b=>b.classList.toggle("on",b.dataset.s===st));
+ const hf=document.getElementById("heroFire"),num=document.getElementById("hNum"),tier=document.getElementById("hTier");stage.classList.remove("ms");
+ if(st==="burn"){draw();return}
+ if(st==="up"){r.value=+r.value+1;draw();burst();return}
+ if(st==="ms"){const nx=TIERNAMES.find(x=>x[0]>+r.value);r.value=nx?nx[0]:Math.ceil((+r.value+1)/365)*365;draw();stage.classList.add("ms");burst();return}
+ if(st==="rest"){hf.innerHTML=fire("blue",180);num.style.color="#4fa8ff";tier.innerHTML=`days · <span style="color:#4fa8ff">Rest day</span><br><small class="note">yesterday slipped, the streak is safe</small>`;return}
+ if(st==="out"){hf.innerHTML=fire("grey",150,false);num.textContent="0";num.style.color="#77716b";tier.innerHTML=`<span style="color:#9a948d">Went out</span><br><small class="note">longest ${(+r.value).toLocaleString()} days stays forever</small>`;return}
+ if(st==="back"){hf.innerHTML=fire("orange",130);num.textContent="3";num.style.color="#ff8a1f";tier.innerHTML=`days · <span style="color:#ff8a1f">Comeback</span><br><small class="note">${Math.max(1,+r.value-3)} days to beat your best</small>`;sound()}};
+r.addEventListener("input",()=>{setState("burn")});
+const stage=document.getElementById("stage");
+const burst=()=>{const hf=document.getElementById("heroFire");hf.classList.remove("bump");void hf.offsetWidth;hf.classList.add("bump");
+ for(let i=0;i<18;i++){const b=document.createElement("i");b.className="burst";const a=Math.random()*Math.PI*2,dd=60+Math.random()*90;b.style.setProperty("--bx",Math.cos(a)*dd+"px");b.style.setProperty("--by",Math.sin(a)*dd-40+"px");stage.appendChild(b);setTimeout(()=>b.remove(),850)}sound()};
+stage.addEventListener("click",burst);stage.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();burst()}});
+let growing=null;
+document.getElementById("grow").addEventListener("click",()=>{clearInterval(growing);let d=0,prev="";r.value=0;draw();
+ growing=setInterval(()=>{d=d<30?d+1:d<100?d+3:d<400?d+6:d+12;if(d>1100){clearInterval(growing);return}r.value=d;draw();const k=tierOf(d)[1].split(" ")[0];if(prev&&k!==prev)sound();prev=k},70)});
+document.getElementById("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){r.value=b.dataset.d;setState("burn")}});
+document.getElementById("states").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setState(b.dataset.s)});
+draw();
+
+// streak extended
+const days=["M","T","W","T","F","S","S"],wk=document.getElementById("wk");
+const play=()=>{wk.innerHTML=days.map((x,i)=>`<div class="${i<3?"d":""} ${i===3?"t":""}">${x}<span>${i<=3?"✓":""}</span></div>`).join("");
+ const ri=document.getElementById("rollIn");ri.style.transition="none";ri.style.transform="translateY(0)";
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{ri.style.transition="";ri.style.transform="translateY(-76px)"}));
+ const pl=document.getElementById("plus");pl.classList.remove("go1");void pl.offsetWidth;pl.classList.add("go1")};
+document.getElementById("rollIn").style.lineHeight="76px";
+document.getElementById("replay").addEventListener("click",()=>{play();sound()});
+setTimeout(play,600);
+
+document.getElementById("cel").innerHTML=[1,3,7,14,21,30,50,75,100,150,200,250,300,365,400,500,600,730,1000,1095].map(d=>`<div class="${d<=23?"done":""}"><b>${d.toLocaleString()}</b>${d<=23?"done":d===30?"next":"day"+(d===1?"":"s")}</div>`).join("")+`<div><b>∞</b>every year</div>`;
+// sparks and confetti
+document.querySelectorAll("[data-sparks]").forEach(el=>{el.innerHTML=Array.from({length:+el.dataset.sparks},(_,i)=>`<i style="left:${38+Math.random()*24}%;--dx:${(Math.random()-.5)*60}px;animation-delay:${(Math.random()*2.6).toFixed(2)}s"></i>`).join("")});
+const cols=["#ffc53d","#ff7a1a","#fff0a8","#ff5a1f","#ffd84d"];
+document.getElementById("conf").innerHTML=Array.from({length:28},(_,i)=>`<i style="left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${(Math.random()*3.4).toFixed(2)}s;animation-duration:${(2.8+Math.random()*1.6).toFixed(2)}s"></i>`).join("");
+// sound: a soft whoosh then a bright two-note chime, made in the browser
+sound=()=>{try{const a=new (window.AudioContext||window.webkitAudioContext)(),t=a.currentTime;
+ const len=a.sampleRate*.5,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ const ns=a.createBufferSource();ns.buffer=b;const bp=a.createBiquadFilter();bp.type="bandpass";bp.frequency.setValueAtTime(400,t);bp.frequency.exponentialRampToValueAtTime(2400,t+.4);const ng=a.createGain();ng.gain.setValueAtTime(.0001,t);ng.gain.exponentialRampToValueAtTime(.35,t+.15);ng.gain.exponentialRampToValueAtTime(.0001,t+.5);ns.connect(bp).connect(ng).connect(a.destination);ns.start(t);
+ [[784,.42],[1175,.56]].forEach(([f,at])=>{const o=a.createOscillator(),g=a.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(.25,t+at+.02);g.gain.exponentialRampToValueAtTime(.0001,t+at+.6);o.connect(g).connect(a.destination);o.start(t+at);o.stop(t+at+.7)})}catch(e){}};
+document.getElementById("snd").addEventListener("click",sound);
+
+// calendar: Dec 2026 starts on Tuesday; days 1-23 lit, day 7 rest, today 24
+let cal=["M","T","W","T","F","S","S"].map(x=>`<i>${x}</i>`).join("")+"<i></i>";
+for(let d=1;d<=31;d++){const col=(d)%7;let cls="";
+ if(d===24)cls="tdy";else if(d===7)cls="rest";else if(d<=23){cls="on";const prev=d-1,next=d+1;if(col===0||prev===7||d===1)cls+=" s";if(col===6||next===7||d===23)cls+=" e"}
+ cal+=`<i class="${cls}">${d}</i>`}
+document.getElementById("cal").innerHTML=cal;
+// year view: Oct 15 - Nov 22 lit, Nov 23-30 out, Dec 1-23 lit with a rest day on the 7th
+const ML=["J","F","M","A","M","J","J","A","S","O","N","D"],DIM=[31,28,31,30,31,30,31,31,30,31,30,31];
+document.getElementById("year").innerHTML=ML.map((m,mi)=>`<div><span>${m}</span>${Array.from({length:31},(_,k)=>{const d=k+1;if(d>DIM[mi])return'<i class="n"></i>';
+ let c="";if(mi===9&&d>=15)c="l";if(mi===10)c=d<=22?"l":"x";if(mi===11){c=d===7?"r":d<=23?"l":""}return`<i class="${c}"></i>`}).join("")}</div>`).join("");
+document.getElementById("calTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ document.querySelectorAll("#calTabs button").forEach(x=>x.classList.toggle("on",x===b));document.getElementById("mView").hidden=b.dataset.v!=="m";document.getElementById("yView").hidden=b.dataset.v!=="y"});
+
+// ladder + tiers
+const lad=[[1,"orange","Spark"],[7,"orange","Flame"],[30,"gold","Gold fire"],[100,"blue","Blue fire"],[200,"purple","Violet fire"],[365,"rainbow","Crown",1],[730,"rainbow","Crown · 2 rings",1],[1095,"rainbow","Crown · 3 rings",1]];
+document.getElementById("lad").innerHTML=lad.map(([d,t,name,c])=>`<div class="${d>23?"lock":""} ${d===7?"now":""}">${fire(t,34,false,!!c)}<b>${d}</b><span>${name}${d===7?"<small>You're here · gold in 7 days</small>":d>23?`<small>${d-23} days to go</small>`:"<small>Reached</small>"}</span></div>`).join("")+`<div class="lock"><span style="width:34px;text-align:center;font-weight:900">∞</span><b></b>A ring every year</div>`;
+document.getElementById("tiers").innerHTML=lad.slice(0,6).map(([d,t,name,c])=>`<div>${fire(t,70,true,!!c)}<b style="color:${T[t][1]}">${d}+</b><small>${name}</small></div>`).join("")+`<div>${fire("blue",70)}<b style="color:#4fa8ff">Rest</b><small>a rest day</small></div><div>${fire("grey",70,false)}<b style="color:#9a948d">0</b><small>not lit yet</small></div>`;
+}
+</script>
+</body>
+</html>

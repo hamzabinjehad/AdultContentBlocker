@@ -155,6 +155,8 @@ private fun RuleSentenceBody(state: HisnState, startApp: String?, onBack: () -> 
     }
 
     fun save() {
+        // A wait or a limit on one more app than the free three is Plus; closing an app stays free.
+        if (verb != 2 && !UnrotPlus.mayAddTimedRule(context, state, pkg)) { haptics.tap(); onOpen("plus_rule"); return }
         val ok = when (verb) {
             0 -> OpenWaitStore.save(context, waitApps + pkg, if (waitApps.isEmpty()) seconds else OpenWaitStore.seconds(context), OpenWaitStore.grows(context))
             1 -> { state.setAppLimit(pkg, minutes); state.appLimit(pkg) == minutes }

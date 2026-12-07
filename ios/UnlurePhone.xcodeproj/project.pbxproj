@@ -1,0 +1,1500 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		58148B49A40E82D8CBE9F579  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "../shared/apple/AdultTldGuard.swift";
+			sourceTree = "<group>";
+		};
+		50D5E2EE75626431AAA2BD98  = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = "Hisn/Assets.xcassets";
+			sourceTree = "<group>";
+		};
+		4FBC244AD919421502A7BBD6  = {
+			isa = PBXFileReference;
+			lastKnownFileType = text;
+			path = "Hisn/Notices.txt";
+			sourceTree = "<group>";
+		};
+		6CB3CEF61F360B26D4CD8F00  = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xml;
+			path = "Hisn/PrivacyInfo.xcprivacy";
+			sourceTree = "<group>";
+		};
+		0AB52204637DB2563CA85EB5  = {
+			name = ar;
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			path = "Hisn/ar.lproj/Localizable.strings";
+			sourceTree = "<group>";
+		};
+		B5D09C9CD30AB4C3C2F775B7  = {
+			name = en;
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			path = "Hisn/en.lproj/Localizable.strings";
+			sourceTree = "<group>";
+		};
+		1349496B0BFBD6AE9C197419  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "HisnBlocker/ContentBlockerRequestHandler.swift";
+			sourceTree = "<group>";
+		};
+		C04E1F33DC7CE7CFD4CD8A41  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "HisnWebExtension/SafariWebExtensionHandler.swift";
+			sourceTree = "<group>";
+		};
+		0FCF301BA37793E827F2F87F  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Shared/Edition.swift";
+			sourceTree = "<group>";
+		};
+		24C82CD6B06A4A65F3A2F063  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Shared/SafariGenerationRules.swift";
+			sourceTree = "<group>";
+		};
+		F39F44DBA27C2F958D80A7A8  = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = "Unrot/UnrotArt.xcassets";
+			sourceTree = "<group>";
+		};
+		F706A16F28705C7DAC3EBB9E  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "UnrotSafariOnly/UnrotSafariApp.swift";
+			sourceTree = "<group>";
+		};
+		ED9BA85BF38759FD67931242  = {
+			isa = PBXVariantGroup;
+			children = (
+				B5D09C9CD30AB4C3C2F775B7,
+				0AB52204637DB2563CA85EB5,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		160DBC9EFF8C0D4E6823F70B  = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			path = UnrotSafari.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+			includeInIndex = 0;
+		};
+		CD5754B2A0541F9804EBE17A  = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = Hisn1.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+			includeInIndex = 0;
+		};
+		FF327485B10172D704987CE1  = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = Hisn2.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+			includeInIndex = 0;
+		};
+		4EBF2B2D008D1DFE6CF00CBB  = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = Hisn3.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+			includeInIndex = 0;
+		};
+		5FB357DD48BE21500641536B  = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = Hisn4.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+			includeInIndex = 0;
+		};
+		B21C5A749CD200E79C0CAB5F  = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = Hisn5.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+			includeInIndex = 0;
+		};
+		23882EB39BFEF6FBB19EB5B6  = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = Hisn6.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+			includeInIndex = 0;
+		};
+		0BC62AF2FE57A9299247DC0B  = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = HisnText.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+			includeInIndex = 0;
+		};
+		B9A01987720A964863B71216  = {
+			isa = PBXGroup;
+			children = (
+				160DBC9EFF8C0D4E6823F70B,
+				CD5754B2A0541F9804EBE17A,
+				FF327485B10172D704987CE1,
+				4EBF2B2D008D1DFE6CF00CBB,
+				5FB357DD48BE21500641536B,
+				B21C5A749CD200E79C0CAB5F,
+				23882EB39BFEF6FBB19EB5B6,
+				0BC62AF2FE57A9299247DC0B,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C7F72C0E6EDDC20FF9C16D2F  = {
+			isa = PBXGroup;
+			children = (
+				58148B49A40E82D8CBE9F579,
+				50D5E2EE75626431AAA2BD98,
+				4FBC244AD919421502A7BBD6,
+				6CB3CEF61F360B26D4CD8F00,
+				1349496B0BFBD6AE9C197419,
+				C04E1F33DC7CE7CFD4CD8A41,
+				0FCF301BA37793E827F2F87F,
+				24C82CD6B06A4A65F3A2F063,
+				F39F44DBA27C2F958D80A7A8,
+				F706A16F28705C7DAC3EBB9E,
+				ED9BA85BF38759FD67931242,
+				B9A01987720A964863B71216,
+			);
+			sourceTree = "<group>";
+		};
+		AB68D9A9EDF917E80F30E0BE  = {
+			isa = PBXBuildFile;
+			fileRef = 0FCF301BA37793E827F2F87F;
+		};
+		3C24B0CCF2A09EC3FA4F2F69  = {
+			isa = PBXBuildFile;
+			fileRef = F706A16F28705C7DAC3EBB9E;
+		};
+		67DFA4395F683F2DF9855A78  = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AB68D9A9EDF917E80F30E0BE,
+				3C24B0CCF2A09EC3FA4F2F69,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7CA7131C31D2500000AFBEB8  = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58B54B530A051F63F3362856  = {
+			isa = PBXBuildFile;
+			fileRef = ED9BA85BF38759FD67931242;
+		};
+		03328CAB2ED0E1D4E22B0014  = {
+			isa = PBXBuildFile;
+			fileRef = 50D5E2EE75626431AAA2BD98;
+		};
+		AEBA487777FEDF15FB70B8AB  = {
+			isa = PBXBuildFile;
+			fileRef = 6CB3CEF61F360B26D4CD8F00;
+		};
+		8AECAC74651AC8DFD0D7B49F  = {
+			isa = PBXBuildFile;
+			fileRef = 4FBC244AD919421502A7BBD6;
+		};
+		E514A62BB5599C1FEFE97EFE  = {
+			isa = PBXBuildFile;
+			fileRef = F39F44DBA27C2F958D80A7A8;
+		};
+		48B400269B5A9F21F0B644DF  = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				58B54B530A051F63F3362856,
+				03328CAB2ED0E1D4E22B0014,
+				AEBA487777FEDF15FB70B8AB,
+				8AECAC74651AC8DFD0D7B49F,
+				E514A62BB5599C1FEFE97EFE,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		280B02F770C59C6D7C3D9B92  = {
+			isa = PBXShellScriptBuildPhase;
+			name = "Verify signed seed and compile Safari rules";
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			outputPaths = ();
+			alwaysOutOfDate = 1;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nPYTHON=\"${HISN_PYTHON:-python3}\"\n\"$PYTHON\" \"$SRCROOT/prepare_rules.py\" --part 0 --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		07BD9DF104147D3AD671A6DB  = {
+			isa = PBXBuildFile;
+			fileRef = CD5754B2A0541F9804EBE17A;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, );};
+		};
+		A3A817272762AD30359A512A  = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97FC7254CB7BA92C8E24EF04;
+			proxyType = 1;
+			remoteGlobalIDString = 158C2786FA1CAC551B639C41;
+			remoteInfo = Hisn1;
+		};
+		DCAF6BE37391DA1653CB0999  = {
+			isa = PBXTargetDependency;
+			target = 158C2786FA1CAC551B639C41;
+			targetProxy = A3A817272762AD30359A512A;
+		};
+		B9031EE20E73F8B23CBE2208  = {
+			isa = PBXBuildFile;
+			fileRef = FF327485B10172D704987CE1;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, );};
+		};
+		D03F497F838F7CBCD0660287  = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97FC7254CB7BA92C8E24EF04;
+			proxyType = 1;
+			remoteGlobalIDString = 05115B778B0506C7AE023E92;
+			remoteInfo = Hisn2;
+		};
+		28C7330E0EC205BC4DEFE560  = {
+			isa = PBXTargetDependency;
+			target = 05115B778B0506C7AE023E92;
+			targetProxy = D03F497F838F7CBCD0660287;
+		};
+		A66C5D9B584A942C463541AE  = {
+			isa = PBXBuildFile;
+			fileRef = 4EBF2B2D008D1DFE6CF00CBB;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, );};
+		};
+		9CEAF498FE83F8A421EC486C  = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97FC7254CB7BA92C8E24EF04;
+			proxyType = 1;
+			remoteGlobalIDString = BB1C2D1BC66CA79222500205;
+			remoteInfo = Hisn3;
+		};
+		DC26276F01F6547FABF36ADC  = {
+			isa = PBXTargetDependency;
+			target = BB1C2D1BC66CA79222500205;
+			targetProxy = 9CEAF498FE83F8A421EC486C;
+		};
+		CC8C4C5A0855CC2BF9919DEB  = {
+			isa = PBXBuildFile;
+			fileRef = 5FB357DD48BE21500641536B;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, );};
+		};
+		79FA4ED1E39B3CCF2A7B5A3E  = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97FC7254CB7BA92C8E24EF04;
+			proxyType = 1;
+			remoteGlobalIDString = FB57806DAC021B26192C5C34;
+			remoteInfo = Hisn4;
+		};
+		6DB65D65075405CA4BB507DF  = {
+			isa = PBXTargetDependency;
+			target = FB57806DAC021B26192C5C34;
+			targetProxy = 79FA4ED1E39B3CCF2A7B5A3E;
+		};
+		EBEAD2720422C2CB5271FA78  = {
+			isa = PBXBuildFile;
+			fileRef = B21C5A749CD200E79C0CAB5F;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, );};
+		};
+		5218441E263B95542643CA32  = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97FC7254CB7BA92C8E24EF04;
+			proxyType = 1;
+			remoteGlobalIDString = 6D5F703C67CE157926357A25;
+			remoteInfo = Hisn5;
+		};
+		789B7794DE420358CD889106  = {
+			isa = PBXTargetDependency;
+			target = 6D5F703C67CE157926357A25;
+			targetProxy = 5218441E263B95542643CA32;
+		};
+		901AABA60D6FAB97A72478ED  = {
+			isa = PBXBuildFile;
+			fileRef = 23882EB39BFEF6FBB19EB5B6;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, );};
+		};
+		B34B77782FEF20C7FE1C21DF  = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97FC7254CB7BA92C8E24EF04;
+			proxyType = 1;
+			remoteGlobalIDString = D2AC943AAA542C8370742C0B;
+			remoteInfo = Hisn6;
+		};
+		78AA29AC5CCC585AF4CCB180  = {
+			isa = PBXTargetDependency;
+			target = D2AC943AAA542C8370742C0B;
+			targetProxy = B34B77782FEF20C7FE1C21DF;
+		};
+		72B49A4C39663C2BB16F9412  = {
+			isa = PBXBuildFile;
+			fileRef = 0BC62AF2FE57A9299247DC0B;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, );};
+		};
+		3204C0839D07A403EAD1FEB4  = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97FC7254CB7BA92C8E24EF04;
+			proxyType = 1;
+			remoteGlobalIDString = C9029192E9B2166080E0897B;
+			remoteInfo = HisnText;
+		};
+		B9BAE2DCF48C1971399AB7C6  = {
+			isa = PBXTargetDependency;
+			target = C9029192E9B2166080E0897B;
+			targetProxy = 3204C0839D07A403EAD1FEB4;
+		};
+		FF30F53173E32C0B2BD5EA05  = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				07BD9DF104147D3AD671A6DB,
+				B9031EE20E73F8B23CBE2208,
+				A66C5D9B584A942C463541AE,
+				CC8C4C5A0855CC2BF9919DEB,
+				EBEAD2720422C2CB5271FA78,
+				901AABA60D6FAB97A72478ED,
+				72B49A4C39663C2BB16F9412,
+			);
+			name = "Embed extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5B48B776EF8B1B6502BFB92A  = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
+				INFOPLIST_FILE = "UnrotSafariOnly/Info.plist";
+				ASSETCATALOG_COMPILER_APPICON_NAME = UnrotIcon;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+		};
+		ECE3E08EA2D2CB2BE43FE836  = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
+				INFOPLIST_FILE = "UnrotSafariOnly/Info.plist";
+				ASSETCATALOG_COMPILER_APPICON_NAME = UnrotIcon;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+		};
+		6152892CD2988A582C4DDD23  = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B48B776EF8B1B6502BFB92A,
+				ECE3E08EA2D2CB2BE43FE836,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0782856ACC96233A9A6F90C2  = {
+			isa = PBXNativeTarget;
+			name = UnrotSafari;
+			productName = UnrotSafari;
+			productReference = 160DBC9EFF8C0D4E6823F70B;
+			productType = "com.apple.product-type.application";
+			buildConfigurationList = 6152892CD2988A582C4DDD23;
+			buildPhases = (
+				67DFA4395F683F2DF9855A78,
+				7CA7131C31D2500000AFBEB8,
+				48B400269B5A9F21F0B644DF,
+				280B02F770C59C6D7C3D9B92,
+				FF30F53173E32C0B2BD5EA05,
+			);
+			dependencies = (
+				DCAF6BE37391DA1653CB0999,
+				28C7330E0EC205BC4DEFE560,
+				DC26276F01F6547FABF36ADC,
+				6DB65D65075405CA4BB507DF,
+				789B7794DE420358CD889106,
+				78AA29AC5CCC585AF4CCB180,
+				B9BAE2DCF48C1971399AB7C6,
+			);
+			buildRules = ();
+		};
+		4FB9BE9DC4827959A956A4A6  = {
+			isa = PBXBuildFile;
+			fileRef = 0FCF301BA37793E827F2F87F;
+		};
+		12247C38BBBA159AB1CA10C4  = {
+			isa = PBXBuildFile;
+			fileRef = 1349496B0BFBD6AE9C197419;
+		};
+		4CFDCAE0725A26A108DACC63  = {
+			isa = PBXBuildFile;
+			fileRef = 24C82CD6B06A4A65F3A2F063;
+		};
+		62D9B5AFDFD62FE6B547310F  = {
+			isa = PBXBuildFile;
+			fileRef = 58148B49A40E82D8CBE9F579;
+		};
+		AE559C6E4DD0A8EFAA9D9893  = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4FB9BE9DC4827959A956A4A6,
+				12247C38BBBA159AB1CA10C4,
+				4CFDCAE0725A26A108DACC63,
+				62D9B5AFDFD62FE6B547310F,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8CB488CDC641241CC0B051CA  = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4FC14C090390CA7877A15965  = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C6511EA4B73A448E7BF9C07  = {
+			isa = PBXShellScriptBuildPhase;
+			name = "Verify signed seed and compile Safari rules";
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			outputPaths = ();
+			alwaysOutOfDate = 1;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nPYTHON=\"${HISN_PYTHON:-python3}\"\n\"$PYTHON\" \"$SRCROOT/prepare_rules.py\" --part 1 --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		32E22DE8FA865DD6B35F4877  = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker1;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 1;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+		};
+		1E7B1FE799895E64A1022688  = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker1;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 1;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+		};
+		1B7FA0E5CB46A5F50A23251F  = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				32E22DE8FA865DD6B35F4877,
+				1E7B1FE799895E64A1022688,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		158C2786FA1CAC551B639C41  = {
+			isa = PBXNativeTarget;
+			name = Hisn1;
+			productName = Hisn1;
+			productReference = CD5754B2A0541F9804EBE17A;
+			productType = "com.apple.product-type.app-extension";
+			buildConfigurationList = 1B7FA0E5CB46A5F50A23251F;
+			buildPhases = (
+				AE559C6E4DD0A8EFAA9D9893,
+				8CB488CDC641241CC0B051CA,
+				4FC14C090390CA7877A15965,
+				4C6511EA4B73A448E7BF9C07,
+			);
+			dependencies = (
+			);
+			buildRules = ();
+		};
+		70791EC83FBDDD5E41B4E120  = {
+			isa = PBXBuildFile;
+			fileRef = 0FCF301BA37793E827F2F87F;
+		};
+		2D7760E35E6CCEBC0B1EFCEC  = {
+			isa = PBXBuildFile;
+			fileRef = 1349496B0BFBD6AE9C197419;
+		};
+		256D1CA4F5B4E7C05367AF9E  = {
+			isa = PBXBuildFile;
+			fileRef = 24C82CD6B06A4A65F3A2F063;
+		};
+		A181B775D5C1864761E51CB3  = {
+			isa = PBXBuildFile;
+			fileRef = 58148B49A40E82D8CBE9F579;
+		};
+		0F983949479CBF13EADA8DDD  = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				70791EC83FBDDD5E41B4E120,
+				2D7760E35E6CCEBC0B1EFCEC,
+				256D1CA4F5B4E7C05367AF9E,
+				A181B775D5C1864761E51CB3,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A8E6AA03D0957EF74EF4D1F  = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A91CCA9789311F5D533A5A74  = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8F1258AE315C35AFC4C0032E  = {
+			isa = PBXShellScriptBuildPhase;
+			name = "Verify signed seed and compile Safari rules";
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			outputPaths = ();
+			alwaysOutOfDate = 1;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nPYTHON=\"${HISN_PYTHON:-python3}\"\n\"$PYTHON\" \"$SRCROOT/prepare_rules.py\" --part 2 --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8BB0DE65666303CDFDB124EC  = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker2;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 2;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+		};
+		78B57F6BC2F7560797618253  = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker2;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 2;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+		};
+		65CC2DB29FCFBF07BC7288CA  = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8BB0DE65666303CDFDB124EC,
+				78B57F6BC2F7560797618253,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		05115B778B0506C7AE023E92  = {
+			isa = PBXNativeTarget;
+			name = Hisn2;
+			productName = Hisn2;
+			productReference = FF327485B10172D704987CE1;
+			productType = "com.apple.product-type.app-extension";
+			buildConfigurationList = 65CC2DB29FCFBF07BC7288CA;
+			buildPhases = (
+				0F983949479CBF13EADA8DDD,
+				5A8E6AA03D0957EF74EF4D1F,
+				A91CCA9789311F5D533A5A74,
+				8F1258AE315C35AFC4C0032E,
+			);
+			dependencies = (
+			);
+			buildRules = ();
+		};
+		22D097BC0869889A423D158E  = {
+			isa = PBXBuildFile;
+			fileRef = 0FCF301BA37793E827F2F87F;
+		};
+		CD05155F9BB490283F9FF191  = {
+			isa = PBXBuildFile;
+			fileRef = 1349496B0BFBD6AE9C197419;
+		};
+		9A40372F41FC4D763431C6F9  = {
+			isa = PBXBuildFile;
+			fileRef = 24C82CD6B06A4A65F3A2F063;
+		};
+		4F8BFE1C4BAE551A831F8797  = {
+			isa = PBXBuildFile;
+			fileRef = 58148B49A40E82D8CBE9F579;
+		};
+		A3F32B39CA25B4E853B1A852  = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				22D097BC0869889A423D158E,
+				CD05155F9BB490283F9FF191,
+				9A40372F41FC4D763431C6F9,
+				4F8BFE1C4BAE551A831F8797,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3092832C442807940844540B  = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5EB7A6EB62AF05EC2904A4C8  = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3935C7A9998EF1E1992B1232  = {
+			isa = PBXShellScriptBuildPhase;
+			name = "Verify signed seed and compile Safari rules";
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			outputPaths = ();
+			alwaysOutOfDate = 1;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nPYTHON=\"${HISN_PYTHON:-python3}\"\n\"$PYTHON\" \"$SRCROOT/prepare_rules.py\" --part 3 --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		580DE303D2133A3635364D09  = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker3;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 3;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+		};
+		310EE8CED30ACDED419E65EF  = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker3;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 3;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+		};
+		276331C730DFE39750C9D72D  = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				580DE303D2133A3635364D09,
+				310EE8CED30ACDED419E65EF,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB1C2D1BC66CA79222500205  = {
+			isa = PBXNativeTarget;
+			name = Hisn3;
+			productName = Hisn3;
+			productReference = 4EBF2B2D008D1DFE6CF00CBB;
+			productType = "com.apple.product-type.app-extension";
+			buildConfigurationList = 276331C730DFE39750C9D72D;
+			buildPhases = (
+				A3F32B39CA25B4E853B1A852,
+				3092832C442807940844540B,
+				5EB7A6EB62AF05EC2904A4C8,
+				3935C7A9998EF1E1992B1232,
+			);
+			dependencies = (
+			);
+			buildRules = ();
+		};
+		5F3BBE128887243A8673D6B5  = {
+			isa = PBXBuildFile;
+			fileRef = 0FCF301BA37793E827F2F87F;
+		};
+		1C6E6F5812081176DA931911  = {
+			isa = PBXBuildFile;
+			fileRef = 1349496B0BFBD6AE9C197419;
+		};
+		3EFBC4865D5BC5D0A1AB165A  = {
+			isa = PBXBuildFile;
+			fileRef = 24C82CD6B06A4A65F3A2F063;
+		};
+		18B06DDD3FAE62A75869DBAE  = {
+			isa = PBXBuildFile;
+			fileRef = 58148B49A40E82D8CBE9F579;
+		};
+		73559754AB0F2BF0DB4A0A2C  = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5F3BBE128887243A8673D6B5,
+				1C6E6F5812081176DA931911,
+				3EFBC4865D5BC5D0A1AB165A,
+				18B06DDD3FAE62A75869DBAE,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C9252147894D65B4E181C268  = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4601908D0903051B75770655  = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A39E7C957437E9B7AA086442  = {
+			isa = PBXShellScriptBuildPhase;
+			name = "Verify signed seed and compile Safari rules";
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			outputPaths = ();
+			alwaysOutOfDate = 1;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nPYTHON=\"${HISN_PYTHON:-python3}\"\n\"$PYTHON\" \"$SRCROOT/prepare_rules.py\" --part 4 --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B1EAF52CD0DF161D5D9F745  = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker4;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 4;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+		};
+		D7B599B0D45CE660F9068AFF  = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker4;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 4;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+		};
+		A58681CF75FE43C476E01980  = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B1EAF52CD0DF161D5D9F745,
+				D7B599B0D45CE660F9068AFF,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FB57806DAC021B26192C5C34  = {
+			isa = PBXNativeTarget;
+			name = Hisn4;
+			productName = Hisn4;
+			productReference = 5FB357DD48BE21500641536B;
+			productType = "com.apple.product-type.app-extension";
+			buildConfigurationList = A58681CF75FE43C476E01980;
+			buildPhases = (
+				73559754AB0F2BF0DB4A0A2C,
+				C9252147894D65B4E181C268,
+				4601908D0903051B75770655,
+				A39E7C957437E9B7AA086442,
+			);
+			dependencies = (
+			);
+			buildRules = ();
+		};
+		1C814950FAC6EC0F56269011  = {
+			isa = PBXBuildFile;
+			fileRef = 0FCF301BA37793E827F2F87F;
+		};
+		2DBC60E8747A53B043C2B012  = {
+			isa = PBXBuildFile;
+			fileRef = 1349496B0BFBD6AE9C197419;
+		};
+		4E51D7481A9BE038F9ACD69A  = {
+			isa = PBXBuildFile;
+			fileRef = 24C82CD6B06A4A65F3A2F063;
+		};
+		87A1B591F90CC4A159204C5C  = {
+			isa = PBXBuildFile;
+			fileRef = 58148B49A40E82D8CBE9F579;
+		};
+		6D43E53A0CEA928EEEA84AFB  = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1C814950FAC6EC0F56269011,
+				2DBC60E8747A53B043C2B012,
+				4E51D7481A9BE038F9ACD69A,
+				87A1B591F90CC4A159204C5C,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		63CD053E3DB06F8C0B1F4E40  = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1831992399C9902CC6E75827  = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		48BEF4E42A5483A95574DA6B  = {
+			isa = PBXShellScriptBuildPhase;
+			name = "Verify signed seed and compile Safari rules";
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			outputPaths = ();
+			alwaysOutOfDate = 1;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nPYTHON=\"${HISN_PYTHON:-python3}\"\n\"$PYTHON\" \"$SRCROOT/prepare_rules.py\" --part 5 --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7901C674A581DE40DF154902  = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker5;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 5;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+		};
+		D2AE4D9C9E3D1B4BD054D917  = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker5;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 5;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+		};
+		444D2AEB2D71DC87C169E04E  = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7901C674A581DE40DF154902,
+				D2AE4D9C9E3D1B4BD054D917,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6D5F703C67CE157926357A25  = {
+			isa = PBXNativeTarget;
+			name = Hisn5;
+			productName = Hisn5;
+			productReference = B21C5A749CD200E79C0CAB5F;
+			productType = "com.apple.product-type.app-extension";
+			buildConfigurationList = 444D2AEB2D71DC87C169E04E;
+			buildPhases = (
+				6D43E53A0CEA928EEEA84AFB,
+				63CD053E3DB06F8C0B1F4E40,
+				1831992399C9902CC6E75827,
+				48BEF4E42A5483A95574DA6B,
+			);
+			dependencies = (
+			);
+			buildRules = ();
+		};
+		CE807D3C56B318BB53196028  = {
+			isa = PBXBuildFile;
+			fileRef = 0FCF301BA37793E827F2F87F;
+		};
+		B911F36D47D7D587D0144E9C  = {
+			isa = PBXBuildFile;
+			fileRef = 1349496B0BFBD6AE9C197419;
+		};
+		CDF6C175C38A11987144D26A  = {
+			isa = PBXBuildFile;
+			fileRef = 24C82CD6B06A4A65F3A2F063;
+		};
+		BD38DD39C3D8D885F9FF7C1B  = {
+			isa = PBXBuildFile;
+			fileRef = 58148B49A40E82D8CBE9F579;
+		};
+		8D7F028464973A5AF2F9F35F  = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CE807D3C56B318BB53196028,
+				B911F36D47D7D587D0144E9C,
+				CDF6C175C38A11987144D26A,
+				BD38DD39C3D8D885F9FF7C1B,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6308AAD721D6D5386EF37269  = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5BBEED3492739033F2713720  = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5D91A468D070F8F031D577B3  = {
+			isa = PBXShellScriptBuildPhase;
+			name = "Verify signed seed and compile Safari rules";
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			outputPaths = ();
+			alwaysOutOfDate = 1;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nPYTHON=\"${HISN_PYTHON:-python3}\"\n\"$PYTHON\" \"$SRCROOT/prepare_rules.py\" --part 6 --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6FF28475C4EFB02F1F1FD1AB  = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker6;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 6;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+		};
+		62E2BAE30FAB6638BD271DA2  = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.blocker6;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
+				INFOPLIST_FILE = "HisnBlocker/Info.plist";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				HISN_PART = 6;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+		};
+		5243E3549F2315153145DFC6  = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6FF28475C4EFB02F1F1FD1AB,
+				62E2BAE30FAB6638BD271DA2,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D2AC943AAA542C8370742C0B  = {
+			isa = PBXNativeTarget;
+			name = Hisn6;
+			productName = Hisn6;
+			productReference = 23882EB39BFEF6FBB19EB5B6;
+			productType = "com.apple.product-type.app-extension";
+			buildConfigurationList = 5243E3549F2315153145DFC6;
+			buildPhases = (
+				8D7F028464973A5AF2F9F35F,
+				6308AAD721D6D5386EF37269,
+				5BBEED3492739033F2713720,
+				5D91A468D070F8F031D577B3,
+			);
+			dependencies = (
+			);
+			buildRules = ();
+		};
+		ABCD9AF1764C0285DADFC64A  = {
+			isa = PBXBuildFile;
+			fileRef = 0FCF301BA37793E827F2F87F;
+		};
+		4EC8CBF81BA4B39066F43DA1  = {
+			isa = PBXBuildFile;
+			fileRef = C04E1F33DC7CE7CFD4CD8A41;
+		};
+		47240EB75ED6545AD0D04E78  = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ABCD9AF1764C0285DADFC64A,
+				4EC8CBF81BA4B39066F43DA1,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4FA555A2BDAD101894B2FBB0  = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		670CCE18B5D698E658D0AF5F  = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E6BBF294ADD6B7B944743AA6  = {
+			isa = PBXShellScriptBuildPhase;
+			name = "Verify signed terms and stage shared Safari scanner";
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			outputPaths = ();
+			alwaysOutOfDate = 1;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nPYTHON=\"${HISN_PYTHON:-python3}\"\n\"$PYTHON\" \"$SRCROOT/prepare_web_extension.py\" --edition unlure --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1CFD6B2393AE479CB8D10991  = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.HisnText;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG UNROT";
+				INFOPLIST_FILE = UnrotSafariOnly/Extension-Info.plist;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+			};
+		};
+		850121FBFE73989802F8F379  = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.hisn.safari.HisnText;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNROT;
+				INFOPLIST_FILE = UnrotSafariOnly/Extension-Info.plist;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+		};
+		4FB7EC867C6D3CBCA1D8C8C5  = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1CFD6B2393AE479CB8D10991,
+				850121FBFE73989802F8F379,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C9029192E9B2166080E0897B  = {
+			isa = PBXNativeTarget;
+			name = HisnText;
+			productName = HisnText;
+			productReference = 0BC62AF2FE57A9299247DC0B;
+			productType = "com.apple.product-type.app-extension";
+			buildConfigurationList = 4FB7EC867C6D3CBCA1D8C8C5;
+			buildPhases = (
+				47240EB75ED6545AD0D04E78,
+				4FA555A2BDAD101894B2FBB0,
+				670CCE18B5D698E658D0AF5F,
+				E6BBF294ADD6B7B944743AA6,
+			);
+			dependencies = (
+			);
+			buildRules = ();
+		};
+		8B3A49B266233207DB9FB810  = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ENABLE_TESTABILITY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			};
+		};
+		4F8AA9D92C1AF0AD3A109C57  = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				CURRENT_PROJECT_VERSION = 14;
+				MARKETING_VERSION = 1.8.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ENABLE_TESTABILITY = NO;
+			};
+		};
+		BA9AFD1C2B9553C7B0F38956  = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8B3A49B266233207DB9FB810,
+				4F8AA9D92C1AF0AD3A109C57,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		97FC7254CB7BA92C8E24EF04  = {
+			isa = PBXProject;
+			attributes = {LastUpgradeCheck = 1600; BuildIndependentTargetsInParallel = 1;};
+			buildConfigurationList = BA9AFD1C2B9553C7B0F38956;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			knownRegions = (en, ar, Base);
+			hasScannedForEncodings = 0;
+			mainGroup = C7F72C0E6EDDC20FF9C16D2F;
+			productRefGroup = B9A01987720A964863B71216;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0782856ACC96233A9A6F90C2,
+				158C2786FA1CAC551B639C41,
+				05115B778B0506C7AE023E92,
+				BB1C2D1BC66CA79222500205,
+				FB57806DAC021B26192C5C34,
+				6D5F703C67CE157926357A25,
+				D2AC943AAA542C8370742C0B,
+				C9029192E9B2166080E0897B,
+			);
+		};
+	};
+	rootObject = 97FC7254CB7BA92C8E24EF04;
+}

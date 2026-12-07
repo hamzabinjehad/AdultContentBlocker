@@ -43,7 +43,14 @@ export const OBJECTS = Object.freeze(["bolt", "book", "dial", "eye", "globe", "h
 export const MAX_PLACES = 3;
 export const MAX_LABEL = 40;
 export const DEFAULT_PLACES = Object.freeze([{ label: "New tab", url: "chrome://newtab", icon: "rocket" }]);
-export const DEFAULT_PREFS = Object.freeze({ timePill: true, nudge: true, reason: "" });
+export const DEFAULT_PREFS = Object.freeze({ timePill: true, nudge: true, still: true, reason: "" });
+/** Minutes on a pulling site, in one visit, before "Still need it?" is asked. */
+export const STILL_MINUTES = 10;
+/** A whole preset of calm parts, set in one go: the popup's Off, Light, Calm and Bare. */
+export const CALM_PRESETS = Object.freeze({
+  off: [], light: ["shorts", "autoplay"], calm: ["feed", "shorts", "suggestions"],
+  bare: ["feed", "shorts", "suggestions", "autoplay", "comments", "gray"],
+});
 /** The person's own reason, shown on a closed page: one line. */
 export const MAX_REASON = 140;
 
@@ -125,7 +132,9 @@ export function siteFromReply(reply) {
     rule = { id: String(reply.rule.id ?? "").slice(0, 80), name: String(reply.rule.name ?? "").slice(0, 80),
              kind: typeof reply.rule.kind === "string" ? reply.rule.kind.slice(0, 20) : "",
              ...(limit != null ? { limitSeconds: Math.round(limit) } : {}),
-             ...(finite(reply.rule.until, 1) != null ? { until: reply.rule.until } : {}) };
+             ...(finite(reply.rule.until, 1) != null ? { until: reply.rule.until } : {}),
+             ...(["breath", "type", "wait"].includes(reply.rule.style) ? { style: reply.rule.style } : {}),
+             ...(Array.isArray(reply.rule.allow) ? { allow: reply.rule.allow.filter((p) => typeof p === "string" && /^\/[a-z0-9_\/-]{1,124}$/.test(p)).slice(0, 8) } : {}) };
   }
   const today = finite(reply.todaySeconds);
   // `local` marks an answer from this browser's own rule book (lib/own-book.js), not the app.
@@ -294,6 +303,48 @@ export function createUnrot(deps) {
     return { ok: true, calm: calmFor(all, host) };
   }
 
+  /** Several calm parts at once: a preset, or Undo putting the last state back. */
+  async function calmSetMany(msg) {
+    const host = validHost(msg.host);
+    if (!host) return { ok: false, reason: "bad-host" };
+    const parts = msg.parts;
+    if (!parts || typeof parts !== "object" || Array.isArray(parts)) return { ok: false, reason: "bad-parts" };
+    const entries = Object.entries(parts);
+    if (!entries.length || entries.some(([part, on]) => !CALM_PARTS.includes(part) || typeof on !== "boolean")) {
+      return { ok: false, reason: "bad-parts" };
+    }
+    const all = { ...(await stored("unrotCalm", {})) };
+    const next = { ...calmFor(all, host), ...Object.fromEntries(entries) };
+    if (Object.values(next).some(Boolean)) all[host] = next;
+    else delete all[host];
+    await deps.storage.set({ unrotCalm: all });
+    return { ok: true, calm: calmFor(all, host) };
+  }
+
+  /** A page of a closed site left open, or closed again. Opening one is loosening: never during a lock. */
+  async function allowPath(msg) {
+    if (typeof msg.rule !== "string" || !msg.rule.startsWith("own:") || msg.rule.length > 40) return { ok: false, reason: "bad-rule" };
+    if (typeof msg.on !== "boolean" || typeof msg.path !== "string" || msg.path.length > 130) return { ok: false, reason: "bad-path" };
+    if (msg.on && restrictionsActive(await deps.getState())) return { ok: false, reason: "locked" };
+    const reply = await deps.native({ op: "allowPath", rule: msg.rule, path: msg.path, on: msg.on });
+    if (reply?.ok !== true) return { ok: false, reason: typeof reply?.reason === "string" ? reply.reason.slice(0, 40) : "refused" };
+    siteCache.clear();
+    watchCache = null;
+    await deps.changed?.();
+    return { ok: true, allow: reply.allow };
+  }
+
+  /** How a pause of this browser's own asks: the breath, a typed line, or a plain wait. */
+  async function pauseStyle(msg) {
+    if (typeof msg.rule !== "string" || !msg.rule.startsWith("own:") || msg.rule.length > 40) return { ok: false, reason: "bad-rule" };
+    if (!["breath", "type", "wait"].includes(msg.style)) return { ok: false, reason: "bad-style" };
+    const reply = await deps.native({ op: "pauseStyle", rule: msg.rule, style: msg.style });
+    if (reply?.ok !== true) return { ok: false, reason: typeof reply?.reason === "string" ? reply.reason.slice(0, 40) : "refused" };
+    siteCache.clear();
+    await deps.changed?.();
+    return { ok: true, style: reply.style };
+  }
+
   async function page(msg, sender, trusted) {
     const host = hostOf(msg.url);
     if (!host) return { ok: false, reason: "bad-url" };
@@ -305,18 +356,24 @@ export function createUnrot(deps) {
     const [calmAll, prefs] = await Promise.all([stored("unrotCalm", {}), stored("unrotPrefs", DEFAULT_PREFS)]);
     const calm = calmFor(calmAll, host);
     let pill = null;
-    if ((prefs?.timePill ?? true) === true) {
+    let pulls = false;
+    const wantPill = (prefs?.timePill ?? true) === true;
+    const wantStill = (prefs?.still ?? true) === true;
+    if (wantPill || wantStill) {
       const watch = await watchReply();
       if (watch.ok) {
         const answer = await siteReply(host, watch);
         const site = siteFromReply(answer.reply);
         const limit = site?.rule?.limitSeconds;
-        if (site && limit && site.todaySeconds != null) {
+        pulls = site?.distracting === true;
+        if (wantPill && site && limit && site.todaySeconds != null) {
           pill = { leftSeconds: Math.max(0, limit - site.todaySeconds), limitSeconds: limit };
         }
       }
     }
-    return { ok: true, calm, gray: calm.gray, pill, nudge: (prefs?.nudge ?? true) === true };
+    // "Still need it?" once a visit, on a site that pulls, after this many minutes.
+    return { ok: true, calm, gray: calm.gray, pill, nudge: (prefs?.nudge ?? true) === true,
+             still: wantStill && pulls ? STILL_MINUTES : null };
   }
 
   /** Focus, Breathe, the rules or the pass, in the app. The app does the
@@ -413,6 +470,9 @@ export function createUnrot(deps) {
         case "unrotPopup": return await popup(msg);
         case "unrotQuickRule": return await quickRule(msg);
         case "unrotCalmSet": return await calmSet(msg);
+        case "unrotCalmSetMany": return await calmSetMany(msg);
+        case "unrotAllowPath": return await allowPath(msg);
+        case "unrotPauseStyle": return await pauseStyle(msg);
         case "unrotPlaces": {
           const places = cleanPlaces(await stored("unrotPlaces", DEFAULT_PLACES));
           return { ok: true, places: places ?? DEFAULT_PLACES.map((p) => ({ ...p })) };

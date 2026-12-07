@@ -487,6 +487,175 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertEqual(FocusClock.step(25, by: 5), 30)
     }
 
+    // MARK: - Focus, unlimited (design/unlure-focus-unlimited-2026-12-07/BUILD.md)
+
+    func testFocusPlanEnds() {
+        XCTAssertEqual(FocusPlan(kind: .minutes, minutes: 50).span, 50 * 60)
+        // ∞ is stored as 4 h 10 min; ∞ with Locked runs 12 h.
+        XCTAssertEqual(FocusPlan(kind: .open).span, 4 * 3600 + 600)
+        XCTAssertEqual(FocusPlan(kind: .open, strength: .locked).span, 12 * 3600)
+        // Rounds: 4 × 25 with three 5-minute breaks = 115 minutes.
+        XCTAssertEqual(FocusPlan(kind: .rounds).span, 115 * 60)
+        XCTAssertEqual(FocusPlan(kind: .minutes, minutes: 90).end(from: 1_000), 1_000 + 5_400)
+        // The dial: 5 to 240 in fives.
+        XCTAssertEqual(FocusPlan.exact(2), 5)
+        XCTAssertEqual(FocusPlan.exact(243), 240)
+        XCTAssertEqual(FocusPlan.exact(37), 35)
+        XCTAssertEqual(FocusPlan(kind: .minutes, minutes: 500).minutes, 240)
+        XCTAssertTrue(FocusPlan(kind: .open).asksStillHere)
+        XCTAssertFalse(FocusPlan(kind: .open, strength: .locked).asksStillHere)
+        XCTAssertFalse(FocusPlan(kind: .minutes).asksStillHere)
+        XCTAssertTrue(FocusPlan(kind: .rounds).countsUp)
+        XCTAssertFalse(FocusPlan(kind: .minutes).countsUp)
+    }
+
+    func testFocusPlanWords() {
+        let study = FocusPlan(kind: .open, strength: .firm, closes: .all, intention: "Study")
+        XCTAssertEqual(study.summary, "∞ · All but basics · Firm")
+        XCTAssertEqual(study.logKind, "∞ · Firm")
+        XCTAssertEqual(FocusPlan(kind: .rounds, closes: .feeds).summary, "4 × 25 · Feeds · Gentle")
+        XCTAssertEqual(FocusPlan(kind: .minutes, minutes: 90, strength: .locked).logKind, "90 m · Locked")
+        // Old or partial saves decode with defaults.
+        let partial = try! JSONDecoder().decode(FocusPlan.self, from: Data(#"{"kind":"open"}"#.utf8))
+        XCTAssertEqual(partial, FocusPlan(kind: .open))
+        let round = try! JSONDecoder().decode(FocusPlan.self, from: JSONEncoder().encode(study))
+        XCTAssertEqual(round, study)
+    }
+
+    func testFocusOpenStillHere() {
+        var run = FocusRun(plan: FocusPlan(kind: .open), start: 0)
+        XCTAssertEqual(run.end, 15_000)
+        XCTAssertFalse(run.stillHereDue(4 * 3600 - 1))
+        XCTAssertTrue(run.stillHereDue(4 * 3600))
+        XCTAssertFalse(run.stillHereDue(15_000))
+        // "Yes" pushes the end 4 h further; the next ask comes at 8 h.
+        run.stillHere()
+        XCTAssertEqual(run.end, 15_000 + 4 * 3600)
+        XCTAssertFalse(run.stillHereDue(4 * 3600 + 60))
+        XCTAssertTrue(run.stillHereDue(8 * 3600))
+        // No answer: it ends at the stored end and the time is kept.
+        XCTAssertTrue(run.over(run.end))
+        XCTAssertEqual(run.focused(run.end + 999), Int(run.end))
+        XCTAssertFalse(FocusRun(plan: FocusPlan(kind: .open, strength: .locked), start: 0).stillHereDue(12 * 3600 - 60))
+    }
+
+    func testFocusBreaksAndAddFive() {
+        var run = FocusRun(plan: FocusPlan(kind: .open), start: 0)
+        run.takeBreak(600)
+        XCTAssertTrue(run.onBreak(700))
+        XCTAssertEqual(run.breakLeft(700), 200)
+        XCTAssertEqual(run.focused(700), 600)
+        XCTAssertEqual(run.focused(1_200), 900)   // the 5-minute break is not counted
+        run.takeBreak(1_500)
+        run.endBreak(1_560)                          // "Back" after a minute
+        XCTAssertFalse(run.onBreak(1_600))
+        XCTAssertEqual(run.focused(1_600), 1_600 - 300 - 60)
+        var timed = FocusRun(plan: FocusPlan(kind: .minutes, minutes: 25), start: 0)
+        timed.takeBreak(60)                          // no break on a timed Focus
+        XCTAssertFalse(timed.onBreak(61))
+        timed.addFive()
+        XCTAssertEqual(timed.end, 30 * 60)
+        XCTAssertEqual(timed.remaining(29 * 60), 60)
+        // iOS needs 15 minutes of schedule at least.
+        XCTAssertEqual(timed.scheduleEnd(now: 25 * 60), 40 * 60)
+        XCTAssertEqual(timed.scheduleEnd(now: 0), 30 * 60)
+    }
+
+    func testFocusRounds() {
+        let run = FocusRun(plan: FocusPlan(kind: .rounds), start: 0)
+        XCTAssertEqual(run.rounds(60).round, 1)
+        XCTAssertFalse(run.rounds(60).onBreak)
+        let firstBreak = run.rounds(26 * 60)
+        XCTAssertEqual(firstBreak.round, 1)
+        XCTAssertTrue(firstBreak.onBreak)
+        XCTAssertEqual(firstBreak.breakLeft, 4 * 60)
+        XCTAssertEqual(firstBreak.done, 1)
+        XCTAssertEqual(run.rounds(31 * 60).round, 2)
+        XCTAssertEqual(run.rounds(100 * 60).round, 4)
+        XCTAssertEqual(run.rounds(115 * 60).done, 4)
+        XCTAssertFalse(run.rounds(115 * 60).onBreak)
+        // Breaks are not focused time: 115 minutes hold 100 focused.
+        XCTAssertEqual(run.focused(115 * 60), 100 * 60)
+        XCTAssertEqual(run.focused(28 * 60), 25 * 60)
+        XCTAssertTrue(run.onBreak(28 * 60))
+    }
+
+    func testFocusEmergency() {
+        var run = FocusRun(plan: FocusPlan(kind: .open, strength: .locked), start: 0)
+        XCTAssertNil(run.emergencyLeft(100))
+        run.emergencyFrom = 100
+        XCTAssertEqual(run.emergencyLeft(100), 900)
+        XCTAssertEqual(run.emergencyLeft(1_000), 0)
+    }
+
+    func testFocusGrowthAndBeads() {
+        XCTAssertEqual(FocusGrowth.jarArt(focused: 24 * 60), "glass_seed")
+        XCTAssertEqual(FocusGrowth.jarArt(focused: 25 * 60), "glass_sprout")
+        XCTAssertEqual(FocusGrowth.jarArt(focused: 89 * 60), "glass_sprout")
+        XCTAssertEqual(FocusGrowth.jarArt(focused: 90 * 60), "glass_tree")
+        XCTAssertEqual(FocusGrowth.beads(focused: 49 * 60), 1)
+        XCTAssertEqual(FocusGrowth.beads(focused: 50 * 60), 2)
+        XCTAssertEqual(FocusText.short(seconds: 30), "<1 m")
+        XCTAssertEqual(FocusText.short(seconds: 48 * 60), "48 m")
+        XCTAssertEqual(FocusText.short(seconds: 72 * 60), "1 h 12 m")
+        XCTAssertEqual(FocusText.hoursMinutes(seconds: 72 * 60), "1:12")
+    }
+
+    func testFocusLogAndWeek() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        cal.firstWeekday = 2
+        // Sunday 6 December 2026, 21:00: the week began on Monday 30 November.
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 21))!
+        let run = FocusRun(plan: FocusPlan(kind: .minutes, minutes: 50, strength: .firm, intention: "Study"),
+                           start: now.timeIntervalSince1970 - 3_000)
+        let entry = FocusLogEntry.make(run: run, now: now.timeIntervalSince1970, pulls: 2, ending: .complete, calendar: cal)
+        XCTAssertEqual(entry.focused, 3_000)
+        XCTAssertEqual(entry.marks, 2)
+        XCTAssertEqual(entry.kind, "50 m · Firm")
+        XCTAssertEqual(entry.day, "2026-12-06")
+        var log: [FocusLogEntry] = []
+        for i in 0..<205 {
+            var e = entry
+            e.at = Double(i)
+            log = FocusLog.appending(e, to: log)
+        }
+        XCTAssertEqual(log.count, FocusLog.keep)
+        XCTAssertEqual(log.first?.at, 5)
+        log = FocusLog.updating(log, at: 10, note: "Read 40 pages", felt: "Quieter")
+        XCTAssertEqual(log.first { $0.at == 10 }?.note, "Read 40 pages")
+        XCTAssertEqual(log.first { $0.at == 10 }?.felt, "Quieter")
+
+        var monday = entry
+        monday.at = 1; monday.day = "2026-11-30"; monday.focused = 3_600
+        var lastWeek = entry
+        lastWeek.at = 2; lastWeek.day = "2026-11-29"; lastWeek.focused = 9_999
+        let week = FocusWeek.make(log: [lastWeek, monday, entry], now: now, calendar: cal)
+        XCTAssertEqual(week.total, 6_600)
+        XCTAssertEqual(week.days.count, 7)
+        XCTAssertEqual(week.days.first?.letter, "M")
+        XCTAssertEqual(week.days.first?.seconds, 3_600)
+        XCTAssertEqual(week.days.last?.seconds, 3_000)
+        XCTAssertTrue(week.days.last?.today ?? false)
+        XCTAssertEqual(week.sessions.map(\.day), ["2026-12-06", "2026-11-30"])
+        XCTAssertEqual(week.goalPart, 6_600.0 / 36_000, accuracy: 0.0001)
+    }
+
+    func testFocusPresets() {
+        let study = FocusPlan(kind: .open, strength: .firm, closes: .all, intention: "Study")
+        var (list, added) = FocusPresets.saving(study, into: [])
+        XCTAssertTrue(added)
+        XCTAssertEqual(list.first?.name, "Study")
+        (list, added) = FocusPresets.saving(FocusPlan(kind: .minutes, intention: "study"), into: list)
+        XCTAssertFalse(added)
+        XCTAssertEqual(list.count, 1)
+        XCTAssertEqual(list.first?.plan, study)
+        XCTAssertEqual(FocusPresets.saving(FocusPlan(), into: list).list.last?.name, "Focus")
+        for name in FocusPlan.intentions { list = FocusPresets.saving(FocusPlan(intention: name), into: list).list }
+        XCTAssertEqual(list.count, FocusPresets.most)
+        XCTAssertTrue(FocusPresets.removing("CREATE", from: list).allSatisfy { $0.name != "Create" })
+    }
+
     func testCheckInNext() {
         XCTAssertEqual(CheckInNext.suggest(mood: 3, pull: "stress"), .breathe)
         XCTAssertEqual(CheckInNext.suggest(mood: 2, pull: "bored"), .instead)
@@ -617,8 +786,8 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertEqual(PlusGiftClock.due(chosen: at(6, 19, 30), calendar: calendar), at(7, 9))
         XCTAssertEqual(PlusGiftClock.due(chosen: at(6, 1, 0), calendar: calendar), at(6, 9))
         XCTAssertEqual(PlusGiftClock.due(chosen: at(6, 3, 30), calendar: calendar), at(6, 6, 30))
-        XCTAssertEqual(PlusGiftClock.trialReminder(start: at(6, 14), days: 7, calendar: calendar), at(11, 14))
-        XCTAssertEqual(PlusGiftClock.trialReminder(start: at(6, 23), days: 30, calendar: calendar), calendar.date(from: DateComponents(year: 2027, month: 1, day: 4, hour: 9))!)
+        XCTAssertEqual(PlusGiftClock.trialReminder(start: at(6, 14), days: 7, calendar: calendar), at(10, 14))
+        XCTAssertEqual(PlusGiftClock.trialReminder(start: at(6, 23), days: 30, calendar: calendar), calendar.date(from: DateComponents(year: 2027, month: 1, day: 3, hour: 9))!)
         XCTAssertNil(PlusGiftClock.trialReminder(start: at(6, 14), days: 0, calendar: calendar))
     }
 
@@ -864,5 +1033,181 @@ final class UnrotCoreTests: XCTestCase {
         _ = UnlureSafariLink.answer(["op": "link", "day": "../x", "walked": 900, "access": "everything"], defaults: defaults, now: now)
         XCTAssertEqual((defaults.dictionary(forKey: UnlureSafariLink.walkedKey) as? [String: Int])?.keys.sorted(), ["2027-01-15"])
         XCTAssertEqual(defaults.string(forKey: UnlureSafariLink.accessKey), "all")
+    }
+
+    // MARK: - Streak fire
+
+    func testStreakFireCountsCleanDaysEndingYesterday() {
+        let d0 = 20_000
+        XCTAssertEqual(StreakFire.read(startDay: d0, today: d0, brokenDays: []).run, 0)
+        let r = StreakFire.read(startDay: d0, today: d0 + 23, brokenDays: [])
+        XCTAssertEqual(r.run, 23)
+        XCTAssertEqual(r.total, 23)
+        XCTAssertEqual(r.longest, 23)
+        XCTAssertEqual(r.tier, .flame)
+        XCTAssertEqual(StreakFire.next(after: 23)?.tier, .gold)
+        XCTAssertEqual(StreakFire.next(after: 23)?.days, 7)
+        XCTAssertNil(r.daysToRest)
+        XCTAssertEqual(r.restHeld, 1)
+    }
+
+    func testStreakFireLoneSlipIsAZallaThatRestartsOnlyTheDay() {
+        let d0 = 20_000
+        // Ten clean days, one slip on day 10, then two clean days: the run goes on.
+        let r = StreakFire.read(startDay: d0, today: d0 + 13, brokenDays: [d0 + 10])
+        XCTAssertEqual(r.run, 12)
+        XCTAssertEqual(r.restDays, [d0 + 10])
+        XCTAssertTrue(r.outDays.isEmpty)
+        XCTAssertEqual(r.daysToRest, 28)
+        XCTAssertEqual(r.restHeld, 0)
+        XCTAssertFalse(r.comeback)
+        // Slips more than 30 days apart are each a zalla; exactly 30 apart is the habit.
+        XCTAssertEqual(StreakFire.read(startDay: d0, today: d0 + 70, brokenDays: [d0 + 10, d0 + 41]).restDays.count, 2)
+        XCTAssertEqual(StreakFire.read(startDay: d0, today: d0 + 70, brokenDays: [d0 + 10, d0 + 40]).outDays, [d0 + 40])
+    }
+
+    func testStreakFireSecondSlipIsTheHabitAndRestartsTheRun() {
+        let d0 = 20_000
+        // Five clean, a zalla, four clean, a second slip, three clean: a comeback.
+        let r = StreakFire.read(startDay: d0, today: d0 + 14, brokenDays: [d0 + 5, d0 + 10])
+        XCTAssertEqual(r.run, 3)
+        XCTAssertEqual(r.longest, 9)
+        XCTAssertEqual(r.total, 12)
+        XCTAssertEqual(r.restDays, [d0 + 5])
+        XCTAssertEqual(r.outDays, [d0 + 10])
+        XCTAssertTrue(r.comeback)
+        // One the person called the habit is never a zalla.
+        let h = StreakFire.read(startDay: d0, today: d0 + 12, brokenDays: [], habitDays: [d0 + 10])
+        XCTAssertEqual(h.outDays, [d0 + 10])
+        XCTAssertEqual(h.run, 1)
+    }
+
+    func testStreakFireTodayShowsTheRestartAtOnce() {
+        let d0 = 20_000
+        XCTAssertEqual(StreakFire.read(startDay: d0, today: d0 + 8, brokenDays: [d0 + 8]).todayWill, .rest)
+        let again = StreakFire.read(startDay: d0, today: d0 + 8, brokenDays: [d0 + 3, d0 + 8])
+        XCTAssertEqual(again.todayWill, .out)
+        XCTAssertEqual(again.shown, 0)
+        XCTAssertEqual(StreakFire.read(startDay: d0, today: d0 + 4, brokenDays: []).todayWill, .clean)
+    }
+
+    func testStreakFireTiersAndCelebrationsNeverEnd() {
+        XCTAssertEqual(StreakFire.tier(0), .unlit)
+        XCTAssertEqual(StreakFire.tier(1), .spark)
+        XCTAssertEqual(StreakFire.tier(30), .gold)
+        XCTAssertEqual(StreakFire.tier(200), .violet)
+        XCTAssertEqual(StreakFire.tier(1000), .crown)
+        XCTAssertNil(StreakFire.next(after: 400))
+        XCTAssertEqual(StreakFire.daysToRing(400), 330)
+        XCTAssertTrue(StreakFire.isCelebration(7))
+        XCTAssertFalse(StreakFire.isCelebration(8))
+        XCTAssertTrue(StreakFire.isCelebration(730))
+        XCTAssertTrue(StreakFire.isCelebration(800))
+        XCTAssertEqual(StreakFire.nextCelebration(after: 23), 30)
+        XCTAssertEqual(StreakFire.nextCelebration(after: 365), 400)
+    }
+
+    // MARK: - Streak fire, part two (BUILD-v2.md)
+
+    private func at(_ y: Int, _ mo: Int, _ d: Int, _ h: Int, _ mi: Int = 0, _ cal: Calendar) -> Date {
+        cal.date(from: DateComponents(year: y, month: mo, day: d, hour: h, minute: mi))!
+    }
+
+    private var berlin: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return cal
+    }
+
+    func testStreakFireCountdownTargetsTheNextMidnight() {
+        let cal = berlin
+        XCTAssertEqual(StreakFire.dayEnds(after: at(2026, 12, 7, 10, 0, cal), calendar: cal), at(2026, 12, 8, 0, 0, cal))
+        XCTAssertEqual(StreakFire.dayEnds(after: at(2026, 12, 7, 23, 59, cal), calendar: cal), at(2026, 12, 8, 0, 0, cal))
+        // Exactly midnight: the new day counts at the next one.
+        XCTAssertEqual(StreakFire.dayEnds(after: at(2026, 12, 8, 0, 0, cal), calendar: cal), at(2026, 12, 9, 0, 0, cal))
+        // A day that ends at 03:00: before it, tonight's 03:00; after it, tomorrow's.
+        XCTAssertEqual(StreakFire.dayEnds(after: at(2026, 12, 8, 1, 30, cal), dayEndHour: 3, calendar: cal), at(2026, 12, 8, 3, 0, cal))
+        XCTAssertEqual(StreakFire.dayEnds(after: at(2026, 12, 8, 21, 0, cal), dayEndHour: 3, calendar: cal), at(2026, 12, 9, 3, 0, cal))
+        // Over the clock change (29 March 2026, Berlin): still the calendar midnight.
+        XCTAssertEqual(StreakFire.dayEnds(after: at(2026, 3, 28, 22, 0, cal), calendar: cal), at(2026, 3, 29, 0, 0, cal))
+
+        let now = at(2026, 12, 7, 10, 0, cal)
+        XCTAssertEqual(StreakFire.timeLeft(from: now, to: at(2026, 12, 8, 0, 0, cal)), "14 h")
+        XCTAssertEqual(StreakFire.timeLeft(from: now, to: now.addingTimeInterval(9000)), "2 h 30 m")
+        XCTAssertEqual(StreakFire.timeLeft(from: now, to: now.addingTimeInterval(7200)), "2 h")
+        XCTAssertEqual(StreakFire.timeLeft(from: now, to: now.addingTimeInterval(35 * 60 - 20)), "35 m")
+        XCTAssertEqual(StreakFire.timeLeft(from: now, to: now.addingTimeInterval(-5)), "0 m")
+        XCTAssertEqual(StreakFire.countsAt(dayEndHour: 0), "Today counts at midnight")
+        XCTAssertEqual(StreakFire.countsAt(dayEndHour: 3), "Today counts at 03:00")
+    }
+
+    func testStreakFireQuickLookAndStoryWords() {
+        XCTAssertEqual(StreakFire.tierLine(run: 0), "Light your fire")
+        XCTAssertEqual(StreakFire.tierLine(run: 1), "Spark · Flame in 6 days")
+        XCTAssertEqual(StreakFire.tierLine(run: 23), "Flame · Gold in 7 days")
+        XCTAssertEqual(StreakFire.tierLine(run: 29), "Flame · Gold in 1 day")
+        XCTAssertEqual(StreakFire.tierLine(run: 400), "Crown · next ring in 330 days")
+        XCTAssertEqual(StreakFire.daysStrong(1), "1 day strong")
+        XCTAssertEqual(StreakFire.daysStrong(23), "23 days strong")
+        XCTAssertEqual(StreakFire.storyWords(1), "day strong")
+        XCTAssertEqual(StreakFire.storyWords(100), "days strong")
+        XCTAssertEqual(StreakFire.shareText(23), "23 days strong. unlure.app")
+    }
+
+    func testStreakFireEveningReminderSchedule() {
+        let cal = berlin
+        // Opened at 10:00 with a run of 23: tonight with the number, then six plain nights.
+        let plan = StreakFire.eveningPlan(now: at(2026, 12, 7, 10, 0, cal), run: 23, calendar: cal)
+        XCTAssertEqual(plan.count, 7)
+        XCTAssertEqual(plan[0].body, "23 days! Keep your fire burning tonight.")
+        XCTAssertEqual(plan[0].date.day, 7)
+        XCTAssertEqual(plan[0].date.hour, 21)
+        XCTAssertEqual(plan[0].date.minute, 30)
+        XCTAssertEqual(plan[0].id, "unlure.fire.evening.2026-12-07")
+        XCTAssertEqual(Set(plan.dropFirst().map(\.body)), ["Keep your fire burning tonight."])
+        XCTAssertEqual(plan.last?.date.day, 13)
+        // A run of 0 and of 1.
+        XCTAssertEqual(StreakFire.eveningPlan(now: at(2026, 12, 7, 10, 0, cal), run: 0, calendar: cal)[0].body, "Light your fire tonight.")
+        XCTAssertEqual(StreakFire.eveningPlan(now: at(2026, 12, 7, 10, 0, cal), run: 1, calendar: cal)[0].body, "1 day! Keep your fire burning tonight.")
+        // Opened after 21:00 (even before 21:30): nothing tonight, tomorrow first.
+        let late = StreakFire.eveningPlan(now: at(2026, 12, 7, 21, 5, cal), run: 23, calendar: cal)
+        XCTAssertEqual(late.count, 6)
+        XCTAssertEqual(late[0].date.day, 8)
+        XCTAssertEqual(late[0].body, "Keep your fire burning tonight.")
+        XCTAssertEqual(StreakFire.eveningPlan(now: at(2026, 12, 7, 20, 59, cal), run: 23, calendar: cal)[0].date.day, 7)
+    }
+
+    func testStreakFireAtNightAndWidgetProjection() {
+        let cal = berlin
+        XCTAssertFalse(StreakFire.isNight(at(2026, 12, 7, 19, 59, cal), calendar: cal))
+        XCTAssertTrue(StreakFire.isNight(at(2026, 12, 7, 20, 0, cal), calendar: cal))
+        XCTAssertTrue(StreakFire.isNight(at(2026, 12, 7, 23, 59, cal), calendar: cal))
+        XCTAssertFalse(StreakFire.isNight(at(2026, 12, 8, 0, 30, cal), calendar: cal))
+        XCTAssertTrue(StreakFire.isNight(at(2026, 12, 8, 0, 30, cal), dayEndHour: 2, calendar: cal))
+        XCTAssertEqual(StreakFire.countsInLine(run: 23, today: .clean), "Day 24 counts in")
+
+        // The widget carries the run over midnights the app did not see.
+        XCTAssertEqual(StreakFire.project(run: 23, day: 100, today: .clean, to: 100).run, 23)
+        XCTAssertEqual(StreakFire.project(run: 23, day: 100, today: .clean, to: 101).run, 24)
+        XCTAssertEqual(StreakFire.project(run: 23, day: 100, today: .clean, to: 102).run, 25)
+        XCTAssertEqual(StreakFire.project(run: 23, day: 100, today: .rest, to: 101).run, 23)
+        XCTAssertEqual(StreakFire.project(run: 23, day: 100, today: .out, to: 101).run, 0)
+        XCTAssertEqual(StreakFire.project(run: 23, day: 100, today: .out, to: 102).run, 1)
+        XCTAssertEqual(StreakFire.project(run: 23, day: 100, today: .rest, to: 100).today, .rest)
+        XCTAssertEqual(StreakFire.project(run: 23, day: 100, today: .rest, to: 101).today, .clean)
+
+        var snap = WidgetSnapshot(givenBack: 0, day: 1, crackedAt: 0, sealedAt: 0, brokenAt: 0, sealedDay: nil,
+                                  night: false, updated: Date())
+        XCTAssertNil(snap.fire(at: Date()))
+        let evening = at(2026, 12, 7, 22, 0, cal)
+        snap.fireRun = 23
+        snap.fireDay = TreeRuns.dayNumber(evening, calendar: cal)
+        snap.fireToday = "clean"
+        XCTAssertEqual(snap.fire(at: evening, calendar: cal)?.run, 23)
+        XCTAssertEqual(snap.fire(at: at(2026, 12, 8, 0, 0, cal), calendar: cal)?.run, 24)
+        // Old snapshots without the field still decode.
+        let old = try! JSONEncoder().encode(WidgetSnapshot(givenBack: 0, day: 1, crackedAt: 0, sealedAt: 0, brokenAt: 0,
+                                                           sealedDay: nil, night: false, updated: Date()))
+        XCTAssertNil(try! JSONDecoder().decode(WidgetSnapshot.self, from: old).fireRun)
     }
 }

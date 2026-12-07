@@ -131,14 +131,39 @@
       "source": "@tensorflow/tfjs-backend-wasm@4.22.0 tfjs-backend-wasm-threaded-simd.wasm"
     },
     "engine.bundle.js": {
-      "bytes": 5527686,
-      "sha256": "34afb785195c836a859fe743503b74a1cd6b4029c0e06f754f22086e8cee799c",
+      "bytes": 5529769,
+      "sha256": "c73b1c254ffe440edf935a1f4f0746f4f29f86506044177ba2c494057e418740",
       "source": "engine.js; pinned pnpm-lock.yaml; NSFWJS MobileNetV2 weights embedded from nsfwjs@4.4.0 (fallback); TFJS WASM backend kernels"
     },
     "engine.bundle.js.LEGAL.txt": {
       "bytes": 108712,
       "sha256": "cc135977b3a99e49a7f20eb1b3b87c9ce0de8566562890b00feea7e8f1363da0",
       "source": "esbuild linked dependency notices"
+    },
+    "models/marqo/model.json": {
+      "bytes": 252577,
+      "sha256": "e6bc94e11e185d0eae35ca272be7e4debc7dd3fce5cc70887bdea55444703d88",
+      "source": "Marqo/nsfw-image-detection-384@0c26ec22111b83f106d72a55f611ec35962bcb65 via android/visual-eval/convert-marqo.py, float16"
+    },
+    "models/marqo/group1-shard1of3.bin": {
+      "bytes": 4194304,
+      "sha256": "685dc9d5397dbbca52b5d22f784ec7d9aa80053e0497c10371cfe71df8b7f375",
+      "source": "Marqo/nsfw-image-detection-384@0c26ec22111b83f106d72a55f611ec35962bcb65 via android/visual-eval/convert-marqo.py, float16"
+    },
+    "models/marqo/group1-shard2of3.bin": {
+      "bytes": 4194304,
+      "sha256": "73e5df6d40ca10c1747fc3f079bb39bc9b8f2aab179baef5bce2058c38a32845",
+      "source": "Marqo/nsfw-image-detection-384@0c26ec22111b83f106d72a55f611ec35962bcb65 via android/visual-eval/convert-marqo.py, float16"
+    },
+    "models/marqo/group1-shard3of3.bin": {
+      "bytes": 2808578,
+      "sha256": "ba528d1506a0b78a40657d5948229807690202760ba7b99abf442ce3b96b90ec",
+      "source": "Marqo/nsfw-image-detection-384@0c26ec22111b83f106d72a55f611ec35962bcb65 via android/visual-eval/convert-marqo.py, float16"
+    },
+    "notices/marqo-nsfw-Apache-2.0.md": {
+      "bytes": 865,
+      "sha256": "97ade863a3e20f94ad969bfdf1363369e3de2153d6d9e8af6b5168f226a577c8",
+      "source": "Marqo model card license"
     }
   }
 }

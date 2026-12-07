@@ -104,6 +104,23 @@ await mkdir(path.join(root, 'models', 'n017'), { recursive: true });
   }
   record('models/n017/model.json', await readFile(path.join(root, 'models/n017/model.json')), `N017 graph from ${n017Base}model.json, float16 weights`);
 }
+// Marqo's NSFW model (ViT-tiny, Apache-2.0), the second opinion on pictures N017
+// finds borderline. Converted from its safetensors weights by
+// android/visual-eval/convert-marqo.py (needs Python + TensorFlow, so it is not
+// run here): the committed files are recorded as they are, and an offline build
+// refuses them if they changed.
+{
+  const marqoSource = 'Marqo/nsfw-image-detection-384@0c26ec22111b83f106d72a55f611ec35962bcb65 via android/visual-eval/convert-marqo.py, float16';
+  const definition = JSON.parse(await readFile(path.join(root, 'models/marqo/model.json'), 'utf8'));
+  const shards = definition.weightsManifest.flatMap(group => group.paths);
+  if (shards.some(shard => !/^group1-shard[0-9]+of[0-9]+\.bin$/.test(shard))) throw new Error('Marqo: unsafe weight path');
+  for (const name of ['models/marqo/model.json', ...shards.map(shard => `models/marqo/${shard}`), 'notices/marqo-nsfw-Apache-2.0.md']) {
+    const data = await readFile(path.join(root, name)), sha256 = createHash('sha256').update(data).digest('hex');
+    const previous = recorded?.artifacts?.[name];
+    if (offline && (previous?.bytes !== data.length || previous?.sha256 !== sha256)) throw new Error(`Offline asset differs from recorded build: ${name}`);
+    artifacts[name] = { bytes: data.length, sha256, source: name.startsWith('notices/') ? 'Marqo model card license' : marqoSource };
+  }
+}
 for (const [pkg, file] of [['nsfwjs', 'LICENSE'], ['@vladmandic/human', 'LICENSE'], ['buffer', 'LICENSE']]) {
   const data = await readFile(path.join(root, 'node_modules', pkg, file));
   const name = 'notices/' + pkg.replaceAll('/', '-') + '-LICENSE.txt';

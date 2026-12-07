@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus, unlimited</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: quiet night, one warm light; the owner judges by picture, so a phone you can use leads.
+IDEA: Unlure's Focus place grown up: no ceiling, a strength you choose, a key in another room, the jar growing while you stay.
+PICTURE: one working phone (pick, breathe, run, reach for a closed app, leave, end) beside the list of things to try; then still screens.
+COLOUR and TYPE: onyx #060607, Focus gold #E7C684, cream #F5F1E9, break green #8FB3A0; Fraunces for numbers and titles, DM Sans for the rest.
+LAYOUT: prototype + notes, rows of phones that scroll sideways on narrow screens, rivals, what each idea needs on each phone, decisions.
+*/
+:root{color-scheme:dark;--bg:#060607;--ink:#f5f1e9;--dim:#a9a399;--gold:#e7c684;--hi:#f8e8c0;--lo:#c59a4f;--green:#8fb3a0;--line:rgba(245,241,233,.12);--card:rgba(245,241,233,.05)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+h1{font:600 clamp(34px,5vw,52px)/1.05 Fraunces,Georgia,serif;margin:0 0 12px;text-wrap:balance}
+h2{font:600 28px/1.1 Fraunces,Georgia,serif;margin:0 0 6px}
+.lead{color:var(--dim);max-width:64ch;margin:0}
+.sub{color:var(--dim);margin:0 0 16px;max-width:64ch}
+b.new,.new{color:var(--gold);font-weight:700}
+.proto{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:26px}
+.try{max-width:46ch}
+.try li{margin-bottom:10px;color:var(--dim)}.try li b{color:var(--ink)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.btn.on{border-color:rgba(231,198,132,.6);color:var(--hi);background:rgba(231,198,132,.09)}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.row{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 4px 18px}
+.shot{flex:none;width:300px;scroll-snap-align:start}
+.cap{font-size:14px;color:var(--dim);margin-top:10px}
+.cap b{color:var(--ink);display:block;font-size:15px;margin-bottom:2px}
+.ph{position:relative;width:300px;height:620px;border-radius:40px;background:radial-gradient(120% 70% at 50% 38%,rgba(231,198,132,.13),transparent 62%),var(--bg);border:1px solid #26231e;overflow:hidden;box-shadow:0 30px 60px -30px #000;display:flex;flex-direction:column;align-items:center;padding:30px 18px 22px;user-select:none;-webkit-user-select:none}
+.ph.big{transform-origin:top left}
+.serif{font-family:Fraunces,Georgia,serif}
+.t{font:400 26px/1.15 Fraunces,Georgia,serif;text-align:center;margin:6px 0 0;text-wrap:balance}
+.eb{font-size:13px;font-weight:700;color:var(--gold);text-align:center}
+.m{font-size:13px;color:var(--dim);text-align:center;margin:0}
+.jar{width:190px;height:190px;object-fit:cover;-webkit-mask:radial-gradient(circle at 50% 52%,#000 58%,transparent 72%);mask:radial-gradient(circle at 50% 52%,#000 58%,transparent 72%);transition:opacity .6s}
+.stones{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;margin-top:4px}
+.stones>*{border-radius:16px;border:1px solid var(--line);background:var(--card);text-align:center;padding:8px 0 6px;line-height:1.1}
+.stones b{font:400 21px/1 Fraunces,serif;display:block}.stones small{font-size:10px;color:var(--dim)}
+.stones .on{background:linear-gradient(var(--hi),var(--gold),var(--lo));color:#231c10;border-color:transparent}.stones .on small{color:rgba(35,28,16,.72)}
+.rounds{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);margin-top:8px}
+.sw{width:34px;height:20px;border-radius:99px;background:#2e2a23;position:relative;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#8a8274;transition:.2s}
+.sw.on{background:var(--gold)}.sw.on::after{left:17px;background:#231c10}
+.opts{width:100%;margin-top:10px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
+.opt{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:14px;width:100%;text-align:left;min-height:44px}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt img{width:30px;height:30px}
+.opt span{flex:1;color:var(--dim)}.opt em{font-style:normal;font-weight:600;color:var(--ink)}.opt i{font-style:normal;color:var(--dim)}
+.go{margin-top:auto;width:100%;min-height:54px;border-radius:99px;background:linear-gradient(var(--hi),var(--gold) 55%,var(--lo));color:#231c10;display:grid;place-items:center;font-weight:700;font-size:17px}
+.ghost{color:var(--dim);font-size:14px;margin-top:8px;text-align:center;min-height:30px}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 40px 40px;background:#141310;border-top:1px solid #2e2a22;padding:12px 16px 22px;z-index:3}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:2}
+.grab{width:40px;height:4px;border-radius:9px;background:#3a352c;margin:0 auto 12px}
+.st{font:400 22px/1.15 Fraunces,serif;margin:0 0 6px 4px}
+.ch{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);margin-top:7px;width:100%;text-align:left}
+.ch img{width:34px;height:34px}
+.ch div{flex:1}.ch b{display:block;font-size:15px}.ch small{color:var(--dim);font-size:12.5px}
+.ch.on{border-color:rgba(231,198,132,.6);background:rgba(231,198,132,.09)}.ch.on b{color:var(--hi)}
+.dot{width:20px;height:20px;border-radius:50%;border:1.5px solid #5a5347;flex:none}.ch.on .dot{border:6px solid var(--gold)}
+.note{font-size:12px;color:var(--dim);margin:10px 4px 0}
+.ring{position:relative;width:236px;height:236px;margin-top:12px;flex:none}
+.ring svg{position:absolute;inset:0}
+.ring .jar{position:absolute;inset:23px;width:190px;height:190px}
+.clock{font:400 52px/1 Fraunces,serif;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin-top:10px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;border:1px solid rgba(231,198,132,.35);color:var(--hi);border-radius:99px;padding:4px 11px;background:rgba(231,198,132,.07)}
+.tools{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;width:100%;margin-top:auto;align-items:end}
+.tool{text-align:center;font-size:12px;color:var(--dim);min-height:44px}.tool img{width:44px;height:44px;display:block;margin:0 auto 2px}
+.hold{position:relative;height:54px;border-radius:99px;border:1px solid rgba(231,198,132,.45);display:grid;place-items:center;font-weight:600;font-size:14px;overflow:hidden;width:100%;touch-action:none}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(231,198,132,.25)}
+.hold.go-on i{width:100%;transition:width 1s linear}
+.hold span{position:relative}
+.demo .hold i{animation:fill 3.2s ease-in-out infinite}
+@keyframes fill{0%,25%{width:0}70%,100%{width:100%}}
+.beads{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap;max-width:200px}
+.beads i{width:7px;height:7px;border-radius:50%;background:#2e2a23}.beads .on{background:var(--gold)}
+.appic{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#2b2823,#151410);border:1px solid #39342b;display:grid;place-items:center;font:600 22px Fraunces,serif;color:#6d665a;margin-top:30px;flex:none}
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.pills>*{border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-size:13px;font-weight:600;color:var(--dim);background:var(--card);min-height:36px}
+.pills .on{border-color:rgba(231,198,132,.6);color:var(--hi);background:rgba(231,198,132,.09)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin-top:12px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.stat div{padding:10px 2px;text-align:center}.stat div+div{border-left:1px solid var(--line)}
+.stat b{font:600 21px/1.1 Fraunces,serif;display:block}.stat small{font-size:11px;color:var(--dim)}
+.week{display:flex;gap:8px;align-items:flex-end;height:100px;width:100%;margin-top:14px;padding:0 4px}
+.week div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--dim)}
+.week i{width:100%;border-radius:8px 8px 4px 4px;background:linear-gradient(var(--gold),var(--lo))}
+.log{width:100%;margin-top:12px}
+.log div{display:flex;align-items:center;gap:10px;padding:7px 2px;border-top:1px solid var(--line);font-size:14px}
+.log img{width:30px;height:30px}.log span{flex:1}.log small{color:var(--dim)}
+.lock{background:linear-gradient(#1b1a1f,#0c0c10);padding-top:60px}
+.lt{font:300 64px/1 "DM Sans";letter-spacing:-2px}
+.la{width:100%;margin-top:auto;border-radius:24px;background:rgba(40,38,34,.82);border:1px solid #39342b;padding:14px;display:flex;gap:12px;align-items:center}
+.la img{width:46px;height:46px}.la b{display:block}.la small{color:var(--dim);font-size:12.5px}
+.la .n{margin-left:auto;font:400 26px/1 Fraunces,serif;color:var(--hi);font-variant-numeric:tabular-nums}
+.tile{display:flex;gap:8px;width:100%;margin-top:10px}
+.tile div{flex:1;border-radius:20px;background:rgba(231,198,132,.88);color:#231c10;padding:10px 12px;font-weight:700;font-size:13px}
+.tile div+div{background:rgba(255,255,255,.1);color:var(--ink)}
+.toast{position:absolute;left:18px;right:18px;top:18px;z-index:5;padding:10px 14px;border-radius:16px;background:#2a251b;border:1px solid rgba(231,198,132,.45);font-size:13px;text-align:center;color:var(--hi)}
+.card2{width:100%;border:1px solid var(--line);border-radius:20px;background:var(--card);padding:12px 14px;margin-top:10px;text-align:left}
+.card2 b{display:block}.card2 small{color:var(--dim)}
+.preset{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.preset:first-of-type{border-top:0}
+.preset img{width:34px;height:34px}.preset div{flex:1}.preset b{font-size:14.5px}.preset small{font-size:12px}
+.top{width:100%;display:flex;height:0}
+.back{width:40px;height:40px;margin:-14px 0 0 -6px;border-radius:50%;border:1px solid var(--line);font-size:22px;color:var(--dim);display:grid;place-items:center}
+.preset{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);min-height:44px}
+.goal{position:relative;flex:none}.goal svg{position:absolute;inset:0}.goal>div{position:absolute;inset:0;display:grid;place-items:center}.goal b{font:400 21px/1 Fraunces,serif}.goal small{font-size:12px;color:var(--dim);margin-left:1px}
+.sparks{position:absolute;left:50%;top:44%;width:0;height:0;pointer-events:none}
+.sparks i{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--hi);box-shadow:0 0 10px var(--gold);opacity:0;animation:spark 1.4s ease-out forwards;transform:rotate(var(--a)) translateY(0)}
+@keyframes spark{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d)*-1)) scale(.4)}}
+.ring .jar.live{animation:sway 7s ease-in-out infinite;transform-origin:50% 80%}
+@keyframes sway{0%,100%{transform:rotate(-.8deg) scale(1)}50%{transform:rotate(.8deg) scale(1.015)}}
+.pulse{position:relative;width:150px;height:150px;margin:10px auto;display:grid;place-items:center;flex:none}
+.pulse img{width:110px;height:110px;position:relative}
+.pulse::before,.pulse::after{content:"";position:absolute;inset:10px;border-radius:50%;border:1.5px solid rgba(231,198,132,.5);animation:ping 2.2s ease-out infinite}
+.pulse::after{animation-delay:1.1s}
+@keyframes ping{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.15);opacity:0}}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sgrid .ch{margin:0}
+.vol{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:12px;color:var(--dim)}.vol input{flex:1;accent-color:var(--gold);min-height:32px}
+.sugg{border-color:rgba(231,198,132,.35);background:rgba(231,198,132,.06)}.sugg b{font-size:14.5px;margin:2px 0 8px}
+.sbtn{display:flex;gap:8px}.sbtn button{flex:1;min-height:40px;border-radius:99px;border:1px solid var(--line);font-size:13px;font-weight:600}.sbtn button:first-child{background:var(--gold);color:#231c10;border-color:transparent}
+.lockv{position:absolute;inset:0;background:linear-gradient(#1b1a1f,#0c0c10);display:flex;flex-direction:column;align-items:center;padding:60px 18px 26px;cursor:pointer}
+.note-in{width:100%;margin-top:10px;min-height:42px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:15px "DM Sans",sans-serif;padding:0 12px;caret-color:var(--gold)}
+.note-in::placeholder{color:#7d776d}
+.brow{width:100%;height:54px;background:#17150f;border-bottom:1px solid #2a261e;display:flex;align-items:center;gap:6px;padding:0 14px;flex:none}.brow span{width:10px;height:10px;border-radius:50%;background:#3a352b}.brow .url{flex:1;margin-left:8px;background:#26221a;border-radius:99px;padding:6px 12px;font-size:13px;color:var(--dim)}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.wg{border-radius:22px;background:rgba(30,28,24,.9);border:1px solid #39342b;padding:12px;display:flex;flex-direction:column;gap:2px;font-size:13px}.wg img{width:34px;height:34px}.wg small{color:var(--dim);font-size:12px}
+.wg.big{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}.wg.big>div:last-child{display:flex;flex-direction:column}
+.wring{position:relative;width:82px;height:82px;flex:none}.wring svg{position:absolute;inset:0}.wring b{position:absolute;inset:0;display:grid;place-items:center;font:400 20px Fraunces,serif}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:100%;margin-top:22px}.apps i{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.08)}
+.dial{position:relative;width:150px;height:150px;margin:4px auto 0}.dial svg{position:absolute;inset:0}.dial>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.dial b{font:400 46px/1 Fraunces,serif}.dial small{color:var(--dim);font-size:12px}
+.dialrow{display:flex;gap:10px;align-items:center;margin-top:10px}.dialrow input{flex:1;accent-color:var(--gold);min-height:40px}.dialrow .btn{min-width:54px}
+.coach{position:absolute;left:16px;right:16px;bottom:92px;display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:18px;background:#201c14;border:1px solid rgba(231,198,132,.45);font-size:12.5px;color:var(--dim);z-index:3}.coach img{width:38px;height:38px}.coach b{color:var(--hi);font-size:14px}
+.coach::after{content:"";position:absolute;bottom:-7px;left:50%;width:12px;height:12px;background:#201c14;border-right:1px solid rgba(231,198,132,.45);border-bottom:1px solid rgba(231,198,132,.45);transform:translateX(-50%) rotate(45deg)}
+.ph.enter>*{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}.ph.enter>*:nth-child(2){animation-delay:.05s}.ph.enter>*:nth-child(3){animation-delay:.1s}.ph.enter>*:nth-child(n+4){animation-delay:.14s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.grp{font:600 19px/1.2 Fraunces,Georgia,serif;margin:22px 0 2px;color:var(--hi)}
+.shot .ph:has(>.go)>:first-child{margin-top:auto}
+.preset>div{display:flex;flex-direction:column;justify-content:center;line-height:1.3}.preset>div br{display:none}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:22px}
+.flow button{min-height:40px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13.5px;font-weight:600}
+.flow button:hover{border-color:rgba(231,198,132,.6);color:var(--hi)}.flow span{color:#5f594f}
+.mini{display:inline-flex;margin-right:4px;vertical-align:-3px}.mini i{width:20px;height:20px;border-radius:6px;background:#2d2a24;border:1px solid #403a30;font:600 9px/18px "DM Sans";color:#8d8679;text-align:center;font-style:normal;margin-left:-5px}.mini i:first-child{margin-left:0}
+.tabs{display:flex;gap:6px;margin:4px 0 8px}.tabs button{flex:1;min-height:38px;border-radius:99px;border:1px solid var(--line);font-weight:600;font-size:13.5px;color:var(--dim)}.tabs .on{background:rgba(231,198,132,.12);border-color:rgba(231,198,132,.55);color:var(--hi)}
+.lst{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:16px}.li{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;min-height:44px;text-align:left}.li+.li{border-top:1px solid var(--line)}.li b{flex:1;font-size:14.5px;font-weight:600}
+.ab{width:28px;height:28px;border-radius:8px;background:#2d2a24;border:1px solid #403a30;font:600 11px/26px "DM Sans";color:#8d8679;text-align:center}
+.cb{width:22px;height:22px;border-radius:7px;border:1.5px solid #5a5347}.cb.on{background:var(--gold);border-color:var(--gold);box-shadow:inset 0 0 0 4px #141310}
+.fire{display:inline-flex;align-items:center;gap:3px;padding:3px 10px 3px 7px;border-radius:99px;background:rgba(255,138,31,.12);border:1px solid rgba(255,138,31,.4);font:800 14px "DM Sans";color:#ffb35c}
+.play{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#231c10;display:grid;place-items:center;font-size:13px;font-weight:700}
+.face{background:#000}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.card{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:var(--card)}
+.card h3{margin:0 0 4px;font-size:17px}.card p{margin:0;color:var(--dim);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:13px}
+td:first-child{font-weight:700}
+.yes{color:var(--gold);font-weight:700}.warn{color:#e3a27a}
+ol li,ul li{margin-bottom:9px;max-width:76ch}
+a{color:var(--hi)}
+code{font-size:14px;color:var(--hi);overflow-wrap:anywhere}
+.src{font-size:14px;color:var(--dim)}
+@media(max-width:760px){.proto{grid-template-columns:minmax(0,1fr)}.proto .ph{margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.ph.enter>*{animation:none}.ring .jar.live,.pulse::before,.pulse::after,.sparks i{animation:none}.demo .hold i{animation:none;width:40%}.hold.go-on i{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--dim);font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<section class="band">
+  <h1>Focus with no ceiling</h1>
+  <p class="lead">Today Focus runs 10–120 minutes (4 hours at most), closes only feed apps, and ends with a one-second hold. This version runs as long as you want, closes what you choose, and lets you decide how hard it is to leave, up to a key kept in another room. All free. Mockup only, nothing built.</p>
+
+  <nav class="flow" aria-label="Jump to a screen">
+    <button data-go="today">Today</button><span>→</span><button data-go="pick">Pick</button><span>→</span><button data-go="run">Run</button><span>→</span><button data-go="cover">Closed app</button><span>→</span><button data-go="leave">Leaving</button><span>→</span><button data-go="done">End</button><span>→</span><button data-go="week">Week</button><span>·</span><button data-go="block">Hard moment</button>
+  </nav>
+  <div class="proto">
+    <div class="ph big" id="p" aria-live="polite"></div>
+    <div class="try">
+      <h2>Try it</h2>
+      <ol>
+        <li><b>Today</b>: your week goal and saved Focus. Tap ▶ on one, or <b>New focus</b>.</li>
+        <li><b>Pick</b> a length (hold a stone, or right-click, for an exact one) and the three rows. <b>My list</b> lets you tick apps and add sites; <b>Key</b> walks you through making one.</li>
+        <li><b>Run</b>: tap the sound to hear rain, wind or hum. Change <b>Time</b> to watch beads land with a spark and the jar grow; ∞ asks "Still here?" at 4 h.</li>
+        <li><b>Open Instagram</b> to reach for a closed app; <b>Lock phone</b> to see the lock screen; take a <b>Break</b>.</li>
+        <li><b>Hold to stop</b>. Write what got done, then tap the week ring on Today to see it in your week.</li>
+      </ol>
+      <div class="ctl">
+        <button class="btn" id="fast" aria-pressed="false">Time: real</button>
+        <button class="btn" id="pull">Open Instagram</button>
+        <button class="btn" id="lockb">Lock phone</button>
+        <button class="btn" id="reset">Start over</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>Every screen</h2>
+  <p class="sub">Each answers something a rival does well or something people complain about.</p>
+  <h3 class="grp">Leaving early</h3>
+  <div class="row">
+    <div class="shot"><div class="ph">
+      <div class="eb">Key</div>
+      <div class="t">Tap your key to stop</div>
+      <img src="art/3d_key.webp" alt="Brass key" style="width:150px;height:150px;margin-top:22px">
+      <p class="m" style="margin-top:8px">Your key: <b style="color:var(--ink)">kitchen fridge</b></p>
+      <div class="go">Keep going</div>
+      <div class="ghost">Lost it? Ends by itself in 2 h</div>
+    </div><div class="cap"><b>Key in another room</b>Any NFC sticker or card is your key. Walking to it is the pause. Lost it? Ends itself in 2 h.</div></div>
+    <div class="shot"><div class="ph">
+      <div class="eb">Friend</div>
+      <div class="t">Ask Sam for the code</div>
+      <img src="art/3d_people.webp" alt="" style="width:130px;height:130px;margin-top:20px">
+      <div class="pills" style="margin-top:16px;gap:8px"><span>4</span><span>7</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
+      <div class="go">Keep going</div>
+      <div class="ghost">Sam gets a code only when you ask</div>
+    </div><div class="cap"><b>A friend's code</b>Your guardian sends a code. They only see that you asked.</div></div>
+    <div class="shot"><div class="ph">
+      <div class="appic">ig</div>
+      <div class="t" style="margin-top:16px">Instagram is resting</div>
+      <p class="m" style="margin-top:6px">48 m into <b style="color:var(--ink)">Study</b></p>
+      <img class="jar" src="art/glass_sprout.webp" alt="" style="width:140px;height:140px;margin-top:8px">
+      <div class="go">Back to focus</div>
+      <div class="ghost" style="color:var(--gold)">Use it 2 min · 1 pass left</div>
+    </div><div class="cap"><b>One pass, not a quit</b>One 2-minute pass per session, so checking one thing doesn't end it all.</div></div>
+    <div class="shot"><div class="ph">
+      <div class="ring" style="margin-top:30px"><svg viewBox="0 0 236 236" aria-hidden="true"><circle cx="118" cy="118" r="110" fill="none" stroke="#2a2620" stroke-width="5"/><circle cx="118" cy="118" r="110" fill="none" stroke="#e7c684" stroke-width="5" stroke-dasharray="691" stroke-dashoffset="300" stroke-linecap="round" transform="rotate(-90 118 118)"/></svg><img class="jar" src="art/glass_tree.webp" alt=""></div>
+      <div class="dim"></div>
+      <div class="sheet" style="text-align:center"><div class="grab"></div><div class="st" style="margin:0">Still here?</div><p class="m">4 h so far. No answer ends it in 10 m, time kept.</p><div class="go" style="margin-top:14px">Yes, keep going</div><div class="ghost">End it here</div></div>
+    </div><div class="cap"><b>∞ never runs away</b>Every 4 h an open Focus asks once. No answer: it ends, time kept.</div></div>
+  </div>
+  <h3 class="grp">Starting</h3>
+  <div class="row">
+    <div class="shot"><div class="ph">
+      <img src="art/3d_shield.webp" alt="" style="width:110px;height:110px;margin-top:26px">
+      <div class="t">This page is closed</div>
+      <p class="m" style="margin-top:6px">A hard moment passes. Let's wait it out.</p>
+      <svg viewBox="0 0 260 90" style="width:100%;margin-top:14px" aria-label="An urge rises and falls; Focus covers the peak"><rect x="70" y="8" width="96" height="70" rx="10" fill="rgba(231,198,132,.1)" stroke="rgba(231,198,132,.35)"/><path d="M6 76 C50 74 70 60 92 34 S130 10 150 30 S200 72 254 76" fill="none" stroke="#e7c684" stroke-width="2.5" stroke-linecap="round"/><text x="118" y="72" text-anchor="middle" fill="#a9a399" font-size="11" font-family="DM Sans">20 m</text></svg>
+      <div class="card2" style="margin-top:18px"><b>Focus 20 m</b><small>Browsers and feeds close · Firm</small></div>
+      <div class="go">Start focus</div>
+      <div class="ghost">Breathe first</div>
+    </div><div class="cap"><b>Hard moment → Focus</b>The adult block page offers 20 minutes with browsers and feeds closed. Private, never shared.</div></div>
+    <div class="shot"><div class="ph">
+      <div class="t">Starts by itself</div>
+      <div class="card2" style="margin-top:14px">
+        <div class="preset"><img src="art/3d_sun.webp" alt=""><div><b>Weekdays 9:00</b><br><small>Study · ∞ · Firm</small></div><span class="sw on"></span></div>
+        <div class="preset"><img src="art/3d_book.webp" alt=""><div><b>When I open Notes</b><br><small>Feeds close for 50 m</small></div><span class="sw on"></span></div>
+        <div class="preset"><img src="art/3d_moon.webp" alt=""><div><b>iPhone Sleep Focus</b><br><small>Locked till it ends</small></div><span class="sw"></span></div>
+        <div class="preset"><img src="art/3d_key.webp" alt=""><div><b>Tap my desk key</b><br><small>Starts Work rounds</small></div><span class="sw"></span></div>
+        <div class="preset"><img src="art/3d_mobile.webp" alt=""><div><b>Phone face down</b><br><small>Counts while it lies</small></div><span class="sw on"></span></div>
+      </div>
+      <div class="go">Add a start</div>
+    </div><div class="cap"><b>Starts by itself</b>A time, a work app, the phone's own Focus, a key, or face down.</div></div>
+    <div class="shot"><div class="ph" style="background:radial-gradient(120% 70% at 50% 30%,rgba(120,140,200,.16),transparent 62%),#05060a">
+      <div class="eb" style="color:#b9c4e6">Sleep · Locked</div>
+      <img class="jar" src="art/glass_night.webp" alt="Jar at night">
+      <div class="clock" style="font-size:46px">6:40</div>
+      <p class="m">Opens when your alarm rings</p>
+      <div class="pills" style="margin-top:14px"><span class="on">Calls from favourites</span><span>Alarm</span></div>
+      <div class="go" style="background:linear-gradient(#dfe5f7,#b9c4e6);color:#141827">Good night</div>
+      <div class="ghost">Starts at 22:00 every night</div>
+    </div><div class="cap"><b>Sleep</b>Locked until your alarm, every night from 22:00.</div></div>
+  </div>
+  <h3 class="grp">Around the phone</h3>
+  <div class="row">
+    <div class="shot"><div class="ph" style="padding:0">
+      <div class="brow"><span></span><span></span><span></span><div class="url">reddit.com</div></div>
+      <div style="flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 22px;text-align:center;">
+        <img src="art/glass_sprout.webp" alt="" class="jar" style="width:130px;height:130px">
+        <div class="t">reddit.com is resting</div>
+        <p class="m" style="margin-top:6px">Your phone is in Focus · Study · 48 m</p>
+        <div class="go" style="margin-top:18px">Close this tab</div>
+        <div class="ghost">Ends with the phone's Focus</div>
+      </div>
+    </div><div class="cap"><b>On your Mac too</b>Phone Focus closes the same sites in Chrome and Safari on your Mac. No account.</div></div>
+    <div class="shot"><div class="ph lock" style="padding-top:40px">
+      <div class="wgrid">
+        <div class="wg big"><div class="wring"><svg viewBox="0 0 236 236" aria-hidden="true"><circle cx="118" cy="118" r="104" fill="none" stroke="#2a2620" stroke-width="16"/><circle cx="118" cy="118" r="104" fill="none" stroke="#e7c684" stroke-width="16" stroke-linecap="round" stroke-dasharray="653" stroke-dashoffset="240" transform="rotate(-90 118 118)"/></svg><b>48m</b></div><div><b>Study</b><small>Feeds closed</small><small style="color:var(--gold)">2 pulls held</small></div></div>
+        <div class="wg"><img src="art/3d_book.webp" alt=""><b>Study</b><small>∞ · Firm</small></div>
+        <div class="wg"><img src="art/3d_target.webp" alt=""><b>Deep work</b><small>4 × 25</small></div>
+      </div>
+      <div class="apps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div><div class="cap"><b>Widget</b>The running ring and one-tap starts, Android and iPhone.</div></div>
+    <div class="shot"><div class="ph lock">
+      <div class="m">Sunday 7 December</div>
+      <div class="lt">14:28</div>
+      <div class="la"><img src="art/3d_shield.webp" alt=""><div><b>Focus · Study</b><small>Feeds closed · 3 pulls held</small></div><span class="n">1:12</span></div>
+      <div class="tile"><div>Focus ∞</div><div>Study preset</div></div>
+    </div><div class="cap"><b>Lock screen</b>Live Activity on iPhone; count-up notice and tiles on Android.</div></div>
+    <div class="shot"><div class="ph face">
+      <div style="margin-top:auto;margin-bottom:auto;text-align:center">
+        <div class="clock" style="color:#3d3830;font-size:44px">0:48</div>
+        <p class="m" style="color:#3d3830;margin-top:6px">Face down · Study</p>
+      </div>
+      <p class="m" style="color:#3d3830">Turn over to see the jar</p>
+    </div><div class="cap"><b>Face down</b>The screen goes black; the clock keeps counting. Android.</div></div>
+    <div class="shot"><div class="ph">
+      <div class="eb" style="margin-top:20px">Week goal reached</div>
+      <div class="t">10 h given back this week</div>
+      <div class="pulse" style="width:170px;height:170px;margin-top:20px"><img src="art/3d_leaf.webp" alt="" style="width:120px;height:120px"></div>
+      <p class="m">New seed for your forest: <b style="color:var(--ink)">Olive</b></p>
+      <div class="go">Plant it</div>
+      <div class="ghost">Next goal: 12 h</div>
+    </div><div class="cap"><b>Week goal</b>Focus hours fill a ring; each goal gives a new tree kind. A missed week loses nothing.</div></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>How other apps do it</h2>
+  <p class="sub">From your captures (Opal, Forest, ScreenZen), store pages and reviews. The emulators here have no Play Store and APK mirrors are not a safe source, so nothing was installed.</p>
+  <table class="stack">
+    <thead><tr><th>App</th><th>Lengths</th><th>Leaving early</th><th>What closes</th><th>Cost of the strong part</th></tr></thead>
+    <tbody>
+      <tr><td>Opal</td><td>Timer with − / +, schedules</td><td>Normal, Timeout, Deep Focus (no exit)</td><td>Block or allow list</td><td>Deep Focus is Pro</td></tr>
+      <tr><td>Forest</td><td>Timer, Pomodoro, stopwatch</td><td>Your tree dies; in Plant Together everyone's dies</td><td>Allow lists (iOS 16+)</td><td>Paid app on iPhone</td></tr>
+      <tr><td>Brick</td><td>Until you tap again</td><td>Only by tapping the plastic tag</td><td>Chosen apps</td><td>$59 tag</td></tr>
+      <tr><td>Freedom</td><td>Any length, schedules</td><td>Locked Mode</td><td>Apps and sites, all devices</td><td>7 free sessions, then Premium</td></tr>
+      <tr><td>Cold Turkey</td><td>Any length</td><td>Locked, very hard to break</td><td>Desktop apps and sites</td><td>Pro, one-time $45</td></tr>
+      <tr><td>Session</td><td>Pomodoro rounds</td><td>Normal</td><td>Apps and sites</td><td>$6.99 a month</td></tr>
+      <tr><td>Jomo</td><td>Sessions, repeats</td><td>Strict Mode</td><td>App groups; starts by place or NFC via Shortcuts</td><td>Subscription</td></tr>
+      <tr><td>Unlure today</td><td>10–120 m, max 4 h</td><td>Hold 1 s</td><td>Feed apps only</td><td>Free</td></tr>
+      <tr><td>Unlure next</td><td class="yes">25 · 50 · 90 · ∞ · rounds</td><td class="yes">Gentle · Firm · Key · Friend · Locked</td><td class="yes">Feeds · all but basics · my list</td><td class="yes">Free, unlimited</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>What we take, and what we leave</h2>
+  <div class="grid">
+    <div class="card"><h3>Take: count-up (Forest)</h3><p>Reviewers like a stopwatch they can end without losing the tree. Ours always keeps the time you gave.</p></div>
+    <div class="card"><h3>Take: levels of strictness (Opal)</h3><p>Normal, Timeout, Deep Focus is the clearest model. We add Key and Friend, and charge for none of it.</p></div>
+    <div class="card"><h3>Take: a physical key (Brick)</h3><p>Reviewers say it works because walking to the tag is a nuisance. Any NFC sticker or card does it here.</p></div>
+    <div class="card"><h3>Take: intention (Session)</h3><p>One tap, shown when a closed app is opened, so the reminder is in the person's own words.</p></div>
+    <div class="card"><h3>Take: starts by itself (Opal, Jomo)</h3><p>They need Shortcuts set up by hand. We put time, app, phone Focus, key and face down in one list.</p></div>
+    <div class="card"><h3>Leave: punishment</h3><p>Forest kills the tree, and in Plant Together one person leaving kills everyone's. Here leaving early keeps what you gave.</p></div>
+    <div class="card"><h3>Leave: a stuck lock</h3><p>Opal users report sessions stuck for 15 hours. Locked and Key always have an end; ∞ asks "Still here?" every 4 h.</p></div>
+    <div class="card"><h3>Careful with claims</h3><p>The "phone nearby drains your brain" study mostly failed to replicate; a 2024 meta-analysis found only a small working-memory effect. We don't quote it.</p></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>What each idea needs</h2>
+  <table class="stack">
+    <thead><tr><th>Idea</th><th>Android</th><th>iPhone</th></tr></thead>
+    <tbody>
+      <tr><td>∞ Open, rounds, Firm, Locked</td><td>Yes: <code>FocusSession.java</code> gets a mode, strength and log</td><td>Yes: <code>FocusClock</code> and the Screen Time shield</td></tr>
+      <tr><td>All but the basics</td><td>Yes: the guard closes every app outside a basics list</td><td>Yes: shield all categories except the apps the person picks</td></tr>
+      <tr><td>Key (NFC)</td><td>Yes, on phones with NFC</td><td class="warn">Needs a paid Apple team (NFC reading); not on the free build</td></tr>
+      <tr><td>Friend code</td><td>Yes: reuses the guardian</td><td>Yes: reuses the guardian</td></tr>
+      <tr><td>One 2-min pass</td><td>Yes</td><td>Yes: the existing shield-action extension lifts one app for 2 min</td></tr>
+      <tr><td>Starts by itself</td><td>Time, app opened, face down, key. Place would need location: left out</td><td>Time, phone Focus mode (Focus filter), Shortcuts action for place or tag</td></tr>
+      <tr><td>Face down</td><td>Yes, while the app is open</td><td class="warn">Not offered: no motion sensor use in the background</td></tr>
+      <tr><td>Week goal, new seed, Still here?</td><td>Yes: on the phone, joins the tree-a-day store</td><td>Yes</td></tr>
+      <tr><td>Focus on the Mac's browsers</td><td>Through the existing app ↔ extension link</td><td>Safari already mirrors app Focus; Chrome on the Mac joins the same link</td></tr>
+      <tr><td>Widget, sleep focus, suggestion</td><td>Yes: widget, night lock, usage hours for the suggestion</td><td>Widget and sleep yes; the suggestion needs Screen Time reports, so it is coarser</td></tr>
+      <tr><td>Hard moment → Focus</td><td>Yes: the block page starts a 20 m Focus that also closes browsers</td><td>Yes in Safari (extension page); apps through the shield</td></tr>
+      <tr><td>Exact length, +5 m, Emergency</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>My list picker</td><td>Yes: our own list of installed apps, plus sites</td><td class="warn">Apps come from Apple's own picker (Screen Time rule); sites can use our list</td></tr>
+      <tr><td>Breath flower before the ring</td><td>Yes: the same flower as Breathe</td><td>Yes: the same flower as Breathe</td></tr>
+      <tr><td>Outside the app</td><td>Count-up notice, 2 tiles (like the Pause tile)</td><td>Live Activity, Control Center button</td></tr>
+      <tr><td>Locked survives deleting the app</td><td>Yes, with removal protection</td><td class="warn">Only if a Screen Time passcode is set</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="margin-top:28px">Your decisions</h2>
+  <ul>
+    <li>All free (my suggestion), or are Key, Friend or Locked part of Plus?</li>
+    <li>Should feed apps stay closed during breaks? (Suggested: yes.)</li>
+    <li>How long can Locked run: 12 hours, or a full day?</li>
+    <li>Locked has an emergency exit (wait 15 minutes, calls always work). Keep it, or make Locked truly unbreakable?</li>
+    <li>Focus with a friend at the same time (Forest's rooms) needs a small server. Leave it out to keep "no account, nothing sent"?</li>
+  </ul>
+  <p class="src">Sources: <a href="https://apps.apple.com/us/app/id1497465230">Opal on the App Store</a> · <a href="https://makeheadway.com/blog/opal-app-review/">Headway Opal review</a> · <a href="https://community.opal.so/t/app-stuck-in-focus-session/628">Opal: stuck session</a> · <a href="https://community.opalapp.com/t/completed-location-based-blocking-focus-filters-focus-modes/5206">Opal: place and Focus filters</a> · <a href="https://apps.apple.com/us/app/id866450515">Forest on the App Store</a> · <a href="https://forestapp.cc/">Forest</a> · <a href="https://www.tomsguide.com/phones/brick-review">Tom's Guide Brick review</a> · <a href="https://www.irishtimes.com/technology/consumer-tech/review/2025/11/13/brick-review-this-simple-device-helped-me-halve-my-screen-time">Irish Times Brick review</a> · <a href="https://makeheadway.com/blog/freedom-app-review/">Headway Freedom review</a> · <a href="https://makerstack.co/reviews/cold-turkey-blocker-review/">Cold Turkey review</a> · <a href="https://apps.apple.com/us/app/id1521432881">Session on the App Store</a> · <a href="https://help.jomo.so/en/article/17p3ehp/">Jomo Shortcuts help</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/36007374/">Brain-drain replication (2022)</a> · your captures in design/competitors-2026-11-13, -11-20-progress, -11-24.</p>
+</section>
+
+<script>
+{
+  const P=document.getElementById('p');
+  const LEN={25:25,50:50,90:90,open:0};
+  const CLOSES={feeds:['Feeds','Instagram, TikTok, YouTube +3','3d_shield'],all:['All but the basics','Calls, messages, maps, bank stay','3d_mobile'],list:['My list','Choose apps and sites','3d_book']};
+  const LEAVE={gentle:['Gentle','Hold for a second','3d_hand'],firm:['Firm','Wait 30 seconds, say why','3d_hourglass'],key:['Key','Tap your NFC key','3d_key'],friend:['Friend','Sam sends a code','3d_people'],locked:['Locked','No way out until the end','3d_lock']};
+  const FOR=['Study','Work','Read','Family','Sleep','Workout','Create'];
+  const ICON={'Hard moment':'3d_shield',Study:'3d_book',Work:'3d_target',Read:'3d_book',Family:'3d_leaf',Sleep:'3d_moon',Workout:'3d_sun',Create:'3d_star'};
+  const SOUNDS={rain:['Rain','On a window'],wind:['Wind','Through leaves'],hum:['Deep hum','Low and even'],off:['Silence','Only the ring']};
+  const GOAL=10*3600;
+  let presets=[{name:'Study',len:'open',rounds:false,closes:'all',leave:'firm'},{name:'Deep work',len:'25',rounds:true,closes:'feeds',leave:'gentle'}];
+  let logs=[{why:'Work',dur:6000,how:'4 × 25 · Key',note:'Chapter 3 draft',day:'Thu'},{why:'Family',dur:5400,how:'90 m · Locked',note:'',day:'Fri'},{why:'Study',dur:4320,how:'∞ · Firm',note:'Read 40 pages',day:'Sat'}];
+  const BARS={Mon:40,Tue:72,Wed:20,Thu:88,Fri:56,Sat:30};let LIST={apps:{Instagram:1,TikTok:1,YouTube:1,Reddit:0,X:0,Snapchat:0,Netflix:0,Games:0},sites:{'reddit.com':1,'youtube.com':1,'x.com':0,'news sites':0}},listTab='apps';
+  const listCount=()=>Object.values(LIST.apps).filter(Boolean).length+Object.values(LIST.sites).filter(Boolean).length;
+  let hardHeld=0,sug=true,last=null,hinted=false,longFired=false,lastScr='';
+  let week=6*3600+20*60, keyMade=false, keyPlace='kitchen fridge', sound='rain', vol=.5;
+  const fresh=()=>({scr:'today',len:'open',rounds:false,closes:'feeds',leave:'gentle',why:'Study',sheet:null,t:0,brk:0,round:1,pulls:0,pass:1,passLeft:0,wait:30,reason:null,felt:null,breath:0,toast:'',early:false,ask:0,burst:0,keyStep:0,auto:false,weekBefore:week,waitMax:30,locked:false,brkPick:null,note:''});
+  let s=fresh(),speed=1,holding=false;
+  const f2=n=>String(n).padStart(2,'0');
+  const hms=x=>{const h=Math.floor(x/3600),m=Math.floor(x%3600/60);return h?h+':'+f2(m)+':'+f2(x%60):f2(m)+':'+f2(x%60)};
+  const short=x=>{if(x<60)return '<1 m';const h=Math.floor(x/3600),m=Math.floor(x%3600/60);return h?h+' h '+m+' m':m+' m'};
+  const jar=x=>x<1500?'glass_seed':x<5400?'glass_sprout':'glass_tree';
+  const target=()=>s.rounds?4*1500:s.len==='open'&&s.leave==='locked'?12*3600:Number(s.len)*60;
+  const lenText=o=>o.rounds?'4 × 25':o.len==='open'?'∞':o.len+' m';
+  const custom=()=>!['25','50','90','open'].includes(s.len)&&!s.rounds;
+  const sub=o=>lenText(o)+' · '+CLOSES[o.closes][0].replace('All but the basics','All but basics')+' · '+LEAVE[o.leave][0];
+
+  /* sound: noise made in the page, no files */
+  let ac=null,src=null,filt=null,gain=null,lfo=null;
+  function audio(){if(ac)return ac;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}return ac}
+  function noise(kind){
+    const c=audio();if(!c)return;stopSound();
+    const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let last=0;
+    for(let i=0;i<n;i++){const w=Math.random()*2-1;if(kind==='hum'){last=(last+.02*w)/1.02;d[i]=last*3.5}else d[i]=w}
+    src=c.createBufferSource();src.buffer=b;src.loop=true;
+    filt=c.createBiquadFilter();gain=c.createGain();
+    if(kind==='rain'){filt.type='bandpass';filt.frequency.value=2400;filt.Q.value=.5}
+    if(kind==='wind'){filt.type='bandpass';filt.frequency.value=500;filt.Q.value=1.2;lfo=c.createOscillator();const lg=c.createGain();lfo.frequency.value=.12;lg.gain.value=300;lfo.connect(lg);lg.connect(filt.frequency);lfo.start()}
+    if(kind==='hum'){filt.type='lowpass';filt.frequency.value=180}
+    gain.gain.value=0;src.connect(filt);filt.connect(gain);gain.connect(c.destination);src.start();
+    gain.gain.linearRampToValueAtTime(vol*.35,c.currentTime+1.2);
+  }
+  function stopSound(){try{if(gain&&ac){gain.gain.linearRampToValueAtTime(0,ac.currentTime+.6);const a=src,l=lfo;setTimeout(()=>{try{a.stop();l&&l.stop()}catch(e){}},700)}}catch(e){}src=null;lfo=null}
+  function bell(hz){const c=audio();if(!c||sound==='off')return;const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.18*vol+.02,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+2.2);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+2.3)}
+  let playing='';
+  function syncSound(){const want=['run','cover','firm','key','friend'].includes(s.scr)&&sound!=='off'&&ac?sound:'';if(want!==playing){playing=want;want?noise(want):stopSound()}}
+
+  function sheet(){
+    if(!s.sheet) return '';
+    let body='';
+    if(s.sheet==='dial'){const v=custom()?+s.len:s.len==='open'?60:+s.len;body=`<div class="st" style="text-align:center">Exact length</div><div class="dial">${ring((v-5)/235,'#e7c684',10)}<div><b>${v}</b><small>min</small></div></div><div class="dialrow"><button class="btn" data-dial="-5" aria-label="5 minutes less">−5</button><input type="range" id="dialr" min="5" max="240" step="5" value="${v}" aria-label="Minutes"><button class="btn" data-dial="5" aria-label="5 minutes more">+5</button></div><button class="go" style="margin-top:12px" data-act="close">Use ${v} min</button>`}
+    if(s.sheet==='emerg') body=`<div class="st" style="text-align:center">Emergency</div><p class="m">Calls and messages always work.<br>To end Locked now, wait 15 minutes.</p><button class="go" style="margin-top:14px" data-act="emerg">Start the 15-minute wait</button><button class="ghost" data-act="close">Stay locked</button>`;
+    if(s.sheet==='list'){const src=LIST[listTab];body=`<div class="st">My list</div><div class="tabs"><button class="${listTab==='apps'?'on':''}" data-tab="apps">Apps</button><button class="${listTab==='sites'?'on':''}" data-tab="sites">Sites</button></div>
+      <div class="lst">${Object.entries(src).map(([k,v])=>`<button class="li" data-li="${k}" role="checkbox" aria-checked="${!!v}"><span class="ab">${k.slice(0,2).toLowerCase()}</span><b>${k}</b><span class="cb ${v?'on':''}"></span></button>`).join('')}</div>
+      ${listTab==='sites'?'<input class="note-in" id="addsite" placeholder="Add a site, then Enter" aria-label="Add a site">':''}
+      <button class="go" style="margin-top:10px" data-act="listdone">Close ${listCount()}</button>`}
+    if(s.sheet==='closes') body='<div class="st">What closes</div>'+Object.entries(CLOSES).map(([k,v])=>`<button class="ch ${s.closes===k?'on':''}" data-set="closes:${k}"><img src="art/${v[2]}.webp" alt=""><div><b>${v[0]}</b><small>${v[1]}</small></div><span class="dot"></span></button>`).join('')+'<p class="note">Adult content is always closed.</p>';
+    if(s.sheet==='leave') body='<div class="st">To leave early</div>'+Object.entries(LEAVE).map(([k,v])=>`<button class="ch ${s.leave===k?'on':''}" data-set="leave:${k}"><img src="art/${v[2]}.webp" alt=""><div><b>${v[0]}</b><small>${k==='key'&&keyMade?'Your key: '+keyPlace:v[1]}</small></div><span class="dot"></span></button>`).join('')+'<p class="note">Locked needs an end. ∞ with Locked becomes 12 h.</p>';
+    if(s.sheet==='why') body='<div class="st" style="text-align:center">What\'s it for?</div><div class="pills">'+FOR.map(w=>`<button class="${s.why===w?'on':''}" data-set="why:${w}">${w}</button>`).join('')+'</div><p class="note" style="text-align:center">Shown when you reach for a closed app.</p>';
+    if(s.sheet==='sound') body='<div class="st">A sound to stay with</div><div class="sgrid">'+Object.entries(SOUNDS).map(([k,v])=>`<button class="ch ${sound===k?'on':''}" data-sound="${k}"><div><b>${v[0]}</b><small>${v[1]}</small></div></button>`).join('')+`</div><label class="vol"><span>Quiet</span><input type="range" min="0" max="1" step=".05" value="${vol}" id="vol" aria-label="Volume"><span>Loud</span></label>`;
+    if(s.sheet==='keysetup') body=s.keyStep===0
+      ?`<div class="st" style="text-align:center">Make a key</div><div class="pulse"><img src="art/3d_key.webp" alt=""></div><p class="m">Hold any sticker or card to the back of the phone.</p><button class="go" style="margin-top:14px" data-act="keytap">Pretend I tapped one</button>`
+      :`<div class="st" style="text-align:center">Where will it live?</div><p class="m">Somewhere you have to walk to.</p><div class="pills">${['kitchen fridge','hallway','car','another room'].map(p=>`<button class="${keyPlace===p?'on':''}" data-place="${p}">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div><button class="go" style="margin-top:14px" data-act="keydone">Use this key</button>`;
+    return '<div class="dim" data-act="close"></div><div class="sheet"><div class="grab"></div>'+body+'</div>';
+  }
+  function ring(part,col,w){return `<svg viewBox="0 0 236 236" aria-hidden="true"><circle cx="118" cy="118" r="110" fill="none" stroke="#2a2620" stroke-width="${w||5}"/><circle cx="118" cy="118" r="110" fill="none" stroke="${col}" stroke-width="${w||5}" stroke-linecap="round" stroke-dasharray="691" stroke-dashoffset="${(691*(1-Math.min(1,part))).toFixed(1)}" transform="rotate(-90 118 118)"/></svg>`}
+  function goal(x,size){const p=Math.min(1,x/GOAL);return `<div class="goal" style="width:${size}px;height:${size}px">${ring(p,'#e7c684',14)}<div><b>${Math.floor(x/3600)}<small>h</small></b></div></div>`}
+  const sparks=()=>Date.now()-s.burst<1600?'<div class="sparks">'+Array.from({length:10},(_,i)=>`<i style="--a:${i*36}deg;--d:${60+(i%3)*18}px"></i>`).join('')+'</div>':'';
+
+  function view(){
+    const toast=s.toast?`<div class="toast" role="status">${s.toast}</div>`:'';
+    if(s.locked) return `<div class="lockv" data-act="unlock" role="button" tabindex="0" aria-label="Lock screen, tap to unlock"><div class="m">Sunday</div><div class="lt">21:${f2(Math.floor(s.t/60)%60)}</div>
+      <div class="la" style="margin-top:auto"><img src="art/3d_shield.webp" alt=""><div><b>Focus · ${s.why}</b><small>${s.brk?'Break':'Feeds closed'}${s.pulls?' · '+s.pulls+' pulls held':''}</small></div><span class="n">${s.brk?hms(s.brk):target()&&!s.rounds?hms(Math.max(0,target()-s.t)).replace(/:\d\d$/,''):hms(s.t).replace(/:\d\d$/,'')}</span></div>
+      <p class="m" style="margin-top:12px">Tap to unlock</p></div>`;
+    if(s.scr==='block') return `<img src="art/3d_shield.webp" alt="" style="width:100px;height:100px;margin-top:20px"><div class="t">This page is closed</div><p class="m" style="margin-top:6px">A hard moment passes. Let's wait it out.</p>
+      <svg viewBox="0 0 260 90" style="width:100%;margin-top:14px" aria-hidden="true"><rect x="70" y="8" width="96" height="70" rx="10" fill="rgba(231,198,132,.1)" stroke="rgba(231,198,132,.35)"/><path d="M6 76 C50 74 70 60 92 34 S130 10 150 30 S200 72 254 76" fill="none" stroke="#e7c684" stroke-width="2.5" stroke-linecap="round"/><text x="118" y="72" text-anchor="middle" fill="#a9a399" font-size="11" font-family="DM Sans">20 m</text></svg>
+      <div class="card2" style="margin-top:12px"><b>Focus 20 m</b><small>Browsers and feeds close · Firm</small></div>
+      <button class="go" data-act="hardgo">Start focus</button><button class="ghost" data-act="today">Not now</button>`;
+    if(s.scr==='week'){const days=Object.entries(BARS);const max=100;return `<div class="top"><button class="back" data-act="today" aria-label="Back to Today">‹</button></div><div class="t" style="margin-top:-8px">This week</div>
+      <p class="m" style="margin-top:4px">${short(week)} focused · ${logs.length} sessions${hardHeld?' · '+hardHeld+' hard moment'+(hardHeld>1?'s':'')+' held':''}</p>
+      <div class="week">${days.map(([d,h])=>`<div><i style="height:${h}px"></i>${d[0]}</div>`).join('')}<div><i style="height:${Math.min(max,Math.round((week-6*3600-20*60)/3600*18)+8)}px;background:repeating-linear-gradient(135deg,var(--gold) 0 6px,var(--lo) 6px 12px)"></i>S</div></div>
+      <div class="log">${logs.slice().reverse().slice(0,5).map(l=>`<div><img src="art/${ICON[l.why]||'3d_star'}.webp" alt=""><span>${l.why}<br><small>${l.note?'“'+l.note+'”':l.day}</small></span><small>${short(l.dur)}<br>${l.how}</small></div>`).join('')}</div>
+      <div class="card2" style="display:flex;gap:12px;align-items:center;margin-top:auto">${goal(week,58)}<div style="line-height:1.35"><b>Week goal 10 h</b><small style="color:var(--gold)">${week>=GOAL?'Reached · Olive planted':short(GOAL-week)+' to Olive'}</small></div></div>`}
+    if(s.scr==='today') return `<div style="display:flex;width:100%;align-items:center"><div class="m" style="text-align:left;flex:1">Sunday</div><span class="fire" aria-label="23 days in a row"><svg viewBox="0 0 24 30" width="18" height="22" aria-hidden="true"><path d="M12 1C14 7 21 10 21 19a9 9 0 0 1-18 0c0-5 3-7 4-10 1 3 2 4 3 4 0-5 1-8 2-12z" fill="#ff8a1f"/><path d="M12 11c1 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-5 1 1 2 2 2 2 0-2 0-4 1-6z" fill="#ffc23d"/><path d="M12 19c.6 1.4 2.4 2.4 2.4 4a2.4 2.4 0 0 1-4.8 0c0-1.2.9-2 1.6-2.6.3.6.6.8.8.8z" fill="#fff1b8"/></svg>23</span></div><div class="t" style="text-align:left;width:100%">Good evening</div>
+      <button class="card2" data-act="week" style="display:flex;gap:12px;align-items:center;margin-top:8px" aria-label="This week">${goal(week,58)}<div style="line-height:1.35"><b>${short(week)} <small>of 10 h</small></b><small style="color:var(--gold)">${week>=GOAL?'Goal reached · Olive planted':short(GOAL-week)+' to Olive'}</small></div></button>
+      ${sug?`<div class="card2 sugg" style="margin-top:8px;padding:10px 12px"><small>You often scroll around 21:00</small><b>Family evening · 90 m · Locked</b><div class="sbtn"><button data-act="sugstart">Start at 21:00</button><button data-act="sugno">Not now</button></div></div>`:''}
+      <div class="card2" style="margin-top:8px;padding:8px 12px"><b style="font-size:14px">Focus</b>
+        ${presets.slice(-3).map((o,i)=>`<button class="preset" data-preset="${i}" style="width:100%;text-align:left"><img src="art/${ICON[o.name]||'3d_star'}.webp" alt=""><div><b>${o.name}</b><br><small>${sub(o)}</small></div><span class="play" aria-hidden="true">▶</span></button>`).join('')}
+      </div>
+      <button class="go" data-act="new">New focus</button>`+toast;
+    if(s.scr==='pick') return `<div class="top"><button class="back" data-act="today" aria-label="Back to Today">‹</button></div><div class="t" style="margin-top:-8px">Focus</div><img class="jar" src="art/glass_seed.webp" alt="Glass jar with a seed">
+      <div class="stones">${['25','50','90','open'].map(k=>`<button class="${s.len===k&&!s.rounds?'on':''}" data-len="${k}" aria-label="${k==='open'?'Open, no end':k+' minutes'}" aria-pressed="${s.len===k&&!s.rounds}"><b>${k==='open'?'∞':k}</b><small>${k==='open'?'Open':'min'}</small></button>`).join('')}</div>
+      <p class="m" style="font-size:11.5px;margin-top:6px">Hold a stone for an exact length</p>
+      <button class="rounds" data-act="rounds" aria-pressed="${s.rounds}"><span class="sw ${s.rounds?'on':''}"></span>Rounds: 4 × 25 with 5 m breaks</button>
+      <div class="opts">
+        <button class="opt" data-sheet="closes"><img src="art/${CLOSES[s.closes][2]}.webp" alt=""><span>Closes</span><em>${s.closes==='feeds'?'<span class="mini"><i>ig</i><i>tt</i><i>yt</i></span> +3':s.closes==='all'?'All but basics':listCount()+' chosen'}</em><i>›</i></button>
+        <button class="opt" data-sheet="leave"><img src="art/${LEAVE[s.leave][2]}.webp" alt=""><span>To leave</span><em>${LEAVE[s.leave][0]}</em><i>›</i></button>
+        <button class="opt" data-sheet="why"><img src="art/${ICON[s.why]}.webp" alt=""><span>For</span><em>${s.why}</em><i>›</i></button>
+      </div>
+      <button class="go" data-act="start">Start focus</button>
+      <div class="ghost">${custom()?s.len+' min · ':''}${s.len==='open'&&!s.rounds?(s.leave==='locked'?'Locked: ends in 12 h':'Runs until you stop it'):'Ends at '+endAt()}${last?'<br><small>Last time: '+short(last.t)+(last.felt?', '+last.felt.toLowerCase():'')+'</small>':''}</div>`+sheet()+toast;
+    if(s.scr==='breath') return `<div class="t" id="bw" style="margin-top:40px">Breathe in</div>
+      <svg id="bfl" width="236" height="236" viewBox="-118 -118 236 236" style="margin-top:26px;overflow:visible" aria-hidden="true"></svg>
+      <p class="m" style="margin-top:16px">One breath, then the ring starts.</p>
+      <button class="ghost" data-act="skip" style="margin-top:auto">Skip</button>`;
+    if(s.scr==='run'){
+      const onBreak=s.brk>0;
+      const part=onBreak?s.brk/300:s.rounds?(s.t%1500)/1500:target()?s.t/target():(s.t%1500)/1500;
+      const n=Math.floor(s.t/1500);
+      const beads=s.rounds?Array.from({length:4},(_,i)=>`<i class="${i<s.round-1?'on':''}"></i>`).join(''):Array.from({length:Math.max(4,n+1)},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
+      const shown=onBreak?hms(s.brk):target()&&!s.rounds?hms(Math.max(0,target()-s.t)):hms(s.t);
+      const ask=s.ask?`<div class="dim" style="z-index:4"></div><div class="sheet" style="z-index:5;text-align:center"><div class="grab"></div><div class="st" style="margin:0">Still here?</div><p class="m">${short(s.t)} so far. No answer ends it in ${Math.ceil(s.ask/60)} m, time kept.</p><button class="go" style="margin-top:14px" data-act="still">Yes, keep going</button><button class="ghost" data-act="endnow">End it here</button></div>`:'';
+      return `<div class="m">${onBreak?'Break · feeds stay closed':s.rounds?'Round '+Math.min(4,s.round)+' of 4 · '+s.why:(s.closes==='list'?listCount()+' closed':CLOSES[s.closes][0]+' closed')+' · '+s.why+(target()&&!s.rounds?' · until '+endAtRun():'')}</div>
+        <div class="ring">${ring(part,onBreak?'#8fb3a0':'#e7c684')}<img class="jar live" src="art/${jar(s.t)}.webp" alt="Jar, ${jar(s.t).replace('glass_','')}" style="${onBreak?'filter:saturate(.6) brightness(.8)':''}">${sparks()}</div>
+        <div class="clock" style="${onBreak?'color:var(--green)':''}">${shown}</div>
+        <div class="beads">${beads}</div>
+        ${onBreak?`<div class="pills" style="margin-top:8px">${[['Breathe','One slow breath'],['Stand','Stretch your back'],['Water','Drink a glass']].map(([k,t])=>`<button class="${s.brkPick===k?'on':''}" data-brk="${k}">${k}</button>`).join('')}</div><p class="m" style="margin-top:6px;min-height:18px">${s.brkPick==='Breathe'?'In 4 · hold 2 · out 6':s.brkPick==='Stand'?'Reach up, then touch your toes':s.brkPick==='Water'?'Away from the screen':'Look at something far away'}</p>`:''}
+        <div style="margin-top:8px;min-height:28px">${s.pulls?`<span class="chip">${s.pulls} pull${s.pulls>1?'s':''} held</span>`:''}${s.passLeft?` <span class="chip">Pass ${hms(s.passLeft)}</span>`:''}</div>
+        <div class="tools">
+          <button class="tool" data-sheet="sound"><img src="art/3d_wave.webp" alt="">${SOUNDS[sound][0]}</button>
+          <button class="hold" id="hold" aria-label="${s.leave==='locked'?'Locked':'Hold to stop'}"><i></i><span>${s.leave==='locked'?'Locked':'Hold to stop'}</span></button>
+          ${onBreak?`<button class="tool" data-act="skipbreak"><img src="art/3d_sun.webp" alt="">Back</button>`:target()&&!s.rounds&&s.len!=='open'?`<button class="tool" data-act="add5"><img src="art/3d_hourglass.webp" alt="">+5 m</button>`:`<button class="tool" data-act="break"><img src="art/3d_moon.webp" alt="">Break</button>`}
+        </div>${s.leave==='locked'?'<button class="ghost" data-sheet="emerg" style="margin:6px 0 -14px;font-size:12px">Emergency</button>':''}
+        ${!hinted&&s.leave!=='locked'&&!onBreak?'<button class="coach" data-act="hint"><img src="art/3d_hand.webp" alt=""><span><b>Hold to stop</b><br>It takes a full second, so it\'s a choice.</span></button>':''}`+(s.sheet==='sound'||s.sheet==='emerg'?sheet():'')+ask+toast;
+    }
+    if(s.scr==='cover') return `<div class="appic">ig</div><div class="t" style="margin-top:16px">Instagram is resting</div>
+      <p class="m" style="margin-top:6px">${short(s.t)} into <b style="color:var(--ink)">${s.why}</b></p>
+      <img class="jar" src="art/${jar(s.t)}.webp" alt="" style="width:140px;height:140px;margin-top:8px">
+      <button class="go" data-act="back">Back to focus</button>
+      ${s.pass&&s.leave!=='locked'?'<button class="ghost" data-act="pass" style="color:var(--gold)">Use it 2 min · 1 pass left</button>':'<div class="ghost">No pass left</div>'}`;
+    if(s.scr==='firm'){const big=s.waitMax>30;return `<div class="eb" style="margin-top:6px">${big?'Emergency':'Firm'}</div><div class="t">${big?'Locked ends after 15 minutes':'Leaving takes 30 seconds'}</div>
+      <div class="ring" style="width:150px;height:150px">${ring(s.wait/s.waitMax,'#e7c684',8)}<div class="serif" style="position:absolute;inset:0;display:grid;place-items:center;font-size:${big?34:44}px">${big?hms(s.wait):s.wait}</div></div>
+      <p class="m" style="margin-top:14px">Why now?</p>
+      <div class="pills">${['Done early','I need an app','Just pulled'].map(r=>`<button class="${s.reason===r?'on':''}" data-reason="${r}">${r}</button>`).join('')}</div>
+      <button class="go" data-act="stay">Stay instead</button>
+      <button class="ghost" data-act="${s.wait?'wait':'endnow'}" ${s.wait?'aria-disabled="true"':''}>${s.wait?'Stop focus (in '+(big?hms(s.wait):s.wait+' s')+')':'Stop focus now'}</button>`}
+    if(s.scr==='key') return `<div class="eb">Key</div><div class="t">Tap your key to stop</div>
+      <div class="pulse" style="margin-top:22px"><img src="art/3d_key.webp" alt="Brass key"></div>
+      <p class="m" style="margin-top:8px">Your key: <b style="color:var(--ink)">${keyPlace}</b></p>
+      <button class="btn" data-act="endnow" style="margin-top:14px">Pretend I tapped it</button>
+      <button class="go" data-act="stay">Keep going</button><div class="ghost">Lost it? Ends by itself in 2 h</div>`;
+    if(s.scr==='friend') return `<div class="eb">Friend</div><div class="t">Ask Sam for the code</div>
+      <img src="art/3d_people.webp" alt="" style="width:120px;height:120px;margin-top:20px">
+      <button class="btn" data-act="endnow" style="margin-top:16px">Enter Sam's code</button>
+      <button class="go" data-act="stay">Keep going</button><div class="ghost">Sam only sees that you asked</div>`;
+    if(s.scr==='done'){
+      const crossed=s.weekBefore<GOAL&&week>=GOAL;
+      return `<div class="eb">${s.auto?'Ended by itself':s.early?'You stopped':'Focus complete'} · ${s.why}</div>
+        <div class="t">${s.why==='Hard moment'&&!s.early?'You rode it out':short(s.t)+' given back'}</div>
+        <div style="display:flex;align-items:center;gap:14px;margin-top:10px"><img class="jar" src="art/${jar(s.t)}.webp" alt="" style="width:110px;height:110px">${goal(week,76)}</div>
+        <p class="m" style="margin-top:2px">${crossed?'<b style="color:var(--gold)">Week goal reached · new seed: Olive</b>':'+'+short(s.t)+' · '+short(Math.max(0,GOAL-week))+' to a new seed'}</p>
+        <div class="stat"><div><b>${Math.floor(s.t/3600)}:${f2(Math.floor(s.t%3600/60))}</b><small>focused</small></div><div><b>${s.pulls}</b><small>pulls held</small></div><div><b>${s.rounds?Math.min(4,s.round-1):Math.floor(s.t/1500)}</b><small>${s.rounds?'rounds':'beads'}</small></div></div>
+        <input class="note-in" id="note" maxlength="60" placeholder="What got done? (optional)" value="${s.note.replace(/"/g,'&quot;')}" aria-label="What got done">
+        <div class="pills" style="margin-top:8px">${['Quieter','A little','Not yet'].map(r=>`<button class="${s.felt===r?'on':''}" data-felt="${r}">${r}</button>`).join('')}</div>
+        ${s.why==='Hard moment'?'<p class="m" style="margin-top:8px">Private. Counted only as a hard moment held.</p><button class="go" data-act="today">Done</button>':`<button class="go" data-act="save">Save as "${s.why}"</button>`}
+        <button class="ghost" data-act="today">Back to Today</button>`+(crossed&&Date.now()-s.burst<1600?sparks():'')+toast;
+    }
+    return '';
+  }
+  let startedAt=0;function endAtRun(){const d=new Date(startedAt+target()*1000);return d.getHours()+':'+f2(d.getMinutes())}
+  function endAt(){const d=new Date(Date.now()+target()*1000);return d.getHours()+':'+f2(d.getMinutes())}
+  function draw(){const changed=s.scr!==lastScr;lastScr=s.scr;P.innerHTML=view();if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){P.classList.remove('enter');void P.offsetWidth;P.classList.add('enter')}else P.classList.remove('enter');
+    P.querySelectorAll('[data-len]').forEach(b=>{const pick=()=>{if(b.dataset.len!=='open'){s.len=b.dataset.len;s.rounds=false}s.sheet='dial';draw()};let k;b.onpointerdown=()=>{k=setTimeout(()=>{longFired=true;pick()},550)};b.onpointerup=b.onpointerleave=()=>clearTimeout(k);b.oncontextmenu=e=>{e.preventDefault();pick()}});
+    const dr=document.getElementById('dialr');if(dr)dr.oninput=()=>{s.len=dr.value;s.rounds=false;const keep=dr.value;draw();const n=document.getElementById('dialr');n.value=keep;n.focus()};bindHold();syncSound();const ni=document.getElementById('note');if(ni)ni.oninput=()=>{s.note=ni.value;if(logs.length&&logs[logs.length-1].live)logs[logs.length-1].note=ni.value};const as=document.getElementById('addsite');if(as){as.onkeydown=e=>{if(e.key==='Enter'&&as.value.trim()){LIST.sites[as.value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/.*$/,'')]=1;draw();const n=document.getElementById('addsite');n&&n.focus()}}}
+    const v=document.getElementById('vol');if(v)v.oninput=()=>{vol=+v.value;if(gain&&ac)gain.gain.setTargetAtTime(vol*.35,ac.currentTime,.1)}}
+  function say(t){s.toast=t;draw();clearTimeout(say.k);say.k=setTimeout(()=>{s.toast='';draw()},2400)}
+  function finish(early,auto){s.early=early;s.auto=!!auto;s.ask=0;s.sheet=null;s.weekBefore=week;week+=s.t;if(s.weekBefore<GOAL&&week>=GOAL)s.burst=Date.now();last={t:s.t,felt:null};s.scr='done';if(s.why==='Hard moment'){hardHeld++}else logs.push({why:s.why,dur:s.t,how:lenText(s)+' · '+LEAVE[s.leave][0],note:'',day:'Today',live:true});bell(early?440:880);draw()}
+  function leave(){
+    if(s.leave==='gentle') finish(true);
+    else if(s.leave==='firm'){s.scr='firm';s.waitMax=30;s.wait=30;s.reason=null;draw()}
+    else if(s.leave==='key'){s.scr='key';draw()}
+    else if(s.leave==='friend'){s.scr='friend';draw()}
+    else say('Locked until the end. You chose this.');
+  }
+  const LAY=[[1,'#c98d22'],[.8,'#e0a832'],[.6,'#e7c684'],[.41,'#ffd978'],[.22,'#fff1c4']];
+  const ease=x=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,x)));
+  function petals(R,open){let h=`<circle r="${R*1.05}" fill="url(#fg)" opacity="${.35*Math.max(.4,open)}"/>`;
+    for(const[r,c]of LAY){const big=R*r*(.62+.38*open);let d='';for(let k=0;k<=360;k+=4){const t=k*Math.PI/180,rr=big*(.8+.2*Math.pow(Math.abs(Math.cos(2.5*t)),.55));d+=(k?'L':'M')+(rr*Math.cos(t-Math.PI/2)).toFixed(1)+' '+(rr*Math.sin(t-Math.PI/2)).toFixed(1)}h+=`<path d="${d}Z" fill="${c}"/>`}return h}
+  const FDEF='<defs><radialGradient id="fg"><stop offset="0" stop-color="#e7c684"/><stop offset="1" stop-color="#e7c684" stop-opacity="0"/></radialGradient></defs>';
+  const BIN=3000,BTOP=1000,BOUT=6000,BALL=BIN+BTOP+BOUT;let b0=0;
+  function breathe(now){if(s.scr!=='breath')return;const t=now-b0;const svg=document.getElementById('bfl'),w=document.getElementById('bw');
+    if(t>=BALL){s.scr='run';bell(660);draw();return}
+    const [word,open]=t<BIN?['Breathe in',.85*ease(t/BIN)]:t<BIN+BTOP?['Hold',.85+.15*ease((t-BIN)/BTOP)]:['Breathe out',1-ease((t-BIN-BTOP)/BOUT)];
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(svg){const R=110,c=2*Math.PI*R;svg.innerHTML=FDEF+`<circle r="${R}" fill="none" stroke="#2a2620" stroke-width="4"/><circle r="${R}" fill="none" stroke="#e7c684" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c*t/BALL).toFixed(1)} ${c}" transform="rotate(-90)"/>`+petals(92,still?.84:open)}
+    if(w&&w.textContent!==word)w.textContent=word;
+    requestAnimationFrame(breathe)}
+  function begin(){startedAt=Date.now()+BALL;s.scr='breath';s.breath=0;s.sheet=null;audio();draw();b0=performance.now();requestAnimationFrame(breathe)}
+  function bindHold(){
+    const h=document.getElementById('hold'); if(!h) return;
+    let k;
+    const down=e=>{e.preventDefault();hinted=true;if(s.leave==='locked'){say('Locked until the end. You chose this.');return}holding=true;h.classList.add('go-on');k=setTimeout(()=>{holding=false;h.classList.remove('go-on');leave()},1000)};
+    const up=()=>{holding=false;clearTimeout(k);h.classList.remove('go-on')};
+    h.addEventListener('pointerdown',down);h.addEventListener('pointerup',up);h.addEventListener('pointerleave',up);h.addEventListener('pointercancel',up);
+    h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(s.leave==='locked')say('Locked until the end. You chose this.');else leave()}});
+  }
+  P.addEventListener('click',e=>{
+    const b=e.target.closest('button,[data-act]'); if(!b) return;
+    const d=b.dataset;
+    if(d.len){if(longFired){longFired=false;return}s.len=d.len;s.rounds=false}
+    else if(d.sheet){s.sheet=d.sheet}
+    else if(d.preset){const o=presets[+d.preset];Object.assign(s,{len:o.len,rounds:o.rounds,closes:o.closes,leave:o.leave,why:o.name==='Deep work'?'Work':o.name});begin();return}
+    else if(d.tab){listTab=d.tab}
+    else if(d.li){const src=LIST[listTab];src[d.li]=src[d.li]?0:1}
+    else if(d.set){const [k,v]=d.set.split(':');if(k==='closes'&&v==='list'){s.sheet='list';draw();return}if(k==='leave'&&v==='key'&&!keyMade){s.sheet='keysetup';s.keyStep=0}else{s[k]=v;s.sheet=null}}
+    else if(d.sound){sound=d.sound;audio();playing='';s.sheet='sound'}
+    else if(d.place){keyPlace=d.place}
+    else if(d.reason){s.reason=d.reason}
+    else if(d.felt){s.felt=d.felt;if(last)last.felt=d.felt}
+    else if(d.brk){s.brkPick=d.brk}
+    else if(d.dial){const v=(custom()?+s.len:s.len==='open'?60:+s.len)+ +d.dial;s.len=String(Math.min(240,Math.max(5,v)));s.rounds=false}
+    else switch(d.act){
+      case 'close':s.sheet=null;break;
+      case 'unlock':s.locked=false;break;
+      case 'week':s.scr='week';break;
+      case 'listdone':s.closes='list';s.sheet=null;break;
+      case 'hardgo':Object.assign(s,{len:'20',rounds:false,closes:'all',leave:'firm',why:'Hard moment'});begin();return;
+      case 'sugno':sug=false;say('Okay. Ask again next week.');return;
+      case 'sugstart':sug=false;presets.some(o=>o.name==='Family')||presets.push({name:'Family',len:'90',rounds:false,closes:'all',leave:'locked'});say('Family evening starts by itself at 21:00.');return;
+      case 'today':s=fresh();break;
+      case 'new':s.scr='pick';break;
+      case 'rounds':s.rounds=!s.rounds;if(s.rounds)s.len='25';break;
+      case 'start':begin();return;
+      case 'skip':s.scr='run';break;
+      case 'break':s.brk=300;s.brkPick=null;break;
+      case 'skipbreak':s.brk=0;break;
+      case 'add5':s.len=String(Number(s.len)+5);say('5 more minutes');return;
+      case 'hint':hinted=true;break;
+      case 'emerg':s.sheet=null;s.scr='firm';s.waitMax=900;s.wait=900;s.reason=null;break;
+      case 'keytap':s.keyStep=1;break;
+      case 'keydone':keyMade=true;s.leave='key';s.sheet=null;say('Key saved: '+keyPlace);return;
+      case 'back':s.pulls++;s.scr='run';break;
+      case 'pass':s.pass=0;s.passLeft=120;s.scr='run';say('Instagram open for 2 min. Focus keeps counting.');return;
+      case 'stay':s.scr='run';break;
+      case 'still':s.ask=0;break;
+      case 'endnow':finish(true);return;
+      case 'save':{const name=s.why==='Work'?'Deep work':s.why;if(presets.some(o=>o.name===name)){say('"'+name+'" is already on Today.');return}presets.push({name,len:s.len,rounds:s.rounds,closes:s.closes,leave:s.leave});say('Saved to Today. One tap starts it next time.');return}
+      default:return;
+    }
+    draw();
+  });
+  document.getElementById('pull').onclick=()=>{if(s.scr==='run'&&!s.passLeft){s.sheet=null;s.ask=0;s.scr='cover';draw()}else if(s.scr==='run'){say('Your pass is running: Instagram is open.')}else{say('Start a focus first.')}};
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;s=fresh();
+    if(g==='pick')s.scr='pick';
+    if(['run','cover','leave','done'].includes(g)){s.scr='run';s.t=48*60;s.pulls=2;hinted=true;startedAt=Date.now()-s.t*1000}
+    if(g==='cover')s.scr='cover';
+    if(g==='leave'){s.leave='firm';s.scr='firm';s.waitMax=30;s.wait=30}
+    if(g==='done'){s.t=72*60;finish(false);return}
+    if(g==='week')s.scr='week';
+    if(g==='block')s.scr='block';
+    draw();P.scrollIntoView({block:'nearest',behavior:'smooth'})});
+  document.getElementById('lockb').onclick=()=>{if(['run','cover'].includes(s.scr)){s.scr='run';s.sheet=null;s.locked=true;draw()}else say('Start a focus first.')};
+  document.getElementById('reset').onclick=()=>{s=fresh();draw()};
+  const fast=document.getElementById('fast'),SP=[[1,'Time: real'],[60,'Time: 1 min a second'],[600,'Time: 10 min a second']];
+  fast.onclick=()=>{const i=(SP.findIndex(x=>x[0]===speed)+1)%SP.length;speed=SP[i][0];fast.textContent=SP[i][1];fast.classList.toggle('on',speed>1);fast.setAttribute('aria-pressed',String(speed>1))};
+  setInterval(()=>{
+    if(s.scr==='breath'){if(performance.now()-b0>=BALL){s.scr='run';bell(660);draw()}return}
+    if(s.scr==='firm'&&s.wait>0){s.wait=Math.max(0,s.wait-(s.waitMax>30?speed:1));if(s.waitMax>30)s.t+=speed;draw();return}
+    if(!['run','cover','key','friend','firm'].includes(s.scr)) return;
+    if(s.passLeft){s.passLeft=Math.max(0,s.passLeft-speed)}
+    if(s.ask){s.ask=Math.max(0,s.ask-Math.min(speed,60));if(!s.ask){finish(false,true);return}}
+    else if(s.brk>0){s.brk=Math.max(0,s.brk-speed)}
+    else{
+      const before=s.t;s.t+=speed;
+      if(Math.floor(s.t/1500)>Math.floor(before/1500)){s.burst=Date.now();bell(990)}
+      if(s.rounds&&Math.floor(s.t/1500)>Math.floor(before/1500)){s.round++;if(s.round>4){finish(false);return}s.brk=300}
+      else if(!s.rounds&&target()&&s.t>=target()){s.t=target();finish(false);return}
+      else if(!s.rounds&&!target()&&Math.floor(s.t/14400)>Math.floor(before/14400)){s.ask=600}
+    }
+    if(s.scr==='run'&&s.sheet!=='sound'&&!holding) draw();
+  },1000);
+  draw();
+}
+</script>
+</body>
+</html>

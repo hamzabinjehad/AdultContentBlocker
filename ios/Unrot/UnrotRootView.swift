@@ -31,6 +31,16 @@ struct UnrotRootView: View {
     static let debugFocus = false
     #endif
     #if DEBUG
+    /// Screenshots: `-unrot-fire live` keeps the fire at night on at any hour.
+    static let debugFireLive: Bool = {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-unrot-fire"), args.indices.contains(i + 1) else { return false }
+        return args[i + 1] == "live"
+    }()
+    #else
+    static let debugFireLive = false
+    #endif
+    #if DEBUG
     /// Screenshots: `-unrot-idea tour2` opens the Today tour on its second stop.
     static let debugTourStart: Int = {
         let args = ProcessInfo.processInfo.arguments
@@ -46,6 +56,15 @@ struct UnrotRootView: View {
     @State private var pausePrompt: UnrotPausePrompt?
     /// Today's tree dried, a willow seed came, or yesterday's tree was planted.
     @State private var treeMoment: UnrotStore.TreeMoment?
+    /// The streak fire's moment on the first look of a day (UnrotStreakFire.swift).
+    @State private var fireMoment: UnrotStore.FireMoment?
+    /// The streak page, opened from the fire on Today; `fireYear` opens it on the year.
+    @State private var firePage = false
+    @State private var fireYear = false
+    /// The quick look the fire on Today opens first (UnrotStreakFireMore.swift).
+    @State private var fireQuick = false
+    /// Screenshots: the streak page opens scrolled to its settings rows.
+    @State private var fireSettings = false
     @State private var notesStart: Date?
     /// The closed-page moment, opened by Safari's block page through unrot://closed.
     @State private var closedPage = false
@@ -58,6 +77,9 @@ struct UnrotRootView: View {
     @State private var insteadRun: CPInsteadPick?
     /// The notebook sheet opens on the note itself (screenshots: `-unrot-idea notebookOpen`).
     @State private var noteStartsOpen = false
+    /// Focus, unlimited (UnrotFocusView.swift), full screen; `focusScreen` is where it opens.
+    @State private var focusOpen = false
+    @State private var focusScreen: UnrotFocusView.Screen?
 
     var body: some View {
         Group {
@@ -87,8 +109,32 @@ struct UnrotRootView: View {
                 })
             }
         }
+        .fullScreenCover(isPresented: $focusOpen, onDismiss: { focusScreen = nil }) {
+            UnrotFocusView(store: store, canCloseFeeds: usage.configuration != nil || Self.debugFocus,
+                           onChooseApps: {
+                               focusOpen = false
+                               DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sheet = .rule }
+                           },
+                           onStart: startFocusRun, onChange: changeFocusRun, onFinish: finishFocusRun,
+                           onClose: { focusOpen = false }, startScreen: focusScreen)
+        }
         .fullScreenCover(item: $insteadRun) { pick in
             CPInsteadSession(pick: pick, store: store) { insteadRun = nil }
+        }
+        .fullScreenCover(item: $fireMoment, onDismiss: {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showMorningMoment() }
+        }) { moment in
+            UnrotFireMomentView(moment: moment, fire: store.streakFire(now: protection.now),
+                                onBreathe: {
+                                    fireMoment = nil
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { breathing = true }
+                                },
+                                onClose: { fireMoment = nil })
+        }
+        .fullScreenCover(isPresented: $firePage) {
+            UnrotStreakPage(store: store, now: protection.now, startOnYear: fireYear, startAtSettings: fireSettings) {
+                firePage = false; fireYear = false; fireSettings = false
+            }
         }
         .fullScreenCover(item: $treeMoment) { moment in
             switch moment {
@@ -131,7 +177,7 @@ struct UnrotRootView: View {
             case .breathe: tab = .home; breathing = true
             case .notes: tab = .home; sheet = .notes
             case .checkin: tab = .home; sheet = .checkIn
-            case .focus: tab = .home; sheet = .focus
+            case .focus: tab = .home; openFocus()
             case .help: tab = .home; openHelpNow()
             case .closed: tab = .home; closedPage = true
             }
@@ -141,6 +187,26 @@ struct UnrotRootView: View {
             #if DEBUG
             // Screenshots: `-unrot-open notes` opens one sheet at launch.
             let args = ProcessInfo.processInfo.arguments
+            // `-unrot-focus pick|breath|run|runOpen|runRounds|runLocked|break|firm|emergency|still|end|week`
+            // (UnrotStore.applyFocusLaunchArguments seeds the session, the week and two presets).
+            if let i = args.firstIndex(of: "-unrot-focus"), args.indices.contains(i + 1) {
+                switch args[i + 1] {
+                case "pick": focusScreen = .pick
+                case "breath": focusScreen = .breath
+                case "firm": focusScreen = .firm
+                case "emergency": focusScreen = .emergency
+                case "week": focusScreen = .week
+                case "end":
+                    if var entry = finishFocusRun(.complete) {
+                        entry.pulls = 2
+                        focusScreen = .end(entry)
+                    }
+                default: focusScreen = .run
+                }
+                fireMoment = nil
+                treeMoment = nil
+                focusOpen = true
+            }
             if let i = args.firstIndex(of: "-unrot-open"), args.indices.contains(i + 1) {
                 if args[i + 1] == "closed" {
                     closedPage = true
@@ -154,6 +220,29 @@ struct UnrotRootView: View {
                         ?? .planted(kind: "lemon", planted: f.planted, inARow: f.inARow, great: false)
                 } else {
                     sheet = Sheet(rawValue: args[i + 1])
+                }
+            }
+            // `-unrot-fire page|year|day|celebrate|rest|out|comeback`: the streak fire (UnrotStreakFire.swift).
+            if let i = args.firstIndex(of: "-unrot-fire"), args.indices.contains(i + 1) {
+                let f = store.streakFire(now: protection.now)
+                switch args[i + 1] {
+                case "page": firePage = true
+                case "year": fireYear = true; firePage = true
+                case "day": fireMoment = .day(run: max(2, f.run), comeback: false, longest: max(f.longest, f.run))
+                case "celebrate": fireMoment = .day(run: 30, comeback: false, longest: 30)
+                case "rest": fireMoment = .rest(run: max(1, f.run), held: f.daysToRest ?? 0)
+                case "out": fireMoment = .out(longest: max(1, f.longest), total: f.total)
+                case "comeback": fireMoment = .day(run: 3, comeback: true, longest: max(23, f.longest))
+                case "quicklook": DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { fireQuick = true }
+                case "settings": fireSettings = true; firePage = true
+                case "live": break   // refresh() starts it (debugFireLive)
+                case "story":
+                    // Writes story cards to the app's tmp folder (story-<run>.png), then opens the page.
+                    for run in [f.run, 1, 7, 30, 100, 200, 400] where run > 0 {
+                        try? FireStoryCard.png(run: run)?.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("story-\(run).png"))
+                    }
+                    firePage = true
+                default: break
                 }
             }
             // `-unrot-share-png` writes the share card to the app's tmp folder as share.png.
@@ -189,7 +278,14 @@ struct UnrotRootView: View {
             }
             #endif
         }
-        .onChange(of: scenePhase) { phase in if phase == .active { refresh() } }
+        .onChange(of: scenePhase) { phase in if phase == .active { refresh(); Task { await UnrotPlusStore.shared.refresh() } } }
+        // What this Apple ID owns, once per launch and on every return: paid Plus never lapses after
+        // the three-day grace window just because the Plus page was not opened.
+        .task {
+            // Remote paywalls fetch their setup early; nothing happens without a key and a shop (UnlureRemotePaywall).
+            UnlureRemotePaywall.configureIfNeeded()
+            await UnrotPlusStore.shared.refresh()
+        }
         .onChange(of: protection.checkedAt) { _ in
             usage.refresh(trustedNow: protection.trustedNow)
             // A gold ring day: the three counted panes were closed every time Unrot looked.
@@ -372,15 +468,22 @@ struct UnrotRootView: View {
                       onRecap: { sheet = .recap }, onProgress: { tab = .progress },
                       onBroke: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { treeMoment = store.driedMoment() } },
                       onMore: { sheet = .more },
-                      held: tab != .home || treeMoment != nil || sheet != nil || breathing || closedPage || pausePrompt != nil)
+                      onFire: { fireQuick = true },
+                      held: tab != .home || treeMoment != nil || fireMoment != nil || firePage || fireQuick || sheet != nil || breathing || closedPage || pausePrompt != nil || focusOpen)
             .background(UBackdrop(mood: backdropMood))
+            .sheet(isPresented: $fireQuick) {
+                UnrotFireQuickLook(fire: store.streakFire(now: protection.now), now: protection.now, dayEndHour: store.dayEndHour) {
+                    fireQuick = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { firePage = true }
+                }
+            }
     }
 
     /// Shield and Rules together: adult content first, then the feeds.
     private var protect: some View {
         UnrotProtectPage(store: store, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice,
                          facts: facts, triesThisWeek: store.triesThisWeek(protection.now),
-                         onRule: { sheet = .rule }, onFocus: { sheet = .focus })
+                         onRule: { sheet = .rule }, onFocus: { openFocus() })
             .background(tones.cv.ignoresSafeArea())
     }
 
@@ -457,7 +560,7 @@ struct UnrotRootView: View {
     private func open(_ tool: UnrotTool) {
         switch tool {
         case .breathe: breathing = true
-        case .focus: sheet = .focus
+        case .focus: openFocus()
         case .notes: notesStart = nil; sheet = .notes
         case .instead: sheet = .instead
         case .checkIn: sheet = .checkIn
@@ -487,9 +590,11 @@ struct UnrotRootView: View {
                               onChooseApps: { sheet = .rule }) { startFocus(minutes: 15) }
         case .notes: UnrotNotesSheet(store: store, startDay: notesStart)
         case .focus:
-            UnrotFocusSheet(store: store, canClose: usage.configuration != nil || Self.debugFocus,
-                            onChooseApps: { sheet = .rule },
-                            onStart: { startFocus(minutes: $0) }, onEnd: endFocus)
+            // Focus is full screen now (UnrotFocusView.swift): any older route here hands over to it.
+            Color.clear.onAppear {
+                sheet = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { openFocus() }
+            }
         case .more:
             UnrotMoreSheet { tool in
                 // App rules live on Protect: land there, with the rule editor open.
@@ -527,6 +632,41 @@ struct UnrotRootView: View {
         }
     }
 
+    private func openFocus() {
+        focusScreen = nil
+        focusOpen = true
+    }
+
+    /// Focus, unlimited: close what the plan says, then keep the run. In the simulator (no Screen
+    /// Time) debug builds keep the run alone, so every screen can be tried.
+    private func startFocusRun(_ plan: FocusPlan) -> Bool {
+        let run = FocusRun(plan: plan, start: Date().timeIntervalSince1970)
+        var closed = UnrotScreenTime.startFocus(run, feeds: usage.configuration?.selection)
+        #if DEBUG && targetEnvironment(simulator)
+        closed = true
+        #endif
+        guard closed else { return false }
+        store.startedFocus(run: run)
+        UnrotFocusNotice.schedule(run)
+        return true
+    }
+
+    private func changeFocusRun(_ run: FocusRun) {
+        let moved = run.end != store.focusRun?.end
+        store.changedFocus(run)
+        if moved {
+            UnrotScreenTime.rescheduleFocus(run)
+            UnrotFocusNotice.schedule(run)
+        }
+    }
+
+    private func finishFocusRun(_ ending: FocusLogEntry.Ending) -> FocusLogEntry? {
+        let entry = store.finishFocus(ending: ending)
+        UnrotScreenTime.endFocus()
+        UnrotFocusNotice.cancel()
+        return entry
+    }
+
     private func startFocus(minutes: Int) -> Bool {
         guard let config = usage.configuration,
               let until = UnrotScreenTime.startFocus(config.selection, minutes: minutes) else { return false }
@@ -553,7 +693,17 @@ struct UnrotRootView: View {
         }
         store.settleSeeds(now: protection.now)
         usage.refresh(trustedNow: protection.trustedNow)
-        if store.focusUntil > 0 && !store.focusActive { endFocus() }
+        if let run = store.focusRun {
+            // A Focus that ended while Unlure was closed: log it and show its End card.
+            if run.over(Date().timeIntervalSince1970) && !focusOpen,
+               let entry = finishFocusRun(run.plan.kind == .open ? .auto : .complete) {
+                focusScreen = .end(entry)
+                sheet = nil
+                focusOpen = true
+            }
+        } else if store.focusUntil > 0 && !store.focusActive {
+            endFocus()
+        }
         UnrotScreenTime.watchFeeds(usage.configuration)
         publishWidget()
         // New lines for the coming week, at the person's current times.
@@ -561,6 +711,13 @@ struct UnrotRootView: View {
             let when = store.answers.when
             Task { await ReminderScheduler.reschedule(on: true, when: when) }
         }
+        // The streak fire's evening line and its Live Activity follow today's run (BUILD-v2.md, 5).
+        let fire = store.streakFire(now: protection.now)
+        if UnlureFireSettings.evening {
+            Task { await UnlureFireEvening.reschedule(on: true, run: fire.run) }
+        }
+        UnlureFireLive.sync(on: UnlureFireSettings.night || Self.debugFireLive, fire: fire, dayEndHour: store.dayEndHour, now: protection.now,
+                            force: Self.debugFireLive)
         if pausePrompt == nil, !breathing, let request = usage.takePauseRequest() {
             pausePrompt = UnrotPausePrompt(request: request)
         }
@@ -569,8 +726,12 @@ struct UnrotRootView: View {
 
     /// The morning moment, once a day: never over Help now, a hard moment, Breathe or a closed page.
     private func showMorningMoment() {
-        if store.onboarded, store.tourSeen, treeMoment == nil, pausePrompt == nil, !breathing, sheet == nil, !closedPage,
-           let moment = store.treeMomentToShow(now: protection.now) {
+        guard store.onboarded, store.tourSeen, treeMoment == nil, fireMoment == nil, !firePage, !fireQuick, pausePrompt == nil,
+              !breathing, sheet == nil, !closedPage, !focusOpen else { return }
+        // The fire first ("day streak!"), then yesterday's tree.
+        if let fire = store.fireMomentToShow(now: protection.now) {
+            fireMoment = fire
+        } else if let moment = store.treeMomentToShow(now: protection.now) {
             treeMoment = moment
         }
     }
@@ -586,10 +747,14 @@ struct UnrotRootView: View {
     /// The Home Screen widget's copy of growth and the glass (nothing private).
     private func publishWidget() {
         let forest = store.forest()
-        let snapshot = WidgetSnapshot(givenBack: store.givenBackMinutes, water: store.water.total, day: store.day(),
+        var snapshot = WidgetSnapshot(givenBack: store.givenBackMinutes, water: store.water.total, day: store.day(),
                                       crackedAt: store.crackedAt, sealedAt: store.sealedAt, brokenAt: store.brokenAt,
                                       sealedDay: store.sealedDay, night: facts.quietNow, updated: Date(),
                                       kind: forest.todayKind, planted: forest.planted, dayEnd: store.dayEndHour)
+        let fire = store.streakFire(now: protection.now)
+        snapshot.fireRun = fire.run
+        snapshot.fireDay = fire.today
+        snapshot.fireToday = fire.todayWill.rawValue
         guard let data = try? JSONEncoder().encode(snapshot),
               let shared = UserDefaults(suiteName: Edition.appGroup),
               shared.data(forKey: WidgetSnapshot.key) != data else { return }
@@ -676,6 +841,74 @@ enum UnrotScreenTime {
         return end
         #endif
     }
+
+    /// Focus, unlimited: closes what the plan says until the run's end (iOS's schedule never
+    /// shorter than 15 minutes). Feeds are the rule's apps; "All but the basics" is every app but
+    /// the ones the person picked once to stay open; "My list" is its own chosen set.
+    /// Adult content stays closed by its own protection either way. False when nothing could close.
+    static func startFocus(_ run: FocusRun, feeds: FamilyActivitySelection?) -> Bool {
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        let shield = focusStore.shield
+        switch run.plan.closes {
+        case .feeds:
+            guard let feeds, !(feeds.applicationTokens.isEmpty && feeds.categoryTokens.isEmpty) else { return false }
+            shieldSelection(feeds)
+        case .list:
+            let list = UnrotFocusApps.list
+            guard !(list.applicationTokens.isEmpty && list.categoryTokens.isEmpty && list.webDomainTokens.isEmpty) else { return false }
+            shieldSelection(list)
+        case .all:
+            let basics = UnrotFocusApps.basics
+            shield.applications = nil
+            shield.applicationCategories = .all(except: basics.applicationTokens)
+            shield.webDomainCategories = .all(except: basics.webDomainTokens)
+        }
+        guard schedule(run) else {
+            focusStore.clearAllSettings()
+            return false
+        }
+        return true
+        #endif
+    }
+
+    /// A changed end ("+5 m", "Still here?"): the monitor lifts the shield at the new one.
+    @discardableResult
+    static func rescheduleFocus(_ run: FocusRun) -> Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return schedule(run)
+        #endif
+    }
+
+    #if !targetEnvironment(simulator)
+    private static func shieldSelection(_ selection: FamilyActivitySelection) {
+        let shield = focusStore.shield
+        shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
+        shield.applicationCategories = selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
+        shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
+    }
+
+    private static func schedule(_ run: FocusRun) -> Bool {
+        let now = Date()
+        let end = Date(timeIntervalSince1970: run.scheduleEnd(now: now.timeIntervalSince1970))
+        let cal = Calendar.current
+        let schedule = DeviceActivitySchedule(
+            intervalStart: cal.dateComponents([.hour, .minute, .second], from: now),
+            intervalEnd: cal.dateComponents([.hour, .minute, .second], from: end),
+            repeats: false)
+        do {
+            let center = DeviceActivityCenter()
+            center.stopMonitoring([.init(focusActivity)])
+            try center.startMonitoring(.init(focusActivity), during: schedule)
+            return true
+        } catch {
+            return false
+        }
+    }
+    #endif
 
     static func endFocus() {
         #if !targetEnvironment(simulator)

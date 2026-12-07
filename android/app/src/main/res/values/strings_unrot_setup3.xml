@@ -244,8 +244,9 @@
     <string name="s3_notify_title">Can we nudge you?</string>
     <string name="s3_notify_title_em">nudge</string>
     <string name="s3_notify_k1">Before your hard hour</string>
-    <string name="s3_notify_k2">Milestones</string>
+    <string name="s3_notify_k2">Your week, on Sunday</string>
     <string name="s3_notify_k3">If protection stops</string>
+    <string name="s3_why_notify">Without notifications Unlure can’t tell you when Android stops your protection. No guilt, no ads, no streak alarms.</string>
     <string name="s3_notify_never">Never</string>
     <string name="s3_notify_never_line">“Streak in danger”, ads or guilt.</string>
     <string name="s3_notify_go">Allow</string>

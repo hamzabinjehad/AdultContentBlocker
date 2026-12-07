@@ -49,6 +49,10 @@ object UnrotAnswers {
     fun age(context: Context): String =
         runCatching { prefs(context).getString("age", "") ?: "" }.getOrDefault("")
 
+    /** The feed minutes a day setup worked with (measured or the person's own guess), 0 when it showed no sums. */
+    fun saveMinutesADay(context: Context, minutes: Int) { prefs(context).edit().putInt("minutes_a_day", minutes.coerceAtLeast(0)).apply() }
+    fun minutesADay(context: Context): Int = runCatching { prefs(context).getInt("minutes_a_day", 0) }.getOrDefault(0)
+
     fun saveAge(context: Context, key: String) { prefs(context).edit().putString("age", key).apply() }
 
     fun whenKey(context: Context): String =

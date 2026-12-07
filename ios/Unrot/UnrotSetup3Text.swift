@@ -73,7 +73,7 @@ enum S3T {
     static let whyNote = "A line written while calm is the strongest thing to read in a weak moment."
     // iPhone: the three doors are Apple's own switches.
     static let whySwitches = "iPhone lets an app close adult content only through these switches. Each one is yours to turn off again."
-    static let whyNotify = "We send three kinds of notification and nothing else."
+    static let whyNotify = "Only a few kinds of notification, never guilt, ads or streak alarms."
     static let whyTest = "Seeing it work once builds trust faster than any explanation."
     static let whyHold = "Making a small, deliberate promise makes people likelier to keep going. It locks nothing."
 

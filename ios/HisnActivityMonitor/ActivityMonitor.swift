@@ -19,6 +19,8 @@ final class ActivityMonitor: DeviceActivityMonitor {
     static let focusActivity = "unrot.focus"
     static let feedKey = "unrot.feed.days"
     static let focusUntilKey = "unrot.focus.until"
+    /// Focus, unlimited's running session (UnrotStore.Key.focusRun).
+    static let focusRunKey = "unrot.focus.run"
     #endif
     #if !UNROT
     /// Must match HisnPrayerCalm in the app.
@@ -94,6 +96,11 @@ final class ActivityMonitor: DeviceActivityMonitor {
         #if UNROT
         // Unrot's Focus ends on its own: lift only its own shield.
         if activity.rawValue == Self.focusActivity {
+            // A re-scheduled Focus ("+5 m", "Still here?") ends later: keep its shield.
+            let defaults = UserDefaults(suiteName: AppUsageConfiguration.group)
+            if let data = defaults?.data(forKey: Self.focusRunKey),
+               let run = try? JSONDecoder().decode(FocusRun.self, from: data),
+               run.end > Date().timeIntervalSince1970 + 60 { return }
             ManagedSettingsStore(named: .init(Self.focusActivity)).clearAllSettings()
             UserDefaults(suiteName: AppUsageConfiguration.group)?.set(0, forKey: Self.focusUntilKey)
             return

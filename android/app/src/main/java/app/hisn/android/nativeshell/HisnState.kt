@@ -166,6 +166,9 @@ data class PersonalSummary(
  * Android setting changed) show up.
  */
 class HisnState(private val context: Context, private val actions: ShellActions) {
+    /** The app's context, for screens that read their own saved days (HisnSlips). */
+    internal val appContext: Context get() = context.applicationContext ?: context
+
 
     /** One switch: reads the live state, and its setter performs the real action. */
     class LayerSwitch internal constructor(

@@ -86,6 +86,9 @@ function limitHosts(list) {
  * a distraction rule that cannot be read must never close a page by accident.
  * (Adult protection is a different layer and fails closed on its own.)
  */
+/** How a pause asks: the breath flower, a line typed out, or a plain wait. */
+export const PAUSE_STYLES = Object.freeze(["breath", "type", "wait"]);
+
 export function plan(reply, url) {
   if (!reply || reply.ok !== true) return { kind: "allow" };
   const base = { url: String(url), host: hostOf(url), rule: typeof reply.rule === "string" ? reply.rule : null,
@@ -95,7 +98,8 @@ export function plan(reply, url) {
     return { kind: "moment", info: { ...base, mode: "wait",
       seconds: Math.min(600, Math.max(1, Math.round(reply.seconds))),
       openMinutes: Number.isFinite(reply.openMinutes) ? Math.max(1, Math.round(reply.openMinutes)) : 10,
-      opensLeft: Number.isFinite(reply.opensLeft) ? Math.max(0, Math.round(reply.opensLeft)) : null } };
+      opensLeft: Number.isFinite(reply.opensLeft) ? Math.max(0, Math.round(reply.opensLeft)) : null,
+      style: PAUSE_STYLES.includes(reply.style) ? reply.style : "breath" } };
   }
   if (reply.action === "hideFeed" && typeof reply.surface === "string" && FEED_SELECTORS[reply.surface]) {
     return { kind: "hideFeed", surface: reply.surface };
@@ -128,7 +132,12 @@ export function plan(reply, url) {
 export function momentReports(info, action, answer) {
   if (!info || info.mode !== "wait" || typeof info.rule !== "string" || !info.rule) return [];
   const out = [];
-  if (ANSWER_KEYS.includes(answer) && !info.answered) out.push({ op: "answer", rule: info.rule, answer });
+  if (ANSWER_KEYS.includes(answer) && !info.answered) {
+    const report = { op: "answer", rule: info.rule, answer };
+    // The site goes only to this browser's own book (rules "own:…"), for today's journal; the app hears the key and the rule.
+    if (info.rule.startsWith("own:") && typeof info.host === "string" && HOST_RE.test(info.host)) report.host = info.host;
+    out.push(report);
+  }
   if (action === "walkAway" && !info.walkedAway) {
     const report = { op: "walkedAway", rule: info.rule };
     if (typeof info.host === "string" && HOST_RE.test(info.host)) report.host = info.host;

@@ -236,8 +236,47 @@ enum HisnJourney {
     }
     static func begin() { if defaults.object(forKey: "hisn.start") == nil { defaults.set(today, forKey: "hisn.start") } }
 
-    /// Whole nights since the start; a slip does not reset them, it is marked on its day.
-    static var nights: Int { max(0, today - startDay) }
+    /// Days after a slip in which another slip is the habit back, not a lone zalla (StreakFire.java on Android).
+    static let slipWindow = 30
+
+    /// Clean nights in a row since the start. A lone slip (a zalla, no other slip in the 30 days
+    /// before it) restarts only that day and keeps the nights; a second slip within 30 days, or one
+    /// the person called "back in the habit", restarts them at once.
+    static var nights: Int {
+        let start = startDay, now = today
+        var slips = Set<Int>(), habit = Set<Int>()
+        for day in (start - slipWindow)...max(start - slipWindow, now) {
+            if slipped(day) { slips.insert(day) }
+            if slippedFromHabit(day) { habit.insert(day) }
+        }
+        return cleanNights(start: start, today: now, slips: slips, habit: habit)
+    }
+
+    /// The rule behind `nights`, pure so it is tested.
+    static func cleanNights(start: Int, today: Int, slips: Set<Int>, habit: Set<Int> = []) -> Int {
+        let broken = slips.union(habit)
+        func zalla(_ day: Int) -> Bool { !habit.contains(day) && !((day - slipWindow)..<day).contains { broken.contains($0) } }
+        var run = 0
+        for day in min(start, today)..<today {
+            if !broken.contains(day) { run += 1 } else if !zalla(day) { run = 0 }
+        }
+        // A restart shows at once; a zalla today keeps the nights.
+        if broken.contains(today) && !zalla(today) { return 0 }
+        return run
+    }
+
+    /// What a slip marked today would do: true when only the day restarts (a zalla).
+    static func wouldBeZalla(habit: Bool) -> Bool {
+        if habit || slippedFromHabit(today) { return false }
+        return !((today - slipWindow)..<today).contains { slipped($0) || slippedFromHabit($0) }
+    }
+
+    static func slippedFromHabit(_ day: Int) -> Bool { defaults.bool(forKey: "hisn.slipHabit.\(day)") }
+    /// "I slipped": marks today; `habit` when the person said the habit is back.
+    static func markSlip(habit: Bool) {
+        setSlipped(today, true)
+        if habit { defaults.set(true, forKey: "hisn.slipHabit.\(today)") }
+    }
     static func stations(for nights: Int) -> (previous: HisnStation?, next: HisnStation) {
         (stations.last { $0.nights <= nights }, stations.first { $0.nights > nights } ?? stations.last!)
     }

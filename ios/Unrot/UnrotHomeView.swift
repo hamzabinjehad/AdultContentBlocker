@@ -19,6 +19,8 @@ struct UnrotHomeView: View {
     var onBroke: () -> Void = {}
     /// The fourth tool on the shelf: every tool, as a grid of painted objects.
     var onMore: () -> Void = {}
+    /// The streak fire's pill at the top: opens the streak page (UnrotStreakFire.swift).
+    var onFire: () -> Void = {}
     /// Something full screen or a sheet sits over Today: moments wait until it closes.
     var held = false
 
@@ -175,6 +177,8 @@ struct UnrotHomeView: View {
                 .font(.subheadline.weight(.medium)).foregroundStyle(t.mut).lineLimit(stacked ? 2 : 1).minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             if !stacked { Spacer(minLength: 6) }
+            // The streak fire (StreakFire): always shown, from day one.
+            FirePill(fire: store.streakFire(now: now), action: onFire)
             Button(action: onShield) {
                 HStack(spacing: 7) {
                     // The three switches as a tiny ring (n/3), as Protect draws them large.
@@ -209,7 +213,7 @@ struct UnrotHomeView: View {
     private func jarSize(_ size: CGSize) -> CGFloat {
         // header, title, day line, seed pill or tomorrow, the first-days card, the Fix line, tools, help
         let fixed: CGFloat = 56 + 112 + (cracked ? 96 : 44) + (seedPillShown ? 50 : 32)
-            + (firstDaysShown ? 144 : 0) + (gap != nil ? 88 : 0) + (unlockGoal != nil ? 62 : 0) + (streakShown && plaque == nil ? 24 : 0) + 96 + Self.bottomChrome
+            + (firstDaysShown ? 144 : 0) + (gap != nil ? 88 : 0) + (unlockGoal != nil ? 62 : 0) + 96 + Self.bottomChrome
         let fit = (size.height - fixed) / 0.775
         let wide = min(size.width, sizeClass == .regular ? 560 : size.width) * 1.04
         let floor: CGFloat = size.height < 700 ? 150 : 200
@@ -229,17 +233,16 @@ struct UnrotHomeView: View {
             // The title sits over the jar's top: past xxLarge it would run into the jar, so it stops
             // growing there (larger sizes use the stacked layout instead).
             count.allowsHitTesting(false).dynamicTypeSize(...DynamicTypeSize.xxLarge).tourSpot(.number)
-            if plaque != nil || flash != nil || streakShown {
+            if plaque != nil || flash != nil {
                 HStack(spacing: 8) {
                     if let plaque { plaqueView(plaque) }
                     else if flash != nil { flashPlaque.transition(.opacity) }
-                    if streakShown { streakChip }
                 }
                 .offset(y: ledgeY + 12)
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: ledgeY + (plaque == nil && flash == nil && !streakShown ? 26 : 44), alignment: .top)
+        .frame(height: ledgeY + (plaque == nil && flash == nil ? 26 : 44), alignment: .top)
     }
 
     /// At accessibility text sizes: the title and its line first, then the jar under them.
@@ -249,7 +252,6 @@ struct UnrotHomeView: View {
             jarButton(min(width * 0.72, 300))
             HStack(spacing: 8) {
                 if let plaque { plaqueView(plaque) } else if flash != nil { flashPlaque }
-                if streakShown { streakChip }
             }
         }
         .frame(maxWidth: .infinity)
@@ -280,19 +282,6 @@ struct UnrotHomeView: View {
         case .gold: return .sealed
         case .clear, .broken: return .none
         }
-    }
-
-    /// Clean days in a row, on the ledge beside the plaque, from the second day in a row.
-    private var streakShown: Bool { !cracked && forest.inARow >= 2 }
-
-    private var streakChip: some View {
-        let days = forest.inARow
-        return Text("u.tree.chip.row \(days)")
-            .font(.caption.weight(.semibold)).foregroundStyle(t.gold)
-            .lineLimit(1).minimumScaleFactor(0.8)
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(Color.black.opacity(0.45), in: Capsule())
-            .overlay { Capsule().strokeBorder(t.gold.opacity(0.45), lineWidth: 1) }
     }
 
     /// While a stage is reached: the old tree's name turns into the new one.
@@ -883,7 +872,13 @@ struct UnrotHomeView: View {
             Button { onTool(.focus) } label: {
                 HStack(spacing: 10) {
                     Image("obj_target").resizable().scaledToFit().frame(width: 26, height: 26).accessibilityHidden(true)
-                    Text("u.home.focusLeft \(leftText)").font(.subheadline.weight(.bold))
+                    // ∞ and rounds count up (Focus, unlimited): how long so far, not the safety end.
+                    if let run = store.focusRun, run.plan.countsUp {
+                        Text(verbatim: "Focus · \(FocusText.short(seconds: run.focused(context.date.timeIntervalSince1970)))")
+                            .font(.subheadline.weight(.bold))
+                    } else {
+                        Text("u.home.focusLeft \(leftText)").font(.subheadline.weight(.bold))
+                    }
                     Spacer()
                     Image(systemName: "chevron.forward").font(.caption.weight(.bold))
                 }

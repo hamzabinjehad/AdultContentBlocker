@@ -6,7 +6,8 @@ enum UnlureLinks {
     /// Listed in website-unlure/public/sitemap.xml.
     static let privacy = "https://unlure.app/privacy"
     static let support = ""
-    static let terms = ""
+    /// website-unlure/public/terms.html (drafted 7 Dec; live once the site is deployed).
+    static let terms = "https://unlure.app/terms"
 
     static func url(_ link: String) -> URL? { link.isEmpty ? nil : URL(string: link) }
 }
@@ -202,7 +203,12 @@ struct UnrotYouView: View {
     private var more: some View {
         let share = ShareCard.image(store: store, locale: Locale(identifier: language.isEmpty || language == "system" ? Locale.current.identifier : language))
         return UCard(padding: 14) {
-            Button { if UnrotPlusStore.selling && !plus.active { showingPaywall = true } else { showingPlus = true } } label: {
+            Button {
+                if UnrotPlusStore.selling && !plus.active {
+                    // A remote paywall first when the build has one (UnlureRemotePaywall), else the app's own.
+                    UnlureRemotePaywall.present(placement: .plusPage, onNative: { showingPaywall = true }, onClosed: { _ in })
+                } else { showingPlus = true }
+            } label: {
                 YouRow(icon: "plus", title: "u.plus.title", detail: Text("u.plus.rowSub"))
             }
             .buttonStyle(.plain)

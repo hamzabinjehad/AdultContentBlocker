@@ -37,7 +37,7 @@ class FakeShellActions : ShellActions {
     override fun remainingLabel(millis: Long) = "${millis / 3_600_000} hours"
     override fun openGuardian() = record("openGuardian")
     override fun openUninstall(onChanged: () -> Unit) = record("openUninstall")
-    override fun uninstallSummary() = "Off. Android can uninstall Hisn."
+    override fun uninstallSummary() = "Off. Android can uninstall ${app.hisn.android.BuildConfig.APP_NAME}."
     /** A phone with one measured gap, so the phone screen has something to show in tests. */
     var phoneState = PhoneState(
         maker = "Samsung",

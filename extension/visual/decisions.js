@@ -148,6 +148,28 @@ export function n017Decision(score, strict = false) {
   return { block: score >= threshold, scores: { unsafe: score }, model: 'n017', ...(strict ? { strict: true } : {}) };
 }
 
+/**
+ * Second opinion for pictures N017 finds borderline: Marqo's NSFW model
+ * (ViT-tiny at 384 px, Apache-2.0, trained on a different 220,000-picture set
+ * that includes drawings and AI pictures). It only ever adds covers: a picture
+ * N017 already covers is not asked, and Marqo alone never covers anything
+ * (on our 143 safe Commons photos it rated a baby 0.66, so it must not judge
+ * alone). In that set two photos fell in the band (N017 0.548 and 0.807) and
+ * Marqo rated both under 0.14, so the second opinion covered none of them.
+ * Costs one extra model run only for the few pictures in the band.
+ */
+export const MARQO_SECOND_OPINION = Object.freeze({ floor: 0.3, nsfw: 0.5 });
+export function needsSecondOpinion(decision) {
+  const score = decision?.scores?.unsafe;
+  return decision?.model === 'n017' && decision.block === false && Number.isFinite(score)
+    && score >= MARQO_SECOND_OPINION.floor;
+}
+export function withSecondOpinion(decision, nsfw) {
+  if (!Number.isFinite(nsfw) || nsfw < 0 || nsfw > 1) return decision;
+  const scores = { ...decision.scores, marqo: nsfw };
+  return nsfw >= MARQO_SECOND_OPINION.nsfw ? { ...decision, block: true, scores, secondOpinion: 'marqo' } : { ...decision, scores };
+}
+
 // Human's faceScore measures its optional mesh, not the BlazeFace detector.
 // Mesh is intentionally disabled here, so its faceScore is always zero.
 export function faceDetections(result) {

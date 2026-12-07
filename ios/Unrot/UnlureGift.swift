@@ -58,11 +58,11 @@ final class UnlureGiftState: ObservableObject {
     }
 
     /// The card Today shows now: the gift once due, until opened or dismissed; on the no-card
-    /// month's last day, that it ends today. Nothing once Plus is bought.
+    /// month's last day (that day only, as on Android), that it ends today. Nothing once Plus is bought.
     func card(now: Date, plus: UnrotPlusStore) -> Card? {
         guard !plus.paid else { return nil }
         if let until = plus.giftUntil {
-            return !endSeen && now >= Calendar.current.startOfDay(for: until) ? .ends : nil
+            return !endSeen && Calendar.current.isDate(now, inSameDayAs: until) ? .ends : nil
         }
         guard let kind, let due, now >= due, !cardDone else { return nil }
         return .gift(kind)

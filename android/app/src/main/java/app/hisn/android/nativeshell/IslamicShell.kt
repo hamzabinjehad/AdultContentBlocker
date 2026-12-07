@@ -270,7 +270,17 @@ internal fun homeProtected(state: HisnState): Boolean {
 }
 
 /** Nights kept: whole days since the start day, so the first night counts once it has passed. */
-internal fun nightsOf(state: HisnState): Int = (state.personal.day - 1).coerceAtLeast(0)
+/**
+ * Clean nights in a row with Hisn: every day since the first, less slips. A lone slip (a zalla) restarts
+ * only that day and keeps the nights; the habit back restarts them at once (HisnSlips, StreakFire).
+ */
+internal fun nightsOf(state: HisnState): Int {
+    HisnSlips.version.intValue
+    val all = (state.personal.day - 1).coerceAtLeast(0)
+    val c = state.appContext
+    val fire = runCatching { HisnSlips.fire(c, HisnNights.startDay(c, state)) }.getOrNull() ?: return all
+    return if (fire.todayState == app.hisn.core.StreakFire.TODAY_OUT) 0 else fire.run
+}
 
 @Composable
 internal fun IslamicHome(state: HisnState, onOpen: (String) -> Unit, onSelect: (Int) -> Unit) {

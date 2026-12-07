@@ -1,0 +1,86 @@
+name: Phones
+
+# Unlure on a cloud Android emulator and a cloud iPhone simulator: the screen tests, then a
+# screenshot of every screen, kept as downloadable files on the run ("unlure-android-screens",
+# "unlure-iphone-screens"). The repo is public, so these runners cost nothing.
+# Run by hand from the Actions tab, or from a terminal: gh workflow run phones.yml --ref <branch>
+
+on:
+  push:
+    branches: [main, unlure-launch-prep]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phones-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  android:
+    name: Unlure on an Android emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet 'cryptography>=42'
+      - name: JDK 17 and Android SDK licenses
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+      # The emulator needs the CPU's virtualization; Linux runners have it, behind this permission.
+      - name: Hardware speed-up for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build Unlure and its screen tests
+        working-directory: android
+        run: ./gradlew --no-daemon -PhisnUiTests=true -PhisnDistribution=direct assembleGeneralDebug assembleGeneralDebugAndroidTest
+      - name: Tests and screenshots on a Pixel 7 emulator (Android 15)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: bash android/ci-emulator.sh
+      - name: Keep screenshots, results and logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: unlure-android-screens
+          path: android/build-ci/
+          if-no-files-found: ignore
+
+  iphone:
+    name: Unlure on an iPhone simulator
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet 'cryptography>=42'
+      - run: xcodebuild -version
+      - name: Tests and screenshots
+        run: bash ios/ci-simulator.sh
+      - name: Keep screenshots, results and logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: unlure-iphone-screens
+          path: ios/build-ci/
+          if-no-files-found: ignore

@@ -81,9 +81,15 @@ internal fun UnrotPlusOffer(minutesADay: Int, onLeave: () -> Unit, onDone: () ->
     var free by rememberSaveable { mutableStateOf(false) }
     // Already owned when setup reaches here: nothing to ask. A purchase made here shows "Plus is on" first.
     val ownedAtStart = remember { UnrotPlus.active(context) }
-    LaunchedEffect(Unit) { if (ownedAtStart) onDone() }
-    // The paywall of this person's test arm (UnrotPaywall.kt); "Continue with Free" leads to the calm screen below.
-    if (!free) { UnrotPaywall(store, minutesADay, onFree = { free = true }, onDone = onDone); return }
+    LaunchedEffect(Unit) { UnrotAnswers.saveMinutesADay(context, minutesADay); if (ownedAtStart) onDone() }
+    // Superwall's paywall for this moment when the build has it, else the paywall of this person's test arm
+    // (UnrotPaywall.kt); "Continue with Free" (or closing Superwall's) leads to the calm screen below.
+    if (!free) {
+        RemoteOrNativePaywall(RemotePaywalls.SETUP_DONE, store, onClosed = { bought -> if (bought) onDone() else free = true }) {
+            UnrotPaywall(store, minutesADay, onFree = { free = true }, onDone = onDone)
+        }
+        return
+    }
     BackHandler { free = false }
 
     val colors = MaterialTheme.colorScheme

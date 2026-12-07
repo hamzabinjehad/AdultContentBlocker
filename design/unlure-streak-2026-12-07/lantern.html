@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure lantern streak</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: warm, night, proud but never shaming; the owner judges by picture, so live objects lead.
+IDEA: a real fire that every clean day feeds, held in our own brass lantern, never fully out.
+PICTURE: three live objects side by side (still lantern, real fire, lantern with a living flame) on one day slider, then seven phones.
+COLOUR and TYPE: Unlure night #0E0D0B, gold #F4C34E, cream #F5EFE3; Fraunces for numbers, DM Sans for the rest.
+LAYOUT: compare first, then phones that scroll sideways, then how to build it and what other apps do.
+*/
+:root{color-scheme:dark;--bg:#0b0a08;--ink:#f5efe3;--dim:rgba(245,239,227,.62);--gold:#f4c34e;--line:rgba(245,239,227,.13);--card:rgba(245,239,227,.05)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.line{border-top:1px solid var(--line)}
+h1{font:600 clamp(32px,5vw,50px)/1.05 Fraunces,Georgia,serif;margin:0 0 10px;text-wrap:balance}
+h2{font:600 28px/1.1 Fraunces,Georgia,serif;margin:0 0 14px}
+.lead{color:var(--dim);max-width:64ch;margin:0}
+.serif{font-family:Fraunces,Georgia,serif}
+a{color:var(--gold)}
+small.note{color:var(--dim);font-size:13px}
+/* live objects */
+.obj{position:relative;margin:0 auto}
+.obj img{display:block;width:100%;position:relative;filter:drop-shadow(0 18px 24px rgba(0,0,0,.6))}
+.obj canvas{position:absolute;pointer-events:none;mix-blend-mode:screen;z-index:2}
+.obj .halo{position:absolute;left:50%;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,170,60,.42),transparent 66%);pointer-events:none;transition:opacity .3s;opacity:0}
+.lan canvas{left:22%;width:56%;top:18%;height:45%}
+.lan .halo{top:56%;width:190%;aspect-ratio:1}
+.bowl{padding-top:62%}
+.bowl canvas{left:5%;width:90%;top:0;height:92%}
+.bowl .halo{top:52%;width:150%;aspect-ratio:1}
+/* compare */
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.opt{border:1px solid var(--line);border-radius:24px;padding:18px 16px 16px;background:radial-gradient(120% 70% at 50% 30%,#1b160e,#0e0d0b 70%);display:flex;flex-direction:column}
+.opt.pick{border-color:rgba(244,195,78,.6);box-shadow:0 0 0 1px rgba(244,195,78,.25),0 30px 60px -30px rgba(244,160,40,.35)}
+.opt .stagebox{height:300px;display:flex;align-items:flex-end;justify-content:center}
+.opt h3{margin:14px 0 2px;font-size:18px}.opt p{margin:0;color:var(--dim);font-size:14px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--gold);color:#1f2a23;margin-left:6px;vertical-align:2px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;margin-top:22px}
+.read{font:600 clamp(40px,7vw,64px)/1 Fraunces,serif;white-space:nowrap;min-width:5.2ch}
+input[type=range]{width:100%;accent-color:var(--gold);height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:99px;padding:6px 12px;background:none;color:var(--dim);cursor:pointer;min-height:34px}
+.chips button.hit{background:var(--gold);color:#1f2a23;border-color:transparent;font-weight:700}
+.chips button:focus-visible,input:focus-visible,.go:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.verdict{margin-top:24px;padding:18px 20px;border-radius:20px;background:rgba(244,195,78,.07);border:1px solid rgba(244,195,78,.3);max-width:900px}
+.verdict b{color:var(--gold)}
+/* phones */
+.row{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 4px 18px}
+.shot{flex:none;width:300px;scroll-snap-align:start}
+.cap{font-size:14px;color:var(--dim);margin-top:10px}
+.cap b{color:var(--ink);display:block;font-size:15px;margin-bottom:2px}
+.phone{position:relative;width:300px;height:620px;border-radius:38px;background:radial-gradient(120% 60% at 50% 0%,#1d1810,#0e0d0b 70%);border:1px solid #2a2721;overflow:hidden;box-shadow:0 30px 60px -30px #000}
+.top{display:flex;justify-content:space-between;align-items:center;padding:24px 18px 0;font-weight:700}
+.pill{display:flex;align-items:center;gap:4px;padding:2px 12px 2px 2px;border-radius:99px;background:rgba(244,195,78,.1);border:1px solid rgba(244,195,78,.35);font:600 17px/1 Fraunces,serif;color:#f7e6bb}
+.pill img{width:30px;height:38px;object-fit:contain}
+.big{font:600 60px/1 Fraunces,serif;text-align:center;margin-top:4px}
+.sub{text-align:center;color:var(--dim);font-size:14px}
+.clock{display:flex;justify-content:center;gap:12px;margin-top:8px;font-size:12px;color:var(--dim)}
+.clock b{display:block;font:600 20px/1.1 Fraunces,serif;color:var(--ink);font-variant-numeric:tabular-nums;text-align:center}
+.box{margin:12px 16px 0;padding:10px 12px;border:1px solid var(--line);border-radius:18px;background:var(--card);font-size:14px}
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:6px}
+.month i{aspect-ratio:1;border-radius:50%;background:rgba(245,239,227,.08)}
+.month i.l{background:radial-gradient(circle at 50% 60%,#ffe7a3,#f4a73a 45%,#8a4a12 80%);box-shadow:0 0 6px rgba(244,170,60,.55)}
+.month i.e{background:radial-gradient(circle,#c4521c,#3a160a 75%)}
+.month i.t{outline:2px solid var(--gold);outline-offset:1px}
+.bar{height:8px;border-radius:9px;background:rgba(245,239,227,.1);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#d9a22e,#ffe6a0)}
+.stat{display:grid;grid-template-columns:1fr 1fr 1fr;margin:12px 16px 0;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.stat div{padding:10px 4px;text-align:center}.stat div+div{border-left:1px solid var(--line)}
+.stat b{font:600 20px/1.1 Fraunces,serif;display:block}.stat small{font-size:11px;color:var(--dim)}
+.go{position:absolute;left:16px;right:16px;bottom:22px;height:54px;border-radius:99px;background:var(--gold);color:#1f2a23;display:grid;place-items:center;font-weight:700;font-size:17px;border:0;font-family:inherit;cursor:pointer}
+.hold{background:none;border:1px solid rgba(244,195,78,.5);color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(244,195,78,.25)}
+.hold span{position:relative}
+.share{margin:14px 26px 0;border-radius:22px;padding:14px;background:linear-gradient(160deg,#2a2112,#120f0a);border:1px solid rgba(244,195,78,.35);text-align:center}
+.lad{margin:14px 14px 0;display:grid;gap:6px}
+.lad div{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:14px;border:1px solid var(--line);font-size:13px}
+.lad img{width:28px;height:34px;object-fit:contain}
+.lad b{font:600 16px/1 Fraunces,serif;width:46px}
+.lad .lock{opacity:.45}.lad .lock img{filter:grayscale(1)}
+.lad .now{border-color:rgba(244,195,78,.55);background:rgba(244,195,78,.08)}
+.wall{position:absolute;inset:0;background:linear-gradient(#3b4a5c,#1a2230 60%,#10151d)}
+.lockt{position:relative;text-align:center;color:#fff;padding-top:54px;font:300 64px/1 "DM Sans"}
+.lockd{position:relative;text-align:center;color:#dfe6ef;font-size:15px;margin-top:6px}
+.note-card{position:relative;margin:26px 12px 0;padding:12px 14px;border-radius:20px;background:rgba(30,30,30,.72);backdrop-filter:blur(10px);display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;color:#fff}
+.note-card img{width:38px;height:38px;border-radius:9px;object-fit:contain;background:#16120b}
+.note-card small{color:#c6ccd4}
+.widget{position:relative;margin:22px auto 0;width:150px;height:150px;border-radius:30px;background:linear-gradient(160deg,#241c10,#0f0d09);border:1px solid #3a3122;padding:12px;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+/* build + study */
+.list{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.app{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:var(--card)}
+.app h3{margin:0 0 4px;font-size:17px}.app p{margin:0;color:var(--dim);font-size:15px}
+.app .t{color:var(--gold);font-size:14px;margin-top:8px}
+.app.win{border-color:rgba(244,195,78,.55)}
+.take li{margin:0 0 10px;max-width:72ch}.take b{color:var(--gold)}
+@media(max-width:820px){.cmp{grid-template-columns:1fr}.opt .stagebox{height:260px}.ctl{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<section class="band">
+  <h1>Lantern, real fire, or both?</h1>
+  <p class="lead">Three ways to show the run of clean days, all live. Drag the day and watch each one grow.</p>
+
+  <div class="cmp">
+    <div class="opt">
+      <div class="stagebox"><div class="obj lan" style="width:150px"><img id="aImg" src="img/lantern-tall.png" alt="Painted lantern"></div></div>
+      <h3>A · Painted lantern</h3><p>Six still paintings. Beautiful, but it doesn't move.</p>
+    </div>
+    <div class="opt">
+      <div class="stagebox"><div class="obj bowl" style="width:250px"><span class="halo"></span><img src="img/fire-cold.png" alt="Brass fire bowl with a live fire"><canvas data-flame="bowl"></canvas></div></div>
+      <h3>B · Real fire</h3><p>Everyone reads it at once, like Duolingo. But it's only a fire, nothing that's ours.</p>
+    </div>
+    <div class="opt pick">
+      <div class="stagebox"><div class="obj lan" style="width:150px"><span class="halo"></span><img id="cImg" src="img/lantern-cold.png" alt="Brass lantern with a live flame inside"><canvas data-flame="lan"></canvas></div></div>
+      <h3>C · Lantern with a living fire <span class="tag">My pick</span></h3><p>A real moving flame that grows every day, held in our brass lantern.</p>
+    </div>
+  </div>
+
+  <div class="ctl">
+    <div class="read" id="dNum">23 days</div>
+    <div>
+      <input type="range" id="day" min="0" max="1500" value="23" aria-label="Clean days">
+      <div class="chips" id="dChips"></div>
+    </div>
+  </div>
+
+  <div class="verdict">
+    <b>My answer: use a real fire, inside our lantern (C).</b> A moving flame reads as "streak" in a second, as Duolingo and Snapchat taught everyone. The lantern makes it ours and premium, and gives a frame that can grow: a crown at a year, a gold ring for every year after. It also works for Hisn: a lantern is light, where an open fire could read as hellfire to a Muslim user.
+  </div>
+</section>
+
+<section class="band line">
+  <h2>On the phone</h2>
+<div class="row" id="phones">
+
+  <div class="shot">
+    <div class="phone">
+      <div class="top"><span class="serif" style="font-size:24px">Today</span><span class="pill"><img src="img/lantern-tall.png" alt="">23</span></div>
+      <img src="img/jar.webp" alt="" style="mix-blend-mode:lighten;display:block;width:250px;margin:28px auto 0">
+      <div class="sub" style="margin-top:6px">Oak · day 23</div>
+    </div>
+    <div class="cap"><b>1 · Always visible</b>The lantern and the count sit at the top right of Today from day 1. Tap it to open the lantern.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="top"><span class="serif" style="font-size:22px">Good morning</span><span></span></div>
+      <div class="obj lan" style="width:150px;margin-top:40px"><span class="halo"></span><img src="img/lantern-cold.png" alt=""><canvas data-flame="lan" data-day="0" id="holdFlame"></canvas></div>
+      <div class="big" style="font-size:40px;margin-top:14px" id="holdTxt">Light day 24</div>
+      <div class="sub">Yesterday stayed clean.</div>
+      <button class="go hold" id="holdBtn" type="button"><i id="holdFill"></i><span>Hold to light</span></button>
+    </div>
+    <div class="cap"><b>2 · Light it each morning (new)</b>The morning check-in lights the lantern: hold, feel the haptics, and watch the flame catch. Try it here.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="top"><span>✕</span><span style="color:var(--dim);font-size:14px">Your lantern</span><span></span></div>
+      <div class="obj lan" style="width:120px;margin-top:4px"><span class="halo"></span><img src="img/lantern-cold.png" alt=""><canvas data-flame="lan" data-day="23"></canvas></div>
+      <div class="big">23</div>
+      <div class="clock"><div><b id="cd">23</b>days</div><div><b id="ch">08</b>hrs</div><div><b id="cm">29</b>min</div><div><b id="cs">51</b>sec</div></div>
+      <div class="box"><div style="display:flex;justify-content:space-between;color:var(--dim);font-size:12px"><span>December</span><span>23 lit</span></div><div class="month" id="month"></div></div>
+      <div class="box">Next light: <b>30 days</b> · 7 to go<div class="bar"><i style="width:77%"></i></div></div>
+    </div>
+    <div class="cap"><b>3 · The lantern page</b>A living flame, a clock that never stops, and a month of small lights. Embers mark the hard days.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="obj lan" style="width:160px;margin-top:56px"><span class="halo"></span><img src="img/lantern-cold.png" alt=""><canvas data-flame="lan" data-day="50"></canvas></div>
+      <div class="big" style="font-size:52px;margin-top:10px">50 days</div>
+      <div class="sub">Your lantern blazes</div>
+      <div class="share"><div class="serif" style="font-size:22px">50 days</div><small class="note">lit with Unlure</small></div>
+      <div class="go">Keep it burning</div>
+    </div>
+    <div class="cap"><b>4 · A new light</b>At each milestone the flame jumps and sparks rise. The share card shows only the number.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="top"><span>✕</span><span style="color:var(--dim);font-size:14px">Lights</span><span></span></div>
+      <div class="lad" id="lad"></div>
+    </div>
+    <div class="cap"><b>5 · Lights with no end</b>New lanterns up to a year, then a gold ring for every year after.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="obj lan" style="width:150px;margin-top:44px"><span class="halo"></span><img src="img/lantern-cold.png" alt=""><canvas data-flame="lan" data-ember="1"></canvas></div>
+      <div class="big" style="font-size:34px;margin-top:10px">An ember is left</div>
+      <div class="sub" style="padding:0 30px">Your lantern dimmed. It didn't go out.</div>
+      <div class="stat"><div><b>23</b><small>best run</small></div><div><b>61</b><small>clean days</small></div><div><b>1</b><small>ember</small></div></div>
+      <div class="go">Breathe and relight</div>
+    </div>
+    <div class="cap"><b>6 · After a slip</b>The flame drops to a glowing ember. Best run and total stay forever. Once a month a breath and one line keep the run.</div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="wall"></div>
+      <div class="lockt">21:30</div>
+      <div class="lockd">Monday 7 December</div>
+      <div class="note-card"><img src="img/lantern-tall.png" alt=""><div><b>Unlure</b> <small>now</small><br>Your lantern is lit · 23 days. Keep it burning tonight.</div></div>
+      <div class="widget"><img src="img/lantern-tall.png" alt="" style="height:96px;object-fit:contain"><div><div class="serif" style="font-size:40px;line-height:1">23</div><small class="note">days</small></div></div>
+    </div>
+    <div class="cap"><b>7 · Evening nudge and widget</b>One quiet line before the hard hours, plus a widget with the lantern. It never mentions adult content.</div>
+  </div>
+
+</div>
+</section>
+
+<section class="band line">
+  <h2>How to make it feel premium</h2>
+  <p class="lead" style="margin-bottom:18px">The tools I looked at for a living flame. Our phones go back to Android 6 (minSdk 23) and iOS 16.</p>
+  <div class="list">
+    <div class="app win"><h3>Our own drawn flame · both phones</h3><p>Glowing particles drawn on a Compose Canvas and a SwiftUI Canvas, the same way as this page. No new library, works on every supported phone, and the flame's size follows the day count.</p><p class="t">My pick for the flame.</p></div>
+    <div class="app win"><h3>Rive · both phones</h3><p>Duolingo uses it for its characters. One file for Android (API 21+) and iOS, with a state machine driven by the day count. Needs an animator to make the file.</p><p class="t">Later: the milestone celebration and the morning lighting.</p></div>
+    <div class="app"><h3>Lottie · both phones</h3><p>Easy, with many ready-made streak flames, but they look flat and cartoon, not like brass and real fire.</p><p class="t">Skip.</p></div>
+    <div class="app"><h3>Metal shaders · Inferno (iPhone)</h3><p>The most realistic fire, on the GPU. SwiftUI shaders need iOS 17; we support 16.</p><p class="t">Maybe later, with a fallback.</p></div>
+    <div class="app"><h3>AGSL RuntimeShader (Android)</h3><p>Same idea on Android, but only on Android 13+. Older phones would need the drawn flame anyway.</p><p class="t">Maybe later, with a fallback.</p></div>
+    <div class="app"><h3>Haptics · both phones</h3><p>A rising buzz while you hold, a thump when it lights (Core Haptics, VibrationEffect). Small, and it makes it feel expensive.</p><p class="t">Yes, with the morning lighting.</p></div>
+  </div>
+  <p><small class="note">Sources: <a href="https://rive.app/marketplace/27337-51650-dynamic-streak-fire/">Rive streak fire</a> · <a href="https://rive.app/blog/duolingo-s-ai-powered-video-call-brings-lily-to-life">Duolingo on Rive</a> · <a href="https://blog.duolingo.com/streak-milestone-design-animation/">Duolingo milestone animation</a> · <a href="https://github.com/twostraws/Inferno">Inferno</a> · <a href="https://hackingwithswift.com/articles/262/introducing-inferno-metal-shaders-for-swiftui">Introducing Inferno</a></small></p>
+</section>
+
+<section class="band line">
+  <h2>What other apps do</h2>
+  <div class="list">
+    <div class="app"><h3>Duolingo</h3><p>Flame and count everywhere, streak freeze (up to two), milestone celebrations, a gold "perfect streak".</p><p class="t">Take: always visible, milestones, a freeze.</p></div>
+    <div class="app"><h3>I Am Sober</h3><p>A stacked live clock: days, hours, minutes, seconds. Last and next milestone.</p><p class="t">Take: the clock that never stops.</p></div>
+    <div class="app"><h3>NoMo</h3><p>A big ring with the day count, "hold to check in", milestone coins from 24 hours to 6 months.</p><p class="t">Take: hold to light, lights to collect.</p></div>
+    <div class="app"><h3>Flame habit trackers</h3><p>Flame badges at 2, 3, 7, 14, 30, 60, 90, 180, 365 days, the rest greyed out.</p><p class="t">Take: locked lights you can see ahead.</p></div>
+    <div class="app"><h3>Streaks</h3><p>Best streak, all-time %, total completions on one screen.</p><p class="t">Take: best run and total survive a slip.</p></div>
+    <div class="app"><h3>Snapchat · Finch · Forest</h3><p>Snapchat: 🔥 with an hourglass warning and paid restore. Finch: a gentle pet. Forest: a grown garden.</p><p class="t">Refuse: paid restore, emoji. Take: growth you can see.</p></div>
+  </div>
+  <p class="lead" style="margin-top:20px">Duolingo says people who reach 7 days are 2.4× more likely to come back the next day. A Mobbin study of 859 streak designs says one missed day barely changes whether a habit sticks, so we dim instead of wiping.</p>
+  <p><small class="note">Sources: <a href="https://blog.duolingo.com/how-duolingo-streak-builds-habit">Duolingo blog</a> · <a href="https://blog.duolingo.com/improving-the-streak">Improving the streak</a> · <a href="https://mobbin.com/blog/streaks-are-about-losing-a-study-of-859-streak-designs">Mobbin, 859 streak designs</a> · <a href="https://smashingmagazine.com/2026/02/designing-streak-system-ux-psychology/">Smashing, streak UX</a> · App Store screenshots, 7 Dec 2026.</small></p>
+</section>
+
+<section class="band line">
+  <h2>The rules</h2>
+  <ul class="take">
+    <li><b>Counts clean days</b>, the same run the trees use, not app opens.</li>
+    <li><b>Never wiped.</b> A slip drops the flame to an ember; best run and total stay forever.</li>
+    <li><b>Ember:</b> one a month for everyone, two with Plus, used by breathing and writing one line within a day. Never sold.</li>
+    <li><b>No end:</b> new lanterns up to 365 days, then a gold ring every year.</li>
+    <li><b>Private:</b> share cards, widget and nudges show only the number.</li>
+    <li><b>Replaces the leaf chip</b> on Android and iPhone; trees and Forest stay.</li>
+  </ul>
+  <p><small class="note">Mockup only, not built. The lantern and fire bowl were painted for this page; day 23 is sample data.</small></p>
+</section>
+
+<script>
+{
+const L={cold:"img/lantern-cold.png",spark:"img/lantern-spark.png",small:"img/lantern-small.png",tall:"img/lantern-tall.png",blaze:"img/lantern-blaze.png",crown:"img/lantern-crown.png"};
+const STAGES=[[0,"cold"],[1,"spark"],[3,"small"],[14,"tall"],[50,"blaze"],[365,"crown"]];
+const MILES=[1,3,7,14,30,50,100,200,365,730,1095];
+const stageOf=d=>STAGES.filter(s=>d>=s[0]).pop()[1];
+const power=d=>d<=0?0:d>=365?Math.min(1,.86+Math.log10(d/365+1)*.3):Math.min(.86,.16+Math.log10(d+1)/Math.log10(366)*.7);
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// A living flame: glowing particles drawn with additive light.
+const flames=[];
+function Flame(cv){
+  const kind=cv.dataset.flame,ember=!!cv.dataset.ember,halo=cv.parentElement.querySelector(".halo");
+  const ctx=cv.getContext("2d");let W=0,H=0,ps=[],t=0;
+  const f={cv,p:cv.dataset.day!=null?power(+cv.dataset.day):0,target:0,gold:false,vis:true};
+  f.target=f.p;
+  const size=()=>{const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;ctx.setTransform(r,0,0,r,0,0)};
+  const ro=new ResizeObserver(size);ro.observe(cv);size();
+  f.step=()=>{
+    f.p+=(f.target-f.p)*.08;t++;
+    const p=ember?.06:f.p,bx=W/2,by=kind==="bowl"?H*.86:H*.98;
+    const width=kind==="bowl"?W*(.1+.24*p):W*(.05+.13*p);
+    const tall=kind==="bowl"?H*(.12+.7*p):H*(.12+.85*p);
+    ctx.clearRect(0,0,W,H);
+    if(halo)halo.style.opacity=ember?.35:Math.min(1,p*1.3);
+    if(p<.02)return;
+    const n=ember?1:Math.round(2+p*(kind==="bowl"?12:6));
+    for(let i=0;i<n;i++)ps.push({x:bx+(Math.random()-.5)*width*1.6,y:by,vx:(Math.random()-.5)*.3,vy:-(.6+Math.random()*1.1)*tall/60,life:0,max:ember?40:38+Math.random()*24,r:width*(.55+Math.random()*.5),spark:!ember&&p>.55&&Math.random()<.03});
+    ctx.globalCompositeOperation="lighter";
+    const sway=Math.sin(t*.05)*width*.15;
+    ps=ps.filter(q=>{
+      q.life++;const k=q.life/q.max;if(k>=1)return false;
+      if(ember){q.y=by-2;q.x=bx+Math.sin(t*.03+q.life)*2}
+      else{q.x+=q.vx+(bx+sway-q.x)*.035*(q.spark?0:1)+Math.sin((q.y+t*3)*.05)*.4;q.y+=q.vy*(q.spark?1.6:1)}
+      const r=Math.max(q.spark?1.6:q.r*(1-k*.85),.5);
+      let c=f.gold?(k<.35?[255,250,230]:k<.7?[255,215,140]:[230,150,60]):(k<.25?[255,236,180]:k<.6?[255,160,50]:[200,60,15]);
+      if(ember)c=[255,Math.round(90+Math.sin(t*.08)*30),30];
+      const a=(q.spark?.9:.32)*(1-k)*(ember?1.4:1);
+      const g=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,r);
+      g.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},${a})`);g.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();return true});
+    if(ps.length>900)ps.splice(0,ps.length-900);
+  };
+  const io=new IntersectionObserver(e=>{f.vis=e[0].isIntersecting});io.observe(cv);
+  flames.push(f);return f;
+}
+document.querySelectorAll("canvas[data-flame]").forEach(Flame);
+const loop=()=>{flames.forEach(f=>f.vis&&f.step());if(!reduce)requestAnimationFrame(loop)};
+if(reduce){for(let i=0;i<80;i++)flames.forEach(f=>f.step())}else loop();
+
+// compare slider
+const r=document.getElementById("day"),cmpA=document.getElementById("aImg"),cmpC=document.getElementById("cImg");
+const cmpFlames=flames.filter(f=>f.cv.dataset.day==null&&!f.cv.dataset.ember);
+const draw=()=>{const d=+r.value,p=power(d);
+  cmpA.src=L[stageOf(d)];
+  cmpFlames.forEach(f=>{f.target=p;f.gold=d>=365});
+  cmpC.src=d>=365?L.crown:L.cold;
+  document.getElementById("dNum").textContent=d.toLocaleString()+(d===1?" day":" days");
+  document.getElementById("dChips").innerHTML=[0,...MILES].map(m=>`<button type="button" data-d="${m}" class="${d>=m&&m>0?"hit":""}">${m}</button>`).join("");};
+r.addEventListener("input",draw);
+document.getElementById("dChips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){r.value=b.dataset.d;draw()}});
+draw();
+
+// hold to light
+const hf=flames.find(f=>f.cv.id==="holdFlame"),btn=document.getElementById("holdBtn"),fill=document.getElementById("holdFill");
+let held=0,timer=null,lit=false;
+const tick=()=>{held=Math.min(1,held+.025);fill.style.width=held*100+"%";hf.target=power(24)*held;
+  if(held>=1&&!lit){lit=true;clearInterval(timer);document.getElementById("holdTxt").textContent="Day 24 is lit";btn.querySelector("span").textContent="Lit · tap twice to redo";hf.target=power(24)}};
+const start=e=>{e.preventDefault();if(lit)return;clearInterval(timer);timer=setInterval(tick,30)};
+const stop=()=>{clearInterval(timer);if(!lit){held=0;fill.style.width="0";hf.target=0}};
+btn.addEventListener("pointerdown",start);["pointerup","pointerleave","pointercancel"].forEach(ev=>btn.addEventListener(ev,stop));
+btn.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter")start(e)});btn.addEventListener("keyup",stop);
+btn.addEventListener("dblclick",()=>{lit=false;held=0;fill.style.width="0";hf.target=0;document.getElementById("holdTxt").textContent="Light day 24";btn.querySelector("span").textContent="Hold to light"});
+
+// month, ladder, clock
+const md=Array.from({length:31},(_,i)=>i+1);
+document.getElementById("month").innerHTML=md.map(d=>`<i class="${d===7?"e":d<=23?"l":""} ${d===24?"t":""}"></i>`).join("");
+const lad=[[1,"spark","A spark"],[3,"small","Small flame"],[14,"tall","Tall flame"],[50,"blaze","Blazing"],[365,"crown","Crowned"],[730,"crown","Crowned · 2 rings"],[1095,"crown","Crowned · 3 rings"]];
+document.getElementById("lad").innerHTML=lad.map(([n,k,t])=>`<div class="${n>23?"lock":""} ${n===14?"now":""}"><img src="${L[k]}" alt=""><b>${n}</b>${t}</div>`).join("")+`<div class="lock"><span style="width:28px;text-align:center">∞</span><b></b>A ring every year</div>`;
+let s=51,m=29,h=8;const pad=v=>String(v).padStart(2,"0");
+setInterval(()=>{s++;if(s>59){s=0;m++}if(m>59){m=0;h++}document.getElementById("cs").textContent=pad(s);document.getElementById("cm").textContent=pad(m);document.getElementById("ch").textContent=pad(h)},1000);
+}
+</script>
+</body>
+</html>

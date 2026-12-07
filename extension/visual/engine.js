@@ -3,7 +3,7 @@ import { setWasmPaths } from '@tensorflow/tfjs-backend-wasm';
 import { load as loadNSFW } from 'nsfwjs/core';
 import { MobileNetV2Model } from 'nsfwjs/models/mobilenet_v2';
 import Human from '@vladmandic/human';
-import { adultDecision, n017Decision, appearancePrediction, needsAppearanceConfirmation, confirmAppearance, faceDetections, personDecision, squareFrame, unpadFaces,
+import { adultDecision, n017Decision, needsSecondOpinion, withSecondOpinion, appearancePrediction, needsAppearanceConfirmation, confirmAppearance, faceDetections, personDecision, squareFrame, unpadFaces,
   visualPreferences, PERSON_MODES, validateCapture, decodeCapture, needsFaceres, needsOarriaga, faceresPrediction } from './decisions.js';
 import { LocalInferenceQueue } from './queue.js';
 
@@ -99,6 +99,26 @@ function faceSquare(bytes, width, height) {
   finally { source.width = source.height = square.width = square.height = 0; }
 }
 
+// Marqo's NSFW model (the second opinion, see decisions.js withSecondOpinion)
+// looks at the centre square of the picture scaled to 384px, the way timm
+// prepares it (shortest side to 384, centre crop). It scales 0..255 itself.
+const MARQO_EDGE = 384;
+function marqoSquare(bytes, width, height) {
+  if (typeof OffscreenCanvas !== 'function' || typeof ImageData !== 'function') return null;
+  const side = Math.min(width, height);
+  const source = new OffscreenCanvas(width, height), square = new OffscreenCanvas(MARQO_EDGE, MARQO_EDGE);
+  try {
+    const from = source.getContext('2d'), to = square.getContext('2d', { willReadFrequently: true });
+    if (!from || !to) return null;
+    from.putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.length), width, height), 0, 0);
+    to.imageSmoothingEnabled = true; to.imageSmoothingQuality = 'high';
+    to.drawImage(source, (width - side) / 2, (height - side) / 2, side, side, 0, 0, MARQO_EDGE, MARQO_EDGE);
+    const pixels = to.getImageData(0, 0, MARQO_EDGE, MARQO_EDGE).data;
+    return new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+  } catch { return null; }
+  finally { source.width = source.height = square.width = square.height = 0; }
+}
+
 export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADULT_BATCH, gatherMs = 3, groupWarmDelayMs = 1500 } = {}) {
   if (typeof baseURL !== 'string' || !baseURL.endsWith('/')) throw new Error('Missing packaged model base');
   if (!['auto', ...BACKENDS].includes(backend)) throw new Error('Unsupported visual backend');
@@ -111,6 +131,12 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
   // for the first verdict after a start. Until it is ready, pictures are
   // judged one by one.
   let groupReady = false;
+  // The second opinion on borderline pictures. Loaded in a quiet moment after
+  // N017, or at the first borderline picture, whichever comes first; if it
+  // cannot load, N017's verdict stands alone.
+  let marqo = null;
+  let marqoLoading = null;
+  let marqoFailed = null;
   let human = null;
   let gender = null;
   // Whether the loaded Human instance also runs the FaceRes description model.
@@ -175,7 +201,17 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
           n017 = graph;
         } catch (error) { failureDetail = `n017: ${String(error?.message ?? error).slice(0, 200)}`; }
         if (expectedEpoch !== epoch) return;
-        if (n017) { adult = n017; adultKind = 'n017'; groupReady = false; }
+        if (n017) {
+          adult = n017; adultKind = 'n017'; groupReady = false;
+          if (groupWarmDelayMs > 0 && typeof setTimeout === 'function') {
+            let tries = 0;
+            const later = () => setTimeout(() => {
+              if ((queue.active || queue.pending.length) && ++tries < 30) later();
+              else void loadMarqo(expectedEpoch);
+            }, groupWarmDelayMs);
+            later();
+          }
+        }
       }
       if (needAdult && !adult) {
         const model = await loadNSFW('MobileNetV2', { modelDefinitions: [MobileNetV2Model] });
@@ -258,6 +294,7 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
       if (expectedEpoch === epoch && typeof lost === 'string' && ladder().indexOf(lost) >= 0 && ladder().length > 1) {
         // Start again on the next backend, with nothing kept from this one.
         refused.add(lost);
+        marqo?.dispose(); marqo = null; marqoFailed = null;
         adult = null; adultKind = null; human = null; gender = null; humanDescription = false; backendReady = null; groupReady = false;
         return 'next-backend';
       }
@@ -307,6 +344,39 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
     return answers;
   }
 
+  function loadMarqo(expectedEpoch = epoch) {
+    if (marqo || marqoFailed) return Promise.resolve(marqo);
+    marqoLoading ??= (async () => {
+      const backendAtStart = tf.getBackend();
+      try {
+        const graph = await tf.loadGraphModel(`${baseURL}models/marqo/model.json`);
+        const zero = tf.zeros([1, MARQO_EDGE, MARQO_EDGE, 3]);
+        try { const out = graph.predict(zero); const value = await out.data(); out.dispose();
+          if (value.length !== 1 || !Number.isFinite(value[0])) throw new Error('marqo-output'); }
+        finally { zero.dispose(); }
+        if (expectedEpoch === epoch && tf.getBackend() === backendAtStart) marqo = graph; else graph.dispose();
+      } catch (error) { marqoFailed = String(error?.message ?? error).slice(0, 200); }
+      return marqo;
+    })().finally(() => { marqoLoading = null; });
+    return marqoLoading;
+  }
+
+  async function secondOpinion(bytes, width, height, decision) {
+    if (!needsSecondOpinion(decision)) return decision;
+    const model = await loadMarqo();
+    if (!model) return decision;
+    const square = marqoSquare(bytes, width, height);
+    if (!square) return decision;
+    let input, output;
+    try {
+      input = tf.tidy(() => tf.tensor3d(square, [MARQO_EDGE, MARQO_EDGE, 4], 'int32').slice([0, 0, 0], [-1, -1, 3])
+        .toFloat().expandDims(0));
+      output = model.predict(input);
+      return withSecondOpinion(decision, (await output.data())[0]);
+    } catch { return decision; }
+    finally { input?.dispose(); output?.dispose(); square.fill(0); }
+  }
+
   async function inferMany(payloads) {
     let together = payloads.map(() => null);
     try {
@@ -350,6 +420,7 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
           if (!decision) return { state: 'unknown', reason: 'invalid-model-output' };
           adultResult = { ...decision, inspected: true };
         } finally { input?.dispose(); output?.dispose(); square.fill(0); }
+        adultResult = { ...(await secondOpinion(bytes, capture.width, capture.height, adultResult)), inspected: true };
         if (adultResult.block) return { state: 'ready', adult: adultResult, persons: { ...persons, state: 'not-inspected' } };
       } else if (prefs.inspectVisual) {
         let predictions = judged;
@@ -442,7 +513,8 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
         : missing ? failure ? 'failed' : loading ? 'loading' : 'waiting' : 'ready',
       available: true, reason: failure || undefined, detail: failure ? failureDetail || undefined : undefined,
       supportedPersonModes: [...PERSON_MODES], personCoverage: 'visible-faces-only',
-      backend: backendReady ? tf.getBackend() : null, refused: [...refused], adultModel: adultKind, localOnly: true };
+      backend: backendReady ? tf.getBackend() : null, refused: [...refused], adultModel: adultKind,
+      secondOpinion: marqo ? 'marqo' : marqoFailed ? 'failed' : null, localOnly: true };
     },
   };
 }

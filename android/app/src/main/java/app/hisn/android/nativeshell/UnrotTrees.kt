@@ -150,13 +150,16 @@ internal object UnrotTrees {
     /** Set when the person reports that adult content got through; the shell shows the slip. */
     val slip = mutableStateOf<Slip?>(null)
 
-    class Slip(val planted: Int, val dry: Int)
+    /** [zalla]: a lone slip, so only the day restarts and the streak keeps [run]; else the streak starts over. */
+    class Slip(val planted: Int, val dry: Int, val zalla: Boolean = true, val run: Int = 0)
 
     /** Breaks the glass on the person's own day: that day's tree dries, and the slip moment says what stays. */
     fun broke(context: Context, day: Int, personDay: Long = today(context)) {
         GlassMoments.broke(context, personDay)
         val after = runCatching { read(context, day) }.getOrNull() ?: return
-        slip.value = Slip(after.planted, after.dryTrees + 1)
+        val fire = runCatching { UnrotFire.read(context, day) }.getOrNull()
+        slip.value = Slip(after.planted, after.dryTrees + 1,
+            zalla = fire?.todayState != app.hisn.core.StreakFire.TODAY_OUT, run = fire?.run ?: 0)
     }
 
     /** "Yes, I did", held for [UNDO_MS] so it can be undone; the shell shows Undo and then [commitSlip]. */
@@ -527,6 +530,9 @@ internal fun UnrotSlipMoment(slip: UnrotTrees.Slip, onBreathe: () -> Unit, onNot
         title = stringResource(R.string.tr_slip_title),
         body = stringResource(R.string.tr_slip_body) + (if (slip.planted > 0) " " + pluralStringResource(R.plurals.tr_slip_safe, slip.planted, slip.planted) else ""),
         chips = listOfNotNull(
+            // One slip restarts the day; a second within the window restarts the streak (StreakFire).
+            if (slip.zalla && slip.run > 0) pluralStringResource(R.plurals.uf_chip_kept, slip.run, slip.run)
+            else if (!slip.zalla) stringResource(R.string.uf_chip_restart) else null,
             if (slip.planted > 0) pluralStringResource(R.plurals.tr_chip_trees, slip.planted, slip.planted) else null,
             pluralStringResource(R.plurals.tr_chip_dry, slip.dry, slip.dry)
         ),

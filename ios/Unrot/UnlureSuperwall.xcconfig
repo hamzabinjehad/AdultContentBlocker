@@ -1,0 +1,9 @@
+// Superwall's public API key for the Unlure app (Unrot/UnlureRemotePaywall.swift).
+// Empty here on purpose: with no key the app never configures or calls Superwall and
+// shows its own paywall. Put the real key in Unrot/UnlureSuperwall.local.xcconfig
+// (git-ignored), one line:
+//   UNLURE_SUPERWALL_KEY = pk_...
+// or pass UNLURE_SUPERWALL_KEY=pk_... to xcodebuild. Unrot/Info.plist reads it as
+// UnlureSuperwallKey. It also stays dormant until UnrotPlusStore.selling is true.
+UNLURE_SUPERWALL_KEY =
+#include? "UnlureSuperwall.local.xcconfig"

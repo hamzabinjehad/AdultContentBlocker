@@ -26,6 +26,7 @@ import { visualPolicyWeakens } from "../lib/policy.js";
 import {
   CALM_CHIPS, FOCUS_CHOICES, LIMIT_CHOICES, PEOPLE_CHOICES, chooseView, clockTime, countdown, hiddenText,
   isOwnRule, peopleSummary, plainSummary, quickRuleError, ruleKeeper, ruleSummary, ringText, siteRow, sitesText, tabOverride,
+  PART_TILES, PRESET_NAMES, PAUSE_STYLES, calmToast, nextFocusMinutes, openPageChoices, presetOf, presetParts,
 } from "./popup-state.js";
 import { adultSwitches, ringSummary } from "./protect.js";
 import { clockOverride, forestFor, todayTree } from "./tree.js";
@@ -56,6 +57,8 @@ let peopleNote = "";
 let appNote = { text: "", tone: "" };
 let fixNote = { text: "", tone: "" };
 let focusMinutes = 25;
+let calmUndo = null;       // { calm, text }: the switches before the last change, for Undo
+let undoTimer = null;
 let busy = false;
 
 // ── Building blocks ──────────────────────────────────────────────────────
@@ -243,6 +246,8 @@ function siteCard(kind) {
     lines.push(h("div", { class: "site-line" }, obj("medal"),
       h("span", {}, "Walked away ", h("b", {}, `${site.walkedAway} ${site.walkedAway === 1 ? "time" : "times"}`), " today")));
   }
+  if (isOwnRule(site.rule) && site.rule.kind === "wait") lines.push(pauseStyleLine(site.rule));
+  if (isOwnRule(site.rule) && site.rule.kind === "closed") lines.push(openPagesLine(site.rule, reply.tab.host));
   if (isOwnRule(site.rule)) {
     lines.push(h("div", { class: "site-line" }, h("span", {}, "This rule is kept in this browser"),
       h("button", { type: "button", id: "rule-remove", class: "u-btn quiet small", disabled: busy, onclick: () => removeRule(site.rule.id) }, "Remove")));
@@ -298,19 +303,71 @@ function rulesSection() {
     note(ruleNote)];
 }
 
-/** Calm chips: one tap hides a part on every page of this site. */
+/** Small drawings of each part of a page, the part itself dashed in gold when hidden. */
+const TILE_ART = {
+  feed: '<rect class="pg" x="3" y="3" width="54" height="34" rx="3"/><rect class="bk hit" x="8" y="8" width="13" height="9" rx="1.5"/><rect class="bk hit" x="24" y="8" width="13" height="9" rx="1.5"/><rect class="bk hit" x="40" y="8" width="13" height="9" rx="1.5"/><rect class="bk hit" x="8" y="21" width="13" height="9" rx="1.5"/><rect class="bk hit" x="24" y="21" width="13" height="9" rx="1.5"/><rect class="bk hit" x="40" y="21" width="13" height="9" rx="1.5"/>',
+  shorts: '<rect class="pg" x="3" y="3" width="54" height="34" rx="3"/><rect class="bk" x="8" y="8" width="22" height="22" rx="1.5"/><rect class="bk hit" x="36" y="7" width="13" height="26" rx="2.5"/>',
+  suggestions: '<rect class="pg" x="3" y="3" width="54" height="34" rx="3"/><rect class="bk" x="7" y="8" width="30" height="18" rx="1.5"/><rect class="bk hit" x="41" y="8" width="12" height="6" rx="1"/><rect class="bk hit" x="41" y="17" width="12" height="6" rx="1"/><rect class="bk hit" x="41" y="26" width="12" height="6" rx="1"/>',
+  autoplay: '<rect class="pg" x="3" y="3" width="54" height="34" rx="3"/><path class="bk" d="M17 12 L17 28 L29 20 Z"/><path class="bk hit" d="M34 15 L34 25 L41 20 Z M43 15 h2 v10 h-2 Z"/>',
+  comments: '<rect class="pg" x="3" y="3" width="54" height="34" rx="3"/><rect class="bk" x="8" y="7" width="44" height="10" rx="1.5"/><rect class="bk hit" x="8" y="21" width="34" height="3" rx="1"/><rect class="bk hit" x="8" y="27" width="40" height="3" rx="1"/><rect class="bk hit" x="8" y="33" width="26" height="2" rx="1"/>',
+  gray: '<rect class="pg" x="3" y="3" width="54" height="34" rx="3"/><circle class="tint a" cx="20" cy="20" r="8"/><circle class="tint b" cx="36" cy="20" r="8"/>',
+};
+function tileArt(part) {
+  const box = h("span", { class: "art", "aria-hidden": "true" });
+  // Fixed drawings from this file, never anything from a page.
+  box.innerHTML = `<svg viewBox="0 0 60 40">${TILE_ART[part] ?? ""}</svg>`;
+  return box;
+}
+
+/** The parts this site offers, in order; empty where nothing can be calmed. */
+const calmParts = () => (reply?.tab?.host && reply.calm && Calm ? Calm.partsFor(reply.tab.host) : []);
+
+/**
+ * Calm, on the first view: four presets for the whole site, then one tile
+ * per part that changes the page at once. Keys 1 to 6 press the tiles;
+ * every change can be undone for a few seconds.
+ */
 function calmSection() {
   const host = reply?.tab?.host;
-  if (!host || !reply.calm || !Calm) return [];
-  const parts = Calm.partsFor(host);
-  const on = parts.filter((part) => reply.calm[part] === true).length;
-  return [
-    group("Calm this site", `${on} of ${parts.length} hidden`, null, on > 0),
-    h("div", { class: "chips", role: "group", "aria-label": "Hide on this site" }, parts.map((part) =>
-      chip({ id: `calm-${part}`, "aria-pressed": String(reply.calm[part] === true), title: Calm.labelFor(host, part),
-             onclick: () => setCalm(part, reply.calm[part] !== true) }, CALM_CHIPS[part] ?? part))),
-    note(calmNote),
-  ];
+  const parts = calmParts();
+  // Gray alone is offered everywhere; the block shows where a site has parts of its own.
+  if (parts.length < 2) return [];
+  const preset = presetOf(reply.calm, parts);
+  const hidden = parts.filter((part) => reply.calm[part] === true).length;
+  return [h("section", { class: "u-lit calm", "aria-label": `Calm ${host}` },
+    h("div", { class: "calm-h" }, h("b", {}, "Calm this site"), h("span", { class: hidden ? "on" : null }, hidden ? `${hidden} hidden` : "Nothing hidden")),
+    h("div", { class: "presets", role: "radiogroup", "aria-label": "Preset" }, Object.keys(PRESET_NAMES).map((name) =>
+      h("button", { type: "button", id: `preset-${name}`, role: "radio", "aria-checked": String(preset === name),
+                    onclick: () => setPreset(name) }, PRESET_NAMES[name]))),
+    h("div", { class: "tiles", role: "group", "aria-label": "Hide on this site" }, parts.map((part, i) =>
+      h("button", { type: "button", id: `calm-${part}`, class: "tile", "aria-pressed": String(reply.calm[part] === true),
+                    title: Calm.labelFor(host, part), "aria-keyshortcuts": String(i + 1),
+                    onclick: () => setCalm(part, reply.calm[part] !== true) },
+        h("span", { class: "sw", "aria-hidden": "true" }), tileArt(part), h("b", {}, PART_TILES[part] ?? CALM_CHIPS[part] ?? part),
+        h("span", { class: "k", "aria-hidden": "true" }, String(i + 1))))),
+    calmUndo ? h("div", { class: "undo", role: "status" }, h("span", {}, calmUndo.text),
+      h("button", { type: "button", id: "calm-undo", onclick: undoCalm }, "Undo")) : null),
+    note(calmNote)];
+}
+
+/** This browser's own pause: how it asks. */
+function pauseStyleLine(rule) {
+  const style = rule.style ?? "breath";
+  return h("div", { class: "site-line col" }, h("span", {}, "How the pause asks"),
+    h("div", { class: "u-seg", role: "group", "aria-label": "How the pause asks" }, PAUSE_STYLES.map(([value, name]) =>
+      h("button", { type: "button", id: `style-${value}`, "aria-pressed": String(style === value), disabled: busy,
+                    onclick: () => setPauseStyle(rule.id, value) }, name))));
+}
+
+/** This browser's own closed site: the pages that stay open, like messages. */
+function openPagesLine(rule, host) {
+  const allow = rule.allow ?? [];
+  const choices = openPageChoices(host, allow);
+  if (!choices.length) return null;
+  return h("div", { class: "site-line col" }, h("span", {}, "Still open"),
+    h("div", { class: "chips", role: "group", "aria-label": "Pages that stay open" }, choices.map((path) =>
+      chip({ id: `open-${path.replace(/\W+/g, "-")}`, class: "u-chip small mono", "aria-pressed": String(allow.includes(path)),
+             disabled: busy, onclick: () => setOpenPage(rule.id, path, !allow.includes(path)) }, path))));
 }
 
 /** Focus and Breathe work from any page, with the app or alone. */
@@ -329,13 +386,15 @@ function focusSection() {
         f.own ? h("button", { type: "button", id: "focus-end", class: "u-btn quiet", disabled: busy, onclick: endFocus }, "End early") : null)),
       note(appNote)];
   }
+  // The minutes sit inside the Focus button: a tap on them changes them, a tap on the rest starts.
   return [
-    h("div", { class: "minutes", role: "group", "aria-label": "Focus length" }, h("span", { class: "u-eb" }, "Focus"),
-      FOCUS_CHOICES.map((m) => chip({ id: `focus-${m}`, class: "u-chip small", "aria-pressed": String(focusMinutes === m),
-                                      onclick: () => { focusMinutes = m; render(); } }, `${m} m`))),
     h("div", { class: "btns" },
-      h("button", { type: "button", id: "act-focus", class: "u-btn gold shine tall", disabled: busy,
-                    onclick: () => startFocus() }, obj("target"), `Start Focus · ${focusMinutes} m`),
+      h("div", { class: "focus-split" },
+        h("button", { type: "button", id: "act-focus", class: "u-btn gold shine tall", disabled: busy,
+                      "aria-label": `Start Focus for ${focusMinutes} minutes`, onclick: () => startFocus() }, obj("target"), "Focus"),
+        h("button", { type: "button", id: "focus-minutes", class: "mins", disabled: busy,
+                      "aria-label": `Focus length ${focusMinutes} minutes. Change`,
+                      onclick: () => { focusMinutes = nextFocusMinutes(focusMinutes); render(); } }, `${focusMinutes} m`)),
       breathe),
     note(appNote),
   ];
@@ -415,16 +474,16 @@ function render() {
   else if (view === "site" && reply && web) {
     parts = [group("This site", null, () => go("main")), siteCard(kind), note(blockNote)];
     if (!reply.site.rule && kind !== "focus") parts.push(...rulesSection());
-    parts.push(...calmSection());
   } else {
     parts = [];
-    if (reply && web) parts.push(...siteSection());
+    if (reply && web) parts.push(...siteSection(), ...calmSection());
     if (blockNote.text) parts.push(note(blockNote));   // after a block the tab is the block page
     parts.push(...nextSection());
     if (reply) parts.push(...focusSection());
     parts.push(...foot());
   }
   main.replaceChildren(...parts);
+  jarReady();
   if (focusId) document.getElementById(focusId)?.focus();
 }
 
@@ -519,16 +578,57 @@ function setPeople(field, value) {
   });
 }
 
-async function setCalm(part, on) {
+/** Several parts at once, shown at once; a refusal puts them back. `undo` is what Undo restores. */
+async function saveCalm(parts, toast) {
   if (!reply?.tab?.host) return;
-  // Shown at once; a refusal puts it back.
   const before = reply.calm;
-  reply = { ...reply, calm: { ...reply.calm, [part]: on } };
+  reply = { ...reply, calm: { ...reply.calm, ...parts } };
   calmNote = { text: "", tone: "" };
+  calmUndo = toast ? { calm: before, text: toast } : null;
+  clearTimeout(undoTimer);
+  if (toast) undoTimer = setTimeout(() => { calmUndo = null; render(); }, 5000);
   render();
-  const result = await send({ type: "unrotCalmSet", host: reply.tab.host, part, on });
-  if (result?.ok) { reply = { ...reply, calm: result.calm }; if (on) joy(); }
-  else { reply = { ...reply, calm: before }; calmNote = { text: "Could not save. Try again.", tone: "warn" }; }
+  const result = await send({ type: "unrotCalmSetMany", host: reply.tab.host, parts });
+  if (result?.ok) { reply = { ...reply, calm: result.calm }; if (Object.values(parts).some(Boolean)) joy(); }
+  else { reply = { ...reply, calm: before }; calmUndo = null; calmNote = { text: "Could not save. Try again.", tone: "warn" }; }
+  render();
+}
+
+function setCalm(part, on) {
+  return saveCalm({ [part]: on }, calmToast(reply.tab.host, { part, on }));
+}
+
+function setPreset(name) {
+  const parts = presetParts(name, calmParts());
+  if (parts) return saveCalm(parts, calmToast(reply.tab.host, { preset: name }));
+}
+
+function undoCalm() {
+  if (!calmUndo) return;
+  const parts = Object.fromEntries(calmParts().map((part) => [part, calmUndo.calm[part] === true]));
+  calmUndo = null;
+  saveCalm(parts, null);
+}
+
+async function setPauseStyle(rule, style) {
+  if (busy) return;
+  busy = true;
+  render();
+  const result = await send({ type: "unrotPauseStyle", rule, style });
+  if (result?.ok) await refresh();
+  else blockNote = { text: "Could not change the pause. Try again.", tone: "warn" };
+  busy = false;
+  render();
+}
+
+async function setOpenPage(rule, path, on) {
+  if (busy) return;
+  busy = true;
+  render();
+  const result = await send({ type: "unrotAllowPath", rule, path, on });
+  if (result?.ok) { await refresh(); blockNote = { text: "", tone: "" }; }
+  else blockNote = { text: result?.reason === "locked" ? "During a lock, pages can be closed, not opened." : "Could not change it. Try again.", tone: "warn" };
+  busy = false;
   render();
 }
 
@@ -609,6 +709,25 @@ function openExtensionPage() {
 document.getElementById("go-checks").addEventListener("click", () => go(view === "checks" ? "main" : "checks"));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && view !== "main") { event.preventDefault(); go(view === "people" ? "checks" : "main"); }
+  // Keys 1 to 6 press the calm tiles on the first view.
+  if (view === "main" && /^[1-6]$/.test(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    const part = calmParts()[Number(event.key) - 1];
+    if (part && calmParts().length >= 2) { event.preventDefault(); setCalm(part, reply.calm[part] !== true); }
+  }
+});
+
+// The jar is a button: one tap starts a Focus of the chosen length.
+const jar = document.getElementById("jarBox");
+function jarReady() {
+  const can = view === "main" && !!reply && (connected() || alone()) && !reply.focus && !busy;
+  jar.classList.toggle("tap", can);
+  jar.setAttribute("aria-hidden", can ? "false" : "true");
+  if (can) { jar.setAttribute("role", "button"); jar.tabIndex = 0; jar.setAttribute("aria-label", `Start Focus for ${focusMinutes} minutes`); jar.title = `Tap for ${focusMinutes} m Focus`; }
+  else { jar.removeAttribute("role"); jar.removeAttribute("tabindex"); jar.removeAttribute("aria-label"); jar.removeAttribute("title"); }
+}
+jar.addEventListener("click", () => { if (jar.classList.contains("tap")) startFocus(); });
+jar.addEventListener("keydown", (event) => {
+  if ((event.key === "Enter" || event.key === " ") && jar.classList.contains("tap")) { event.preventDefault(); startFocus(); }
 });
 
 // ── Reading the browser ──────────────────────────────────────────────────

@@ -1,0 +1,296 @@
+@import "@/design/tokens.css";
+@import "@/design/base.css";
+
+/* Design A's own layout (UnrotPaywall.kt › DesignA). Values come from design/tokens.css. */
+:root {
+  --sw-background: var(--color-page);
+  --sw-page-inset-bottom: 0px;
+}
+
+.shell {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.page {
+  position: relative;
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5) 0;
+}
+
+/* A soft gold lamp above the page, as PwFrame draws it. */
+.glow {
+  position: absolute;
+  inset: -30vh -40% auto;
+  height: 90vh;
+  background: radial-gradient(closest-side, rgb(231 198 132 / 0.13), transparent);
+  pointer-events: none;
+}
+
+.title {
+  position: relative;
+  margin-top: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-tight);
+  text-align: center;
+  color: var(--color-fg);
+}
+
+.title em {
+  font-style: normal;
+  color: var(--color-gold-pale);
+}
+
+/* The lit stone: stone gradient, a hairline, lamp light on the top fifth. */
+.stone {
+  position: relative;
+  border: 1px solid var(--color-edge);
+  background:
+    linear-gradient(to bottom, var(--color-lamp), transparent 20%),
+    linear-gradient(to bottom, var(--color-stone-top), var(--color-stone-bottom));
+}
+
+.compare {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-lg);
+  padding: 6px 14px;
+  font-size: var(--text-sm);
+}
+
+.compare th,
+.compare td {
+  padding: 7px 0;
+  font-weight: var(--weight-regular);
+  vertical-align: middle;
+}
+
+.compare thead th {
+  padding: var(--space-1) 0;
+  font-size: var(--text-xs);
+  color: var(--color-fg-tertiary);
+}
+
+.compare tbody th {
+  text-align: left;
+  color: var(--color-fg-secondary);
+}
+
+.compare tr.strong th {
+  color: var(--color-fg);
+}
+
+.compare .col {
+  width: 46px;
+  text-align: center;
+  color: var(--color-gold-pale);
+}
+
+.compare .col--plus {
+  width: 56px;
+}
+
+.compare tbody .col--plus {
+  font-weight: var(--weight-strong);
+}
+
+.compare .col--dim {
+  opacity: 0.75;
+}
+
+.compare .col--small {
+  font-size: var(--text-xs);
+}
+
+.compare .tick {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.plans {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: 14px;
+}
+
+.status {
+  padding: var(--space-4) 0;
+  font-size: var(--text-sm);
+  text-align: center;
+  color: var(--color-fg-tertiary);
+}
+
+.plan {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  gap: 10px;
+  border-radius: var(--radius-md);
+  padding: 10px 13px;
+  color: var(--color-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 200ms var(--ease-out);
+}
+
+.plan:active {
+  transform: scale(0.98);
+  transition-duration: var(--duration-press);
+}
+
+/* The picked look is a second layer faded in, never an animated border or background. */
+.plan-lit {
+  position: absolute;
+  inset: -1px;
+  border: 1.5px solid rgb(231 198 132 / 0.85);
+  border-radius: inherit;
+  background:
+    linear-gradient(to bottom, var(--color-lamp), transparent 20%),
+    linear-gradient(to bottom, var(--color-stone-picked-top), var(--color-stone-picked-bottom));
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.plan[data-picked] .plan-lit {
+  opacity: 1;
+}
+
+.radio,
+.plan-text,
+.plan-price {
+  position: relative;
+}
+
+.radio {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--color-fg-tertiary);
+  border-radius: var(--radius-full);
+}
+
+.plan[data-picked] .radio {
+  border: 0;
+  background: radial-gradient(circle, var(--color-stone-picked-bottom) 22%, var(--color-gold) 23%);
+}
+
+.plan-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.plan-name {
+  display: flex;
+  align-items: center;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}
+
+.badge {
+  margin-left: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-gold);
+  padding: 2px 6px;
+  color: var(--color-gold-ink);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-badge);
+}
+
+.plan-sub {
+  font-size: var(--text-xs);
+  color: var(--color-fg-tertiary);
+}
+
+.plan-price {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.price {
+  font-size: 0.96875rem;
+  font-weight: var(--weight-strong);
+}
+
+.per {
+  font-size: var(--text-xs);
+  color: var(--color-fg-tertiary);
+}
+
+/* The button block sits at the bottom of a tall screen and follows the content on a short one. */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding: var(--space-6) 0 6px;
+}
+
+.actions .button--primary {
+  margin-bottom: var(--space-1);
+}
+
+.fine {
+  padding: 2px var(--space-2) 0;
+  font-size: var(--text-xs);
+  line-height: 15px;
+  text-align: center;
+  color: var(--color-fg-tertiary);
+}
+
+.free {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  padding: var(--space-3) 0;
+  color: var(--color-fg-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: transform 200ms var(--ease-out);
+}
+
+.free:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press);
+}
+
+.links {
+  display: flex;
+  justify-content: center;
+}
+
+.links .link {
+  min-height: 40px;
+  padding: 11px 9px;
+  font-size: var(--text-xs);
+}

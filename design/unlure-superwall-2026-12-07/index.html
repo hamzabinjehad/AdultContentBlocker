@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unlure Superwall plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm working plan for the owner; decision first, then the how.
+   IDEA: a switchboard: app moments plug into Superwall, Superwall picks the paywall, RevenueCat and the store take the money.
+   PICTURE: the routing board, five stages left to right, in a deep green field.
+   COLOUR and TYPE: white ground, deep forest band, brass accent from the app's objects; Sora titles, Inter text.
+   LAYOUT: verdict + key figures, the board full width, then placements, tests, privacy, build, owner steps. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b110d);--ink:light-dark(#121814,#e8efe9);--soft:light-dark(#56635a,#9fb0a4);--line:light-dark(#dfe6e0,#223028);--card:light-dark(#f4f7f4,#121b15);--forest:#0f2219;--forest2:#163225;--brass:#c9a24a;--brassi:light-dark(#8a6a1f,#e0bd6a);--mist:#cfe3d6;--warn:light-dark(#a3361f,#ff8a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:14px}
+h3{font-size:17px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:17px;color:var(--soft);margin-top:14px}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px}
+.scroll a{flex:none;color:var(--soft);text-decoration:none;white-space:nowrap}.scroll a:hover{color:var(--ink)}
+@media(min-width:900px){.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+html{scroll-padding-top:72px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:28px}
+.fg{background:var(--card);border-radius:14px;padding:16px}
+.fg b{display:block;font:600 clamp(22px,2.4vw,28px)/1.1 Sora,sans-serif;white-space:nowrap}
+.fg span{font-size:14px;color:var(--soft)}
+.board{background:var(--forest);color:#eaf3ec}
+.board h2{color:#fff}.board p{color:var(--mist)}
+.lanes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:22px;position:relative}
+.lane{background:var(--forest2);border-radius:16px;padding:16px;border:1px solid #234536;position:relative}
+.lane h3{color:var(--brass);font-size:15px}
+.lane ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lane li{background:#0f2219;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.35}
+.lane li small{display:block;color:#9fc2ab;font-size:13px}
+.lane:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:10px;height:10px;border-top:2px solid var(--brass);border-right:2px solid var(--brass);transform:translateY(-50%) rotate(45deg)}
+.lane.sw{background:#1d3a2b;border-color:var(--brass)}
+.key{margin-top:16px;font-size:14px;color:#9fc2ab}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--soft)}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--card);color:var(--soft);white-space:nowrap}
+.tag.n{color:var(--brassi)}
+.rounds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.rd{border:1px solid var(--line);border-radius:16px;padding:16px}
+.rd .when{font-size:13px;color:var(--brassi);font-weight:600;margin-bottom:6px}
+.rd p{font-size:15px}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;padding:0;margin:0;list-style:none}
+.rules li{padding:10px 0 10px 30px;border-bottom:1px solid var(--line);position:relative;font-size:15px}
+.rules li::before{content:"";position:absolute;left:4px;top:16px;width:12px;height:12px;border-radius:50%;border:2px solid var(--brass)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+ol.steps{margin:0;padding-left:22px}ol.steps li{margin-bottom:10px}
+.note{font-size:14px;color:var(--soft)}
+.warn{color:var(--warn);font-weight:600}
+a{color:var(--brassi)}
+.tl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-top:22px;border-top:3px solid var(--brass)}
+.tl div{padding:14px 14px 0 0;position:relative}
+.tl div::before{content:"";position:absolute;top:-9px;left:0;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--brass)}
+.tl b{display:block;font:600 15px/1.2 Sora,sans-serif;white-space:nowrap;margin-top:6px}
+.tl span{font-size:14px;color:var(--soft);display:block}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
+.calc label{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.calc input{font:16px Inter,sans-serif;width:92px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:right}
+.calc input:focus-visible,button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.out{background:var(--forest);color:#eaf3ec;border-radius:18px;padding:22px}
+.out .big{font:600 clamp(36px,6vw,56px)/1 Sora,sans-serif;color:var(--brass);white-space:nowrap}
+.out p{color:var(--mist);margin-top:10px}
+.bars{display:grid;gap:8px;margin-top:16px}
+.bar{display:grid;grid-template-columns:96px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--brass)}
+.bar em{font-style:normal;text-align:right;white-space:nowrap}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ft{border:1px solid var(--line);border-radius:16px;padding:16px}
+.ft p{font-size:15px}
+pre{overflow-x:auto;background:var(--forest);color:#e6efe8;border-radius:14px;padding:18px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
+.copy{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;margin-bottom:10px}
+@media(max-width:1000px){.tl{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:24px}.feat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.tl,.calc,.feat{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.lanes{grid-template-columns:minmax(0,1fr)}.lane:not(:last-child)::after{right:50%;top:auto;bottom:-13px;transform:translateX(50%) rotate(135deg)}.rounds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.figs,.rounds,.rules,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Add Superwall after launch: it picks the paywall, RevenueCat still takes the money</h1>
+  <p class="lead"><b>Built 7 December:</b> Superwall is in Unlure Plus on Android (live with the key) and iPhone (off until iPhone sells). Three moments; the gift stays native. No paywalls or campaigns exist in Superwall yet, so the native paywall shows everywhere. </p>
+  <p class="lead">Launch on 1 January with the paywalls already built. In January, move the choice of which paywall to show into Superwall, so new versions and tests go live without a store release. Start on Android, then use Superwall to begin selling on iPhone.</p>
+  <div class="figs">
+    <div class="fg"><b>$0</b><span>up to $10k a month in sales made through its paywalls, then 1%</span></div>
+    <div class="fg"><b>minSdk 23</b><span>Superwall Android 2.8+ needs exactly what we have</span></div>
+    <div class="fg"><b>Billing 9.1</b><span>same Play Billing as our RevenueCat build, so no clash</span></div>
+    <div class="fg"><b>3 moments</b><span>where the app asks Superwall what to show</span></div>
+  </div>
+  <div class="tl" id="when"></div>
+</div></header>
+<nav class="scroll"><a href="#when">Timeline</a><a href="#board">How it fits</a><a href="#moments">Moments</a><a href="#tests">Tests</a><a href="#calc">Round length</a><a href="#guard">Guardrails</a><a href="#extras">Extras</a><a href="#privacy">Privacy rules</a><a href="#build">Build</a><a href="#code">Code</a><a href="#owner">Your steps</a><a href="#cost">Cost</a><a href="#open">Open questions</a><a href="#sources">Sources</a></nav>
+
+<section class="band board" id="board"><div class="wrap">
+  <h2>How it fits</h2>
+  <p>Only the middle box is new. The app still decides when it is a good time; Superwall only decides which paywall to show.</p>
+  <div class="lanes" id="lanes"></div>
+  <p class="key">If Superwall cannot answer (offline, no key in the build, first launch with no config yet), the app shows its own native paywall, as it does today.</p>
+</div></section>
+
+<section class="band" id="moments"><div class="wrap">
+  <h2>The three moments</h2>
+  <p>Neutral names only. None of them says what was blocked or why the person opened the app.</p>
+  <table class="stack"><thead><tr><th>Placement</th><th>When</th><th>Where in code now</th><th>Gated</th></tr></thead><tbody id="placements"></tbody></table>
+  <p class="note" style="margin-top:14px">Stay native, not Superwall: the gift after "Continue with Free" (its no-card month and "ends today" are not purchases), the "Plus is on" screen, the trial reminder notice (day n−2), the "Plus month ends today" line, and anything on block, urge or breathe screens. The app's own rule still holds: no paywall at night or right after a blocked page.</p>
+</div></section>
+
+<section class="band" id="tests" style="background:var(--card)"><div class="wrap">
+  <h2>Tests, one round at a time</h2>
+  <p>Same order as the paywall research of 6 December. Judge each round on paid people at day 30 per 100 who saw the paywall, not just trial starts.</p>
+  <div class="rounds" id="rounds"></div>
+  <p class="note" style="margin-top:14px">Rough stopping rule: at least two weeks and about 100 trial starts per version. Below that, a winner is usually noise. Keep a 10% holdout that sees the native paywall in every round, so we always know what Superwall itself adds.</p>
+</div></section>
+
+<section class="band" id="calc"><div class="wrap">
+  <h2>How long will each round take?</h2>
+  <p>Change the numbers once the store shows real installs. The starting values are guesses for the first weeks after launch.</p>
+  <div class="calc">
+    <div>
+      <label for="c-inst">New installs a day<input id="c-inst" type="number" min="1" value="150"></label>
+      <label for="c-see">Reach a paywall, %<input id="c-see" type="number" min="1" max="100" value="70"></label>
+      <label for="c-try">Start a trial, %<input id="c-try" type="number" min="0.1" max="100" step="0.1" value="6"></label>
+      <label for="c-arms">Versions in the round<input id="c-arms" type="number" min="2" max="6" value="2"></label>
+      <label for="c-need">Trial starts needed per version<input id="c-need" type="number" min="20" value="100"></label>
+    </div>
+    <div class="out" aria-live="polite">
+      <div class="big" id="c-days">–</div>
+      <p id="c-say"></p>
+      <div class="bars" id="c-bars"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="guard" style="background:var(--card)"><div class="wrap two">
+  <div>
+    <h2>Guardrails</h2>
+    <p>A version that sells more but makes people turn protection off loses.</p>
+    <table class="stack"><thead><tr><th>Watch</th><th>Stop the version if</th></tr></thead><tbody id="guards"></tbody></table>
+  </div>
+  <div>
+    <h2>Kill switch</h2>
+    <ol class="steps">
+      <li>Pause the campaign in Superwall: everyone gets the native paywall within minutes, no release.</li>
+      <li>Ship a build without the Superwall key: the code path is skipped entirely.</li>
+      <li>Every Superwall paywall still shows price, length and renewal terms clearly, as Play and Apple require, even though neither store reviews it before it goes live. We check each one ourselves.</li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band" id="extras"><div class="wrap">
+  <h2>More Superwall features worth using</h2>
+  <div class="feat" id="feats"></div>
+</div></section>
+
+<section class="band" id="privacy"><div class="wrap">
+  <h2>Privacy rules, set in code</h2>
+  <p>Unlure blocks adult content. Nothing that could hint at that leaves the phone, and Superwall gets less than its defaults.</p>
+  <ul class="rules" id="rules"></ul>
+</div></section>
+
+<section class="band" id="build" style="background:var(--card)"><div class="wrap two">
+  <div>
+    <h2>Android build</h2>
+    <ol class="steps">
+      <li>Add <code>com.superwall.sdk:superwall-android</code>, pinned to 2.8 or later (needs Billing 9.1, which we use).</li>
+      <li>Configure it in the app's start-up with the privacy options below and a key read from a build flag, like <code>-PunlureRevenueCatKey</code> today. No key means native paywalls only.</li>
+      <li>Let RevenueCat finish purchases: a RevenueCat purchase controller, so <code>RevenueCatPlusStore</code> and the 4-hour store check keep working.</li>
+      <li>Replace <code>PlusTest.placement()</code> calls with <code>Superwall.instance.register(placement)</code>; keep <code>UnrotPaywall.kt</code> as the fallback and as the holdout.</li>
+      <li>Remove the AD_ID permission in the manifest; check the merged manifest.</li>
+      <li>Emulator check: each moment, offline, no key, a purchase with a Play test card, a refund.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>iPhone build</h2>
+    <ol class="steps">
+      <li>Add SuperwallKit through Swift Package Manager.</li>
+      <li>Let Superwall make StoreKit 2 purchases itself. The iPhone has no RevenueCat, so this is the quickest way to sell.</li>
+      <li>Same three moments, same privacy options, same native fallback (<code>UnlurePaywall.swift</code>).</li>
+      <li>Turn <code>UnrotPlusStore.selling</code> on only after you decide what Plus unlocks on iPhone (see open questions).</li>
+    </ol>
+    <h2 style="margin-top:24px">Later: web checkout</h2>
+    <p>Superwall can send people to a web checkout (Stripe or Paddle) where store rules allow it. That keeps more of each sale in the EU and US. Treat it as a separate step after the first tests, and check Play's and Apple's current rules first.</p>
+  </div>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+  <h2>Android code sketch</h2>
+  <p class="note">A sketch from Superwall's docs, to be checked against the SDK version we pin. <code>UnrotPaywall.show</code> and <code>superwallReady</code> are placeholder names for our side.</p>
+  <button class="copy" id="copy" type="button">Copy</button>
+  <pre id="snippet"></pre>
+</div></section>
+
+<section class="band" id="owner"><div class="wrap two">
+  <div>
+    <h2>Your steps</h2>
+    <ol class="steps">
+      <li>Make a Superwall account (Indie plan) with one Android and one iOS app.</li>
+      <li>Link the Play service account and an App Store Connect key, so it can read the Plus products already set up.</li>
+      <li>Connect RevenueCat in Superwall's integrations (Android).</li>
+      <li>In a Claude Code terminal, run <code>/mcp</code> and sign in to Superwall. Then I can build the paywalls and campaigns and read results from here.</li>
+      <li>Put the public SDK keys in your local Gradle properties and Xcode settings, not in the repo.</li>
+    </ol>
+  </div>
+  <div id="cost">
+    <h2>Cost at the launch goal</h2>
+    <p>5,000 paying people on €29.99 a year is about <b>€12,500 a month</b>. That is over the $10k free line, so the fee is about 1%: roughly <b>€125 a month</b>, and only on sales that went through a Superwall paywall.</p>
+    <p class="note">Superwall's pricing page and FAQ have differed on details; check them on the day you sign up.</p>
+  </div>
+</div></section>
+
+<section class="band" id="open" style="background:var(--card)"><div class="wrap">
+  <h2>Open questions</h2>
+  <table class="stack"><thead><tr><th>Question</th><th>My suggestion</th></tr></thead><tbody id="open-q"></tbody></table>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap">
+  <h2>Sources</h2>
+  <p class="note">Read on 7 December 2026.</p>
+  <ul id="src"></ul>
+</div></section>
+
+<script>
+{
+const lanes=[
+ {t:'App moment',i:[['setup_done','end of setup'],['plus_page','You → Plus'],['rule_limit','a 4th wait or limit'],['the gift','stays native']]},
+ {t:'App checks first',i:[['Not at night','waits until 09:00'],['Not on block screens','nor urge or breathe'],['Plus already on?','then skip']]},
+ {t:'Superwall',sw:1,i:[['Campaign','which test, which group'],['Paywall','built in its editor'],['Holdout','shows our native one']]},
+ {t:'RevenueCat',i:[['Android purchases','as today'],['iPhone','Superwall buys directly']]},
+ {t:'Store',i:[['Google Play','Billing 9.1'],['App Store','StoreKit 2']]}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('lanes').innerHTML=lanes.map(l=>`<div class="lane${l.sw?' sw':''}"><h3>${esc(l.t)}</h3><ul>${l.i.map(([a,b])=>`<li>${esc(a)}<small>${esc(b)}</small></li>`).join('')}</ul></div>`).join('');
+
+const pl=[
+ ['setup_done','After protection is on, last step of setup','UnrotOnboarding.kt Step.Done → UnrotPlusOffer.kt','No: "Continue with Free" always there'],
+ ['plus_page','You → Plus','UnrotPaywall.kt from You','No'],
+ ['rule_limit','Adding a 4th wait or limit','UnrotPlus.mayAddTimedRule → "plus_rule" page','Yes: the rule is added only if Plus is on after the paywall'],
+];
+document.getElementById('placements').innerHTML=pl.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td><code>${esc(r[2])}</code></td><td>${esc(r[3])}</td></tr>`).join('');
+
+const rd=[
+ ['Round 0 · 1–2 weeks','Look check','Design A rebuilt in Superwall vs our native A. If the Superwall version sells clearly worse, stop here and keep native.'],
+ ['Round 1','Design','B (bullet list) vs C (journey: today\'s seed to a tree on a real date). The winner carries forward.'],
+ ['Round 2','How to pay','On the winner: yearly + monthly vs weekly €1.25 first vs month first vs yearly + weekly.'],
+ ['Round 3','Gift after Free','A store month free vs a month with no card vs no gift. Judge at day 60, not 30.']
+];
+document.getElementById('rounds').innerHTML=rd.map(r=>`<div class="rd"><div class="when">${esc(r[0])}</div><h3>${esc(r[1])}</h3><p>${esc(r[2])}</p></div>`).join('');
+
+const rules=[
+ 'eventTrackingBehavior = SUPERWALL_ONLY: its own paywall and purchase events only, no custom events, no user attributes.',
+ 'Never call identify(): Superwall keeps only its own anonymous id.',
+ 'adConsent set to denied for both values. We run no ads tracking.',
+ 'Install attribution, ad-network links and Superwall push stay off in the dashboard.',
+ 'No AD_ID permission and no App Set ID passed in.',
+ 'Audiences may use only app version, platform, days since install and Plus status. Never setup answers or blocking counts.',
+ 'Placement names stay neutral, with no params that describe content.',
+ 'Blocking never waits on Superwall: it starts after protection and can fail quietly.',
+ 'Privacy page and Play Data safety name Superwall (purchase history, app interactions, device ids).',
+ 'We check every Superwall paywall before it goes live, even though it needs no store release.'
+];
+document.getElementById('rules').innerHTML=rules.map(r=>`<li>${esc(r)}</li>`).join('');
+
+const oq=[
+ ['Who runs the tests: Superwall or RevenueCat Experiments?','Superwall. RevenueCat only keeps purchases; turn its experiments off so nobody is in two tests.'],
+ ['What does Plus unlock on iPhone, where there is one rule for all apps?','Decide before iPhone sells: perhaps schedules and more waits, once they exist on iPhone.'],
+ ['Do the paywalls still look like Unlure when drawn by Superwall?','Round 0 answers this. The brass objects and bell jar can be uploaded as images.'],
+ ['Is the Plus offer strong enough?','Still the bigger lever. Tests tune the wording; more in Plus is what raises the ceiling.']
+];
+document.getElementById('open-q').innerHTML=oq.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('');
+
+const tl=[['Now','Plan approved, accounts made'],['Week of 4 Jan','SDK in, Android key, emulator checks'],['11 Jan','Round 0: look check'],['25 Jan','Round 1: B vs C'],['Mid Feb','Round 2 and iPhone selling'],['March','Round 3: gift']];
+document.getElementById('when').innerHTML=tl.map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+
+const ids=['inst','see','try','arms','need'],el=id=>document.getElementById('c-'+id);
+const calc=()=>{
+  const v=Object.fromEntries(ids.map(i=>[i,Math.max(0,parseFloat(el(i).value)||0)]));
+  const perDay=v.inst*(v.see/100)*(v.try/100)*0.9/Math.max(2,v.arms);
+  const days=perDay>0?Math.ceil(v.need/perDay):Infinity, d=Math.max(days,14);
+  el('days').textContent=isFinite(days)?d+' days':'–';
+  el('say').textContent=isFinite(days)?`About ${perDay.toFixed(1)} trial starts a day per version, after 10% go to the native holdout.`+(days<14?' Still run two full weeks, so weekdays and weekends both count.':''):'Enter installs and a trial rate.';
+  const rows=[['2 versions',2],['3 versions',3],['4 versions',4]].map(([t,n])=>{const pd=v.inst*(v.see/100)*(v.try/100)*0.9/n;return [t,pd>0?Math.max(14,Math.ceil(v.need/pd)):0]});
+  const mx=Math.max(...rows.map(r=>r[1]),1);
+  el('bars').innerHTML=rows.map(([t,n])=>`<div class="bar"><span>${esc(t)}</span><i style="width:${(n/mx*100).toFixed(1)}%"></i><em>${n?esc(n)+' d':'–'}</em></div>`).join('');
+};
+ids.forEach(i=>el(i).addEventListener('input',calc));calc();
+
+const guards=[['Protection still on at day 7','it drops more than 2 points vs the holdout'],['Uninstalls within a day of the paywall','they rise more than 1 point'],['Refunds and chargebacks','above 5% of paid'],['Store reviews about price or tricks','any pattern of them']];
+document.getElementById('guards').innerHTML=guards.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('');
+
+const feats=[
+ ['Exit offer','When someone closes the paywall (paywall_decline) or backs out of the store sheet (transaction_abandon), Superwall can show one second offer. This replaces our exit sheets. Once per person, never a timer.'],
+ ['Paywall inside setup','PaywallComposable puts the paywall inside the last setup screen instead of a new window, so setup still feels like one flow.'],
+ ['One-question survey','Ask why someone said no, from fixed choices only ("price", "not now", "not enough in Plus"). No free text, so nobody types anything private.'],
+ ['Customer Center','A ready screen to restore, cancel, or ask for a refund, with an optional "why are you leaving?" question. Saves building our own.'],
+ ['Localised paywalls','When Arabic or other languages come back, one paywall carries every language.'],
+ ['Its own trial reminders','Skip: we already send our own day n−2 reminder. Two would be noise.']
+];
+document.getElementById('feats').innerHTML=feats.map(([t,b])=>`<div class="ft"><h3>${esc(t)}</h3><p>${esc(b)}</p></div>`).join('');
+
+const code=`// In the app's Application.onCreate, after protection has started
+val key = BuildConfig.SUPERWALL_KEY            // empty unless -PunlureSuperwallKey
+if (key.isNotEmpty()) {
+    val options = SuperwallOptions().apply {
+        eventTrackingBehavior = EventTrackingBehavior.SUPERWALL_ONLY
+        adConsent = AdConsent.Custom(AdConsentStatus.Denied, AdConsentStatus.Denied)
+    }
+    Superwall.configure(this, key, RCPurchaseController(this), options = options)
+    // never call Superwall.instance.identify(): anonymous only
+}
+
+// A 4th wait or limit (rule_limit): gated
+fun askToAddRule(activity: Activity, add: () -> Unit) {
+    if (!superwallReady()) return UnrotPaywall.show(activity, then = add)  // native fallback
+    val handler = PaywallPresentationHandler().apply {
+        onSkip { UnrotPaywall.show(activity, then = add) }    // holdout or no campaign
+        onError { UnrotPaywall.show(activity, then = add) }   // offline, no config
+    }
+    Superwall.instance.register(placement = "rule_limit", handler = handler) {
+        if (UnrotPlus.mayAddTimedRule(activity)) add()        // runs only once Plus is on
+    }
+}`;
+document.getElementById('snippet').textContent=code;
+document.getElementById('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(code);e.target.textContent='Copied'}catch(_){e.target.textContent='Select and copy'}});
+
+const src=[
+ ['Superwall pricing FAQ','https://superwall.com/docs/support/faq/2801653905-how-does-superwalls-pricing-work'],
+ ['Superwall pricing','https://superwall.com/pricing'],
+ ['Android install (minSdk 23, Billing 9.1)','https://superwall.com/docs/android/quickstart/install'],
+ ['Using RevenueCat with Superwall on Android','https://superwall.com/docs/android/guides/using-revenuecat'],
+ ['Android docs and changelog (tracking options, consent, holdouts)','https://superwall.com/docs/llms-full-android.txt']
+];
+document.getElementById('src').innerHTML=src.map(([t,u])=>`<li><a href="${esc(u)}">${esc(t)}</a></li>`).join('');
+}
+</script>
+</body>
+</html>

@@ -44,10 +44,23 @@ function show(popup) {
   showJar(done >= 2 ? "glass-sapling.webp" : "glass-seed.webp");
 }
 
+/** Whether the Unlure button is on the toolbar. Chrome says; where the browser will not, the step is left out. */
+async function showPin() {
+  if (safari || !chrome.action?.getUserSettings) return;
+  let pinned = null;
+  try { pinned = (await chrome.action.getUserSettings())?.isOnToolbar === true; } catch { return; }
+  $("stepPin").hidden = false;
+  $("pinState").hidden = !pinned;
+  $("stepPin").classList.toggle("gold", !pinned);
+  $("pinDetail").textContent = pinned ? "It sits next to the address bar, one click away."
+    : "Press the puzzle piece next to the address bar, then the pin beside Unlure. Then it is one click away.";
+}
+
 async function load() {
   const [popup, prefs] = await Promise.all([send({ type: "unrotPopup", tabId: null }, 8000), send({ type: "unrotPrefs" })]);
   if (prefs?.ok && prefs.prefs?.reason) { reasonSaved = true; if (document.activeElement !== $("reason")) $("reason").value = prefs.prefs.reason; }
   show(popup);
+  showPin();
 }
 
 async function saveReason() {

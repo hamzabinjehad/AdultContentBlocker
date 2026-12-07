@@ -5,3 +5,12 @@
 /* The wait's quiet line stays one width while its seconds count down. */
 #open { min-width: max(230px, calc(var(--u) * 19)); justify-content: flex-start; }
 @media (max-width: 420px) { #open { min-width: 0; } }
+
+/* A pause that asks for a typed line (Unlure). */
+.mo-type { display: grid; gap: 10px; width: min(100%, 360px); text-align: start; }
+.mo-type small { color: var(--quiet, #a29e96); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 650; }
+.mo-type q { quotes: none; font: 500 15px/1.4 ui-monospace, Menlo, monospace; color: var(--gold-text, #efd6a0); }
+.mo-type input { height: 46px; border-radius: 12px; border: 0; padding: 0 14px; font: 500 15px ui-monospace, Menlo, monospace;
+  color: var(--text, #f6f3ed); background: var(--card, #141415); box-shadow: 0 0 0 1px rgba(255,255,255,.12); outline: none; }
+.mo-type input:focus-visible { box-shadow: 0 0 0 2px var(--gold, #e7c684); }
+.mo-type.ok input { box-shadow: 0 0 0 2px var(--safe, #8fc6a2); }

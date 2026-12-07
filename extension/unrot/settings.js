@@ -86,7 +86,7 @@ addEventListener("hashchange", showView);
 // ── State ─────────────────────────────────────────────────────────────────
 let state = null;          // getState
 let popup = null;          // unrotPopup {tabId: null}: shield and app
-let prefs = { timePill: true, nudge: true, reason: "" };
+let prefs = { timePill: true, nudge: true, still: true, reason: "" };
 let places = DEFAULT_PLACES.map((p) => ({ ...p }));
 let draft = places.map((p) => ({ ...p }));
 let calmAll = {};
@@ -221,6 +221,8 @@ function renderBrowser() {
   $("timePill").disabled = busy;
   $("nudge").checked = prefs.nudge !== false;
   $("nudge").disabled = busy;
+  $("still").checked = prefs.still !== false;
+  $("still").disabled = busy;
   if (document.activeElement !== $("reason")) $("reason").value = prefs.reason ?? "";
   $("reasonShown").textContent = prefs.reason ? `“${prefs.reason}”` : "One line in your own words. A closed page shows it to you. Kept in this browser.";
   $("reasonShown").classList.toggle("own", !!prefs.reason);
@@ -248,6 +250,15 @@ $("timePill").addEventListener("change", async () => {
   renderBrowser();
 });
 
+$("still").addEventListener("change", async () => {
+  const on = $("still").checked;
+  busy = true; renderBrowser();
+  const reply = await send({ type: "unrotPrefsSet", prefs: { still: on } });
+  busy = false;
+  if (reply.ok) { prefs = reply.prefs ?? { ...prefs, still: on }; say("msgBrowser", ""); }
+  else say("msgBrowser", problem(reply), "err");
+  renderBrowser();
+});
 $("nudge").addEventListener("change", async () => {
   const on = $("nudge").checked;
   busy = true; renderBrowser();
@@ -669,6 +680,7 @@ async function loadPrefs() {
   if (reply.ok && reply.prefs) prefs = reply.prefs;
   $("timePill").disabled = false;
   $("nudge").disabled = false;
+  $("still").disabled = false;
   renderBrowser();
 }
 async function loadPlaces() {

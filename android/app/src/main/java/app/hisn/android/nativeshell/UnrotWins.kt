@@ -823,7 +823,7 @@ internal fun shareWinsCard(context: Context, s: WinsSummary) {
         val file = File(dir, "wins.png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".share", file)
-        val text = res.getString(R.string.wins_share_text, "https://play.google.com/store/apps/details?id=" + context.packageName)
+        val text = res.getString(R.string.wins_share_text, Spread.storeLink(context))
         val send = Intent(Intent.ACTION_SEND).setType("image/png")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .putExtra(Intent.EXTRA_TEXT, text)

@@ -195,5 +195,79 @@ check(B.snoozeDelay(0) === 30 && B.snoozeDelay(20) === 600, "the wait for more t
   check(B.cleanBook(JSON.parse(JSON.stringify(book.focus ? book : run(B.emptyBook(), { op: "appFocus", until: NOON + MIN }).book))).focus.app === true, "the mark survives being stored");
 }
 
+// ── v5: how a pause asks ─────────────────────────────────────────────────
+{
+  let { book } = run(B.emptyBook(), { op: "addRule", host: "youtube.com", kind: "wait" });
+  const id = book.rules[0].id;
+  let r = run(book, { op: "decide", url: "https://www.youtube.com/" }).reply;
+  check(r.action === "wait" && r.style === "breath", "a new pause breathes");
+  check(D.plan(r, "https://www.youtube.com/").info.style === "breath", "and the planner says so");
+  ({ book } = run(book, { op: "pauseStyle", rule: id, style: "type" }));
+  r = run(book, { op: "decide", url: "https://www.youtube.com/" }).reply;
+  check(r.style === "type" && D.plan(r, "https://www.youtube.com/").info.style === "type", "a pause can ask for a typed line");
+  check(B.cleanBook(JSON.parse(JSON.stringify(book))).rules[0].style === "type", "the style survives being stored");
+  check(run(book, { op: "pauseStyle", rule: id, style: "dance" }).reply.reason === "bad-style", "an unknown style is refused");
+  check(run(book, { op: "addRule", host: "x.com", kind: "wait", style: "wait" }).book.rules[1].style === "wait", "a pause can be added with its style");
+  ({ book } = run(book, { op: "pauseStyle", rule: id, style: "breath" }));
+  check(!("style" in book.rules[0]), "back to the breath, nothing stored");
+  check(D.plan({ ok: true, action: "wait", rule: "r", seconds: 10, style: "<b>" }, "https://a.com/").info.style === "breath", "the planner keeps only known styles");
+}
+
+// ── v5: pages that stay open inside a closed site ───────────────────────
+{
+  let { book } = run(B.emptyBook(), { op: "addRule", host: "x.com", kind: "closed" });
+  const id = book.rules[0].id;
+  const at = (url) => run(book, { op: "decide", url }).reply.action;
+  check(at("https://x.com/home") === "block", "a closed site is closed");
+  ({ book } = run(book, { op: "allowPath", rule: id, path: "/messages", on: true }));
+  check(at("https://x.com/messages") === "allow", "its messages stay open");
+  check(at("https://x.com/messages/123-456") === "allow", "and every conversation under them");
+  check(at("https://x.com/Messages/") === "allow", "whatever the case or the slash");
+  check(at("https://x.com/messagesfeed") === "block", "a path that only starts the same stays closed");
+  check(at("https://x.com/home") === "block", "the feed stays closed");
+  check(at("https://x.com/?next=/messages") === "block", "a query never opens a page");
+  check(at("https://x.com:443/messages") === "allow", "a port is no trick");
+  check(B.cleanBook(JSON.parse(JSON.stringify(book))).rules[0].allow.join() === "/messages", "open pages survive being stored");
+  check(run(book, { op: "allowPath", rule: id, path: "../etc", on: true }).reply.reason === "bad-path", "a bad path is refused");
+  check(run(book, { op: "allowPath", rule: id, path: "/", on: true }).reply.reason === "bad-path", "the whole site cannot be opened this way");
+  const again = run(book, { op: "addRule", host: "x.com", kind: "closed" }).book;
+  check(again.rules[0].allow?.join() === "/messages", "closing it again keeps the open pages");
+  ({ book } = run(book, { op: "allowPath", rule: id, path: "/messages", on: false }));
+  check(at("https://x.com/messages") === "block" && !("allow" in book.rules[0]), "closing a page again closes it");
+  let full = book;
+  for (let i = 0; i < B.MAX_ALLOWED; i++) full = run(full, { op: "allowPath", rule: id, path: `/p${i}`, on: true }).book;
+  check(run(full, { op: "allowPath", rule: id, path: "/one-more", on: true }).reply.reason === "too-many", "at most a few pages stay open");
+  check(run(book, { op: "allowPath", rule: "own:99", path: "/messages", on: true }).reply.reason === "no-rule", "only a closed rule has open pages");
+  const focus = run(full, { op: "open", what: "focus", minutes: 30 }).book;
+  check(run(focus, { op: "decide", url: "https://x.com/p0" }).reply.action === "block", "Focus still closes the open pages");
+}
+
+// ── v5: what you came for, and two weeks side by side ───────────────────
+{
+  let { book } = run(B.emptyBook(), { op: "addRule", host: "youtube.com", kind: "wait" });
+  const id = book.rules[0].id;
+  ({ book } = run(book, { op: "answer", rule: id, answer: "need", host: "www.youtube.com" }));
+  ({ book } = run(book, { op: "answer", rule: id, answer: "habit", host: "not a host" }, NOON + MIN));
+  const day = run(book, { op: "day" }).reply;
+  check(day.came.length === 2 && day.came[0].host === "youtube.com" && day.came[0].answer === "need", "today's journal keeps when, where and what for");
+  check(!("host" in day.came[1]), "a bad host is left out, the answer kept");
+  check(B.cleanBook(JSON.parse(JSON.stringify(book))).today.came.length === 2, "the journal survives being stored");
+  const tomorrow = run(book, { op: "day" }, NOON + 24 * 60 * MIN).reply;
+  check(tomorrow.came.length === 0, "a new day starts a new journal");
+  check(D.momentReports({ mode: "wait", rule: id, host: "youtube.com" }, "answer", "need")[0].host === "youtube.com", "the pause page says which site");
+
+  let b = B.emptyBook();
+  for (let back = 13; back >= 0; back--) {
+    const t = NOON - back * 24 * 60 * MIN;
+    b = run(b, { op: "usage", host: "youtube.com", seconds: back >= 7 ? 1200 : 600 }, t).book;
+  }
+  const w = run(b, { op: "day" }).reply.weeks;
+  check(w.now.length === 7 && w.before.length === 7, "seven days, and seven before them");
+  check(w.now[6].day === B.dayKey(NOON) && w.now[6].seconds === 600, "today is last");
+  check(w.before.every((d) => d.seconds === 1200) && w.now.every((d) => d.seconds === 600), "each day's own time");
+  const gap = run(B.emptyBook(), { op: "day" }).reply.weeks;
+  check(gap.before.every((d) => d.seconds === null), "days never counted are null, not zero");
+}
+
 print(`  ${checks - failures}/${checks} checks passed`);
 if (failures) quit(1);

@@ -261,7 +261,7 @@ private struct ClearBackground: ViewModifier {
     }
 }
 
-@main
+/// Part of UnrotWidgets (UnlureFireWidget.swift), beside the streak fire.
 struct UnrotWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "UnrotSprout", provider: UnrotProvider()) { entry in

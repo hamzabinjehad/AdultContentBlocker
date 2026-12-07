@@ -48,7 +48,6 @@ internal object PlusMoments {
     /** The route a gift notification opens (read by ShellActivity). */
     const val ROUTE_GIFT = "plusgift"
     private const val HOUR = 3_600_000L
-    private const val DAY = 24 * HOUR
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -62,7 +61,7 @@ internal object PlusMoments {
     fun freeChosen(context: Context, gift: PlusTest.Gift) {
         val p = prefs(context)
         if (gift == PlusTest.Gift.NONE || p.contains("gift.kind")) return
-        if (UnrotPlus.active(context) || UnrotPlus.trialEnds(context) > 0L) return
+        if (UnrotPlus.active(context) || UnrotPlus.everHad(context) || UnrotPlus.trialEnds(context) > 0L) return
         val due = giftTime(LocalDateTime.now())
         p.edit().putString("gift.kind", gift.key).putLong("gift.due", due).apply()
         arm(context, ACTION_GIFT_REQ, UnlurePlusAlarm.ACTION_GIFT, due)
@@ -88,9 +87,12 @@ internal object PlusMoments {
     fun giftState(context: Context, now: Long = System.currentTimeMillis()): GiftState {
         val p = prefs(context)
         val until = UnrotPlus.giftUntil(context)
-        if (until in 1..now && !p.getBoolean("gift.endSeen", false) && !UnrotPlus.paid(context)) {
-            // Shown on the day it ends and for a week after, then it lets go.
-            return if (now - until < 7 * DAY) GiftState.ENDS_TODAY else GiftState.NONE
+        if (until > 0L) {
+            // "Your Plus month ends today": only on that calendar day (as on iPhone), until seen.
+            val zone = ZoneId.systemDefault()
+            val endDay = java.time.Instant.ofEpochMilli(until).atZone(zone).toLocalDate()
+            val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+            if (endDay == today && !p.getBoolean("gift.endSeen", false) && !UnrotPlus.paid(context)) return GiftState.ENDS_TODAY
         }
         val kind = giftKind(context)
         if (kind == PlusTest.Gift.NONE || p.getBoolean("gift.used", false) || UnrotPlus.active(context)) return GiftState.NONE
@@ -126,15 +128,34 @@ internal object PlusMoments {
     fun scheduleTrialReminder(context: Context, days: Int) {
         if (days <= 3) return
         val at = java.time.LocalDate.now().plusDays(days - 3L).atTime(10, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        prefs(context).edit().putLong("trial.remindAt", at).apply()
         arm(context, ACTION_TRIAL_REQ, UnlurePlusAlarm.ACTION_TRIAL, at)
+    }
+
+    /**
+     * Alarms do not survive a restart: arms again the gift still waiting to be offered and the
+     * trial reminder still to come. Called after the phone starts.
+     */
+    fun rearm(context: Context) {
+        if (!unrotEdition) return
+        val p = prefs(context)
+        val now = System.currentTimeMillis()
+        val due = p.getLong("gift.due", 0L)
+        if (giftKind(context) != PlusTest.Gift.NONE && due > now && !p.getBoolean("gift.used", false) && !UnrotPlus.active(context)) {
+            arm(context, ACTION_GIFT_REQ, UnlurePlusAlarm.ACTION_GIFT, due)
+        }
+        val remind = p.getLong("trial.remindAt", 0L)
+        if (remind > now && UnrotPlus.trialEnds(context) > now) arm(context, ACTION_TRIAL_REQ, UnlurePlusAlarm.ACTION_TRIAL, remind)
     }
 
     internal fun trialDue(context: Context) {
         val ends = UnrotPlus.trialEnds(context)
         // Only while the trial is still running and Plus is still on: a cancelled trial gets no message.
-        if (ends <= System.currentTimeMillis() || !UnrotPlus.paid(context)) return
-        // The trial's last full day, the date the paywall said nothing is charged before.
-        val date = java.time.Instant.ofEpochMilli(ends).atZone(ZoneId.systemDefault()).toLocalDate().minusDays(1)
+        // The store's last answer, not the offline grace window: a running trial is not dropped because
+        // the app was not opened for a few days, and a trial the store saw cancelled gets no message.
+        if (ends <= System.currentTimeMillis() || !UnrotPlus.storeSaysSubscribed(context)) return
+        // The day the trial ends, as the paywall named it ("Nothing is charged before …").
+        val date = java.time.Instant.ofEpochMilli(ends).atZone(ZoneId.systemDefault()).toLocalDate()
             .format(DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH))
         post(context, ID_TRIAL, context.getString(R.string.trial_note_title, date), context.getString(R.string.trial_note_body), null)
     }

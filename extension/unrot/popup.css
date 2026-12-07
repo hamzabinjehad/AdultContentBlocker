@@ -114,3 +114,64 @@ button.u-row:disabled:hover { background: none; }
 .foot .link:hover { color: #fff3d6; }
 .foot .link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .foot .link[disabled] { opacity: .5; cursor: default; }
+
+/* Calm this site, on the first view (design/unlure-extension-system-2026-12-05, v5):
+   four presets, then a tile per part that changes the page at once. */
+.calm { padding: 12px 12px 10px; display: grid; gap: 10px; }
+.calm-h { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; }
+.calm-h b { font-size: 13.5px; font-weight: 680; }
+.calm-h span { font-size: 12px; color: var(--quiet); }
+.calm-h span.on { color: var(--gold-text); font-weight: 620; }
+.presets { display: flex; background: rgba(255, 255, 255, .05); border-radius: 10px; padding: 3px; }
+.presets button { all: unset; box-sizing: border-box; flex: 1; height: 28px; border-radius: 8px; text-align: center; cursor: pointer;
+                  font-size: 12.5px; font-weight: 620; color: var(--quiet); }
+.presets button:hover { color: var(--text); }
+.presets button[aria-checked="true"] { background: #232325; color: var(--text); box-shadow: inset 0 0 0 1px rgba(231, 198, 132, .55); }
+.presets button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.tile { all: unset; box-sizing: border-box; position: relative; cursor: pointer; border-radius: 11px; padding: 8px 8px 7px;
+        background: #1a1a1c; box-shadow: inset 0 0 0 1px var(--hair); transition: background-color .16s ease-out, box-shadow .16s ease-out; }
+.tile:hover { background: #212124; }
+.tile:active { transform: scale(.97); }
+.tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tile .art { display: block; }
+.tile svg { display: block; width: 100%; height: 36px; }
+.tile .pg { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 1.2; }
+.tile .bk { fill: rgba(255, 255, 255, .16); transition: fill .16s ease-out, stroke .16s ease-out; }
+.tile .tint.a { fill: #c96b5b; } .tile .tint.b { fill: #6b9fc9; opacity: .9; }
+.tile b { display: block; font-size: 12px; font-weight: 620; margin-top: 5px; }
+.tile .k { position: absolute; right: 8px; bottom: 7px; font-size: 11px; font-weight: 600; color: #8f8b83; }
+.tile .sw { position: absolute; top: 7px; right: 7px; width: 22px; height: 13px; border-radius: 5px; background: rgba(255, 255, 255, .16); }
+.tile .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 9px; height: 9px; border-radius: 3px; background: #fff; transition: left .16s ease-out; }
+.tile[aria-pressed="true"] { background: linear-gradient(160deg, #2a2418, #18160f); box-shadow: inset 0 0 0 1px rgba(231, 198, 132, .55); }
+.tile[aria-pressed="true"] .sw { background: var(--gold); }
+.tile[aria-pressed="true"] .sw::after { left: 11px; background: var(--gold-ink); }
+.tile[aria-pressed="true"] .bk.hit { fill: none; stroke: var(--gold); stroke-dasharray: 2 2; stroke-width: 1; }
+.tile[aria-pressed="true"] .tint { filter: grayscale(1); }
+.undo { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; font-size: 12.5px;
+        background: #24221d; box-shadow: inset 0 0 0 1px rgba(231, 198, 132, .45); animation: undo-in .2s ease-out; }
+.undo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo button { all: unset; cursor: pointer; color: var(--gold-text); font-weight: 680; border-radius: 4px; }
+.undo button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@keyframes undo-in { from { opacity: 0; transform: translateY(4px); } }
+
+/* Focus with its minutes inside: the minutes change, the rest starts. */
+.focus-split { position: relative; display: grid; }
+.focus-split #act-focus { padding-inline-end: 64px; }
+.focus-split .mins { all: unset; box-sizing: border-box; position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+                     height: 28px; padding: 0 10px; border-radius: 999px; cursor: pointer; font-size: 12.5px; font-weight: 700;
+                     color: var(--gold-ink); background: rgba(28, 20, 4, .12); font-variant-numeric: tabular-nums; }
+.focus-split .mins:hover { background: rgba(28, 20, 4, .2); }
+.focus-split .mins:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 1px; }
+.focus-split .mins:disabled { opacity: .5; cursor: default; }
+
+/* The jar starts a Focus with one tap. */
+.today .tree-jar.tap { cursor: pointer; border-radius: 24px; }
+.today .tree-jar.tap:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* A rule's own settings, in its card. */
+.site-line.col { flex-direction: column; align-items: stretch; gap: 8px; }
+.site-line.col > span { color: var(--quiet); font-size: 12px; }
+.u-chip.mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.u-chip[aria-pressed="true"] { background: rgba(231, 198, 132, .12); color: var(--gold-text); box-shadow: inset 0 0 0 1px rgba(231, 198, 132, .55); }
+@media (prefers-reduced-motion: reduce) { .tile, .tile .sw::after, .tile .bk { transition: none; } .undo { animation: none; } }

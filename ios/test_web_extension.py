@@ -251,7 +251,9 @@ class SafariWebExtensionTests(unittest.TestCase):
             raw = (json.dumps({"weightsManifest": [{"paths": [Path(name).stem + ".bin"]}]}).encode()
                    if name in {"models/blazeface.json", "models/gender.json"}
                    else json.dumps({"weightsManifest": [{"paths": [f"group1-shard{i}of5.bin" for i in range(1, 6)]}]}).encode()
-                   if name == "models/n017/model.json" else b"fixture visual data")
+                   if name == "models/n017/model.json"
+                   else json.dumps({"weightsManifest": [{"paths": [f"group1-shard{i}of3.bin" for i in range(1, 4)]}]}).encode()
+                   if name == "models/marqo/model.json" else b"fixture visual data")
             destination = folder / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(raw)
@@ -285,6 +287,16 @@ class SafariWebExtensionTests(unittest.TestCase):
             raw = json.dumps({"weightsManifest": [{"paths": ["https://example.com/n017.bin"]}]}).encode()
             (folder / "models/n017/model.json").write_bytes(raw)
             metadata["artifacts"]["models/n017/model.json"] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+            (folder / "assets.json").write_text(json.dumps(metadata))
+            with self.assertRaises(Rejected): scanner.verified_visual_resources(root)
+
+    def test_marqo_manifest_cannot_fetch_unbundled_shards(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            folder, metadata = self.visual_fixture(root)
+            raw = json.dumps({"weightsManifest": [{"paths": ["https://example.com/marqo.bin"]}]}).encode()
+            (folder / "models/marqo/model.json").write_bytes(raw)
+            metadata["artifacts"]["models/marqo/model.json"] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
             (folder / "assets.json").write_text(json.dumps(metadata))
             with self.assertRaises(Rejected): scanner.verified_visual_resources(root)
 

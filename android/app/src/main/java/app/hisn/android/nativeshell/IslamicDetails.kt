@@ -237,7 +237,7 @@ private fun HelpNow(state: HisnState, onBack: () -> Unit, onNavigate: (String) -
 private fun ComeBack(state: HisnState, onBack: () -> Unit, onNavigate: (String) -> Unit) {
     val look = LocalLook.current
     val context = LocalContext.current
-    // A single slip keeps every night; falling back into the habit for days gets a fuller plan. Neither resets the count.
+    // A single slip keeps the nights (only the day restarts); the habit back gets a fuller plan and restarts them.
     var habit by rememberSaveable { mutableStateOf(false) }
     val sayings by rememberSayings()
     val pick = remember(sayings) { sayings?.moment(Sayings.Moment.AFTER_SLIP)?.firstOrNull { it.text.length <= 260 } }
@@ -262,15 +262,21 @@ private fun ComeBack(state: HisnState, onBack: () -> Unit, onNavigate: (String) 
         }
         Spacer(Modifier.height(14.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = if (look.dark) 0.08f else 0.7f)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (habit) ia("Nights of light, kept", "ليالٍ من النور، محفوظة") else ia("You are not back at zero", "لم ترجع إلى الصفر"),
+            // A lone slip (zalla) restarts only today; the habit back, or a second slip within 30 days, restarts the nights.
+            val start = HisnNights.startDay(context, state)
+            val zalla = remember(habit, HisnSlips.version.intValue) { HisnSlips.wouldBeZalla(context, start, habit) }
+            Text(if (zalla) ia("You are not back at zero", "لم ترجع إلى الصفر") else ia("Your nights start again", "لياليك تبدأ من جديد"),
                 color = look.t.helpInk.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             // A lone Arabic 0 reads as a dot, so a first night is said in words.
-            val kept = nightsOf(state)
+            val kept = if (zalla) nightsOf(state) else 0
             if (kept > 0) Text(nums(kept), color = look.t.helpInk, fontSize = 48.sp, fontFamily = HisnType.number())
             else Text(ia("Your first night starts tonight", "أولى لياليك تبدأ الليلة"), color = look.t.helpInk, fontSize = 22.sp, fontFamily = HisnType.title(),
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp))
-            Text(if (habit) ia("What passed of your nights stays yours. Don't ask for ninety days now; ask for today only.", "ما مضى من لياليك باقٍ لك. لا تطلب تسعين يومًا الآن، اطلب اليوم فقط.")
-                else ia("One slip does not wipe out the road. What passed of your nights stays yours; get up now.", "زلّة واحدة لا تمحو الطريق. ما مضى من لياليك باقٍ لك، فقُم الآن."),
+            Text(when {
+                zalla -> ia("One slip does not wipe out the road. Only today starts again; get up now.", "زلّة واحدة لا تمحو الطريق. اليوم وحده يبدأ من جديد، فقُم الآن.")
+                habit -> ia("This is the habit, not one slip, so the count starts again. Don't ask for ninety days now; ask for today only.", "هذه عادة لا زلّة، فالعدّ يبدأ من جديد. لا تطلب تسعين يومًا الآن، اطلب اليوم فقط.")
+                else -> ia("A second slip within 30 days is the habit, not one slip, so the count starts again. Ask for today only.", "زلّة ثانية خلال ثلاثين يومًا عادةٌ لا زلّة، فالعدّ يبدأ من جديد. اطلب اليوم فقط.")
+            },
                 color = look.t.helpInk, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(12.dp))
@@ -297,9 +303,9 @@ private fun ComeBack(state: HisnState, onBack: () -> Unit, onNavigate: (String) 
         Spacer(Modifier.height(18.dp))
         Text(ia("Block the page where I slipped", "احجب الصفحة التي زللت فيها"), color = look.t.helpInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).border(1.5.dp, look.t.helpInk, RoundedCornerShape(50))
-                .clickable(role = Role.Button) { HisnSlips.mark(context); onNavigate("lists") }.heightIn(min = 48.dp).padding(vertical = 13.dp))
+                .clickable(role = Role.Button) { HisnSlips.mark(context, habit = habit); onNavigate("lists") }.heightIn(min = 48.dp).padding(vertical = 13.dp))
         Spacer(Modifier.height(10.dp))
-        PrimaryButton(ia("I'm coming back", "أعود الآن")) { HisnSlips.mark(context); onBack() }
+        PrimaryButton(ia("I'm coming back", "أعود الآن")) { HisnSlips.mark(context, habit = habit); onBack() }
     }
 }
 

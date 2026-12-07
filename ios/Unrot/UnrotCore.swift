@@ -609,6 +609,21 @@ struct WidgetSnapshot: Codable, Equatable {
     var kind: String? = nil
     var planted: Int? = nil
     var dayEnd: Int? = nil
+    /// The streak fire (StreakFire): the run, the person's day it was read on, and what that day
+    /// will do at its end (clean / rest / out). Only the number; nil from an older app.
+    var fireRun: Int? = nil
+    var fireDay: Int? = nil
+    var fireToday: String? = nil
+
+    /// The fire at `date`: the run carried forward over the days since the app last looked
+    /// (a day nobody marked dry is clean, as the forest counts it).
+    func fire(at date: Date, calendar: Calendar = .current) -> (run: Int, today: StreakFire.Today)? {
+        guard let fireRun, let fireDay else { return nil }
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        let day = TreeRuns.dayOf(calendarDay: TreeRuns.dayNumber(date, calendar: calendar),
+                                 minute: (parts.hour ?? 0) * 60 + (parts.minute ?? 0), dayEndHour: dayEnd ?? 0)
+        return StreakFire.project(run: fireRun, day: fireDay, today: StreakFire.Today(rawValue: fireToday ?? "") ?? .clean, to: day)
+    }
 
     /// Today's stage by the clock at `date`, as Today draws it.
     func treeStage(at date: Date, calendar: Calendar = .current) -> Int {
@@ -819,6 +834,379 @@ enum FocusClock {
 
     /// The picker's steps: 5 to 180 minutes, by 5.
     static func step(_ minutes: Int, by delta: Int) -> Int { min(180, max(5, minutes + delta)) }
+}
+
+// MARK: - Focus, unlimited (design/unlure-focus-unlimited-2026-12-07/BUILD.md)
+
+/// One Focus as the person picked it: how long, what closes, how hard leaving is, what it is for.
+/// Stored with the running session, in presets and (as text) in the log; every field decodes
+/// with a default so older saves keep working.
+struct FocusPlan: Codable, Equatable {
+    enum Kind: String, Codable { case minutes, open, rounds }
+    enum Strength: String, Codable, CaseIterable { case gentle, firm, locked }
+    enum Closes: String, Codable, CaseIterable { case feeds, all, list }
+
+    var kind: Kind = .minutes
+    var minutes: Int = 25
+    var strength: Strength = .gentle
+    var closes: Closes = .feeds
+    var intention: String?
+
+    init(kind: Kind = .minutes, minutes: Int = 25, strength: Strength = .gentle, closes: Closes = .feeds,
+         intention: String? = nil) {
+        self.kind = kind
+        self.minutes = FocusPlan.exact(minutes)
+        self.strength = strength
+        self.closes = closes
+        self.intention = intention
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = (try? c.decodeIfPresent(Kind.self, forKey: .kind)) ?? .minutes
+        minutes = FocusPlan.exact((try? c.decodeIfPresent(Int.self, forKey: .minutes)) ?? 25)
+        strength = (try? c.decodeIfPresent(Strength.self, forKey: .strength)) ?? .gentle
+        closes = (try? c.decodeIfPresent(Closes.self, forKey: .closes)) ?? .feeds
+        intention = try? c.decodeIfPresent(String.self, forKey: .intention)
+    }
+
+    /// The three stones; the fourth is ∞ Open.
+    static let stones = [25, 50, 90]
+    /// The "For" chips.
+    static let intentions = ["Study", "Work", "Read", "Family", "Sleep", "Workout", "Create"]
+    /// ∞ is never forever: the stored end is 4 h 10 min after the start, and "Still here?" adds 4 h.
+    static let openSpan: TimeInterval = 4 * 3600 + 10 * 60
+    static let stillHereStep: TimeInterval = 4 * 3600
+    /// "Still here?" shows this long before the stored end; no answer ends it there, time kept.
+    static let stillHereWindow: TimeInterval = 10 * 60
+    /// ∞ with Locked needs an end: 12 hours.
+    static let lockedOpenSpan: TimeInterval = 12 * 3600
+    /// Rounds: 4 × 25 with 5-minute breaks between (115 minutes in all).
+    static let roundCount = 4
+    static let roundLength: TimeInterval = 25 * 60
+    static let roundBreak: TimeInterval = 5 * 60
+    /// ∞'s own break, and timed Focus's "+5 m".
+    static let breakLength: TimeInterval = 5 * 60
+    static let addStep: TimeInterval = 5 * 60
+    /// One gold bead per 25 focused minutes.
+    static let beadLength = 25 * 60
+    /// Firm: a 30 s wait before stopping. Locked's emergency: 15 minutes.
+    static let firmWait = 30
+    static let emergencyWait = 15 * 60
+    /// iOS's shortest Screen Time schedule.
+    static let shortestSchedule: TimeInterval = 15 * 60
+
+    /// The dial: 5 to 240 minutes in fives.
+    static func exact(_ minutes: Int) -> Int {
+        let rounded = Int((Double(minutes) / 5).rounded()) * 5
+        return min(240, max(5, rounded))
+    }
+
+    /// How long from start to the stored end.
+    var span: TimeInterval {
+        switch kind {
+        case .minutes: return TimeInterval(minutes * 60)
+        case .rounds: return TimeInterval(Self.roundCount) * Self.roundLength + TimeInterval(Self.roundCount - 1) * Self.roundBreak
+        case .open: return strength == .locked ? Self.lockedOpenSpan : Self.openSpan
+        }
+    }
+
+    func end(from start: TimeInterval) -> TimeInterval { start + span }
+
+    /// ∞ and rounds count up; a timed Focus counts down.
+    var countsUp: Bool { kind != .minutes }
+    var asksStillHere: Bool { kind == .open && strength != .locked }
+    var takesBreaks: Bool { kind == .open }
+    var addsFive: Bool { kind == .minutes }
+
+    var lengthText: String {
+        switch kind {
+        case .minutes: return "\(minutes) m"
+        case .open: return "∞"
+        case .rounds: return "\(Self.roundCount) × 25"
+        }
+    }
+
+    var strengthText: String {
+        switch strength {
+        case .gentle: return "Gentle"
+        case .firm: return "Firm"
+        case .locked: return "Locked"
+        }
+    }
+
+    var closesText: String {
+        switch closes {
+        case .feeds: return "Feeds"
+        case .all: return "All but basics"
+        case .list: return "My list"
+        }
+    }
+
+    /// "∞ · All but basics · Firm", under a preset's name.
+    var summary: String { "\(lengthText) · \(closesText) · \(strengthText)" }
+    /// "∞ · Firm", in the week list.
+    var logKind: String { "\(lengthText) · \(strengthText)" }
+}
+
+/// A running Focus: its plan, when it began, its stored end, and the breaks and waits inside it.
+/// Times are seconds since 1970 so the store, the tests and the shield read the same numbers.
+struct FocusRun: Codable, Equatable {
+    var plan: FocusPlan
+    var start: TimeInterval
+    var end: TimeInterval
+    /// ∞'s own break: when it began and when it ends (0 when none was taken).
+    var breakFrom: TimeInterval = 0
+    var breakUntil: TimeInterval = 0
+    /// Breaks already over, in seconds.
+    var breaksBefore: TimeInterval = 0
+    /// Locked's emergency: when the 15-minute wait began (0 when not asked).
+    var emergencyFrom: TimeInterval = 0
+
+    init(plan: FocusPlan, start: TimeInterval) {
+        self.plan = plan
+        self.start = start
+        self.end = plan.end(from: start)
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        plan = try c.decode(FocusPlan.self, forKey: .plan)
+        start = try c.decode(TimeInterval.self, forKey: .start)
+        end = try c.decode(TimeInterval.self, forKey: .end)
+        breakFrom = (try? c.decodeIfPresent(TimeInterval.self, forKey: .breakFrom)) ?? 0
+        breakUntil = (try? c.decodeIfPresent(TimeInterval.self, forKey: .breakUntil)) ?? 0
+        breaksBefore = (try? c.decodeIfPresent(TimeInterval.self, forKey: .breaksBefore)) ?? 0
+        emergencyFrom = (try? c.decodeIfPresent(TimeInterval.self, forKey: .emergencyFrom)) ?? 0
+    }
+
+    func over(_ now: TimeInterval) -> Bool { now >= end }
+
+    /// Seconds since the start, never past the end.
+    func elapsed(_ now: TimeInterval) -> TimeInterval { max(0, min(now, end) - start) }
+
+    /// What is left until the stored end (the countdown of a timed Focus).
+    func remaining(_ now: TimeInterval) -> Int { max(0, Int((end - now).rounded(.up))) }
+
+    /// Seconds of ∞'s own break spent so far (the one running included).
+    private func breakSpent(_ now: TimeInterval) -> TimeInterval {
+        let current = breakUntil > 0 ? max(0, min(now, breakUntil, end) - breakFrom) : 0
+        return breaksBefore + current
+    }
+
+    /// ∞'s own break is running.
+    func onOwnBreak(_ now: TimeInterval) -> Bool { breakUntil > now && breakFrom <= now }
+
+    /// Seconds left of the break running now (own or between rounds), 0 when none.
+    func breakLeft(_ now: TimeInterval) -> Int {
+        if onOwnBreak(now) { return Int((breakUntil - now).rounded(.up)) }
+        let r = rounds(now)
+        return r.onBreak ? r.breakLeft : 0
+    }
+
+    func onBreak(_ now: TimeInterval) -> Bool { breakLeft(now) > 0 }
+
+    /// Where a rounds Focus is: round 1 to 4, whether it is between rounds, and that break's time left.
+    func rounds(_ now: TimeInterval) -> (round: Int, onBreak: Bool, breakLeft: Int, done: Int) {
+        guard plan.kind == .rounds else { return (1, false, 0, 0) }
+        let cycle = FocusPlan.roundLength + FocusPlan.roundBreak
+        let t = elapsed(now)
+        let index = min(FocusPlan.roundCount - 1, Int(t / cycle))
+        let into = t - Double(index) * cycle
+        let finishedRounds = min(FocusPlan.roundCount, Int(t / cycle) + (into >= FocusPlan.roundLength ? 1 : 0))
+        if into >= FocusPlan.roundLength && index < FocusPlan.roundCount - 1 {
+            return (index + 1, true, Int((cycle - into).rounded(.up)), finishedRounds)
+        }
+        return (index + 1, false, 0, finishedRounds)
+    }
+
+    /// Focused seconds: time since the start, less breaks.
+    func focused(_ now: TimeInterval) -> Int {
+        let t = elapsed(now)
+        if plan.kind == .rounds {
+            let cycle = FocusPlan.roundLength + FocusPlan.roundBreak
+            let full = floor(t / cycle)
+            let into = t - full * cycle
+            let worked = full * FocusPlan.roundLength + min(into, FocusPlan.roundLength)
+            return Int(min(worked, Double(FocusPlan.roundCount) * FocusPlan.roundLength))
+        }
+        return max(0, Int(t - breakSpent(now)))
+    }
+
+    /// "Still here?" is due: ∞ (not Locked) in its last ten minutes.
+    func stillHereDue(_ now: TimeInterval) -> Bool {
+        plan.asksStillHere && now >= end - FocusPlan.stillHereWindow && now < end
+    }
+
+    /// "Yes, keep going": the end moves 4 h further.
+    mutating func stillHere() { end += FocusPlan.stillHereStep }
+
+    /// "+5 m" on a timed Focus.
+    mutating func addFive() {
+        guard plan.addsFive else { return }
+        end += FocusPlan.addStep
+    }
+
+    /// ∞'s "Break 5 min": feeds stay closed, the count pauses.
+    mutating func takeBreak(_ now: TimeInterval) {
+        guard plan.takesBreaks, !onOwnBreak(now) else { return }
+        breaksBefore = breakSpent(now)
+        breakFrom = now
+        breakUntil = min(end, now + FocusPlan.breakLength)
+    }
+
+    /// "Back" before the break is over.
+    mutating func endBreak(_ now: TimeInterval) {
+        guard onOwnBreak(now) else { return }
+        breakUntil = now
+    }
+
+    /// Locked's emergency wait: seconds left, nil when not asked.
+    func emergencyLeft(_ now: TimeInterval) -> Int? {
+        guard emergencyFrom > 0 else { return nil }
+        return max(0, Int((emergencyFrom + TimeInterval(FocusPlan.emergencyWait) - now).rounded(.up)))
+    }
+
+    /// The Screen Time schedule's end: never under iOS's 15 minutes from now.
+    func scheduleEnd(now: TimeInterval) -> TimeInterval { max(end, now + FocusPlan.shortestSchedule) }
+}
+
+/// How the jar grows inside the ring: seed, sprout at 25 focused minutes, tree at 90.
+enum FocusGrowth {
+    static func jarArt(focused: Int) -> String {
+        focused < 25 * 60 ? "glass_seed" : focused < 90 * 60 ? "glass_sprout" : "glass_tree"
+    }
+
+    /// One gold bead per 25 focused minutes.
+    static func beads(focused: Int) -> Int { max(0, focused) / FocusPlan.beadLength }
+}
+
+/// A finished Focus in the week list. Words the person wrote stay on the phone.
+struct FocusLogEntry: Codable, Equatable, Identifiable {
+    enum Ending: String, Codable { case complete, early, auto }
+
+    var at: TimeInterval
+    var day: String
+    var intention: String?
+    var focused: Int
+    var kind: String
+    var strength: String
+    var note: String = ""
+    var felt: String?
+    var pulls: Int = 0
+    var ending: Ending = .complete
+    /// Beads, or rounds finished for a rounds Focus.
+    var marks: Int = 0
+    var rounds = false
+
+    var id: TimeInterval { at }
+
+    static func make(run: FocusRun, now: TimeInterval, pulls: Int, ending: Ending,
+                     calendar: Calendar = .current) -> FocusLogEntry {
+        let focused = run.focused(now)
+        let isRounds = run.plan.kind == .rounds
+        return FocusLogEntry(at: min(now, run.end), day: UnrotFormat.dayKey(Date(timeIntervalSince1970: min(now, run.end)), calendar: calendar),
+                             intention: run.plan.intention, focused: focused, kind: run.plan.logKind,
+                             strength: run.plan.strength.rawValue, pulls: max(0, pulls), ending: ending,
+                             marks: isRounds ? run.rounds(now).done : FocusGrowth.beads(focused: focused), rounds: isRounds)
+    }
+}
+
+enum FocusLog {
+    static let keep = 200
+
+    /// Newest last, at most `keep`.
+    static func appending(_ entry: FocusLogEntry, to log: [FocusLogEntry]) -> [FocusLogEntry] {
+        Array((log + [entry]).suffix(keep))
+    }
+
+    /// The note and the felt answer, written on the End card after the entry is saved.
+    static func updating(_ log: [FocusLogEntry], at: TimeInterval, note: String?, felt: String?) -> [FocusLogEntry] {
+        log.map { entry in
+            guard entry.at == at else { return entry }
+            var e = entry
+            if let note { e.note = String(note.prefix(80)) }
+            if let felt { e.felt = felt }
+            return e
+        }
+    }
+}
+
+/// This week's focus: the total, a bar per day and the sessions, for the week list and its ring.
+struct FocusWeek: Equatable {
+    struct Day: Equatable {
+        let key: String
+        let letter: String
+        let seconds: Int
+        let today: Bool
+    }
+
+    static let goal = 10 * 3600
+
+    let total: Int
+    let days: [Day]
+    /// Newest first.
+    let sessions: [FocusLogEntry]
+
+    var goalPart: Double { min(1, Double(total) / Double(Self.goal)) }
+
+    static func make(log: [FocusLogEntry], now: Date, calendar: Calendar = .current) -> FocusWeek {
+        let start = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? calendar.startOfDay(for: now)
+        let todayKey = UnrotFormat.dayKey(now, calendar: calendar)
+        var days: [Day] = []
+        var keys: Set<String> = []
+        for offset in 0..<7 {
+            guard let date = calendar.date(byAdding: .day, value: offset, to: start) else { continue }
+            let key = UnrotFormat.dayKey(date, calendar: calendar)
+            keys.insert(key)
+            let seconds = log.filter { $0.day == key }.reduce(0) { $0 + $1.focused }
+            let symbols = ["S", "M", "T", "W", "T", "F", "S"]
+            let letter = symbols[(calendar.component(.weekday, from: date) - 1) % 7]
+            days.append(Day(key: key, letter: letter, seconds: seconds, today: key == todayKey))
+        }
+        let sessions = log.filter { keys.contains($0.day) }.sorted { $0.at > $1.at }
+        return FocusWeek(total: sessions.reduce(0) { $0 + $1.focused }, days: days, sessions: sessions)
+    }
+}
+
+/// A saved Focus: one tap starts it again. Named after what it was for.
+struct FocusPreset: Codable, Equatable, Identifiable {
+    var name: String
+    var plan: FocusPlan
+    var id: String { name.lowercased() }
+}
+
+enum FocusPresets {
+    static let most = 6
+
+    static func name(for plan: FocusPlan) -> String { plan.intention ?? "Focus" }
+
+    /// Adds one unless a preset of that name is there already (then nothing changes).
+    static func saving(_ plan: FocusPlan, into list: [FocusPreset]) -> (list: [FocusPreset], added: Bool) {
+        let name = name(for: plan)
+        guard !list.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { return (list, false) }
+        return (Array((list + [FocusPreset(name: name, plan: plan)]).suffix(most)), true)
+    }
+
+    static func removing(_ name: String, from list: [FocusPreset]) -> [FocusPreset] {
+        list.filter { $0.name.caseInsensitiveCompare(name) != .orderedSame }
+    }
+}
+
+/// Focus durations in words: "<1 m", "48 m", "1 h 12 m".
+enum FocusText {
+    static func short(seconds: Int) -> String {
+        let s = max(0, seconds)
+        if s < 60 { return "<1 m" }
+        let h = s / 3600, m = (s % 3600) / 60
+        return h > 0 ? "\(h) h \(m) m" : "\(m) m"
+    }
+
+    /// "1:12" for the End card's focused stat.
+    static func hoursMinutes(seconds: Int) -> String {
+        let s = max(0, seconds)
+        return String(format: "%d:%02d", s / 3600, (s % 3600) / 60)
+    }
 }
 
 /// After a check-in: one small thing that fits what the person said, in the
@@ -1050,7 +1438,7 @@ enum PlusGiftClock {
     /// The reminder before a trial of `days` started at `start` ends (day 5 of 7, day 28 of 30);
     /// nil when the trial is too short to remind before it.
     static func trialReminder(start: Date, days: Int, calendar: Calendar = .current) -> Date? {
-        guard days > remindBefore, let at = calendar.date(byAdding: .day, value: days - remindBefore, to: start) else { return nil }
+        guard days > remindBefore + 1, let at = calendar.date(byAdding: .day, value: days - remindBefore - 1, to: start) else { return nil }
         return awake(at, calendar: calendar)
     }
 }
@@ -1122,6 +1510,236 @@ enum UnlureSafariGuard {
         case .some(true): return .open
         case .some(false): return .close
         case .none: return .keep
+        }
+    }
+}
+
+/// The streak fire (design/unlure-streak-2026-12-07, BUILD.md): a fire fed by every clean day in a
+/// row, beside the forest. It reads the same days as `TreeRuns` and never changes a tree: a slip
+/// still dries that day's tree.
+///
+/// - Every 7th clean day of a run earns a rest day, held up to 2 (3 with Plus).
+/// - A dry day with a rest day held uses it: the run keeps its count (it does not grow).
+/// - A dry day with none held puts the fire out: the run starts again. Longest and total stay.
+/// - Today counts at midnight; if today is already dry the fire shows what will happen.
+/// The streak fire: clean days in a row (StreakFire.java on Android, the same rule). A slip is told
+/// apart from the habit coming back: a lone slip, with no other in the `slipWindow` days before it,
+/// is a zalla and restarts only that day (the run keeps its count); a second within the window, or
+/// one the person called the habit, restarts the run at once. Hisn counts its nights with it too.
+enum StreakFire {
+    /// Days after a slip in which another slip counts as the habit, not a lone zalla.
+    static let slipWindow = 30
+
+    enum Tier: Int, CaseIterable, Comparable {
+        case unlit, spark, flame, gold, blue, violet, crown
+        static func < (a: Tier, b: Tier) -> Bool { a.rawValue < b.rawValue }
+        /// The first day of the run that reaches this tier.
+        var startDay: Int { [0, 1, 7, 30, 100, 200, 365][rawValue] }
+        var name: String { ["Not lit", "Spark", "Flame", "Gold fire", "Blue fire", "Violet fire", "Crown"][rawValue] }
+        /// The colour alone, for short lines ("Flame · Gold in 7 days").
+        var shortName: String { ["Not lit", "Spark", "Flame", "Gold", "Blue", "Violet", "Crown"][rawValue] }
+    }
+
+    static func tier(_ run: Int) -> Tier {
+        Tier.allCases.last { run >= $0.startDay } ?? .unlit
+    }
+
+    /// The next tier and the clean days to it; nil once crowned (then a ring comes every year).
+    static func next(after run: Int) -> (tier: Tier, days: Int)? {
+        Tier.allCases.first { $0.startDay > run }.map { ($0, $0.startDay - run) }
+    }
+
+    /// Clean days to the next ring once crowned: one every 365 days.
+    static func daysToRing(_ run: Int) -> Int { 365 - run % 365 }
+
+    /// Days that get a celebration: many early wins, then every 100 days and every year.
+    static let celebrationDays = [1, 3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365]
+    static func isCelebration(_ run: Int) -> Bool {
+        celebrationDays.contains(run) || (run > 365 && (run % 100 == 0 || run % 365 == 0))
+    }
+    /// The next celebration after this run.
+    static func nextCelebration(after run: Int) -> Int {
+        var d = run + 1
+        while !isCelebration(d) { d += 1 }
+        return d
+    }
+
+    /// What a slip today does: nothing yet (clean), restarts the day (rest, a zalla), or the run (out).
+    enum Today: String, Equatable { case clean, rest, out }
+
+    struct Read: Equatable {
+        /// Clean days in a row, ending yesterday (a zalla day keeps it, it does not add to it).
+        var run = 0
+        var longest = 0
+        /// Clean days in all. Never goes down.
+        var total = 0
+        /// 1 while a slip today would be a zalla, else 0; and the most, 1.
+        var restHeld = 0
+        var restCap = 1
+        /// Zalla days (drawn as rest days) and days the run restarted.
+        var restDays: Set<Int> = []
+        var outDays: Set<Int> = []
+        var cleanDays: Set<Int> = []
+        var today = 0
+        var startDay = 0
+        var todayWill: Today = .clean
+        /// The run restarted before and is burning again, short of the longest.
+        var comeback = false
+        /// Days until a slip would be a zalla again; nil while it already would.
+        var daysToRest: Int? = nil
+
+        var tier: Tier { StreakFire.tier(run) }
+        /// A gold ring for every full year in a row.
+        var rings: Int { run / 365 }
+        /// The count to show now: 0 at once when today restarted the run.
+        var shown: Int { todayWill == .out ? 0 : run }
+    }
+
+    /// True when the slip on `day` is a lone zalla: no other slip in the `slipWindow` days before it.
+    static func isZalla(_ day: Int, brokenDays: Set<Int>) -> Bool {
+        !((day - slipWindow)..<day).contains { brokenDays.contains($0) }
+    }
+
+    static func read(startDay: Int, today: Int, brokenDays: Set<Int>, habitDays: Set<Int> = []) -> Read {
+        var start = min(startDay, today)
+        if today - start > 20_000 { start = today - 20_000 }
+        let habit = habitDays.filter { $0 <= today }
+        let broken = brokenDays.filter { $0 <= today }.union(habit)
+        var r = Read(today: today, startDay: start)
+        var wentOut = false
+        for day in start..<max(start, today) {
+            if !broken.contains(day) {
+                r.run += 1
+                r.total += 1
+                r.cleanDays.insert(day)
+                r.longest = max(r.longest, r.run)
+            } else if !habit.contains(day) && isZalla(day, brokenDays: broken) {
+                r.restDays.insert(day)
+            } else {
+                r.outDays.insert(day)
+                if r.run > 0 { wentOut = true }
+                r.run = 0
+            }
+        }
+        if broken.contains(today) {
+            r.todayWill = !habit.contains(today) && isZalla(today, brokenDays: broken) ? .rest : .out
+        }
+        let last = broken.contains(today) ? today : broken.filter { $0 < today }.max()
+        if let last, today - last <= slipWindow { r.daysToRest = last + slipWindow + 1 - today }
+        r.restHeld = r.daysToRest == nil ? 1 : 0
+        r.comeback = wentOut && r.run > 0 && r.run < r.longest
+        return r
+    }
+}
+
+/// The streak fire's v2 pieces (BUILD-v2.md): when today counts, the quick look's lines, the
+/// story card's words, the evening reminder and the fire at night. Pure, so they are tested.
+extension StreakFire {
+    /// When today counts: the end of the person's day (midnight, or the early hour they chose).
+    static func dayEnds(after now: Date, dayEndHour: Int = 0, calendar: Calendar = .current) -> Date {
+        let hour = max(0, min(TreeRuns.maxDayEndHour, dayEndHour))
+        let start = calendar.startOfDay(for: now)
+        let todayEnd = calendar.date(byAdding: .hour, value: hour, to: start) ?? start
+        if now < todayEnd { return todayEnd }
+        let next = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
+        return calendar.date(byAdding: .hour, value: hour, to: next) ?? next
+    }
+
+    /// The time left until `end`: "14 h" while there is a lot of it, then "2 h 30 m", "35 m".
+    static func timeLeft(from now: Date, to end: Date) -> String {
+        let minutes = max(0, Int((end.timeIntervalSince(now) / 60).rounded(.up)))
+        let h = minutes / 60, m = minutes % 60
+        if h >= 3 { return "\(h) h" }
+        if h == 0 { return "\(m) m" }
+        return m == 0 ? "\(h) h" : "\(h) h \(m) m"
+    }
+
+    /// "Today counts at midnight" (or at the hour the person's day ends).
+    static func countsAt(dayEndHour: Int) -> String {
+        dayEndHour <= 0 ? "Today counts at midnight" : "Today counts at \(String(format: "%02d:00", min(TreeRuns.maxDayEndHour, dayEndHour)))"
+    }
+
+    /// The quick look's line under the number: "Flame · Gold in 7 days"; once crowned, the next ring.
+    static func tierLine(run: Int) -> String {
+        guard run > 0 else { return "Light your fire" }
+        let t = tier(run)
+        if let n = next(after: run) { return "\(t.name) · \(n.tier.shortName) in \(n.days) \(n.days == 1 ? "day" : "days")" }
+        let left = daysToRing(run)
+        return "\(t.name) · next ring in \(left) \(left == 1 ? "day" : "days")"
+    }
+
+    /// "23 days strong" (1: "1 day strong"). Only the number: never what is blocked.
+    static func daysStrong(_ run: Int) -> String { run == 1 ? "1 day strong" : "\(run) days strong" }
+    /// The words under the story card's number.
+    static func storyWords(_ run: Int) -> String { run == 1 ? "day strong" : "days strong" }
+    /// The plain text shared with the story card.
+    static func shareText(_ run: Int) -> String { "\(daysStrong(run)). unlure.app" }
+
+    /// The run carried from `day` to `target`: `today` decides the first day, the rest are clean.
+    static func project(run: Int, day: Int, today: Today, to target: Int) -> (run: Int, today: Today) {
+        guard target > day else { return (run, today) }
+        let first: Int
+        switch today {
+        case .clean: first = run + 1
+        case .rest: first = run
+        case .out: first = 0
+        }
+        return (first + (target - day - 1), .clean)
+    }
+
+    // MARK: Evening reminder
+
+    static let eveningHour = 21, eveningMinute = 30
+    static let eveningPrefix = "unlure.fire.evening."
+
+    struct Evening: Equatable {
+        let id: String
+        let date: DateComponents
+        let body: String
+    }
+
+    /// Tonight's line with the number; later nights' lines without it (the app rewrites them each open).
+    static func eveningBody(run: Int?) -> String {
+        guard let run else { return "Keep your fire burning tonight." }
+        if run <= 0 { return "Light your fire tonight." }
+        return "\(run) \(run == 1 ? "day" : "days")! Keep your fire burning tonight."
+    }
+
+    /// One line a night at 21:30 for the next `days` nights. Not tonight once the app was opened
+    /// after 21:00 (it is rescheduled on every open, so that open is this one).
+    static func eveningPlan(now: Date, run: Int, days: Int = 7, calendar: Calendar = .current) -> [Evening] {
+        let today = calendar.startOfDay(for: now)
+        let openedLate = calendar.component(.hour, from: now) >= eveningHour
+        var out: [Evening] = []
+        for offset in 0..<days {
+            if offset == 0 && openedLate { continue }
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let at = calendar.date(bySettingHour: eveningHour, minute: eveningMinute, second: 0, of: day),
+                  at > now else { continue }
+            out.append(Evening(id: eveningPrefix + UnrotFormat.dayKey(day),
+                               date: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: at),
+                               body: eveningBody(run: offset == 0 ? run : nil)))
+        }
+        return out
+    }
+
+    // MARK: Fire at night
+
+    static let nightStartHour = 20
+
+    /// The fire at night shows from 20:00 until the person's day ends.
+    static func isNight(_ now: Date, dayEndHour: Int = 0, calendar: Calendar = .current) -> Bool {
+        let parts = calendar.dateComponents([.hour, .minute], from: now)
+        let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        return minute >= nightStartHour * 60 || minute < max(0, min(TreeRuns.maxDayEndHour, dayEndHour)) * 60
+    }
+
+    /// "Day 24 counts in": the day that ends at midnight is the run's next one.
+    static func countsInLine(run: Int, today: Today) -> String {
+        switch today {
+        case .clean: return "Day \(run + 1) counts in"
+        case .rest: return "Rest day in"
+        case .out: return "Goes out in"
         }
     }
 }

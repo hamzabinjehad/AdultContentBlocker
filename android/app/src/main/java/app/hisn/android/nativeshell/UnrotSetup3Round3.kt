@@ -218,7 +218,7 @@ internal fun ColumnScope.S3Answers(goals: Set<String>, whens: Set<String>, tried
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (art != null) Image(painterResource(art), contentDescription = null, modifier = Modifier.size(46.dp))
-                else S3Coin18(46.dp)
+                else S3AdultEye(46.dp)
                 Column(Modifier.weight(1f)) {
                     Text(title.uppercase(appLocale()), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.SemiBold), color = S3Gold)
                     Text(line, style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Normal), color = S3Ink,
@@ -264,13 +264,14 @@ internal fun ColumnScope.S3Note(note: String, onNote: (String) -> Unit, quietSta
         S3Title(stringResource(R.string.s3_note_title), stringResource(R.string.s3_note_title_em), Modifier.padding(top = 12.dp))
         S3Sub(if (quietStart >= 0) stringResource(R.string.s3_note_sub, s3Clock(quietStart), app) else stringResource(R.string.s3_note_sub_app, app), Modifier.padding(top = 6.dp))
         val label = stringResource(R.string.s3_note_words)
-        Column(Modifier.fillMaxWidth().padding(top = 14.dp).s3Lit(18.dp).padding(start = 18.dp, end = 14.dp, top = 11.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            S3Label(label, color = S3Ink3)
+        // The note in large serif, in a gold-edged box (prototype).
+        Column(Modifier.fillMaxWidth().padding(top = 16.dp).s3Lit(20.dp, selected = true).padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            S3Label(label)
             BasicTextField(
                 value = note,
                 // 80 characters; a longer note from before may still be shortened.
                 onValueChange = { v -> val clean = v.replace("\n", " "); if (clean.length <= 80 || clean.length < note.length) onNote(clean) },
-                textStyle = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 19.sp, lineHeight = 25.sp, color = S3Ink),
+                textStyle = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 25.sp, lineHeight = 31.sp, color = S3Ink),
                 cursorBrush = SolidColor(S3Gold),
                 minLines = 2, maxLines = 3,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -308,34 +309,34 @@ internal fun ColumnScope.S3Note(note: String, onNote: (String) -> Unit, quietSta
     val glowAnim by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(2000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "g")
     val glow = if (reduce) .5f else glowAnim
     Column(
-        Modifier.fillMaxWidth().wrapContentWidth().width(220.dp).padding(bottom = 4.dp)
-            .clip(RoundedCornerShape(26.dp)).background(Color(0xFF0B0B0C))
-            .drawWithContent { drawContent(); drawRoundRect(Color(0xFF2A2A2D), cornerRadius = CornerRadius(26.dp.toPx(), 26.dp.toPx()), style = Stroke(1.5.dp.toPx())) }
-            .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 14.dp)
+        Modifier.fillMaxWidth().wrapContentWidth().width(276.dp).padding(bottom = 4.dp)
+            .clip(RoundedCornerShape(30.dp)).background(Color(0xFF0B0B0C))
+            .drawWithContent { drawContent(); drawRoundRect(Color(0xFF2E2E31), cornerRadius = CornerRadius(30.dp.toPx(), 30.dp.toPx()), style = Stroke(1.5.dp.toPx())) }
+            .padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 18.dp)
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (appPkg != null) AppIcon(appPkg, size = 14.dp)
-            Text(if (quietStart >= 0) "$app · ${s3Clock(quietStart)}" else app, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold), color = S3Ink3, maxLines = 1)
+            if (appPkg != null) AppIcon(appPkg, size = 18.dp)
+            Text(if (quietStart >= 0) "$app · ${s3Clock(quietStart)}" else app, style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = S3Ink2, maxLines = 1)
         }
         Box(
-            Modifier.padding(top = 8.dp).size(62.dp).drawBehind {
+            Modifier.padding(top = 12.dp).size(78.dp).drawBehind {
                 val r = size.minDimension / 2
                 drawCircle(Brush.radialGradient(listOf(S3Gold.copy(alpha = .14f + .22f * glow), Color.Transparent), center, r * 1.6f), r * 1.6f)
                 drawCircle(S3Gold.copy(alpha = .6f), r - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
             },
             contentAlignment = Alignment.Center
-        ) { Image(painterResource(R.drawable.unlure_obj_sprout), contentDescription = null, modifier = Modifier.size(44.dp)) }
+        ) { Image(painterResource(R.drawable.unlure_obj_sprout), contentDescription = null, modifier = Modifier.size(56.dp)) }
         Text(
             if (note.isBlank()) stringResource(R.string.s3_note_empty) else stringResource(R.string.personal_quote, note.trim()),
-            style = MaterialTheme.typography.bodyLarge.storySerif().copy(fontSize = 16.sp, lineHeight = 21.sp, fontStyle = FontStyle.Italic), color = S3Gold2,
+            style = MaterialTheme.typography.bodyLarge.storySerif().copy(fontSize = 20.sp, lineHeight = 26.sp, fontStyle = FontStyle.Italic), color = S3Gold2,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 8.dp).heightIn(min = 21.dp).graphicsLayer {
+            modifier = Modifier.padding(top = 12.dp).heightIn(min = 26.dp).graphicsLayer {
                 alpha = (if (note.isBlank()) .45f else 1f) * (.2f + .8f * rise.value); translationY = (1f - rise.value) * 4.dp.toPx()
             }
         )
-        Text(stringResource(R.string.s3_note_from), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = S3Ink3, modifier = Modifier.padding(top = 2.dp))
+        Text(stringResource(R.string.s3_note_from), style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.5.sp), color = S3Ink3, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -363,13 +364,16 @@ internal fun ColumnScope.S3Pledge(name: String, lines: List<String>, planted: Bo
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         lines.take(3).forEachIndexed { i, line ->
             Row(Modifier.fillMaxWidth().riseIn(i).padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.padding(top = 11.dp).size(6.dp).clip(CircleShape).background(S3Gold))
-                Text(line, style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 19.sp, lineHeight = 25.5.sp, fontWeight = FontWeight.Normal), color = S3Ink)
+                Box(Modifier.padding(top = 12.dp).size(7.dp).clip(CircleShape).background(S3Gold))
+                Text(line, style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 21.5.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal), color = S3Ink)
             }
         }
     }
     val label = stringResource(R.string.s3_pledge_hold)
     val signed = stringResource(R.string.s3_pledge_signed)
+    // The jar in its ring is the page (prototype): as wide as the page allows, up to 300 dp; smaller on short phones.
+    val conf = androidx.compose.ui.platform.LocalConfiguration.current
+    val ring = minOf(conf.screenWidthDp * .76f, (conf.screenHeightDp - 400) * .85f, 300f).coerceAtLeast(200f).dp
     fun finish() {
         if (planted) return
         haptics.celebrate()
@@ -379,7 +383,8 @@ internal fun ColumnScope.S3Pledge(name: String, lines: List<String>, planted: Bo
     Box(
         Modifier
             .align(Alignment.CenterHorizontally)
-            .size(212.dp)
+            .padding(top = 8.dp)
+            .size(ring)
             .clearAndSetSemantics {
                 contentDescription = if (planted) signed else label
                 role = Role.Button
@@ -424,8 +429,8 @@ internal fun ColumnScope.S3Pledge(name: String, lines: List<String>, planted: Bo
                 drawArc(S3Gold, -90f, 360f * progress.value, false, inset, box, style = Stroke(s, cap = StrokeCap.Round))
             }
         }
-        Jar3(R.drawable.unlure_jar3_seed, 186.dp, Modifier.graphicsLayer { alpha = 1f - progress.value })
-        Jar3(R.drawable.unlure_jar3_sapling, 186.dp, Modifier.graphicsLayer { alpha = progress.value; val sc = .96f + .04f * progress.value; scaleX = sc; scaleY = sc })
+        Jar3(R.drawable.unlure_jar3_seed, ring * .9f, Modifier.graphicsLayer { alpha = 1f - progress.value })
+        Jar3(R.drawable.unlure_jar3_sapling, ring * .9f, Modifier.graphicsLayer { alpha = progress.value; val sc = .96f + .04f * progress.value; scaleX = sc; scaleY = sc })
         if (planted) S3Sparks(1, Modifier.fillMaxSize())
     }
     Column(Modifier.fillMaxWidth().heightIn(min = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -442,7 +447,7 @@ internal fun ColumnScope.S3Pledge(name: String, lines: List<String>, planted: Bo
             )
             Text(signed, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = S3Ink2, modifier = Modifier.padding(top = 8.dp))
         } else {
-            Text(if (holding) stringResource(R.string.obg_pledge_keep) else label, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+            Text(if (holding) stringResource(R.string.obg_pledge_keep) else label, style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium),
                 color = if (holding) S3Gold2 else S3Ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {})
         }
     }
@@ -490,18 +495,20 @@ internal fun ColumnScope.S3Unlured(name: String, onDone: () -> Unit) {
         }
         Text(stringResource(R.string.s3_brand).uppercase(appLocale()), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 5.sp, fontWeight = FontWeight.Medium),
             color = S3Gold, modifier = Modifier.padding(top = 18.dp).clearAndSetSemantics {})
-        Text(
+        // Large, on one line, with the name (iPhone build, 3 Dec): it shrinks a little for a long name rather than break.
+        androidx.compose.foundation.text.BasicText(
             buildAnnotatedString {
                 append(stringResource(R.string.s3_unlured_pre).trim() + " ")
                 pushStyle(SpanStyle(color = S3Gold2, fontStyle = FontStyle.Italic)); append(stringResource(R.string.s3_unlured_em)); pop()
                 append(if (name.isBlank()) stringResource(R.string.s3_unlured_post) else stringResource(R.string.s3_unlured_post_name, name.trim()))
             },
-            style = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Normal),
-            color = S3Ink, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp).semantics { contentDescription = spoken; heading() }
+            style = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 50.sp, lineHeight = 56.sp, fontWeight = FontWeight.Normal, color = S3Ink, textAlign = TextAlign.Center),
+            maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 30.sp, maxFontSize = 50.sp, stepSize = 1.sp),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).semantics { contentDescription = spoken; heading() }
         )
-        Text(stringResource(R.string.s3_unlured_sub), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp, lineHeight = 22.sp), color = S3Ink2,
-            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
+        Text(stringResource(R.string.s3_unlured_sub), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 24.sp), color = S3Ink2,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
         Text(stringResource(R.string.s3_unlured_next), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = S3Ink3,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 28.dp))
     }

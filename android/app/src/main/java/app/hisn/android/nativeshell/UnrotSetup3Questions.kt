@@ -137,7 +137,7 @@ internal fun S3PauseCard(line: String, live: Boolean, modifier: Modifier = Modif
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             S3Label(stringResource(R.string.s3_pause_card))
             androidx.compose.animation.Crossfade(line, label = "pause line") {
-                Text(it, style = MaterialTheme.typography.bodyLarge.storySerif().copy(fontSize = 17.sp, lineHeight = 22.sp), color = if (live) S3Ink else S3Ink2)
+                Text(it, style = MaterialTheme.typography.bodyLarge.storySerif().copy(fontSize = 18.5.sp, lineHeight = 24.sp), color = if (live) S3Ink else S3Ink2)
             }
         }
     }
@@ -188,27 +188,29 @@ internal val S3Goals = listOf(
 @Composable
 internal fun ColumnScope.S3GoalsStep(goals: Set<String>, onToggle: (String) -> Unit) {
     val haptics = rememberHisnHaptics()
+    // Tall tiles where the phone is tall (prototype: 148 on a 812 screen), so the page has no dead band.
+    val tile = ((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 640) * .22f + 140f).coerceIn(140f, 176f).dp
     S3QuestionCount(2)
     S3Title(stringResource(R.string.s3_goals_title), stringResource(R.string.s3_goals_title_em))
-    S3AirAbove()
-    Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         S3Goals.chunked(2).forEachIndexed { r, pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEachIndexed { c, (key, art, text) ->
                     val on = key in goals
-                    Box(Modifier.weight(1f).s3PickBurst(on).riseIn(r * 2 + c).heightIn(min = 124.dp).s3Lit(20.dp, on)
-                        .clickable(role = Role.Checkbox) { haptics.tick(); onToggle(key) }.semantics { selected = on }.padding(12.dp)) {
-                        S3Well(art, 60.dp)
-                        S3Seal(on, Modifier.align(Alignment.TopEnd))
-                        Text(stringResource(text.first), style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 18.5.sp, fontWeight = FontWeight.Normal),
-                            color = if (on) S3Gold2 else S3Ink, modifier = Modifier.align(Alignment.BottomStart))
+                    Box(Modifier.weight(1f).s3PickBurst(on).riseIn(r * 2 + c).height(tile).s3Lit(20.dp, on)
+                        .clickable(role = Role.Checkbox) { haptics.tick(); onToggle(key) }.semantics { selected = on }.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 14.dp)) {
+                        S3Obj(art, 84.dp)
+                        S3Seal(on, Modifier.align(Alignment.TopEnd).padding(top = 2.dp))
+                        Text(stringResource(text.first), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+                            color = if (on) S3Gold2 else S3Ink, modifier = Modifier.align(Alignment.BottomStart).padding(start = 2.dp))
                     }
                 }
             }
         }
     }
     S3Changes(S3Goals.filter { it.first in goals }.map { stringResource(it.third.second) }, stringResource(R.string.s3_pick_some), Modifier.padding(top = 12.dp))
-    S3AirBelow()
+    S3Private(stringResource(R.string.s3_only_phone), Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp))
+    Spacer(Modifier.weight(1f))
 }
 
 // ───────────────────────────── Have you tried before ─────────────────────────────
@@ -331,8 +333,10 @@ internal fun S3Step(sign: String, spoken: String, onClick: () -> Unit) {
 internal val S3Feel = listOf("tired" to R.drawable.unlure_obj_moon, "guilty" to R.drawable.unlure_obj_drop, "behind" to R.drawable.unlure_obj_hourglass,
     "anxious" to R.drawable.unlure_obj_wave, "numb" to R.drawable.unlure_obj_dial, "lonely" to R.drawable.unlure_obj_broken, "fine" to R.drawable.unlure_obj_sun)
 
-/** Chips, each with its brass object, room for the person's own word, and the pause screen's line built live. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Chips, each with its brass object, in an even grid of two (owner, 7 Dec: rows of one, two and three
+ * looked untidy), room for the person's own word, and the pause screen's line built live.
+ */
 @Composable
 internal fun ColumnScope.S3FeelStep(feel: Set<String>, own: String, onToggle: (String) -> Unit, onOwn: (String) -> Unit) {
     val haptics = rememberHisnHaptics()
@@ -341,23 +345,58 @@ internal fun ColumnScope.S3FeelStep(feel: Set<String>, own: String, onToggle: (S
     val locale = appLocale()
     S3QuestionCount(6)
     S3Title(stringResource(R.string.s3_feel_title), stringResource(R.string.s3_feel_title_em))
-    S3AirAbove()
-    FlowRow(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        S3Feel.forEach { (key, art) -> S3Chip(stringResource(UnrotAnswers.feelTitle(key)), key in feel, art, burst = true) { haptics.tick(); onToggle(key) } }
-        if (own.isNotBlank()) S3Chip(own, true, R.drawable.unlure_obj_pencil) { haptics.tick(); onOwn("") }
-        else S3Chip(stringResource(R.string.s3_own_words), false, outline = true) { open = !open }
+    val cells = S3Feel.map { (key, art) -> S3Cell(stringResource(UnrotAnswers.feelTitle(key)), key in feel, art) { haptics.tick(); onToggle(key) } } +
+        (if (own.isNotBlank()) S3Cell(own, true, R.drawable.unlure_obj_pencil) { haptics.tick(); onOwn("") }
+         else S3Cell(stringResource(R.string.s3_own_words), false, null, outline = true) { open = !open })
+    Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        cells.chunked(2).forEachIndexed { r, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEachIndexed { c, cell -> S3GridChip(cell, Modifier.weight(1f).riseIn(r * 2 + c)) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
     }
     if (open && own.isBlank()) {
         val add = { val v = draft.trim(); if (v.isNotEmpty()) { onOwn(v.lowercase(locale)); draft = ""; open = false; haptics.tick() } }
         S3Field(draft, { draft = it }, "", stringResource(R.string.s3_feel_own_hint), max = 40, words = false, modifier = Modifier.padding(top = 12.dp), onDone = add,
             trailing = { S3Chip(stringResource(R.string.s3_add), true) { add() } })
     }
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.weight(1f).heightIn(min = 20.dp))
     val words = S3Feel.map { it.first }.filter { it in feel && it != "fine" }.map { stringResource(UnrotAnswers.feelWord(it)) } + listOfNotNull(own.takeIf { it.isNotBlank() })
     val line = if (words.isEmpty()) stringResource(R.string.s3_feel_pause_empty)
         else stringResource(R.string.s3_feel_pause, words.take(2).joinToString(stringResource(R.string.answers_and)))
-    S3PauseCard(line, words.isNotEmpty(), Modifier.padding(bottom = 4.dp))
-    S3AirBelow()
+    S3PauseCard(line, words.isNotEmpty(), Modifier.padding(bottom = 10.dp))
+}
+
+/** One cell of an answer grid: its words, whether it is picked, its brass object, and what a tap does. */
+internal class S3Cell(val text: String, val on: Boolean, val art: Int?, val outline: Boolean = false, val onClick: () -> Unit)
+
+/** A chip that fills its cell of the grid, so every row is the same: object, then words that shrink a little rather than wrap. */
+@Composable
+internal fun S3GridChip(cell: S3Cell, modifier: Modifier = Modifier) {
+    val on = cell.on
+    Row(
+        modifier.s3PickBurst(on, !cell.outline).height(58.dp).clip(CircleShape)
+            .background(if (cell.outline) Color.Transparent else if (on) Color(0x33E7C684) else Color(0xFF1D1D20))
+            .drawWithContent {
+                drawContent()
+                val c = if (on) S3Gold.copy(alpha = .9f) else if (cell.outline) S3Gold.copy(alpha = .45f) else S3Edge
+                drawRoundRect(c, cornerRadius = CornerRadius(size.height / 2, size.height / 2), style = Stroke(1.5.dp.toPx()))
+            }
+            .clickable(role = Role.Checkbox, onClick = cell.onClick).semantics { selected = on }
+            .padding(start = if (cell.art != null) 9.dp else 18.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        if (cell.art != null) Image(painterResource(cell.art), contentDescription = null, modifier = Modifier.size(38.dp))
+        else Text("+", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = S3Gold2, modifier = Modifier.clearAndSetSemantics {})
+        androidx.compose.foundation.text.BasicText(
+            cell.text.removePrefix("+ ").removePrefix("＋ "),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.5.sp, color = if (on || cell.outline) S3Gold2 else S3Ink),
+            maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 16.5.sp, stepSize = .5.sp),
+            modifier = Modifier.weight(1f)
+        )
+    }
 }
 
 // ───────────────────────────── What you will do instead ─────────────────────────────

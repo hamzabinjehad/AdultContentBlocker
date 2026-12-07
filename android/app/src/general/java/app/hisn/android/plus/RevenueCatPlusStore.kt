@@ -13,7 +13,6 @@ import com.revenuecat.purchases.CustomerInfo
 import com.revenuecat.purchases.PackageType
 import com.revenuecat.purchases.PurchaseParams
 import com.revenuecat.purchases.Purchases
-import com.revenuecat.purchases.PurchasesConfiguration
 import com.revenuecat.purchases.getCustomerInfoWith
 import com.revenuecat.purchases.getOfferingsWith
 import com.revenuecat.purchases.interfaces.UpdatedCustomerInfoListener
@@ -25,7 +24,8 @@ import com.revenuecat.purchases.models.Period
 
 /**
  * Unlure Plus through RevenueCat, used when the build carries a RevenueCat key
- * (-PunlureRevenueCatKey). The purchase is still Google Play's; RevenueCat sits in between so that
+ * (-PunlureRevenueCatKey, or -PunlureRevenueCatGalaxyKey in the Galaxy build). The purchase is still the
+ * store's (Google Play, or Samsung in the Galaxy build); RevenueCat sits in between so that
  *  - the paywall test runs from its dashboard: Experiments hands each person an offering, and that
  *    offering's metadata (`design`, `plans`, `gift`) picks the paywall (BUILD.md);
  *  - revenue per test arm is counted for us, with no analytics of our own.
@@ -54,7 +54,7 @@ internal class RevenueCatPlusStore : PlusStore {
         val appContext = context.applicationContext
         app = appContext
         if (!Purchases.isConfigured) {
-            Purchases.configure(PurchasesConfiguration.Builder(appContext, BuildConfig.REVENUECAT_KEY).build())
+            RevenueCatSetup.configure(appContext, BuildConfig.REVENUECAT_KEY)
         }
         Purchases.sharedInstance.updatedCustomerInfoListener = UpdatedCustomerInfoListener { record(appContext, it) }
         Purchases.sharedInstance.getOfferingsWith(onError = { reachableState.value = false }) { offerings ->
@@ -79,7 +79,9 @@ internal class RevenueCatPlusStore : PlusStore {
         if (plan == PlusPlan.LIFETIME) {
             return listOf(PlusOffer(plan, product.price.formatted, 0, product, product.price.amountMicros, product.price.currencyCode))
         }
-        val options = product.subscriptionOptions ?: return emptyList()
+        // Samsung's subscriptions come without Play's options (base plan, offers, tags): one price each.
+        val options = product.subscriptionOptions
+            ?: return listOf(PlusOffer(plan, product.price.formatted, 0, product, product.price.amountMicros, product.price.currencyCode))
         val gift = options.firstOrNull { PlayPlusStore.GIFT_TAG in it.tags && !it.isBasePlan }
         // RevenueCat's own default prefers the longest free trial, which would be the gift month; leave it out.
         val normal = options.filter { !it.isBasePlan && PlayPlusStore.GIFT_TAG !in it.tags }

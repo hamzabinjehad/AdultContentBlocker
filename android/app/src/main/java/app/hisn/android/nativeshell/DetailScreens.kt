@@ -2310,12 +2310,15 @@ fun DetailHost(
         unrotEdition && detail == "notes" -> UnrotNotesScreen(onBack)
         unrotEdition && detail == "webonly" -> UnrotWebOnlyPage(state, onBack)
         unrotEdition && detail == "seedbox" -> UnrotSeedBoxPage(state, onBack)
+        unrotEdition && detail == "streak" -> UnrotStreakPage(state, onBack)
         unrotEdition && detail == "closeglass" -> UnrotCloseGlassPage(state, onBack, onNavigate)
         unrotEdition && detail == "yourday" -> UnrotYourDayPage(state, onBack, onNavigate)
         unrotEdition && detail == "hardhour" -> UnrotHardHourPage(state, onBack)
         unrotEdition && detail == "lines" -> UnrotLinesPage(onBack)
         unrotEdition && detail.startsWith("newrule") -> UnrotRuleSentencePage(state, detail.substringAfter("newrule:", "").ifEmpty { null }, onBack, onNavigate)
         unrotEdition && detail == "plus" -> UnrotPlusScreen(onBack)
+        // The same page, opened because a wait or limit went past the free three (its own Superwall moment).
+        unrotEdition && detail == "plus_rule" -> UnrotPlusScreen(onBack, RemotePaywalls.RULE_LIMIT)
         unrotEdition && detail == app.hisn.android.PlusMoments.ROUTE_GIFT -> UnrotGiftPage(onBack)
         unrotEdition && app.hisn.android.BuildConfig.DEBUG && detail == "wood:preview" -> UnrotWoodPreview(onBack)
         // Unrot has no "Check a site"; an old link opens the lists instead.

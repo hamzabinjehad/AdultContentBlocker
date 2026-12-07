@@ -120,6 +120,8 @@ export async function askBoth(message, appAsk, { force = false } = {}) {
       return app ?? askOwn(message);
     }
     case "removeRule":
+    case "allowPath":
+    case "pauseStyle":
     case "endFocus":
     case "day":
       return askOwn(message);

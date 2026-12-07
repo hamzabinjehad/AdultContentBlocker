@@ -176,3 +176,28 @@ since only the app hears of a slip) unless the Mac app answers `{op: "forest"}` 
 `calendarDay`). The Mac app does not answer that question yet. `unrotPopup` adds
 `privateWindows` (true, false, or null where unknown) and `life.since`; `unrotDay` adds
 `since` and `forest`. Pages take `?at=HH:MM` to draw the tree at another hour, for tests.
+
+## Calm on the first view, and eight ideas from the study (2026-12-06)
+
+Built from `design/unlure-extension-system-2026-12-05` (v5, approved). The study behind it
+is `design/extension-study-2026-12-05`.
+
+| Piece | Where |
+|---|---|
+| Calm on the popup's first view: presets Off, Light, Calm, Bare, a tile per part, keys 1 to 6, Undo for 5 s | `popup.js` `calmSection`, `popup-state.js` `CALM_PRESETS`, `presetOf`, `presetParts` |
+| Focus minutes inside the Focus button; the jar starts a Focus | `popup.js` `focusSection`, `jarReady` |
+| "Still need YouTube?" after 10 minutes in one visit (a visit ends after 30 minutes away); "5 more minutes" asks once more | `page.js` `stillTick`; `unrotPage` answers `still: 10` on a site that pulls; pref `still` |
+| Pages that stay open in a closed site (`/messages`, `/search`), a few per rule | book `allowPath`, `pathAllowed`; popup site view and Today |
+| A pause asks with the breath, a typed line ("I choose to open x.com now", no pasting), or a plain 30 s wait | book `pauseStyle`, rule `style`; `moment.js` `wait` |
+| What you came for: today's pause answers with time and site | book `today.came`; Today "What you came for" |
+| This week against the week before, day by day; days not counted are null | book `weeks()`; Today "This week" |
+| Welcome: "Nothing you browse leaves this computer", and a Pin step read from `chrome.action.getUserSettings` | `welcome.html`, `welcome.js` |
+
+| Type | From | Reply |
+|---|---|---|
+| `unrotCalmSetMany` `{host, parts}` | popup | sets several parts at once (a preset, Undo). `{ ok, calm }` |
+| `unrotAllowPath` `{rule, path, on}` | popup, Today | an `own:` closed rule only; opening a page is refused during a lock. `{ ok, allow }` |
+| `unrotPauseStyle` `{rule, style}` | popup, Today | `breath`, `type` or `wait`, for an `own:` pause. `{ ok, style }` |
+
+The pause answer carries the site only for this browser's own rules (for the journal); the
+Mac app is still told the answer key and the rule, nothing else.

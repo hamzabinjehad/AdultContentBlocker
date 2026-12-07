@@ -35,6 +35,13 @@ export const PULL_HOSTS = Object.freeze(["youtube.com", "reddit.com", "x.com", "
 
 const HOST_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const ANSWERS = ["need", "bored", "break", "habit"];
+/** How a pause asks: the breath flower, a line typed out, or a plain wait. */
+export const PAUSE_STYLES = Object.freeze(["breath", "type", "wait"]);
+/** Pages of a closed site that stay open, like x.com/messages: at most this many, each a path. */
+export const MAX_ALLOWED = 8;
+const PATH_RE = /^\/[a-z0-9_\-]{1,40}(\/[a-z0-9_\-]{1,40}){0,2}$/;
+/** "What you came for" answers kept for today's journal. */
+export const MAX_CAME = 40;
 
 export function emptyBook() {
   return { v: 1, rules: [], nextId: 1, focus: null, day: null, since: null, today: emptyDay(), history: [] };
@@ -42,7 +49,7 @@ export function emptyBook() {
 
 function emptyDay() {
   return { seconds: {}, hours: new Array(24).fill(0), walked: 0, opens: {}, openUntil: {}, snoozes: {}, extra: {},
-           answers: {}, focusSeconds: 0, focusCount: 0 };
+           answers: {}, came: [], focusSeconds: 0, focusCount: 0 };
 }
 
 /** "2026-11-27" in the person's own time zone. */
@@ -65,6 +72,20 @@ function cleanHost(raw) {
 }
 
 const covers = (entry, host) => host === entry || host.endsWith(`.${entry}`);
+
+/** "/messages" from "/Messages/" or "messages"; null for anything else. */
+export function cleanPath(raw) {
+  if (typeof raw !== "string") return null;
+  const path = `/${raw.trim().toLowerCase().replace(/^\/+|\/+$/g, "")}`;
+  return PATH_RE.test(path) ? path : null;
+}
+
+/** Whether a page's path is one of a closed rule's open pages: the page itself or below it. */
+export function pathAllowed(allow, path) {
+  if (!Array.isArray(allow) || typeof path !== "string") return false;
+  const here = path.toLowerCase().replace(/\/+$/, "") || "/";
+  return allow.some((open) => here === open || here.startsWith(`${open}/`));
+}
 const total = (day) => Object.values(day.seconds).reduce((n, s) => n + s, 0);
 
 /** A book read back from storage, repaired: anything malformed is dropped, never trusted. */
@@ -83,7 +104,10 @@ export function cleanBook(raw) {
     if (rule.kind === "closed") {
       if (!Number.isFinite(rule.until)) continue;
       next.until = rule.until;
+      const allow = [...new Set((Array.isArray(rule.allow) ? rule.allow : []).map(cleanPath).filter(Boolean))].slice(0, MAX_ALLOWED);
+      if (allow.length) next.allow = allow;
     }
+    if (rule.kind === "wait" && PAUSE_STYLES.includes(rule.style) && rule.style !== "breath") next.style = rule.style;
     book.rules.push(next);
   }
   book.nextId = Number.isInteger(raw.nextId) && raw.nextId > 0 ? raw.nextId : book.rules.length + 1;
@@ -101,6 +125,8 @@ export function cleanBook(raw) {
     walked: Number.isFinite(day.walked) && day.walked > 0 ? Math.round(day.walked) : 0,
     opens: numbers(day.opens), openUntil: numbers(day.openUntil), snoozes: numbers(day.snoozes), extra: numbers(day.extra),
     answers: numbers(day.answers),
+    came: (Array.isArray(day.came) ? day.came : []).filter((c) => c && Number.isFinite(c.at) && ANSWERS.includes(c.answer))
+      .slice(-MAX_CAME).map((c) => ({ at: c.at, answer: c.answer, ...(cleanHost(c.host) ? { host: cleanHost(c.host) } : {}) })),
     focusSeconds: Number.isFinite(day.focusSeconds) && day.focusSeconds > 0 ? day.focusSeconds : 0,
     focusCount: Number.isFinite(day.focusCount) && day.focusCount > 0 ? Math.round(day.focusCount) : 0 };
   book.history = (Array.isArray(raw.history) ? raw.history : [])
@@ -164,14 +190,17 @@ export function snoozeDelay(snoozesToday) {
   return Math.min(600, 30 * 2 ** Math.min(6, Math.max(0, Math.round(Number(snoozesToday) || 0))));
 }
 
-function decide(book, host, now) {
+function decide(book, host, now, path = "/") {
   if (!host) return { ok: true, action: "allow" };
   if (book.focus && book.focus.until > now && pulls(book, host)) {
     return { ok: true, action: "block", reason: "focus", rule: `${OWN_PREFIX}focus`, ruleName: "Focus", until: book.focus.until, local: true };
   }
   for (const rule of rulesFor(book, host)) {
     const base = { ok: true, rule: rule.id, ruleName: ruleName(rule), local: true };
-    if (rule.kind === "closed") return { ...base, action: "block", reason: "blocked", until: rule.until };
+    if (rule.kind === "closed") {
+      if (pathAllowed(rule.allow, path)) continue;
+      return { ...base, action: "block", reason: "blocked", until: rule.until };
+    }
     if (rule.kind === "limit") {
       const used = usedOn(book, rule.host);
       const allowed = rule.limitSeconds + (book.today.extra[rule.id] ?? 0);
@@ -183,7 +212,8 @@ function decide(book, host, now) {
     }
     if (rule.kind === "wait") {
       if ((book.today.openUntil[rule.id] ?? 0) > now) continue;
-      return { ...base, action: "wait", seconds: waitSeconds(book.today.opens[rule.id]), openMinutes: OPEN_MINUTES };
+      return { ...base, action: "wait", seconds: waitSeconds(book.today.opens[rule.id]), openMinutes: OPEN_MINUTES,
+               style: rule.style ?? "breath" };
     }
   }
   return { ok: true, action: "allow" };
@@ -199,8 +229,11 @@ function site(book, host, now) {
     ok: true, host, local: true, todaySeconds: today, distracting: filed !== null,
     rule: rule ? { id: rule.id, name: "", kind: rule.kind,
                    ...(rule.kind === "limit" ? { limitSeconds: rule.limitSeconds + (book.today.extra[rule.id] ?? 0) } : {}),
-                   ...(rule.kind === "closed" ? { until: rule.until } : {}) } : null,
-    rules: rules.map((r) => ({ id: r.id, kind: r.kind, ...(r.limitSeconds ? { limitSeconds: r.limitSeconds } : {}) })),
+                   ...(rule.kind === "closed" ? { until: rule.until, allow: rule.allow ?? [] } : {}),
+                   ...(rule.kind === "wait" ? { style: rule.style ?? "breath" } : {}) } : null,
+    rules: rules.map((r) => ({ id: r.id, kind: r.kind, ...(r.limitSeconds ? { limitSeconds: r.limitSeconds } : {}),
+                               ...(r.kind === "wait" ? { style: r.style ?? "breath" } : {}),
+                               ...(r.kind === "closed" ? { allow: r.allow ?? [] } : {}) })),
     walkedAway: book.today.walked,
     focus: book.focus && book.focus.until > now ? { title: null, until: book.focus.until } : null,
   };
@@ -217,10 +250,15 @@ function addRule(book, message, now) {
     rule.limitSeconds = minutes * 60;
   }
   if (message.kind === "closed") rule.until = nextMidnight(now);
+  if (message.kind === "wait" && message.style != null) {
+    if (!PAUSE_STYLES.includes(message.style)) return { book, reply: { ok: false, reason: "bad-style" } };
+    if (message.style !== "breath") rule.style = message.style;
+  }
   // One rule of each kind per host: a second limit replaces the first.
   const same = book.rules.find((r) => r.host === host && r.kind === rule.kind);
   if (same) {
-    rule = { ...rule, id: same.id, createdAt: same.createdAt };
+    // Closing a closed site again keeps the pages already left open.
+    rule = { ...rule, id: same.id, createdAt: same.createdAt, ...(same.allow ? { allow: same.allow } : {}) };
     return { book: { ...book, rules: book.rules.map((r) => (r === same ? rule : r)) }, reply: { ok: true, queued: false, rule: rule.id } };
   }
   if (book.rules.length >= MAX_RULES) return { book, reply: { ok: false, reason: "too-many" } };
@@ -235,6 +273,21 @@ function bump(map, key, by = 1) {
 /** Whole days since this browser began keeping its book. Never negative, whatever the clock does. */
 export function daysKept(book, now) {
   return Number.isFinite(book?.since) ? Math.max(0, Math.floor((now - book.since) / 86400000)) : 0;
+}
+
+/**
+ * Two weeks side by side: the last seven days (today last) and the seven
+ * before, in seconds. A day this browser did not count is null, never 0.
+ */
+export function weeks(book, now) {
+  const kept = new Map(book.history.map((h) => [h.day, h.total]));
+  if (book.day) kept.set(book.day, Math.round(total(book.today)));
+  const at = (back) => {
+    const d = new Date(now);
+    const key = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back, 12).getTime());
+    return { day: key, seconds: kept.has(key) ? kept.get(key) : null };
+  };
+  return { now: [6, 5, 4, 3, 2, 1, 0].map(at), before: [13, 12, 11, 10, 9, 8, 7].map(at) };
 }
 
 /** One day for the "Your day" page. */
@@ -252,13 +305,15 @@ export function dayView(book, now) {
   const answers = { ...book.today.answers };
   for (const h of book.history.slice(-6)) for (const key of ANSWERS) if (h.answers?.[key]) answers[key] = (answers[key] ?? 0) + h.answers[key];
   return {
-    ok: true, day: book.day, days: daysKept(book, now), since: Number.isFinite(book.since) ? book.since : null, totalSeconds: Math.round(total(book.today)), sites, hours,
+    ok: true, came: book.today.came.map((c) => ({ ...c })), weeks: weeks(book, now),
+    day: book.day, days: daysKept(book, now), since: Number.isFinite(book.since) ? book.since : null, totalSeconds: Math.round(total(book.today)), sites, hours,
     peakHour: hours[peak] > 0 ? peak : null, walked: book.today.walked,
     focusSeconds: Math.round(book.today.focusSeconds), focusCount: book.today.focusCount,
     weekAgoSeconds: before ? before.total : null, answers7: answers,
     history: book.history.slice(-6).map((h) => ({ day: h.day, total: h.total, walked: h.walked })),
     rules: book.rules.map((r) => ({ id: r.id, host: r.host, kind: r.kind, ...(r.limitSeconds ? { limitSeconds: r.limitSeconds } : {}),
-                                    ...(r.until ? { until: r.until } : {}) })),
+                                    ...(r.until ? { until: r.until } : {}), ...(r.allow ? { allow: [...r.allow] } : {}),
+                                    ...(r.kind === "wait" ? { style: r.style ?? "breath" } : {}) })),
     focus: book.focus && book.focus.until > now ? { until: book.focus.until } : null,
   };
 }
@@ -280,8 +335,8 @@ export function handle(input, message, now) {
         ...(focusOn ? { focusUntil: book.focus.until } : {}), ...(focusOn && book.focus.app ? { focusApp: true } : {}) } };
     }
     case "decide": {
-      const match = /^https?:\/\/(?:[^\/?#@]*@)?([^\/?#:]+)/i.exec(String(message.url ?? ""));
-      return { book, reply: decide(book, match ? cleanHost(match[1]) : null, now) };
+      const match = /^https?:\/\/(?:[^\/?#@]*@)?([^\/?#:]+)(?::\d+)?(\/[^?#]*)?/i.exec(String(message.url ?? ""));
+      return { book, reply: decide(book, match ? cleanHost(match[1]) : null, now, match?.[2] || "/") };
     }
     case "site": {
       const host = cleanHost(message.host);
@@ -319,7 +374,31 @@ export function handle(input, message, now) {
       return { book: { ...book, today: { ...book.today, walked: book.today.walked + 1 } }, reply: { ok: true } };
     case "answer": {
       if (!ANSWERS.includes(message.answer)) return { book, reply: { ok: false, reason: "bad-answer" } };
-      return { book: { ...book, today: { ...book.today, answers: bump(book.today.answers, message.answer) } }, reply: { ok: true } };
+      // Today's journal: when, which site, what for. It stays in this browser.
+      const host = cleanHost(message.host);
+      const came = [...book.today.came, { at: now, answer: message.answer, ...(host ? { host } : {}) }].slice(-MAX_CAME);
+      return { book: { ...book, today: { ...book.today, answers: bump(book.today.answers, message.answer), came } }, reply: { ok: true } };
+    }
+    case "allowPath": {
+      // A page of a closed site left open (or closed again). The worker refuses opening one during a lock.
+      const rule = book.rules.find((r) => r.id === message.rule && r.kind === "closed");
+      if (!rule) return { book, reply: { ok: false, reason: "no-rule" } };
+      const path = cleanPath(message.path);
+      if (!path || typeof message.on !== "boolean") return { book, reply: { ok: false, reason: "bad-path" } };
+      const now0 = rule.allow ?? [];
+      const allow = message.on ? [...new Set([...now0, path])] : now0.filter((p) => p !== path);
+      if (allow.length > MAX_ALLOWED) return { book, reply: { ok: false, reason: "too-many" } };
+      const next = { ...rule };
+      if (allow.length) next.allow = allow; else delete next.allow;
+      return { book: { ...book, rules: book.rules.map((r) => (r === rule ? next : r)) }, reply: { ok: true, allow } };
+    }
+    case "pauseStyle": {
+      const rule = book.rules.find((r) => r.id === message.rule && r.kind === "wait");
+      if (!rule) return { book, reply: { ok: false, reason: "no-rule" } };
+      if (!PAUSE_STYLES.includes(message.style)) return { book, reply: { ok: false, reason: "bad-style" } };
+      const next = { ...rule };
+      if (message.style === "breath") delete next.style; else next.style = message.style;
+      return { book: { ...book, rules: book.rules.map((r) => (r === rule ? next : r)) }, reply: { ok: true, style: message.style } };
     }
     case "open": {
       if (message.what === "focus") {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unlure's streak fire on the home screen: the fire and the number, drawn as one picture (StreakFireWidget). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_fire_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_fire"
+    android:padding="8dp">
+
+    <ImageView
+        android:id="@+id/widget_fire_art"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_streak_fire_preview" />
+</FrameLayout>

@@ -1389,7 +1389,7 @@ struct HisnComeBackView: View {
     @Environment(\.hisnLook) private var look
     let onClose: () -> Void
     var onBlockPage: () -> Void = {}
-    /// A single slip keeps every night; falling back into the habit for days gets a fuller plan. Neither resets the count.
+    /// A single slip keeps the nights (only the day restarts); the habit back gets a fuller plan and restarts them.
     @State private var habit = false
     var body: some View {
         ZStack {
@@ -1411,13 +1411,22 @@ struct HisnComeBackView: View {
                         kindButton(ia("Back in the habit", "رجعتُ إلى العادة"), ia("Several days in a row", "أيامًا متتالية"), on: habit) { habit = true }
                     }
                     VStack(spacing: 6) {
-                        Text(habit ? ia("The nights you kept", "لياليك التي حفظتها") : ia("You are not back at zero", "لم ترجع إلى الصفر"))
+                        // A lone slip (zalla) restarts only today; the habit back, or a second slip within 30 days, restarts the nights.
+                        let zalla = HisnJourney.wouldBeZalla(habit: habit)
+                        Text(zalla ? ia("You are not back at zero", "لم ترجع إلى الصفر") : ia("Your nights start again", "لياليك تبدأ من جديد"))
                             .font(HisnFont.body(12.5, .bold)).foregroundColor(look.helpInk.opacity(0.7))
-                        Text("\(HisnJourney.nights)").font(.system(size: 46, weight: .bold, design: .rounded)).foregroundColor(look.helpInk)
-                        Text(habit ? ia("What passed of your nights stays yours. Don't ask for ninety days now; ask for today only.",
-                                        "ما مضى من لياليك باقٍ لك. لا تطلب تسعين يومًا الآن، اطلب اليوم فقط.")
-                                   : ia("One slip does not wipe out the road. What passed of your nights stays yours; get up now.",
-                                        "زلّة واحدة لا تمحو الطريق. ما مضى من لياليك باقٍ لك، فقُم الآن."))
+                        if zalla && HisnJourney.nights > 0 {
+                            Text("\(HisnJourney.nights)").font(.system(size: 46, weight: .bold, design: .rounded)).foregroundColor(look.helpInk)
+                        } else {
+                            Text(ia("Your first night starts tonight", "أولى لياليك تبدأ الليلة")).font(HisnFont.body(22, .semibold)).foregroundColor(look.helpInk)
+                                .multilineTextAlignment(.center).padding(.vertical, 8)
+                        }
+                        Text(zalla ? ia("One slip does not wipe out the road. Only today starts again; get up now.",
+                                        "زلّة واحدة لا تمحو الطريق. اليوم وحده يبدأ من جديد، فقُم الآن.")
+                             : habit ? ia("This is the habit, not one slip, so the count starts again. Don't ask for ninety days now; ask for today only.",
+                                          "هذه عادة لا زلّة، فالعدّ يبدأ من جديد. لا تطلب تسعين يومًا الآن، اطلب اليوم فقط.")
+                             : ia("A second slip within 30 days is the habit, not one slip, so the count starts again. Ask for today only.",
+                                  "زلّة ثانية خلال ثلاثين يومًا عادةٌ لا زلّة، فالعدّ يبدأ من جديد. اطلب اليوم فقط."))
                             .font(HisnFont.body(13)).foregroundColor(look.helpInk).multilineTextAlignment(.center)
                     }
                     .padding(16).frame(maxWidth: .infinity).background(panel)
@@ -1437,7 +1446,7 @@ struct HisnComeBackView: View {
                     HisnQuote(text: "والصحيح أن من التائبين من لا يعود إلى درجته، ومنهم من يعود إلى أعلى منها فيصير خيرًا مما كان قبل الذنب.",
                               source: ia("Ibn Taymiyya, in Tazkiyat al-Nufūs, p. 119", "ابن تيمية، في تزكية النفوس، ص 119"), ink: look.helpInk)
                     Button(ia("Block the page where I slipped", "احجب الصفحة التي زللت فيها")) {
-                        HisnJourney.setSlipped(HisnJourney.today, true)
+                        HisnJourney.markSlip(habit: habit)
                         onBlockPage()
                     }
                     .font(HisnFont.body(15, .semibold)).foregroundColor(look.helpInk)
@@ -1445,7 +1454,7 @@ struct HisnComeBackView: View {
                     .overlay(Capsule().stroke(look.helpInk, lineWidth: 1.5))
                     .buttonStyle(.plain)
                     HisnPrimaryButton(label: ia("I'm coming back", "سأعود"), color: look.help) {
-                        HisnJourney.setSlipped(HisnJourney.today, true)
+                        HisnJourney.markSlip(habit: habit)
                         onClose()
                     }
                 }

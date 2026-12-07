@@ -163,7 +163,7 @@ private val Fitted = setOf(Step.Hello, Step.Sees, Step.Plant, Step.Grown, Step.N
     Step.Feel, Step.Instead, Step.Unlure, Step.Sort, Step.Firm, Step.FirstDay, Step.Unlured, Step.Wave, Step.Hard, Step.Solve, Step.Notify, Step.Plan, Step.Tricks, Step.Glass, Step.Expect, Step.Cost)
 
 /** The height, in dp, that a fitted page needs before anything is cut off (measured on a 360 x 640 screen, 3 Dec). */
-private val FitNeeds = mapOf(Step.Sees to 540, Step.Goals to 540, Step.When to 580, Step.Sleep to 560, Step.Feel to 590, Step.Instead to 700,
+private val FitNeeds = mapOf(Step.Sees to 540, Step.Goals to 600, Step.When to 580, Step.Sleep to 560, Step.Feel to 630, Step.Instead to 700,
     Step.Start to 560, Step.Solve to 480, Step.Expect to 550, Step.FirstDay to 560, Step.Tried to 470, Step.Name to 420, Step.Unlured to 420)
 
 /** Scrolling pages whose body shares the free height under the title instead of hanging at the top. */
@@ -603,7 +603,6 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     val skipWord = stringResource(R.string.s3_skip)
     val secondary: Pair<String, () -> Unit>? = if (quick) null else when (step) {
         // The short way, for those who want protection first: the switches, the apps, the first tree.
-        Step.Hello -> stringResource(R.string.s3_short_setup) to { quick = true; quiet = "none"; rememberPath(context, "quick"); go(Step.Switches) }
         Step.Name, Step.Goals, Step.Tried, Step.When, Step.Sleep, Step.Feel, Step.Instead -> skipWord to { next(skip = true) }
         Step.Start -> if (!usageOn) stringResource(R.string.s3_start_real) to { actions.request("usage") } else null
         Step.Notify -> stringResource(R.string.notify_not_now) to { if (!notifyGoing) next(skip = true) }
@@ -675,6 +674,11 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     ) {
         if (step == Step.Hello) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // The short way, for those who want protection first (the switches, the apps, the first tree).
+                // The prototype has no link under the button, so it waits up here, quiet.
+                if (!quick) TextButton(onClick = { quick = true; quiet = "none"; rememberPath(context, "quick"); go(Step.Switches) }) {
+                    Text(stringResource(R.string.s3_short_setup), color = S3Ink2)
+                }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = actions::completeSetup) { Text(stringResource(R.string.unrot_setup_skip)) }
             }
@@ -794,7 +798,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                         onGo = { firmAt = it }, onSet = { reactTo(R.string.s3_firm_set) })
                     Step.Try -> TryStep(chosen.toList(), labels, strengths) { preview = it }
                     Step.Quiet -> QuietStep(quiet, hint = if (sleepSet && quiet == "${((bed - 30) % 1440 + 1440) % 1440},$wake") stringResource(R.string.s3_quiet_from_bed, s3Clock(bed))
-                        else quietHint(goals, whenKey, point)) { quiet = it; quietTouched = true }
+                        else quietHint(goals, whenKey, point).takeIf { !quietTouched }) { quiet = it; quietTouched = true }
                     Step.Note -> S3Note(note, { note = it }, quietStart = quietWindow(if (chosen.isEmpty()) "none" else quiet).first, appPkg = topApp, appLabel = topApp?.let { labels[it] ?: it },
                         ideas = s3NoteIdeas(name, S3Instead.map { it.first }.firstOrNull { it in instead }, s3OwnList(insteadOwn).firstOrNull()?.lowercase(appLocale()) ?: "", S3Feel.map { it.first }.firstOrNull { it in feel && it != "fine" }, feelOwn))
                     Step.Plan -> {
@@ -856,6 +860,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         }
         if (step == Step.Plant && !seedPlanted) Text(stringResource(R.string.s3_plant_fine), style = MaterialTheme.typography.bodySmall, color = S3Ink3,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp))
+        if (step == Step.Hello) S3TrustLine(Modifier.padding(bottom = 12.dp))
         if (primary != null) {
             PillButton(
                 text = primary,
@@ -866,7 +871,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         } else {
             Spacer(Modifier.height(16.dp))
         }
-        if (step == Step.Hello) S3TrustLine(Modifier.padding(bottom = 12.dp))
+        if (step == Step.Hello) Spacer(Modifier.height(10.dp))
     }
     }
 }
@@ -983,7 +988,7 @@ private fun WhySheet(step: String, onDismiss: () -> Unit) {
         "Quiet" -> R.string.why_quiet
         "Note" -> R.string.why_note
         "Switches", "Plan" -> R.string.why_switches
-        "Notify" -> R.string.why_notify
+        "Notify" -> R.string.s3_why_notify
         "Test" -> R.string.why_test
         else -> R.string.why_hold
     }
@@ -1109,7 +1114,7 @@ private fun AppsStep(
             .padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        S3Coin18(44.dp)
+        S3AdultEye(48.dp)
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.unrot_setup_adult_title), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -1137,23 +1142,26 @@ private fun TryStep(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QuietStep(selected: String, hint: String? = null, onSelect: (String) -> Unit) {
-    S3Title(stringResource(R.string.unrot_setup_quiet_title), stringResource(R.string.s3_quiet_em), Modifier.padding(top = 8.dp))
+    S3Title(stringResource(R.string.unrot_setup_quiet_title), stringResource(R.string.s3_quiet_em), Modifier.padding(top = 8.dp), size = 36.sp)
     val (start, end) = quietWindow(selected)
     val off = start < 0
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // As wide as the page allows (prototype: the dial fills most of the width).
+        val dial = minOf(maxWidth * .9f, 340.dp)
         Box(Modifier.alpha(if (off) 0.35f else 1f)) {
             QuietDial(
                 start = if (off) 22 * 60 else start,
                 end = if (off) 7 * 60 else end,
                 onChange = { s, e -> onSelect("$s,$e") },
+                size = dial,
                 rich = true
             )
         }
     }
     if (hint != null && !off) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(hint, style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp), color = S3Gold2, textAlign = TextAlign.Center,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(S3Gold.copy(alpha = .10f)).padding(horizontal = 14.dp, vertical = 7.dp))
+            Text(hint, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp), color = S3Gold2, textAlign = TextAlign.Center,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(S3Gold.copy(alpha = .14f)).padding(horizontal = 16.dp, vertical = 8.dp))
         }
     }
     FlowRow(

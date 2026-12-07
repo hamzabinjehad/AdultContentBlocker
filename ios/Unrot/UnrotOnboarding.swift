@@ -632,7 +632,11 @@ struct UnrotOnboarding: View {
         case .unlured: go(.firstDay)
         case .firstDay:
             // Plus is offered once, at the very end (UnrotPlus.swift). Builds with no shop skip it.
-            if UnrotPlusStore.selling && !UnrotPlusStore.shared.active { plusOffer = true } else { finish() }
+            if UnrotPlusStore.selling && !UnrotPlusStore.shared.active {
+                // A remote paywall first when the build has one (UnlureRemotePaywall), else the app's own.
+                UnlureRemotePaywall.present(placement: .setupDone, onNative: { plusOffer = true },
+                                            onClosed: { _ in finish() })
+            } else { finish() }
         case .test: go(.done)
         }
     }

@@ -211,8 +211,12 @@ enum ShieldTextPolicy {
         // Unrot's Focus closes the feed apps on purpose for a while: say so,
         // with no pause button, until it ends.
         if let until = defaults?.double(forKey: focusUntilKey), until > now.timeIntervalSince1970 {
+            let start = defaults?.double(forKey: focusStartKey) ?? 0
             return focusCopy(until: Date(timeIntervalSince1970: until),
-                             language: language(defaults: defaults, preferredLanguages: preferredLanguages))
+                             language: language(defaults: defaults, preferredLanguages: preferredLanguages),
+                             appName: appName, intention: defaults?.string(forKey: focusForKey),
+                             minutesIn: start > 0 ? max(0, Int(now.timeIntervalSince1970 - start) / 60) : nil,
+                             open: defaults?.bool(forKey: focusOpenKey) ?? false)
         }
         #endif
         let config = configuration(in: defaults)
@@ -233,8 +237,18 @@ enum ShieldTextPolicy {
     #if UNROT
     /// Where Unrot's app keeps the end of a running Focus (UnrotStore.Key.focusUntil).
     static let focusUntilKey = "unrot.focus.until"
+    /// Focus, unlimited (UnrotStore.Key.focusFor/focusStart/focusOpen): what it is for, when it began, ∞ or rounds.
+    static let focusForKey = "unrot.focus.for"
+    static let focusStartKey = "unrot.focus.start"
+    static let focusOpenKey = "unrot.focus.open"
 
-    static func focusCopy(until: Date, language: Language) -> Copy {
+    /// "48 m", "1 h 12 m" (FocusText.short in the app).
+    static func focusShort(minutes: Int) -> String {
+        minutes < 1 ? "<1 m" : minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) m" : "\(minutes) m"
+    }
+
+    static func focusCopy(until: Date, language: Language, appName: String? = nil, intention: String? = nil,
+                          minutesIn: Int? = nil, open: Bool = false) -> Copy {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: language == .arabic ? "ar" : "en")
         formatter.timeStyle = .short
@@ -242,6 +256,13 @@ enum ShieldTextPolicy {
         let time = formatter.string(from: until)
         switch language {
         case .english:
+            // Focus, unlimited's cover: "Instagram is resting · 48 m into Study · until 21:40".
+            if let minutesIn {
+                let into = "\(focusShort(minutes: minutesIn)) into \(intention ?? "Focus")"
+                return Copy(title: appName.map { "\($0) is resting" } ?? "Focus is on",
+                            subtitle: open ? into : "\(into) · until \(time)",
+                            primaryButton: "Back to focus")
+            }
             return Copy(title: "Focus is on",
                         subtitle: "You closed your feeds until \(time). This is the time you asked for.",
                         primaryButton: "Close")

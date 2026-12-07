@@ -505,6 +505,12 @@
 			path = "HisnTests/DNSFilterTests.swift";
 			sourceTree = "<group>";
 		};
+		7DD41C17F14C3F77011EECD7  = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "HisnTests/HisnNightsTests.swift";
+			sourceTree = "<group>";
+		};
 		70D2542A9C31E92FB3406754  = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -891,6 +897,7 @@
 				AA7435CE49B19E8A74589018,
 				3121358B9829FA8B92F7CC6D,
 				F5D9215D6261F976DD1DD549,
+				7DD41C17F14C3F77011EECD7,
 				70D2542A9C31E92FB3406754,
 				663781E64B80A15C0EE27C59,
 				1A8B5976E8468D0F3F208589,
@@ -3523,6 +3530,10 @@
 			isa = PBXBuildFile;
 			fileRef = C3131D928571E765E1C68A6B;
 		};
+		F77A5836758F1A252B72D834  = {
+			isa = PBXBuildFile;
+			fileRef = 7DD41C17F14C3F77011EECD7;
+		};
 		59C5F51CCE4172371A75875E  = {
 			isa = PBXBuildFile;
 			fileRef = 7164AD19C122B8FA8BC1D8E7;
@@ -3546,6 +3557,7 @@
 				5F8EFD2C985ADC25D6B07852,
 				BAF35238AB9BA4E408714B9D,
 				B0EA122B0E2B4D31234AFF4A,
+				F77A5836758F1A252B72D834,
 				59C5F51CCE4172371A75875E,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

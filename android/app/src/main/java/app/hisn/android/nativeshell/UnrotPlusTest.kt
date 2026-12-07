@@ -22,18 +22,37 @@ internal object PlusTest {
     private const val PREFS = "unrot_plus"
     private const val SEED = "test.seed"
     private const val FORCE = "test.force"
+    private const val PLACED = "test.placed"
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** The arm for this person: RevenueCat's word for each key it names, the phone's own split for the rest. */
-    fun placement(context: Context, metadata: Map<String, String>): Placement {
-        val local = local(context)
+    /**
+     * The arm for this person: RevenueCat's word for each key it names, the phone's own split for the
+     * rest. With [keep], the answer is saved and every later visit shows the same arm (as on iPhone),
+     * so nobody sees two designs or is counted in two arms.
+     */
+    fun placement(context: Context, metadata: Map<String, String>, keep: Boolean = true): Placement {
         val forced = if (app.hisn.android.BuildConfig.DEBUG) parse(prefs(context).getString(FORCE, null)) else emptyMap()
+        if (forced.isEmpty()) saved(context)?.let { return it }
+        val local = local(context)
         val given = metadata + forced
-        return Placement(
+        val placed = Placement(
             design = Design.entries.firstOrNull { it.name.equals(given["design"], ignoreCase = true) } ?: local.design,
             plans = Plans.entries.firstOrNull { it.key.equals(given["plans"], ignoreCase = true) } ?: local.plans,
             gift = Gift.entries.firstOrNull { it.key.equals(given["gift"], ignoreCase = true) } ?: local.gift
+        )
+        if (keep && forced.isEmpty()) prefs(context).edit().putString(PLACED, "${placed.design.name},${placed.plans.key},${placed.gift.key}").apply()
+        return placed
+    }
+
+    /** The arm saved the first time a paywall was shown, or null before that. */
+    fun saved(context: Context): Placement? {
+        val parts = prefs(context).getString(PLACED, null)?.split(',') ?: return null
+        if (parts.size != 3) return null
+        return Placement(
+            Design.entries.firstOrNull { it.name == parts[0] } ?: return null,
+            Plans.entries.firstOrNull { it.key == parts[1] } ?: return null,
+            Gift.entries.firstOrNull { it.key == parts[2] } ?: return null
         )
     }
 

@@ -1,5 +1,7 @@
 package app.hisn.android
 
+import app.hisn.android.nativeshell.Wins
+import app.hisn.android.nativeshell.whyLabel
 import app.hisn.android.nativeshell.UnrotStoneButton
 import app.hisn.android.nativeshell.UnrotGoldButton
 import app.hisn.android.nativeshell.ShieldInRing
@@ -188,7 +190,7 @@ class BlockActivity : ComponentActivity() {
             Reason.LIMIT -> if (label != null) stringResource(R.string.block_limit_title, label)
                 else stringResource(R.string.block_limit_title_generic)
             Reason.QUIET -> stringResource(R.string.block_quiet_title)
-            Reason.FOCUS -> stringResource(R.string.block_focus_title)
+            Reason.FOCUS -> if (!Edition.islamic && label != null) stringResource(R.string.ff_resting, label) else stringResource(R.string.block_focus_title)
             Reason.APP -> if (label != null) stringResource(R.string.block_app_title, label)
                 else stringResource(R.string.block_app_title_generic)
             Reason.PAGE_WORD, Reason.PAGE_VISUAL -> stringResource(R.string.block_page_title)
@@ -200,7 +202,13 @@ class BlockActivity : ComponentActivity() {
             Reason.LIMIT -> stringResource(R.string.block_limit_body)
             Reason.QUIET -> if (label != null && reopens != null) stringResource(R.string.block_quiet_body, label, reopens)
                 else stringResource(R.string.block_quiet_body_generic)
-            Reason.FOCUS -> {
+            Reason.FOCUS -> if (!Edition.islamic && FocusSession.active(this)) {
+                // Focus, unlimited: the time already given and what it is for, in the person's own word.
+                val inMs = FocusSession.focused(this)
+                val why = FocusSession.why(this)
+                if (why.isNotEmpty()) stringResource(R.string.ff_into, Wins.short(inMs), whyLabel(why))
+                else stringResource(R.string.ff_into_plain, Wins.short(inMs))
+            } else {
                 val ends = FocusSession.until(androidx.compose.ui.platform.LocalContext.current)
                 if (ends > 0L) stringResource(R.string.block_focus_body, java.time.Instant.ofEpochMilli(ends)
                     .atZone(java.time.ZoneId.systemDefault()).toLocalTime()
@@ -319,6 +327,12 @@ class BlockActivity : ComponentActivity() {
                 if (reason == Reason.PAGE_WORD || reason == Reason.PAGE_VISUAL) {
                     UnrotGoldButton(stringResource(R.string.block_breathe), icon = R.drawable.unrot_3d_pause, onClick = breathe)
                     UnrotStoneButton(stringResource(R.string.block_back)) { haptics.confirm(); goHome() }
+                } else if (reason == Reason.FOCUS && !Edition.islamic && FocusSession.active(this@BlockActivity)) {
+                    // Back to focus counts one pull held; the one 2-minute pass lets this app open without ending the session.
+                    UnrotGoldButton(stringResource(R.string.ff_back_focus)) { haptics.confirm(); FocusSession.pullHeld(this@BlockActivity); goHome() }
+                    if (app != null && FocusSession.passOffered(this@BlockActivity)) {
+                        UnrotStoneButton(stringResource(R.string.ff_pass)) { haptics.tap(); if (FocusSession.usePass(this@BlockActivity, app)) finish() }
+                    } else UnrotStoneButton(stringResource(R.string.block_breathe), onClick = breathe)
                 } else {
                     UnrotGoldButton(stringResource(R.string.block_back)) { haptics.confirm(); goHome() }
                     UnrotStoneButton(stringResource(R.string.block_breathe), onClick = breathe)

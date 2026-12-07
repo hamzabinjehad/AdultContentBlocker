@@ -28,6 +28,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -169,31 +173,54 @@ internal fun Jar3(art: Int, size: Dp, modifier: Modifier = Modifier, description
     Image(painterResource(art), contentDescription = description, modifier = modifier.requiredSize(size).jarFade())
 }
 
-/** The gold "18+" coin: the picture for adult content, so the word never has to be printed large. */
+/**
+ * A brass object shown whole and free-standing (prototype `.bobj`): no tile, no crop, a soft gold
+ * light on the floor under it. [art] null is adult content: the brass eye with a gold strike.
+ */
 @Composable
-internal fun S3Coin18(size: Dp, modifier: Modifier = Modifier) {
+internal fun S3Obj(art: Int?, size: Dp = 56.dp, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(size).drawBehind {
-            drawCircle(Brush.verticalGradient(listOf(Color(0xFFF6DFA6), Color(0xFFB8893A))))
-            drawCircle(Color(0xFF17130A), radius = this.size.minDimension * .40f)
-            drawCircle(Color(0x66FFF3CF), radius = this.size.minDimension * .40f, style = Stroke(this.size.minDimension * .02f))
-        }.clearAndSetSemantics {},
+        modifier.size(size).clearAndSetSemantics {}.drawBehind {
+            val w = this.size.width; val h = this.size.height
+            val c = Offset(w / 2f, h * .91f)
+            scale(1f, .29f, c) {
+                drawCircle(Brush.radialGradient(listOf(S3Gold.copy(alpha = .30f), S3Gold.copy(alpha = .08f), Color.Transparent), c, w * .38f), w * .38f, c)
+            }
+        },
         contentAlignment = Alignment.Center
     ) {
-        Text("18+", style = MaterialTheme.typography.labelLarge.copy(fontSize = (size.value * .30f).sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp), color = S3Gold2, maxLines = 1, softWrap = false)
+        if (art == null) S3AdultEye(size) else Image(painterResource(art), contentDescription = null, modifier = Modifier.fillMaxSize())
     }
 }
 
-/** A brass object, or the 18+ coin, on its lit stone plate. */
+/** The brass eye's paint, a little quieter (prototype: saturate .8, brightness .9). */
+private val S3EyeDim: ColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply {
+    setToSaturation(.8f)
+    timesAssign(ColorMatrix(floatArrayOf(.9f, 0f, 0f, 0f, 0f, 0f, .9f, 0f, 0f, 0f, 0f, 0f, .9f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
+})
+
+/** Adult content: the brass eye, crossed by a gold strike (the problem, closed). Never the "18+" coin. */
 @Composable
-internal fun S3Well(art: Int?, size: Dp = 56.dp, modifier: Modifier = Modifier) {
-    if (art != null) { StoneWell(art, size, modifier); return }
-    Box(
-        modifier.size(size).clip(RoundedCornerShape(percent = 31))
-            .background(Brush.verticalGradient(listOf(Color(0xFF2C2B29), Color(0xFF161617), Color(0xFF101011)))),
-        contentAlignment = Alignment.Center
-    ) { S3Coin18(size * .66f) }
+internal fun S3AdultEye(size: Dp, modifier: Modifier = Modifier) {
+    Image(
+        painterResource(R.drawable.unlure_obj_eye), contentDescription = null, colorFilter = S3EyeDim,
+        modifier = modifier.size(size).clearAndSetSemantics {}.drawWithContent {
+            drawContent()
+            val w = this.size.width
+            val thick = maxOf(2.5.dp.toPx(), w * .085f)
+            rotate(-38f, center) {
+                val a = Offset(w * .04f, center.y); val b = Offset(w * .96f, center.y)
+                drawLine(S3Gold.copy(alpha = .35f), a, b, thick * 2.6f, StrokeCap.Round)
+                drawLine(Color(0x80000000), a + Offset(0f, 1.dp.toPx()), b + Offset(0f, 1.dp.toPx()), thick, StrokeCap.Round)
+                drawLine(Brush.horizontalGradient(listOf(S3Gold, Color(0xFFF6DFA6)), a.x, b.x), a, b, thick, StrokeCap.Round)
+            }
+        }
+    )
 }
+
+/** A brass object for a list or a card: the same whole, free-standing object (it once sat on a stone tile). */
+@Composable
+internal fun S3Well(art: Int?, size: Dp = 56.dp, modifier: Modifier = Modifier) = S3Obj(art, size, modifier)
 
 /** A few sparks of light rising from one point: the app's one way of saying "that worked". */
 @Composable
@@ -266,9 +293,9 @@ internal fun ColumnScope.S3Hello() {
     val glint by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "x")
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         // A little larger where the phone is tall enough (prototype: 372).
-        val jar = minOf(maxHeight * 1.2f, 372.dp)
+        val jar = minOf(maxHeight * 1.28f, 430.dp)
         // Round 4: the lamp comes on with a flicker, and a soft glow breathes behind the jar.
-        S3HelloLamp(jar * .9f)
+        S3HelloLamp(jar * 1.05f)
         SetupStage(Modifier.size(jar * .92f)) {
             Jar3(R.drawable.unlure_jar3_seed, jar, Modifier.graphicsLayer {
                 alpha = arrive.value
@@ -292,24 +319,53 @@ internal fun ColumnScope.S3Hello() {
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().riseIn(0))
     val spoken = stringResource(R.string.s3_hello_spoken)
     Column(Modifier.fillMaxWidth().padding(top = 8.dp).riseIn(1).semantics(mergeDescendants = true) { contentDescription = spoken; heading() }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.clearAndSetSemantics {}) {
-            Text(stringResource(R.string.s3_hello_block), style = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Normal), color = S3Ink)
-            S3Coin18(42.dp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.clearAndSetSemantics {}) {
+            val big = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 42.sp, lineHeight = 46.sp, fontWeight = FontWeight.Normal)
+            Text(stringResource(R.string.s3_hello_block), style = big, color = S3Ink)
+            S3Struck18(big)
         }
         Text(stringResource(R.string.s3_hello_win), style = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal),
             color = S3Gold2, textAlign = TextAlign.Center, modifier = Modifier.clearAndSetSemantics {})
     }
     Text(stringResource(R.string.s3_hello_side), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), color = S3Ink2, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).riseIn(2))
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf(null to R.string.s3_hello_p1, R.drawable.unlure_obj_hourglass to R.string.s3_hello_p2, R.drawable.unlure_obj_sprout to R.string.s3_hello_p3).forEachIndexed { i, (art, text) ->
             Column(Modifier.weight(1f).riseIn(3 + i).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                S3Well(art, 56.dp)
+                S3Obj(art, 60.dp)
                 Text(stringResource(text), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 16.sp), color = S3Ink2, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 4.dp))
             }
         }
     }
+}
+
+/**
+ * The "18+" in the first title, struck through (prototype `.x18`): ember red with a soft glow, and a
+ * gold strike drawn across it a moment after the page opens.
+ */
+@Composable
+internal fun S3Struck18(style: androidx.compose.ui.text.TextStyle) {
+    val reduce = LocalReduceMotion.current
+    val strike = remember { Animatable(if (reduce) 1f else 0f) }
+    LaunchedEffect(Unit) { strike.animateTo(1f, tween(700, 500, CubicBezierEasing(.3f, .8f, .3f, 1f))) }
+    Text(
+        "18+",
+        style = style.copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0x73E5484D), Offset.Zero, 24f)),
+        color = Color(0xFFFF6B5E), maxLines = 1, softWrap = false,
+        modifier = Modifier.drawWithContent {
+            drawContent()
+            val em = style.fontSize.toPx()
+            val y = size.height * .52f
+            val l = -.08f * em; val r = size.width + .08f * em
+            val mid = Offset((l + r) / 2f, y)
+            val half = (r - l) / 2f * strike.value
+            rotate(-14f, mid) {
+                drawLine(S3Gold.copy(alpha = .45f), Offset(mid.x - half, y), Offset(mid.x + half, y), .075f * em * 3f, StrokeCap.Round)
+                drawLine(Brush.horizontalGradient(listOf(S3Gold, Color(0xFFF6DFA6)), mid.x - half, mid.x + half), Offset(mid.x - half, y), Offset(mid.x + half, y), .075f * em, StrokeCap.Round)
+            }
+        }
+    )
 }
 
 /** The three short promises under the first button: no account, private, off any time. */

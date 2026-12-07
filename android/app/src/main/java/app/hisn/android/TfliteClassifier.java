@@ -58,6 +58,13 @@ final class TfliteClassifier implements VisualRuntime {
      * earns a second, centred look; STRONG acts without a second capture. */
     static final float N017_BLOCK = 0.834f, N017_NEAR = 0.5341f, N017_STRONG = 0.95f;
     private static final float[] N017_MEAN = {0.485f, 0.456f, 0.406f}, N017_STD = {0.229f, 0.224f, 0.225f};
+    /** Marqo's NSFW model, the second opinion on borderline frames (decisions.js MARQO_SECOND_OPINION):
+     * asked only when N017 scores at least MARQO_FLOOR without blocking, and it blocks at MARQO_NSFW.
+     * Made by android/visual-eval/convert-marqo.py; input 384x384 RGB 0..255, centre square. */
+    static final String MARQO_ASSET = "marqo_f16.tflite";
+    static final String MARQO_SHA256 = "811fe48148c87899902bbdfd8d0f1140f7856bc72dfae8d6fd582a0bd7675440";
+    static final float MARQO_FLOOR = 0.3f, MARQO_NSFW = 0.5f;
+    static final int MARQO_SIZE = 384;
     private static final String BACKEND = "tflite-cpu";
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
@@ -75,6 +82,11 @@ final class TfliteClassifier implements VisualRuntime {
     private static final float[] ZEROS = new float[SIZE * SIZE * 3];
     private final float[][] output = new float[1][5];
     private final float[][] n017Output = new float[1][1];
+    private final float[][] marqoOutput = new float[1][1];
+    /** Made the first time a frame needs Marqo; zeroed after each use. */
+    private ByteBuffer marqoInput;
+    private Interpreter marqo;
+    private boolean marqoTried;
     /** N017 when it loaded; NSFWJS ({@link #interpreter}) is loaded only when needed. */
     private volatile Interpreter n017, interpreter;
     private volatile boolean ready, closed, nsfwTried;
@@ -197,7 +209,54 @@ final class TfliteClassifier implements VisualRuntime {
                     cropWidth, cropHeight);
             if (!Float.isNaN(crop) && crop >= N017_BLOCK) return new VisualResult("block", false, false);
         }
+        // Never strong: the guard waits for a second capture that agrees before acting on it.
+        if (full >= MARQO_FLOOR && marqoScore(source, width, height) >= MARQO_NSFW) {
+            return new VisualResult("block", false, false);
+        }
         return new VisualResult("allow", false);
+    }
+
+    /** Marqo's NSFW probability for the centre square of the frame, or NaN if it cannot run. On the worker. */
+    private float marqoScore(int[] source, int width, int height) {
+        if (!marqoTried && !closed) {
+            marqoTried = true;
+            try {
+                Interpreter created = open(MARQO_ASSET, MARQO_SHA256);
+                if (closed) created.close(); else marqo = created;
+            } catch (Throwable unavailable) {
+                marqo = null;
+            }
+        }
+        Interpreter current = marqo;
+        if (current == null) return Float.NaN;
+        if (marqoInput == null) marqoInput = ByteBuffer.allocateDirect(MARQO_SIZE * MARQO_SIZE * 3 * 4).order(ByteOrder.nativeOrder());
+        int side = Math.min(width, height), left = (width - side) / 2, top = (height - side) / 2;
+        FloatBuffer floats = marqoInput.asFloatBuffer();
+        for (int y = 0; y < MARQO_SIZE; y++) {
+            float sy = top + (y + 0.5f) * side / MARQO_SIZE - 0.5f;
+            int y0 = Math.max(top, Math.min((int) Math.floor(sy), height - 1));
+            int y1 = Math.min(y0 + 1, top + side - 1);
+            float fy = Math.max(0, Math.min(1, sy - y0));
+            for (int x = 0; x < MARQO_SIZE; x++) {
+                float sx = left + (x + 0.5f) * side / MARQO_SIZE - 0.5f;
+                int x0 = Math.max(left, Math.min((int) Math.floor(sx), width - 1));
+                int x1 = Math.min(x0 + 1, left + side - 1);
+                float fx = Math.max(0, Math.min(1, sx - x0));
+                int p00 = source[y0 * width + x0], p10 = source[y0 * width + x1];
+                int p01 = source[y1 * width + x0], p11 = source[y1 * width + x1];
+                for (int c = 0; c < 3; c++) floats.put(channel(p00, p10, p01, p11, fx, fy, 16 - 8 * c) * 255f);
+            }
+        }
+        marqoInput.rewind();
+        try {
+            current.run(marqoInput, marqoOutput);
+        } finally {
+            floats.clear();
+            while (floats.hasRemaining()) floats.put(0f);
+            marqoInput.rewind();
+        }
+        float score = marqoOutput[0][0];
+        return Float.isFinite(score) && score >= 0 && score <= 1 ? score : Float.NaN;
     }
 
     /** N017's unsafe score (0..1) for one region, fitted on mid grey, or NaN. */
@@ -374,11 +433,13 @@ final class TfliteClassifier implements VisualRuntime {
         closed = true;
         ready = false;
         worker.execute(() -> {
-            Interpreter current = interpreter, adult = n017;
+            Interpreter current = interpreter, adult = n017, second = marqo;
             interpreter = null;
             n017 = null;
+            marqo = null;
             if (current != null) current.close();
             if (adult != null) adult.close();
+            if (second != null) second.close();
         });
         worker.shutdown();
     }

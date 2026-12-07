@@ -129,10 +129,48 @@ internal object HisnVictories {
     }
 }
 
-/** A day counts as a slip when the person said so: "I slipped" in the come-back page, or in the evening reckoning. */
+/**
+ * A day counts as a slip when the person said so: "I slipped" in the come-back page, or in the evening
+ * reckoning. The nights follow [StreakFire]'s rule: a lone slip (a zalla) restarts only that day; a
+ * second within [StreakFire.SLIP_WINDOW] days, or one the person called "back in the habit", restarts them.
+ */
 internal object HisnSlips {
-    fun mark(c: Context, day: Long = LocalDate.now().toEpochDay()) = prefs(c).edit().putBoolean("slip.$day", true).apply()
+    /** Bumped on each mark, so the nights are read again. */
+    val version = androidx.compose.runtime.mutableIntStateOf(0)
+
+    fun mark(c: Context, day: Long = LocalDate.now().toEpochDay(), habit: Boolean = false) {
+        prefs(c).edit().putBoolean("slip.$day", true).apply { if (habit) putBoolean("slipHabit.$day", true) }.apply()
+        version.intValue++
+    }
     fun slipped(c: Context, day: Long): Boolean = prefs(c).getBoolean("slip.$day", false) || HisnNights.ratings(c, day).getOrNull(1) == 2
+
+    /** Every slip day: marked ones, and evenings whose reckoning said the eyes fell. */
+    private fun days(c: Context): Pair<LongArray, LongArray> {
+        val all = runCatching { prefs(c).all }.getOrDefault(emptyMap())
+        val slips = all.mapNotNull { (k, v) ->
+            when {
+                k.startsWith("slip.") && v == true -> k.removePrefix("slip.").toLongOrNull()
+                k.startsWith("rate.") -> k.removePrefix("rate.").toLongOrNull()?.takeIf { HisnNights.ratings(c, it).getOrNull(1) == 2 }
+                else -> null
+            }
+        }
+        val habit = all.mapNotNull { (k, v) -> if (k.startsWith("slipHabit.") && v == true) k.removePrefix("slipHabit.").toLongOrNull() else null }
+        return slips.toLongArray() to habit.toLongArray()
+    }
+
+    /** The nights as a streak, from the first day with Hisn to today. */
+    fun fire(c: Context, startDay: Long, today: Long = LocalDate.now().toEpochDay()): app.hisn.core.StreakFire.Read {
+        val (slips, habit) = days(c)
+        return app.hisn.core.StreakFire.read(startDay, today, slips, habit)
+    }
+
+    /** What a slip marked today would do: true when only the day restarts (a zalla). */
+    fun wouldBeZalla(c: Context, startDay: Long, habit: Boolean): Boolean {
+        if (habit) return false
+        val today = LocalDate.now().toEpochDay()
+        val (slips, habits) = days(c)
+        return app.hisn.core.StreakFire.read(startDay, today, slips + today, habits).todayState == app.hisn.core.StreakFire.TODAY_REST
+    }
 }
 
 private val panelWhite: @Composable () -> Color = { Color.White.copy(alpha = if (LocalLook.current.dark) 0.08f else 0.7f) }

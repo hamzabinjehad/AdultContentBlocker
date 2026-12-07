@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "model": "Marqo nsfw-image-detection-384 (timm vit_tiny_patch16_384, 5.6M parameters)",
+  "source": "https://huggingface.co/Marqo/nsfw-image-detection-384/tree/0c26ec22111b83f106d72a55f611ec35962bcb65 (model.safetensors)",
+  "license": "Apache-2.0 (model card; extension/visual/notices/marqo-nsfw-Apache-2.0.md)",
+  "role": "Second opinion on pictures N017 finds borderline (N017 >= 0.3 without blocking); covers at NSFW >= 0.5. Never judges alone.",
+  "conversion": "ViT written op by op in TensorFlow from the safetensors weights (no ONNX/PyTorch graph conversion); convert-marqo.py. TF.js: float16 graph model with Erf GELU. TFLite: float16 weights, GELU builtin.",
+  "tensorflow": "2.16.2",
+  "tflite_asset": "android/app/src/main/assets/marqo_f16.tflite",
+  "tflite_bytes": 11252072,
+  "tflite_sha256": "811fe48148c87899902bbdfd8d0f1140f7856bc72dfae8d6fd582a0bd7675440",
+  "input": "1x384x384x3 float32 RGB 0..255, centre square of the picture (timm: shortest side to 384, centre crop); the model scales to -1..1 itself",
+  "output": "1x1 float32 NSFW probability (label_names [NSFW, SFW], softmax)",
+  "parity": "143 Commons safe photos through timm's own preprocessing: TensorFlow rebuild vs timm max |d| < 0.00001; float16 TFLite vs timm max |d| 0.00105",
+  "limits": "No adult-positive pictures were used. On the 143 safe photos only 2 fell in the N017 band 0.3-0.834 (Marqo 0.07 and 0.13); Marqo alone rated a baby photo 0.66, which is why it never judges alone."
+}

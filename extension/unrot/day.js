@@ -14,7 +14,7 @@
  * that time of day, for tests.
  */
 import { send } from "../lib/messages.js";
-import { duration, minutesText } from "./popup-state.js";
+import { PAUSE_STYLES, duration, minutesText, openPageChoices } from "./popup-state.js";
 import { alive, joy, mood, moodFor } from "./alive.js";
 import { clockOverride, forestFor, todayTree, treeArt, weekStrip } from "./tree.js";
 import { drawDayLine, longDate, showTree } from "./tree-view.js";
@@ -100,6 +100,47 @@ function tiles(day) {
   return out.length ? h("div", { class: "op-tiles" }, out) : null;
 }
 
+/** This week against last week, day by day, from the days this browser counted. Nothing invented. */
+function weekCard(day) {
+  const w = day.weeks;
+  if (!w || !Array.isArray(w.now)) return null;
+  const sum = (days) => days.reduce((n, d) => n + (d.seconds ?? 0), 0);
+  const counted = (days) => days.filter((d) => d.seconds != null).length;
+  if (counted(w.now) < 2) return null;
+  const nowTotal = sum(w.now), beforeTotal = sum(w.before);
+  const fair = counted(w.before) >= 3;
+  const change = fair && beforeTotal >= 60 ? Math.round(100 * (nowTotal - beforeTotal) / beforeTotal) : null;
+  const top = Math.max(...w.now.map((d) => d.seconds ?? 0), ...w.before.map((d) => d.seconds ?? 0), 60);
+  const letter = (key) => new Intl.DateTimeFormat("en-GB", { weekday: "narrow" }).format(new Date(`${key}T12:00:00`));
+  const bar = (d, cls) => h("i", { class: cls, style: `height: ${d.seconds ? Math.max(4, Math.round(100 * d.seconds / top)) : 0}%`,
+                                   title: d.seconds == null ? "Not counted" : minutesText(d.seconds) });
+  return h("div", { class: "u-lit op-card op-week" },
+    h("div", { class: "op-head" }, h("span", { class: "op-eb" }, "This week"),
+      change == null ? null : h("b", { class: change <= 0 ? "op-down" : "op-up" }, `${change > 0 ? "+" : "−"}${Math.abs(change)}%`)),
+    h("div", { class: "op-wk" }, h("b", { class: "u-serif" }, minutesText(nowTotal)),
+      fair ? h("span", {}, `${minutesText(beforeTotal)} the week before`) : h("span", {}, "Last week shows once this browser has counted it")),
+    h("div", { class: "op-wbars", role: "img",
+               "aria-label": fair ? `${minutesText(nowTotal)} this week against ${minutesText(beforeTotal)} the week before` : `${minutesText(nowTotal)} this week` },
+      w.now.map((d, i) => h("div", { class: "d" }, h("div", { class: "pr" }, fair ? bar(w.before[i], "was") : null, bar(d, "now")),
+        h("small", {}, letter(d.day))))),
+    fair ? h("div", { class: "op-lg" }, h("span", {}, h("i", { class: "now" }), "This week"), h("span", {}, h("i", { class: "was" }), "The week before")) : null);
+}
+
+const CAME = { need: "Something I needed", bored: "Bored", break: "A break", habit: "Just habit" };
+
+/** Today's answers to "What did you open it for?": when, where, what for. Only in this browser. */
+function cameCard(day) {
+  if (!Array.isArray(day.came) || !day.came.length) return null;
+  const time = (at) => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(at));
+  const need = day.came.filter((c) => c.answer === "need").length;
+  return h("div", { class: "u-lit op-card op-came" },
+    h("div", { class: "op-head" }, h("span", { class: "op-eb" }, "What you came for"), h("small", { class: "op-safe" }, "Only in this browser")),
+    day.came.slice().reverse().slice(0, 12).map((c) => h("div", { class: "op-cr" },
+      h("span", { class: "t" }, time(c.at)), h("b", {}, CAME[c.answer] ?? c.answer),
+      c.host ? h("span", { class: "hst", dir: "ltr" }, c.host) : null)),
+    h("p", { class: "op-fine" }, `${need} of ${day.came.length} ${day.came.length === 1 ? "visit was" : "visits were"} for something you needed.`));
+}
+
 function rules(day) {
   if (!day.rules.length) return null;
   const used = (host) => day.sites.find((x) => x.host === host)?.seconds ?? 0;
@@ -113,10 +154,45 @@ function rules(day) {
   };
   return h("div", { class: "u-lit op-card op-rules" },
     h("div", { class: "op-head" }, h("span", { class: "op-eb" }, "Rules this browser keeps"), h("small", {}, "Add one from the Unlure button on any site")),
-    day.rules.map((r) => h("div", { class: "op-rule" }, obj(ICON[r.kind] ?? "lock"),
-      h("div", {}, h("b", { dir: "ltr" }, r.host), h("small", {}, detail(r))),
-      h("span", { class: "op-kept" }, "Kept"),
-      h("button", { type: "button", class: "u-btn quiet small", onclick: () => remove(r.id), "aria-label": `Remove the rule for ${r.host}` }, "Remove"))));
+    day.rules.map((r) => h("div", { class: "op-rule-w" },
+      h("div", { class: "op-rule" }, obj(ICON[r.kind] ?? "lock"),
+        h("div", {}, h("b", { dir: "ltr" }, r.host), h("small", {}, detail(r))),
+        h("span", { class: "op-kept" }, "Kept"),
+        h("button", { type: "button", class: "u-btn quiet small", onclick: () => remove(r.id), "aria-label": `Remove the rule for ${r.host}` }, "Remove")),
+      ruleExtra(r))));
+}
+
+/** A pause chooses how it asks; a closed site keeps some pages open. */
+function ruleExtra(r) {
+  if (r.kind === "wait") {
+    const style = r.style ?? "breath";
+    return h("div", { class: "op-extra" }, h("small", {}, "The pause"),
+      h("div", { class: "u-seg", role: "group", "aria-label": `How the pause for ${r.host} asks` }, PAUSE_STYLES.map(([value, name]) =>
+        h("button", { type: "button", "aria-pressed": String(style === value), onclick: () => pauseStyle(r.id, value) }, name))));
+  }
+  if (r.kind === "closed") {
+    const allow = r.allow ?? [];
+    const choices = openPageChoices(r.host, allow);
+    if (!choices.length) return null;
+    return h("div", { class: "op-extra" }, h("small", {}, "Still open"),
+      h("div", { class: "op-chips", role: "group", "aria-label": `Pages of ${r.host} that stay open` }, choices.map((path) =>
+        h("button", { type: "button", class: "u-chip mono", "aria-pressed": String(allow.includes(path)),
+                      onclick: () => openPage(r.id, path, !allow.includes(path)) }, path))));
+  }
+  return null;
+}
+
+async function pauseStyle(id, style) {
+  const res = await send({ type: "unrotPauseStyle", rule: id, style });
+  msg = res?.ok ? { text: "", tone: "" } : { text: "Could not change the pause. Try again.", tone: "warn" };
+  load();
+}
+
+async function openPage(id, path, on) {
+  const res = await send({ type: "unrotAllowPath", rule: id, path, on });
+  msg = res?.ok ? { text: on ? `${path} stays open.` : `${path} is closed again.`, tone: "ok" }
+    : { text: res?.reason === "locked" ? "During a lock, pages can be closed, not opened." : "Could not change it. Try again.", tone: "warn" };
+  load();
 }
 
 async function remove(id) {
@@ -160,7 +236,7 @@ async function load() {
   $("reason").hidden = !day.reason;
   mood(moodFor({ hurt: ["failed", "limited"].includes(day.shield?.status), focus: !!day.focus }));
   const until = day.focus ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(day.focus.until)) : null;
-  $("cards").replaceChildren(...[forest(f, tree), time(day), tiles(day), rules(day),
+  $("cards").replaceChildren(...[forest(f, tree), time(day), weekCard(day), tiles(day), cameCard(day), rules(day),
     h("div", { class: "op-foot" },
       until ? h("span", { class: "u-chip", "aria-pressed": "true" }, `Focus is on until ${until}`)
         : h("button", { type: "button", class: "u-btn gold shine tall pill", id: "startFocus", onclick: focus }, obj("target"), "Start Focus · 25 m"),

@@ -52,6 +52,7 @@ class ShellActivity : ComponentActivity(), ShellActions {
         requestedTab = tabOf(intent)
         requestedDetail.value = detailOf(intent)
         if (intent?.getBooleanExtra("focus", false) == true) app.hisn.android.nativeshell.FocusRequest.open.value = true
+        if (BuildConfig.DEBUG && intent?.hasExtra("fire") == true) StreakFireAlarm.debug(this, intent.getStringExtra("fire"))
         Shortcuts.sync(this)
         runCatching { WeeklyReport.schedule(this) }
         runCatching { DayWidget.update(this) }
@@ -83,6 +84,15 @@ class ShellActivity : ComponentActivity(), ShellActions {
         ScreenGray.reassert(this)
         state?.refreshAll()
         HisnReminders.opened(this)
+        // Unlure's streak fire: the evening line knows the app was opened; the fire at night stays current.
+        if (!Edition.islamic) runCatching { StreakFireAlarm.opened(this) }
+        // Unlure: ask the store what this account owns, so paid Plus never lapses for not opening its page.
+        if (!Edition.islamic) app.hisn.android.nativeshell.UnrotPlus.checkStore(this)
+        // Unlure without Plus, in a build with a Superwall key: start it now so its paywalls are
+        // ready by the next Plus moment. Never for Plus owners, never in the Islamic edition.
+        if (!Edition.islamic && !app.hisn.android.nativeshell.UnrotPlus.active(this)) {
+            app.hisn.android.nativeshell.RemotePaywalls.warmUp(this)
+        }
     }
 
     override fun onPause() {
@@ -102,6 +112,7 @@ class ShellActivity : ComponentActivity(), ShellActions {
         requestedTab = tabOf(intent)
         requestedDetail.value = detailOf(intent)
         if (intent?.getBooleanExtra("focus", false) == true) app.hisn.android.nativeshell.FocusRequest.open.value = true
+        if (BuildConfig.DEBUG && intent?.hasExtra("fire") == true) StreakFireAlarm.debug(this, intent.getStringExtra("fire"))
         tabRequest++
     }
 

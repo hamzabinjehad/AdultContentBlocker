@@ -314,7 +314,7 @@ class ShellNavigationTest {
         if (BuildConfig.SELF_PROTECTION) {
             assertEquals(listOf("openUninstall"), actions.calls)
             // The row shows the live state, not a fixed line.
-            rule.onNodeWithText("Off. Android can uninstall Hisn.").assertExists()
+            rule.onNodeWithText("Off. Android can uninstall ${BuildConfig.APP_NAME}.").assertExists()
         } else {
             rule.onNode(hasContentDescription("Back")).assertIsDisplayed()
         }

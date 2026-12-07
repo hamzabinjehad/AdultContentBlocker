@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Unlure Plus: no advertising id, whatever a library asks for (Superwall, RevenueCat).
+         design/unlure-superwall-2026-12-07, privacy rules. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <application>
+        <!-- Unlure's streak fire (design/unlure-streak-2026-12-07/BUILD-v2.md): the home-screen
+             fire, and the evening line and fire at night. Not in the Islamic edition. -->
+        <receiver android:name="app.hisn.android.StreakFireWidget" android:exported="false" android:label="@string/uf_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fire_info" />
+        </receiver>
+        <receiver android:name="app.hisn.android.StreakFireAlarm" android:exported="false" />
+    </application>
+</manifest>

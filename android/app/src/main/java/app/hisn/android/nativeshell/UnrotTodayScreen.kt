@@ -170,6 +170,8 @@ internal fun UnrotTodayScreen(
     val personToday = remember(now / 60_000L, dayEnd) { UnrotTrees.today(context) }
     val todayDate = LocalDate.ofEpochDay(personToday)
     val forest = remember(GlassUi.version.intValue, resumes, personToday, UnrotSeeds.version.intValue) { UnrotTrees.read(context, day) }
+    // The streak fire (UnrotStreakFire.kt): the run of clean days, at the top of the screen.
+    val fire = remember(GlassUi.version.intValue, resumes, personToday, UnrotFire.version.intValue, UnrotPlus.version.intValue) { UnrotFire.read(context, day) }
     val treeMinute = remember(now / 60_000L) { UnrotTrees.minuteNow(context) }
     val stage = remember(treeMinute, dayEnd) { app.hisn.core.TreeRuns.stageAt(treeMinute, dayEnd) }
 
@@ -255,8 +257,21 @@ internal fun UnrotTodayScreen(
     var morningOpen by rememberSaveable { mutableStateOf(false) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val hardOpen = hard || eveningNo || cracked || UnrotTrees.slip.value != null || UnrotTrees.pendingSlip.value != null
-    LaunchedEffect(forest.today, hardOpen, resumes) {
-        if (hardOpen || morningOpen) return@LaunchedEffect
+    // The fire's morning moment comes first: the day up, a rest day used, or the fire gone out.
+    val fireDue = remember(fire, UnrotFire.version.intValue) { UnrotFire.due(context, fire) }
+    var fireOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(fire.today, hardOpen, resumes, fireDue) {
+        if (hardOpen || fireOpen || morningOpen || !fireDue) return@LaunchedEffect
+        if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return@LaunchedEffect
+        UnrotFire.markSeen(context, fire.today)
+        fireOpen = true
+    }
+    if (fireOpen) UnrotFireMoment(fire, onBreathe = state::openPause, onDismiss = { fireOpen = false })
+    // Tapping the pill: the quick look first; "See streak" opens the page (BUILD-v2 2).
+    var fireLook by rememberSaveable { mutableStateOf(false) }
+    if (fireLook) UnrotFireQuickLook(fire, onDismiss = { fireLook = false }, onSeeStreak = { fireLook = false; onOpen("streak") })
+    LaunchedEffect(forest.today, hardOpen, resumes, fireOpen, fireDue) {
+        if (hardOpen || morningOpen || fireOpen || fireDue) return@LaunchedEffect
         if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return@LaunchedEffect
         val events = context.getSharedPreferences("unrot-glass-events", android.content.Context.MODE_PRIVATE)
         val seen = events.getLong("morningSeen", Long.MIN_VALUE)
@@ -279,7 +294,7 @@ internal fun UnrotTodayScreen(
             item(key = "top") { EnterRise(0) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        LocalDate.now(zone).format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale)),
+                        LocalDate.now(zone).format(DateTimeFormatter.ofPattern("EEE d MMM", locale)),
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
                         color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).semantics { heading() }
@@ -290,6 +305,7 @@ internal fun UnrotTodayScreen(
                         !sitesClosed -> stringResource(R.string.ut2_sites_open)
                         else -> stringResource(R.string.ut2_almost)
                     }
+                    FirePill(fire, Modifier.padding(end = 6.dp)) { haptics.tap(); fireLook = true }
                     StatusWord(word, ok = protectedNow && !cracked, on = closed, of = panes.size, modifier = Modifier.tourTarget("shield")) {
                         haptics.tap(); onSelectTab(UNROT_TAB_PROTECT)
                     }
@@ -377,9 +393,8 @@ internal fun UnrotTodayScreen(
                 // Large, the centre of the screen; a little smaller while a card waits under it, so the card shows.
                 val busy = firstDays || gap || eveningAsk || hourCard || askPurpose
                 val jarSize = minOf(cfg.screenWidthDp * (if (busy) .80f else 1.0f), (cfg.screenHeightDp - (if (busy) 470 else 400)) / .80f).coerceAtLeast(210f).dp
-                // Room under the title for the streak chip, so it never sits on the dome.
-                val streak = forest.inARow >= 2 && !forest.todayDry && !cracked
-                val titleSpace = if (streak) 122.dp else 92.dp
+                // The run of clean days is the fire at the top of the screen now (UnrotStreakFire.kt).
+                val titleSpace = 92.dp
                 val jarTop = titleSpace - jarSize * .10f
                 val ledgeY = jarTop + jarSize * .885f
                 val headerPx = with(androidx.compose.ui.platform.LocalDensity.current) { 52.dp.toPx() }
@@ -463,10 +478,6 @@ internal fun UnrotTodayScreen(
                                     style = MaterialTheme.typography.bodyMedium, color = muted, maxLines = 2, textAlign = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
                                 )
-                            }
-                            // The run of clean days, small, next to the plaque (BEST-OF-BOTH 7).
-                            if (streak) StreakChip(forest.inARow, Modifier.padding(top = 6.dp)) {
-                                haptics.tap(); onSelectTab(UNROT_TAB_FOREST)
                             }
                         }
                     }
@@ -567,7 +578,9 @@ internal fun UnrotTodayScreen(
                     ShelfTool(R.drawable.unrot_3d_pause, stringResource(R.string.ut_breathe)) { haptics.nav(); state.openPause() }
                     ShelfTool(
                         R.drawable.unrot_3d_target,
-                        if (focusLeft > 0L) stringResource(R.string.today_tool_focus_left, Wins.short(focusLeft)) else stringResource(R.string.today_tool_focus),
+                        if (focusLeft > 0L && app.hisn.core.FocusPlan.countsUp(FocusSession.kind(context), FocusSession.strength(context)))
+                            stringResource(R.string.ff_tool_in, Wins.short(FocusSession.focused(context)))
+                        else if (focusLeft > 0L) stringResource(R.string.today_tool_focus_left, Wins.short(focusLeft)) else stringResource(R.string.today_tool_focus),
                         lit = focusLeft > 0L
                     ) { haptics.nav(); FocusRequest.open.value = true }
                     ShelfTool(R.drawable.unrot_3d_notebook, stringResource(R.string.ut2_note)) { haptics.nav(); onOpen("notes") }
@@ -1350,23 +1363,6 @@ private fun MoreItem(icon: Int, label: String, onClick: () -> Unit) {
         ObjectWell(icon, 52.dp, 34.dp)
         Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-    }
-}
-
-/** "8 days in a row": the run of clean days as a small chip under the plaque line. Opens Forest. */
-@Composable
-private fun StreakChip(days: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val text = pluralStringResource(R.plurals.bo_streak, days, days)
-    Row(
-        modifier.heightIn(min = 32.dp).clip(CircleShape)
-            .background(Color(0xFFE7C684).copy(alpha = .10f))
-            .border(1.dp, Color(0xFFE7C684).copy(alpha = .30f), CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 6.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Image(painterResource(R.drawable.unrot_3d_leaf), contentDescription = null, modifier = Modifier.size(20.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFF7E6BB), maxLines = 1)
     }
 }
 

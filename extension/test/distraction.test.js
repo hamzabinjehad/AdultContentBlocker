@@ -58,6 +58,8 @@ check(JSON.stringify(momentReports(pause, "walkAway", "bored"))
       "a walk-away sends the answer key, then the rule and host");
 check(JSON.stringify(momentReports(pause, "answer", "break")) === JSON.stringify([{ op: "answer", rule: "R-1", answer: "break" }]),
       "opening sends only the answer");
+check(momentReports({ mode: "wait", rule: "own:3", host: "chess.com" }, "answer", "need")[0].host === "chess.com",
+      "this browser's own rule keeps the site for today's journal");
 check(momentReports(pause, "answer", "Bored").length === 0 && momentReports(pause, "answer", null).length === 0,
       "an answer that is not one of the four keys is not sent");
 check(momentReports({ ...pause, walkedAway: true, answered: true }, "walkAway", "bored").length === 0, "each is sent once per pause");

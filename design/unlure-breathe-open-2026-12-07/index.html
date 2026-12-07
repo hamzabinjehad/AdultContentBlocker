@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breathe, open-ended</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: quiet, night, one warm light; the owner judges by picture, so phones lead.
+IDEA: the app's own Breathe screens, live, with the new "Open" length running for real.
+PICTURE: five phone screens with the gold breath flower actually breathing (sigh: 3 in, 1 top up, 6 out).
+COLOUR and TYPE: Unlure night gold #0E0D0B, gold #F4C34E, cream #F5EFE3; Fraunces for the big words, DM Sans for the rest.
+LAYOUT: a row of phones that scrolls sideways on narrow screens, then what other apps do and what we take.
+*/
+:root{color-scheme:dark;--bg:#0b0a08;--ink:#f5efe3;--dim:rgba(245,239,227,.62);--gold:#f4c34e;--line:rgba(245,239,227,.13);--card:rgba(245,239,227,.05)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+h1{font:600 clamp(32px,5vw,48px)/1.05 Fraunces,Georgia,serif;margin:0 0 10px;text-wrap:balance}
+h2{font:600 28px/1.1 Fraunces,Georgia,serif;margin:0 0 14px}
+.lead{color:var(--dim);max-width:62ch;margin:0}
+.row{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 4px 18px}
+.shot{flex:none;width:300px;scroll-snap-align:start}
+.cap{font-size:14px;color:var(--dim);margin-top:10px;max-width:300px}
+.cap b{color:var(--ink);display:block;font-size:15px;margin-bottom:2px}
+.new{color:var(--gold);font-weight:700}
+.phone{position:relative;width:300px;height:620px;border-radius:38px;background:#0e0d0b;border:1px solid #2a2721;overflow:hidden;box-shadow:0 30px 60px -30px #000}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:22px 18px 0}
+.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:16px}
+.seg{display:flex;border:1px solid var(--line);border-radius:99px;padding:3px;font-size:13px;font-weight:700}
+.seg span{padding:5px 11px;border-radius:99px}.seg .on{background:var(--gold);color:#1f2a23}
+.serif{font-family:Fraunces,Georgia,serif}
+.c{text-align:center}
+.flower{display:block;margin:0 auto}
+.len{margin:0 14px;padding:12px;border:1px solid var(--line);border-radius:22px;background:var(--card)}
+.len .t{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:700}
+.len .t em{font-style:normal;color:var(--gold);letter-spacing:0;font-size:12px}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px}
+.pick div{border-radius:99px;border:1px solid var(--line);text-align:center;padding:7px 0 6px;line-height:1.1}
+.pick b{font:400 20px/1 Fraunces,serif;display:block}
+.pick small{font-size:10px;color:var(--dim)}
+.pick .on{background:linear-gradient(#ffe6a0,#f4c34e,#d9a22e);color:#1f2a23;border-color:transparent}.pick .on small{color:rgba(31,42,35,.75)}
+.go{margin:12px 14px 0;height:54px;border-radius:99px;background:var(--gold);color:#1f2a23;display:grid;place-items:center;font-weight:700;font-size:18px}
+.hold{position:absolute;left:14px;right:14px;bottom:24px;height:54px;border-radius:99px;border:1px solid rgba(244,195,78,.45);display:grid;place-items:center;font-weight:600;overflow:hidden}
+.hold i{position:absolute;inset:0;width:38%;background:rgba(244,195,78,.22)}
+.hold span{position:relative}
+.clock{font:600 13px/1 "DM Sans";letter-spacing:.02em;color:var(--dim);display:flex;gap:14px;justify-content:center;margin-top:8px}
+.clock b{color:var(--ink);font-variant-numeric:tabular-nums}
+.toast{position:absolute;left:24px;right:24px;top:84px;padding:10px 14px;border-radius:16px;background:rgba(244,195,78,.12);border:1px solid rgba(244,195,78,.35);font-size:13px;text-align:center}
+.chips{display:flex;gap:6px;justify-content:center;margin-top:12px;font-size:12px;font-weight:600}
+.chips span{border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--dim)}.chips .on{background:var(--gold);color:#1f2a23;border-color:transparent}
+.stat{display:grid;grid-template-columns:1fr 1fr 1fr;margin:18px 16px 0;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.stat div{padding:10px 4px;text-align:center}.stat div+div{border-left:1px solid var(--line)}
+.stat b{font:600 22px/1.1 Fraunces,serif;display:block}.stat small{font-size:11px;color:var(--dim)}
+.list{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.app{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:var(--card)}
+.app h3{margin:0 0 4px;font-size:17px}.app p{margin:0;color:var(--dim);font-size:15px}
+.take li{margin:0 0 10px;max-width:72ch}.take b{color:var(--gold)}
+.note{font-size:13px;color:var(--dim)}
+.feel{display:flex;gap:6px;margin:0 14px 10px}
+.feel span{flex:1;border:1px solid var(--line);border-radius:14px;padding:7px 4px;text-align:center;font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap}
+.feel .on{border-color:rgba(244,195,78,.55);color:var(--gold);background:rgba(244,195,78,.08)}
+.ctl{position:absolute;left:14px;right:14px;bottom:24px;display:flex;gap:10px}
+.ctl .p{flex:none;width:54px;height:54px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:15px;letter-spacing:2px}
+.ctl .hold{position:relative;left:auto;right:auto;bottom:auto;flex:1}
+.buzz{display:flex;align-items:flex-end;gap:3px;height:34px;justify-content:center;margin-top:10px}
+.buzz i{width:5px;border-radius:3px;background:rgba(244,195,78,.55)}
+.mini{font-size:12px;color:var(--dim)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.app .k{font-size:12px;color:var(--gold);font-weight:700;margin-top:6px}
+.snd{display:grid;grid-template-columns:300px minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:760px){.snd{grid-template-columns:minmax(0,1fr)}.snd .phone{margin:0 auto}}
+.opt{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.opt .w{flex:none;width:34px;height:22px;display:flex;align-items:center;gap:2px}.opt .w i{flex:1;border-radius:2px;background:rgba(244,195,78,.5)}
+.opt b{font-size:15px;display:block}.opt small{font-size:12px;color:var(--dim);line-height:1.3;display:block}
+.opt.on b{color:var(--gold)}.opt .dot{margin-left:auto;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line)}.opt.on .dot{border:5px solid var(--gold)}
+.player{border:1px solid var(--line);border-radius:26px;background:var(--card);padding:clamp(16px,3vw,28px)}
+.pl{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.pbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:16px}
+.pbtns button{font:600 15px "DM Sans",sans-serif;min-height:48px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.pbtns button[aria-pressed=true]{background:var(--gold);color:#1f2a23;border-color:transparent}
+.pbtns button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#pw{font:600 30px/1.1 Fraunces,serif}
+.vol{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--dim)}.vol input{flex:1;accent-color:#f4c34e}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ab{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.arm{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.arm b{flex:none;width:26px;height:26px;border-radius:50%;background:rgba(244,195,78,.15);color:var(--gold);display:grid;place-items:center;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--dim);font-weight:600;font-size:13px}
+@media(prefers-reduced-motion:reduce){.live{animation:none!important}}
+</style>
+</head>
+<body>
+<section class="band">
+<h1>Breathe for as long as you need</h1>
+<p class="lead">∞ Open keeps the flower breathing until you finish. Below: the screens, sounds you can play, what millions use on YouTube and in breathing apps, and two A/B tests. The flowers breathe live.</p>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="row" id="shots">
+
+<div class="shot">
+<div class="phone">
+ <div class="bar"><div class="x">✕</div><div class="seg"><span class="on">Sigh</span><span>Even 4·6</span></div></div>
+ <p class="serif c" style="font-size:22px;margin:22px 26px 6px;line-height:1.2">Let the pull pass.<br>Breathe with the flower.</p>
+ <svg class="flower" width="200" height="200" viewBox="-100 -100 200 200" data-f="rest"></svg>
+ <div style="position:absolute;left:0;right:0;bottom:22px">
+  <div class="feel"><span class="on">Haptics</span><span>Eyes closed</span><span>Sound: Water</span></div>
+  <div class="len"><div class="t">BREATHS <em>Open · until you stop</em></div>
+   <div class="pick"><div><b>3</b><small>30 sec</small></div><div><b>5</b><small>50 sec</small></div><div><b>8</b><small>1 min 20</small></div><div class="on"><b>∞</b><small>Open</small></div></div></div>
+  <div class="go">Start</div>
+ </div>
+</div>
+<p class="cap"><b>Start</b><span class="new">New:</span> a fourth stone, <b style="display:inline;color:var(--gold)">∞ Open</b>. The line above names it in words, so it is never a mystery symbol. The choice is kept for next time, like now.<br><span class="new">New:</span> one row for how it feels: haptics, eyes closed, and the sound. Each is kept.</p>
+</div>
+
+<div class="shot">
+<div class="phone">
+ <div class="bar"><div class="x">✕</div><div class="seg"><span class="on">Sigh</span><span>Even 4·6</span></div></div>
+ <div style="position:relative;width:250px;height:250px;margin:24px auto 0">
+  <svg class="flower live" width="250" height="250" viewBox="-125 -125 250 250" data-f="live" data-ring="breath"></svg>
+  <div class="serif" id="n1" style="position:absolute;inset:0;display:grid;place-items:center;font-size:44px;color:#1f2a23">3</div>
+ </div>
+ <p class="serif c" id="w1" style="font-size:30px;margin:16px 0 0">Breathe in…</p>
+ <div class="chips" id="c1"><span class="on">in</span><span>top up</span><span>slowly out</span></div>
+ <div class="clock"><span><b id="t1">2:40</b> breathing</span><span><b id="b1">16</b> breaths</span></div>
+ <div class="ctl"><div class="p">❚❚</div><div class="hold"><i></i><span>Hold to finish</span></div></div>
+</div>
+<p class="cap"><b>Breathing, open</b><span class="new">New:</span> no "Breath 1 of 5". The ring fills once per breath, with three small marks where in, top up and out begin (as Calm marks its ring), and a time that counts up plus a breath count show how far you came. To end, <b style="display:inline">hold</b> the bar for a second, so a stray tap never cuts the breath short. ✕ still leaves without counting. A pause button sits beside it, like Tide and Breathe.</p>
+</div>
+
+<div class="shot">
+<div class="phone">
+ <div class="bar"><div class="x">✕</div><div class="seg"><span class="on">Sigh</span><span>Even 4·6</span></div></div>
+ <p class="serif c" style="font-size:24px;margin:30px 24px 6px">Settling pace</p>
+ <p class="c mini" style="font-size:13px;margin:0 26px">Open starts near your own breath and slows a little each time, until it reaches the calm pace.</p>
+ <svg viewBox="0 0 260 170" width="260" height="170" style="display:block;margin:26px auto 0" aria-label="Breath length grows from 7 to 10 seconds over the first minute, then stays">
+  <line x1="30" y1="140" x2="250" y2="140" stroke="rgba(245,239,227,.25)"/>
+  <line x1="30" y1="20" x2="30" y2="140" stroke="rgba(245,239,227,.25)"/>
+  <path d="M30 110 C 70 95, 100 60, 140 45 S 210 40, 250 40" fill="none" stroke="#f4c34e" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#f4c34e"><circle cx="30" cy="110" r="4"/><circle cx="72" cy="90" r="4"/><circle cx="108" cy="62" r="4"/><circle cx="140" cy="46" r="4"/><circle cx="190" cy="41" r="4"/><circle cx="240" cy="40" r="4"/></g>
+  <text x="34" y="128" fill="rgba(245,239,227,.7)" font-size="11">7 s</text><text x="214" y="28" fill="rgba(245,239,227,.7)" font-size="11">10 s</text>
+  <text x="30" y="158" fill="rgba(245,239,227,.55)" font-size="11">start</text><text x="120" y="158" fill="rgba(245,239,227,.55)" font-size="11">1 min</text><text x="212" y="158" fill="rgba(245,239,227,.55)" font-size="11">then</text>
+ </svg>
+ <div style="margin:18px 16px 0;padding:12px 14px;border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;gap:10px">
+  <div style="flex:1"><b style="font-size:14px">Settle in slowly</b><div class="mini">On for Open; off keeps the pace fixed</div></div>
+  <span class="dot" style="width:18px;height:18px;border-radius:50%;border:5px solid var(--gold)"></span>
+ </div>
+</div>
+<p class="cap"><b>Settling pace</b><span class="new">New:</span> in a hard moment the breath is quick, so a 10-second breath at once can feel like choking. Open begins at about 7 seconds a breath (same shape: in, top up, long out) and grows to 10 over the first minute. The 4-7-8 video with 5.2 M views slows its pace the same way.</p>
+</div>
+
+<div class="shot">
+<div class="phone" style="background:#070605">
+ <div class="toast">5 minutes. Stay as long as you like.</div>
+ <div style="position:relative;width:250px;height:250px;margin:130px auto 0;opacity:.85">
+  <svg class="flower live" width="250" height="250" viewBox="-125 -125 250 250" data-f="live" data-ring="minutes"></svg>
+ </div>
+ <p class="c" style="font-size:13px;color:rgba(245,239,227,.35);margin-top:40px">Tap to show the words</p>
+</div>
+<p class="cap"><b>Quiet after a minute</b><span class="new">New:</span> after the first minute the words and buttons fade, and the screen dims a little: only the flower is left. A tap brings everything back. Each full minute leaves a small gold bead on the ring, and at 5, 10 and 20 minutes one soft line and a light haptic say how long, never a stop.</p>
+</div>
+
+<div class="shot">
+<div class="phone">
+ <div class="bar"><div class="x">✕</div><span></span></div>
+ <svg class="flower" width="180" height="180" viewBox="-90 -90 180 180" data-f="open" style="margin-top:20px"></svg>
+ <p class="serif c" style="font-size:30px;margin:8px 0 2px">It passed.</p>
+ <p class="c" style="color:var(--dim);font-size:14px;margin:0 30px">You stayed with it. The pull is quieter now.</p>
+ <div class="stat"><div><b>6:12</b><small>breathed</small></div><div><b>37</b><small>breaths</small></div><div><b>11 min</b><small>today</small></div></div>
+ <p class="c" style="color:var(--gold);font-size:13px;font-weight:600;margin:12px 0 0">Today's glass is sealed with gold</p>
+ <div style="position:absolute;left:14px;right:14px;bottom:22px">
+  <p class="c" style="margin:0 0 8px;font-weight:600">↻ Once more</p>
+  <div class="go" style="margin:0">Back to my day</div>
+ </div>
+</div>
+<p class="cap"><b>After an open breath</b><span class="new">New:</span> three plain numbers: how long, how many breaths, and today's total. Ending an open breath counts as finished once it has run at least one full breath; under that it is the same as ✕. The sound fades out over three seconds, never cut off.</p>
+</div>
+
+<div class="shot">
+<div class="phone">
+ <div class="bar"><div class="x">✕</div><span></span></div>
+ <svg class="flower" width="230" height="230" viewBox="-115 -115 230 230" data-f="half" style="margin-top:40px;opacity:.55"></svg>
+ <p class="serif c" style="font-size:30px;margin:18px 0 2px">Paused</p>
+ <p class="c mini" style="font-size:14px">2:40 · 16 breaths so far</p>
+ <div style="position:absolute;left:14px;right:14px;bottom:22px">
+  <div class="go" style="margin:0 0 10px">Carry on</div>
+  <div class="hold" style="position:relative;left:auto;right:auto;bottom:auto"><span>Finish here</span></div>
+ </div>
+</div>
+<p class="cap"><b>Paused</b><span class="new">New:</span> the flower holds still at half open. A call or a knock pauses instead of losing the breath (Respire does this). Leaving the app pauses too.</p>
+</div>
+
+<div class="shot">
+<div class="phone" style="background:#000">
+ <p class="c mini" style="margin-top:70px">Eyes closed</p>
+ <svg class="flower live" width="250" height="250" viewBox="-125 -125 250 250" data-f="live" data-ring="ghost" style="display:block;margin:70px auto 0;opacity:.18"></svg>
+ <div class="buzz" id="buzz"></div>
+ <p class="c mini" style="margin:14px 34px 0;line-height:1.45">A long soft buzz as you breathe in, a short tap at the top, then quiet while you breathe out.</p>
+ <p class="c" style="font-size:12px;color:rgba(245,239,227,.3);position:absolute;bottom:26px;left:0;right:0">Double tap to open your eyes</p>
+</div>
+<p class="cap"><b>Eyes closed</b><span class="new">New:</span> the screen goes black and the phone guides the breath by touch, so you can breathe in the dark, in bed, or with the phone face down. One Deep Breath and Respire both sell this for eyes-closed breathing.</p>
+</div>
+
+<div class="shot">
+<div class="phone">
+ <div class="bar"><div class="x">✕</div><span></span></div>
+ <svg class="flower" width="180" height="180" viewBox="-90 -90 180 180" data-f="open" style="margin-top:20px"></svg>
+ <p class="serif c" style="font-size:30px;margin:8px 0 2px">It passed.</p>
+ <p class="c" style="color:var(--dim);font-size:14px;margin:0 30px">3 breaths · 30 sec</p>
+ <div style="margin:22px 16px 0;padding:14px;border-radius:20px;border:1px solid rgba(244,195,78,.4);background:rgba(244,195,78,.07);display:flex;align-items:center;gap:12px">
+  <b class="serif" style="font-size:28px;color:var(--gold);line-height:1">∞</b>
+  <div style="flex:1"><b style="font-size:15px">Keep breathing</b><div class="mini">Carry on with no end, from where you are</div></div>
+  <span style="font-size:20px;color:var(--gold)">›</span>
+ </div>
+ <div style="position:absolute;left:14px;right:14px;bottom:22px"><div class="go" style="margin:0">Back to my day</div></div>
+</div>
+<p class="cap"><b>After a timed breath</b><span class="new">New:</span> one card to keep going with no end, without starting over. Insight Timer's "add extra time" works this way: the extra counts too.</p>
+</div>
+
+<div class="shot">
+<div class="phone">
+ <div class="bar"><div class="x">✕</div><div class="seg"><span class="on">Sigh</span><span>Even 4·6</span></div></div>
+ <div style="position:relative;width:250px;height:250px;margin:24px auto 0">
+  <svg class="flower live" width="250" height="250" viewBox="-125 -125 250 250" data-f="live" data-ring="session"></svg>
+ </div>
+ <p class="serif c" style="font-size:30px;margin:16px 0 0">Slowly out…</p>
+ <p class="c" style="color:var(--dim);font-size:14px;margin:4px 0 0">Let it all go, longer than the breath in</p>
+ <div style="display:flex;gap:6px;justify-content:center;margin-top:16px">
+  <i style="width:26px;height:5px;border-radius:9px;background:var(--gold)"></i><i style="width:26px;height:5px;border-radius:9px;background:var(--gold)"></i><i style="width:26px;height:5px;border-radius:9px;background:rgba(244,195,78,.5)"></i><i style="width:26px;height:5px;border-radius:9px;background:var(--line)"></i><i style="width:26px;height:5px;border-radius:9px;background:var(--line)"></i>
+ </div>
+ <p class="c" style="font-size:13px;color:var(--dim);margin:8px 0 0">Breath 3 of 5 · 30 sec left</p>
+</div>
+<p class="cap"><b>Small fix · the timed breath</b>The "Breath 1 of 5" line was faint and far from the flower. Now short gold bars fill breath by breath with the time left beside them, the same on Android and iPhone. The step chips and the hint stay as they are.</p>
+</div>
+
+</div>
+<p class="note">Nine screens: swipe sideways, or scroll the row with a trackpad.</p>
+</section>
+
+<section class="band" id="sound">
+<h2>Sound that follows the breath</h2>
+<p class="lead" style="margin-bottom:22px">Chosen from three studies: what 20 breathing apps ship and what their users say, the research on calming sounds, and real recordings we may legally put in the app. Two layers, like Calm: a quiet <b>background</b> (water, birds) and a soft <b>guide</b> that rises as you breathe in and falls as you breathe out. Press one to hear it with the flower; headphones help.</p>
+<div class="snd">
+<div class="phone">
+ <div class="bar"><div class="x">✕</div><b style="font-size:16px">Sound</b><span style="width:40px"></span></div>
+ <div style="margin-top:10px">
+  <div class="opt on"><span class="w"><i style="height:40%"></i><i style="height:70%"></i><i style="height:100%"></i><i style="height:60%"></i><i style="height:35%"></i></span><div><b>Water</b><small>A soft stream and a warm guiding note</small></div><span class="dot"></span></div>
+  <div class="opt"><span class="w"><i style="height:30%"></i><i style="height:80%"></i><i style="height:30%"></i><i style="height:60%"></i><i style="height:30%"></i></span><div><b>Garden</b><small>Birds and distant water</small></div><span class="dot"></span></div>
+  <div class="opt"><span class="w"><i style="height:40%"></i><i style="height:90%"></i><i style="height:60%"></i><i style="height:30%"></i><i style="height:20%"></i></span><div><b>Ocean</b><small>One slow wave each breath</small></div><span class="dot"></span></div>
+  <div class="opt"><span class="w"><i style="height:50%"></i><i style="height:65%"></i><i style="height:80%"></i><i style="height:65%"></i><i style="height:50%"></i></span><div><b>Warm pad</b><small>Slow music, no words</small></div><span class="dot"></span></div>
+  <div class="opt"><span class="w"><i style="height:100%"></i><i style="height:40%"></i><i style="height:20%"></i></span><div><b>Bowl</b><small>One soft strike at each change</small></div><span class="dot"></span></div>
+  <div class="opt"><span class="w"><i style="height:30%"></i><i style="height:30%"></i><i style="height:30%"></i></span><div><b>Silent</b><small>Haptics only</small></div><span class="dot"></span></div>
+ </div>
+ <div class="vol" style="margin:12px 16px 0"><span style="width:84px">Background</span><input type="range" value="55" aria-label="Background volume (picture)" tabindex="-1"></div>
+ <div class="vol" style="margin:4px 16px 0"><span style="width:84px">Guide</span><input type="range" value="70" aria-label="Guide volume (picture)" tabindex="-1"></div>
+ <p class="mini" style="margin:10px 16px 0">Plays with the screen locked. Haptics stay on with every sound.</p>
+</div>
+<div class="player">
+ <div class="pl">
+  <svg class="flower live" width="200" height="200" viewBox="-100 -100 200 200" data-f="live" data-ring="breath" data-ripple="1" style="overflow:visible"></svg>
+  <div><div id="pw">Press a sound</div><div class="mini" id="pn" style="font-size:14px;margin-top:4px">Sigh pattern: 3 s in, 1 s top up, 6 s out</div></div>
+ </div>
+ <div class="pbtns" id="pb">
+  <button data-s="water" aria-pressed="false">Water</button><button data-s="garden" aria-pressed="false">Garden</button><button data-s="ocean" aria-pressed="false">Ocean</button><button data-s="pad" aria-pressed="false">Warm pad</button><button data-s="bowl" aria-pressed="false">Bowl</button><button data-s="breath" aria-pressed="false">Breath</button><button data-s="off" aria-pressed="true">Silent</button>
+ </div>
+ <div class="vol"><label for="vb" style="width:90px">Background</label><input id="vb" type="range" min="0" max="100" value="55"></div>
+ <div class="vol" style="margin-top:6px"><label for="vg" style="width:90px">Guide</label><input id="vg" type="range" min="0" max="100" value="75"></div>
+ <p class="mini" style="margin:14px 0 0;line-height:1.5">Water and Ocean now play the real CC0 recordings listed below; each one breathes with you through a soft filter. Birds, bowl, guiding note and pad are still made in the browser. "Breath" is here to hear, but is not proposed: see why below.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="youtube">
+<h2>What millions breathe along with on YouTube</h2>
+<p class="lead" style="margin-bottom:18px">The most-watched breathing videos, sorted by views on 7 Dec 2026, and what each one looks and sounds like (from each video's frames and description).</p>
+<div class="scroll"><table><thead><tr><th>Video</th><th>Views</th><th>Length</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Wim Hof · Guided breathing</td><td class="n">120 M</td><td>11 min</td><td>His voice leads every breath over a drum rhythm. Power breathing with holds, not calming; it shows a guide voice can carry millions.</td></tr>
+<tr><td>Headspace · Mini meditation: Breathe</td><td class="n">18 M</td><td>1 min</td><td>Cream page, one orange dot rolling round a soft square; a calm voice and short captions ("in through the nose", "out through the mouth").</td></tr>
+<tr><td>Hands-On Meditation · 4-7-8, 10 minutes</td><td class="n">5.2 M</td><td>10 min</td><td>Underwater blue with light rays; a glowing circle with one word inside (INHALE, HOLD, EXHALE). The breaths slow down bit by bit to a calm pace.</td></tr>
+<tr><td>Take a Deep Breath · 4-7-8 to fall asleep</td><td class="n">3.7 M</td><td>6 min</td><td>Night sky, one shape, counts on screen. The same channel also posts "No Music" versions and a one-hour Night Mode.</td></tr>
+<tr><td>Take a Deep Breath · Stop a panic attack</td><td class="n">3.0 M</td><td>5 min</td><td>Short, plain, one instruction at a time, for a hard moment.</td></tr>
+<tr><td>School of Self · Do nothing for 10 minutes</td><td class="n">2.0 M</td><td>10 min</td><td>A still scene and quiet; no counting at all.</td></tr>
+<tr><td>Calm · take a deep breath</td><td class="n">1.8 M</td><td>3 min</td><td>The bubble: 3 in, 2 rest, a longer out ("extending your exhales… can help you relax").</td></tr>
+<tr><td>Calm · Breathe Bubble</td><td class="n">1.6 M</td><td>1 min</td><td>Gradient bubble over a river film with the river's sound.</td></tr>
+<tr><td>UAB · Square breathing visual</td><td class="n">1.4 M</td><td>3 min</td><td>A dot tracing a square; no voice.</td></tr>
+<tr><td>Pocket Breath Coach · 4-7-8, 10 minutes</td><td class="n">1.1 M</td><td>10 min</td><td>Its app: plays with the phone locked, a timer that fades the sound out at the end, background scenes and sounds to choose.</td></tr>
+</tbody></table></div>
+<ul class="take" style="margin-top:18px">
+<li><b>Short wins:</b> the two biggest calm ones (Headspace 18 M, Calm) last about a minute. Three breaths as the start, with ∞ Open one tap away, is right.</li>
+<li><b>One shape, one word:</b> every hit shows a single shape with one word in or under it. Our flower with "Breathe in…" is the same idea; no clutter is added.</li>
+<li><b>Water is the most common world:</b> underwater light, rivers, ocean. It backs Water as our default sound.</li>
+<li><b>New, from Hands-On's 5.2 M video:</b> start a little quicker and let each breath grow slower over the first minute. Added below as "settling pace" for Open.</li>
+<li><b>New, from Pocket Breath Coach and the Night Mode videos:</b> the sound fades out softly at the end instead of stopping, and the screen can stay dark for night.</li>
+<li><b>Later, maybe:</b> a voice for the very first breath only (Headspace, Wim Hof). It needs our own recording, and voices split people, so it would be its own A/B test.</li>
+</ul>
+</section>
+
+<section class="band" id="why">
+<h2>Why these sounds</h2>
+<div class="ab">
+<div class="app"><h3>What people love in breathing apps</h3>
+<p>1. A warm note that climbs on the breath in and falls on the way out: The Breathing App's reviewers call it "not jarring like a ding, not a voice". 2. Haptics that work alone, eyes closed (Headspace and Apple on the Watch). 3. Soft natural cues at each change: bowl, bell, guitar (Breathing Zone, Oak, iBreathe). 4. A nature bed under the breath (Calm's Scenes, Respire). 5. Separate volumes for the guide and the background (Calm, Prana Breath).</p>
+<div class="k">Most complained about: a loud or robotic voice; sound stopping when the screen locks; a music loop shorter than the session; music drowning the cue; clicks and wood blocks.</div></div>
+<div class="app"><h3>What the research says</h3>
+<p>Water and birdsong calm best among natural sounds (Buxton et al., 2021, PNAS, a meta-analysis). A fountain with birds brought stress down faster than noise (Alvarsson et al., 2010). Slow music lowers stress overall (de Witte et al., 2020, 104 trials); faster tempo speeds breathing up, and quiet pauses calm (Bernardi et al., 2006, Heart). Soft, varied water is liked; roaring waterfalls are not. Sudden sounds startle, so everything fades in.</p>
+<div class="k">Leave out: binaural beats (mixed evidence, need headphones), thunder and crashing surf, hard clicks. Recorded breathing is a common trigger of misophonia, so it is not offered as a choice.</div></div>
+<div class="app"><h3>How Calm does its Breathe Bubble</h3>
+<p>A soft gradient bubble over a full-screen live nature film with its own sound (a river). Short lowercase words inside ("breathe in"). A thin ring with four small marks where each step changes. Before the start: pace (4, 6 or 8 breaths a minute) and length from 1 minute to "Endless"; guide and scene have their own volumes; haptics on or off.</p>
+<div class="k">Take: two volumes, Endless, small step marks on the ring. Keep ours: the gold flower on night, not a film.</div></div>
+<div class="app"><h3>Honest limits</h3>
+<p>No study has tested sound inside a breathing app during a craving. Breathing itself is what helps with urges (Roxburgh et al., 2026, Addiction, a meta-analysis; abstract read only), and cyclic sighing lifted mood more than meditation in one trial (Balban et al., 2023). One small study found a sound cue harder to follow than a visual one. So sound is support and choice, not the cure, which is why Test 1 below measures it.</p></div>
+</div>
+<h3 style="margin:26px 0 8px;font-size:17px">Real recordings the app may ship (all CC0 on Freesound: free for paid apps, no credit needed)</h3>
+<div class="scroll"><table><thead><tr><th>Sound</th><th>Recording</th><th>Length</th><th>Use</th></tr></thead><tbody>
+<tr><td>Stream</td><td><a href="https://freesound.org/people/teadrinker/sounds/403049/">water_forest_stream by teadrinker</a></td><td>11 s loop</td><td>Water background</td></tr>
+<tr><td>Ocean</td><td><a href="https://freesound.org/people/davidgtr1/sounds/581488/">Ocean Waves Lapping by davidgtr1</a></td><td>1:10</td><td>One wave cut per breath</td></tr>
+<tr><td>Ocean bed</td><td><a href="https://freesound.org/people/YevgVerh/sounds/827530/">Ocean coast by YevgVerh</a></td><td>3:01</td><td>Seamless loop under it</td></tr>
+<tr><td>Bowl</td><td><a href="https://freesound.org/people/steffcaffrey/sounds/449951/">Singing Bowl by steffcaffrey</a></td><td>15 s</td><td>Soft strike at each change</td></tr>
+<tr><td>Bell</td><td><a href="https://freesound.org/people/JetRye/sounds/140128/">bell-meditation_cleaned by JetRye</a></td><td>17 s</td><td>Start and end</td></tr>
+<tr><td>Rain</td><td><a href="https://freesound.org/people/speakwithanimals/sounds/525046/">Rain Slowly Passing (loop) by speakwithanimals</a></td><td>13:52</td><td>Later, if wanted</td></tr>
+</tbody></table></div>
+<p class="note">Birds: none chosen yet; Freesound has CC0 dawn chorus recordings to audition. Every clip still needs listening for splashes, gulls, wind and loop seams before it goes in. BBC sounds are not allowed in a paid app; Zapsplat needs a credit.</p>
+</section>
+
+<section class="band" id="abtest">
+<h2>Let the numbers choose: two A/B tests</h2>
+<p class="lead" style="margin-bottom:22px">Like the paywall test: each phone draws its arm once at first open, keeps it, and never shows a person two versions. Everyone can still change the sound or length themselves; the test only sets what they start with. One test at a time, so the results do not mix.</p>
+<div class="ab">
+<div class="app"><h3>Test 1 · The starting sound</h3>
+<div class="arm"><b>A</b><span>Silent, haptics only (as today)</span></div>
+<div class="arm"><b>B</b><span>Water: stream and guiding note</span></div>
+<div class="arm"><b>C</b><span>Garden: birds and distant water</span></div>
+<p style="margin-top:10px">Question: does sound help people stay with the breath to the end, and come back to it?</p></div>
+<div class="app"><h3>Test 2 · The way into Open</h3>
+<div class="arm"><b>A</b><span>3 breaths first, ∞ Open as the fourth stone</span></div>
+<div class="arm"><b>B</b><span>Same, plus the "Keep breathing ∞" card after a timed breath</span></div>
+<div class="arm"><b>C</b><span>∞ Open chosen at the start for new people</span></div>
+<p style="margin-top:10px">Question: does an easy way to keep going give longer, calmer breaths without making people skip Breathe?</p></div>
+</div>
+<div class="scroll" style="margin-top:18px">
+<table class="stack"><thead><tr><th>What we count</th><th>Why</th><th>Decides</th></tr></thead><tbody>
+<tr><td>Breathes started that reach the end (or one full breath in Open)</td><td>The breath only helps if people stay</td><td>Main number, both tests</td></tr>
+<tr><td>Minutes breathed per Breathe</td><td>Open should give longer breaths</td><td>Test 2</td></tr>
+<tr><td>People who open Breathe again within 7 days</td><td>A good breath brings people back</td><td>Both</td></tr>
+<tr><td>Protection still on at day 14</td><td>Breathing must not cost the main goal</td><td>A guard: no arm may lower it</td></tr>
+<tr><td>Sound changed in the first week</td><td>If most people turn a default off, it was the wrong default</td><td>Test 1</td></tr>
+</tbody></table></div>
+<ul class="take" style="margin-top:18px">
+<li><b>Size:</b> to see a 5-point change in finish rate (say 60% to 65%), each arm needs about 1,500 Breathes started. With three arms that is about 4,500; we run it until then, not by the calendar.</li>
+<li><b>Private by design:</b> only the arm letter, the counts above and the day, under a random number made on the phone. Never the note, the reason, the time of day, any app or site name, or anything about adult content.</li>
+<li><b>Where the counts go:</b> a small new address on the unlure.app worker we already run (it holds the waitlist today), one table of counts. The privacy page says so in one line before the test starts.</li>
+<li><b>Before launch:</b> the arms can be forced on a test phone, like the paywall test, so every screen can be checked.</li>
+</ul>
+</section>
+
+<section class="band">
+<h2>Thirteen apps made only for breathing</h2>
+<div class="list" id="apps"></div>
+<p class="note" id="srcnote">From each app's App Store screenshots and listing, and the apps' help pages, 7 Dec 2026.</p>
+</section>
+
+<section class="band">
+<h2>What we take, and what we leave</h2>
+<ul class="take" id="take"></ul>
+</section>
+
+<script>
+{
+const layers=[[1,"#c98d22"],[.8,"#e0a832"],[.6,"#e7c684"],[.41,"#ffd978"],[.22,"#fff1c4"]];
+function petals(R,open){let s=`<circle r="${R*1.05}" fill="url(#g)" opacity="${.35*Math.max(.4,open)}"/>`;
+ for(const[r,c]of layers){const big=R*r*(.62+.38*open);let d="";for(let k=0;k<=360;k+=4){const t=k*Math.PI/180,rr=big*(.8+.2*Math.pow(Math.abs(Math.cos(2.5*t)),.55));d+=(k?"L":"M")+(rr*Math.cos(t-Math.PI/2)).toFixed(1)+" "+(rr*Math.sin(t-Math.PI/2)).toFixed(1)}s+=`<path d="${d}Z" fill="${c}"/>`}return s}
+const defs=`<defs><radialGradient id="g"><stop offset="0" stop-color="#f4c34e"/><stop offset="1" stop-color="#f4c34e" stop-opacity="0"/></radialGradient></defs>`;
+function ring(R,frac,beads,marks){const c=2*Math.PI*R;let s=`<circle r="${R}" fill="none" stroke="rgba(245,239,227,.12)" stroke-width="3"/><circle r="${R}" fill="none" stroke="#f4c34e" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(c*frac).toFixed(1)} ${c}" transform="rotate(-90)"/>`;
+ if(marks)for(const f of[0,IN/B,(IN+TOP)/B]){const a=f*2*Math.PI-Math.PI/2;s+=`<circle cx="${(R*Math.cos(a)).toFixed(1)}" cy="${(R*Math.sin(a)).toFixed(1)}" r="3.2" fill="#0e0d0b" stroke="rgba(245,239,227,.7)" stroke-width="1.5"/>`}
+ for(let i=0;i<beads;i++){const a=(i/12)*2*Math.PI-Math.PI/2;s+=`<circle cx="${(R*Math.cos(a)).toFixed(1)}" cy="${(R*Math.sin(a)).toFixed(1)}" r="4" fill="#ffe6a0"/>`}return s}
+const ease=x=>.5-.5*Math.cos(Math.PI*x);
+const IN=3000,TOP=1000,OUT=6000,B=IN+TOP+OUT;
+function phase(t){const w=t%B;if(w<IN)return["in",.0+.85*ease(w/IN),Math.ceil((IN-w)/1000)];if(w<IN+TOP)return["top",.85+.15*ease((w-IN)/TOP),1];return["out",1-ease((w-IN-TOP)/OUT),Math.ceil((B-w)/1000)]}
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const svgs=[...document.querySelectorAll("svg.flower")];
+for(const s of svgs){const R=+s.getAttribute("width")/2;const f=s.dataset.f;
+ if(f!=="live")s.innerHTML=defs+`<g>${petals(R*.82,f==="open"?1:f==="half"?.5:0)}</g>`}
+const t0=performance.now()-160000;
+function ripples(R,t){const w=t%B;if(w<IN+TOP)return"";const k=(w-IN-TOP)/OUT;let h="";for(let i=0;i<3;i++){const f=(k*1.2-i*.25);if(f<=0||f>=1)continue;h+=`<circle r="${(R*.55+R*.6*f).toFixed(1)}" fill="none" stroke="rgba(244,195,78,${(.35*(1-f)).toFixed(3)})" stroke-width="${(2.2*(1-f)+.4).toFixed(2)}"/>`}return h}const W={in:"Breathe in…",top:"A little more…",out:"Slowly out…"};
+function tick(now){const t=now-t0;const[p,o,n]=phase(t);
+ for(const s of svgs){if(s.dataset.f!=="live")continue;const R=+s.getAttribute("width")/2;const ty=s.dataset.ring;
+  const frac=ty==="breath"?(t%B)/B:ty==="session"?.55:((t/60000)%1);const beads=ty==="minutes"?5:0;
+  s.innerHTML=defs+(s.dataset.ripple&&window.__rip?ripples(R,t):"")+(ty==="ghost"?"":ring(R-4,frac,beads,ty==="breath"))+petals((R-18)*.92,still?.84:o)}
+ const bz=document.getElementById("buzz");if(bz){const w=t%B;let h="";for(let k=0;k<20;k++){const at=k*B/20;const on=at<IN?1:at<IN+TOP?.6:0;const cur=Math.abs(at-w)<B/40;h+=`<i style="height:${on?8+on*22:3}px;${cur?"background:#ffe6a0":""}"></i>`}bz.innerHTML=h}
+ const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.textContent!=v)e.textContent=v};
+ set("n1",n);set("w1",W[p]);const sec=Math.floor(t/1000);set("t1",Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"));set("b1",Math.floor(t/B)+1);
+ const ch=document.querySelectorAll("#c1 span");ch.forEach((c,i)=>c.className=(["in","top","out"][i]===p)?"on":"");
+ if(!still)requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+let ac=null,bus={},mode="off",last="",noise=null,cur=[],bed=[],birdT=null;
+function nbuf(){const b=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=l*3.5+w*.15}return b}
+function src(){const n=ac.createBufferSource();n.buffer=noise;n.loop=true;n.loopStart=Math.random();n.start();return n}
+function fade(g,v,tc){g.gain.setTargetAtTime(v,ac.currentTime,tc)}
+function clear(){const t=ac.currentTime;window.__rip=false;for(const n of cur.concat(bed)){try{n.stopFn&&n.stopFn();n.g.gain.cancelScheduledValues(t);n.g.gain.setTargetAtTime(0,t,.25);n.s.forEach(x=>x.stop(t+1.5))}catch(e){}}cur=[];bed=[];clearTimeout(birdT);birdT=null}
+function stream(level){const g=ac.createGain();g.gain.value=0;g.connect(bus.bg);const s=[];
+ // A brook is mostly tiny bubbles: short sine blips whose pitch jumps up as each bubble pops (Farnell, Designing Sound), over a soft low wash.
+ const wash=src(),lp=ac.createBiquadFilter(),wg=ac.createGain();lp.type="lowpass";lp.frequency.value=900;lp.Q.value=.3;wg.gain.value=.07;wash.connect(lp).connect(wg).connect(g);s.push(wash);
+ const hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=380;const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;hp.connect(comp).connect(g);
+ const verb=ac.createConvolver();const L=ac.sampleRate*1.2,ir=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)}verb.buffer=ir;const vg=ac.createGain();vg.gain.value=.25;comp.connect(verb).connect(vg).connect(g);
+ const entry={g,s,kind:"stream",rate:1,timer:null};let ahead=ac.currentTime+.05;
+ function sched(){const until=ac.currentTime+.25;while(ahead<until){const t=ahead;ahead+=(.012+Math.random()*.05)/entry.rate;
+   if(Math.random()<.18)continue;const o=ac.createOscillator(),eg=ac.createGain(),pn=ac.createStereoPanner?ac.createStereoPanner():null;
+   const f0=Math.exp(Math.log(450)+Math.random()*(Math.log(2400)-Math.log(450))),dur=.012+Math.random()*.05,amp=(.02+Math.random()*.06)*(f0<900?1.3:1);
+   o.type="sine";o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*(1.6+Math.random()*1.6),t+dur);
+   eg.gain.setValueAtTime(0,t);eg.gain.linearRampToValueAtTime(amp,t+.002);eg.gain.exponentialRampToValueAtTime(.0001,t+dur);
+   o.connect(eg);if(pn){pn.pan.value=Math.random()*1.4-.7;eg.connect(pn).connect(hp)}else eg.connect(hp);o.start(t);o.stop(t+dur+.02)}
+  entry.timer=setTimeout(sched,90)}
+ sched();entry.stopFn=()=>clearTimeout(entry.timer);fade(g,level,1.5);bed.push(entry);return g}
+function chirp(){if(mode!=="garden")return;const t=ac.currentTime,g=ac.createGain(),p=ac.createStereoPanner?ac.createStereoPanner():null;g.gain.value=0;(p?g.connect(p).connect(bus.bg):g.connect(bus.bg));if(p)p.pan.value=Math.random()*1.6-.8;
+ const base=2200+Math.random()*1800,notes=2+Math.floor(Math.random()*5),o=ac.createOscillator();o.type="sine";let tt=t;
+ for(let i=0;i<notes;i++){const d=.06+Math.random()*.1;o.frequency.setValueAtTime(base*(1+Math.random()*.4),tt);o.frequency.exponentialRampToValueAtTime(base*(.8+Math.random()*.9),tt+d);g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.07+Math.random()*.05,tt+.015);g.gain.linearRampToValueAtTime(0,tt+d);tt+=d+.03+Math.random()*.08}
+ o.connect(g);o.start(t);o.stop(tt+.1);birdT=setTimeout(chirp,(900+Math.random()*3200))}
+function pad(){const g=ac.createGain();g.gain.value=0;const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=500;lp.Q.value=.5;lp.connect(g).connect(bus.bg);const s=[];
+ for(const f of[130.8,196,261.6,329.6]){for(const d of[-3,3]){const o=ac.createOscillator();o.type="triangle";o.frequency.value=f;o.detune.value=d;const og=ac.createGain();og.gain.value=.05;o.connect(og).connect(lp);o.start();s.push(o)}}
+ fade(g,.9,1.5);bed.push({g,s,kind:"pad",lp});return g}
+const BUF={},FILES={stream:"sounds/stream-teadrinker-403049.mp3",ocean:"sounds/ocean-YevgVerh-827530.mp3"};
+async function loadBuf(k){if(!BUF[k]){const r=await fetch(FILES[k]);if(!r.ok)throw new Error(r.status);BUF[k]=await ac.decodeAudioData(await r.arrayBuffer())}return BUF[k]}
+// A real recording on a loop, under a filter that opens as you breathe in and closes as you breathe out.
+function recLoop(buf,level,open,shut){const g=ac.createGain();g.gain.value=0;const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=open;lp.Q.value=.5;lp.connect(g).connect(bus.bg);
+ const n=ac.createBufferSource();n.buffer=buf;n.loop=true;n.loopStart=.08;n.loopEnd=buf.duration-.08;n.connect(lp);n.start(0,Math.random()*Math.max(0,buf.duration-2));
+ fade(g,level,1.5);const e={g,s:[n],kind:"rec",lp,base:level,open,shut};bed.push(e);return e}
+function shape(ph,dur){const t=ac.currentTime;for(const b of bed){if(b.kind==="rec"){b.lp.frequency.cancelScheduledValues(t);b.lp.frequency.setTargetAtTime(ph==="out"?b.shut:b.open,t,dur/3);b.g.gain.cancelScheduledValues(t);b.g.gain.setTargetAtTime(ph==="out"?b.base*.75:b.base*1.08,t,dur/3)}
+ if(b.kind==="pad"){b.lp.frequency.cancelScheduledValues(t);b.lp.frequency.setTargetAtTime(ph==="out"?380:ph==="top"?1500:1300,t,dur/3)}
+  if(b.kind==="stream"){b.rate=ph==="out"?.85:1.2;b.g.gain.cancelScheduledValues(t);b.g.gain.setTargetAtTime(ph==="out"?b.base*.85:b.base*1.1,t,dur/3)}}}
+function voice(kind,ph,dur){const t=ac.currentTime,g=ac.createGain();g.gain.setValueAtTime(0.0001,t);const s=[];
+ if(kind==="tone"){g.connect(bus.guide);const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=900;lp.connect(g);
+  for(const[m,v]of[[1,.5],[1.5,.22],[2,.1]]){const o=ac.createOscillator();o.type="sine";const a=ph==="in"?196:261.6,bb=ph==="in"?261.6:ph==="top"?293.7:196;o.frequency.setValueAtTime(a*m,t);o.frequency.exponentialRampToValueAtTime(bb*m,t+dur*.9);const og=ac.createGain();og.gain.value=v;o.connect(og).connect(lp);o.start(t);o.stop(t+dur+.5);s.push(o)}
+  g.gain.linearRampToValueAtTime(ph==="out"?.24:.2,t+.5);g.gain.setTargetAtTime(.0001,t+dur-.6,.25)}
+ else if(kind==="bowl"){g.connect(bus.guide);const f0=ph==="in"?220:ph==="top"?277:165;for(const[m,v]of[[1,.5],[2.71,.2],[5.15,.08],[8.9,.03]]){const o=ac.createOscillator();o.frequency.value=f0*m;const o2=ac.createOscillator();o2.frequency.value=f0*m*1.004;const og=ac.createGain();og.gain.value=v;o.connect(og);o2.connect(og);og.connect(g);o.start(t);o2.start(t);o.stop(t+7);o2.stop(t+7);s.push(o,o2)}
+  g.gain.linearRampToValueAtTime(.32,t+.03);g.gain.exponentialRampToValueAtTime(.0003,t+6.5)}
+ else{g.connect(kind==="ocean"?bus.bg:bus.guide);const n=src(),f=ac.createBiquadFilter();f.type=kind==="breath"?"bandpass":"lowpass";f.Q.value=kind==="breath"?.9:.4;n.connect(f).connect(g);s.push(n);
+  if(kind==="breath"){if(ph==="in"){f.frequency.setValueAtTime(700,t);f.frequency.linearRampToValueAtTime(1500,t+dur);g.gain.linearRampToValueAtTime(.3,t+.6);g.gain.linearRampToValueAtTime(.2,t+dur)}else if(ph==="top"){f.frequency.setValueAtTime(1500,t);g.gain.linearRampToValueAtTime(.28,t+.15);g.gain.linearRampToValueAtTime(.05,t+dur)}else{f.frequency.setValueAtTime(1100,t);f.frequency.exponentialRampToValueAtTime(380,t+dur);g.gain.linearRampToValueAtTime(.4,t+.25);g.gain.exponentialRampToValueAtTime(.0005,t+dur)}}
+  else{if(ph==="in"){f.frequency.setValueAtTime(240,t);f.frequency.exponentialRampToValueAtTime(1100,t+dur);g.gain.linearRampToValueAtTime(.42,t+dur)}else if(ph==="top"){f.frequency.setValueAtTime(1100,t);f.frequency.linearRampToValueAtTime(1500,t+.4);g.gain.setValueAtTime(.42,t);g.gain.linearRampToValueAtTime(.5,t+.35);g.gain.linearRampToValueAtTime(.45,t+dur)}else{f.frequency.setValueAtTime(1400,t);f.frequency.exponentialRampToValueAtTime(200,t+dur);g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.05,t+dur)}}
+  n.stop(t+dur+.8)}
+ cur.push({g,s});if(cur.length>8)cur.shift()}
+const GUIDE={water:"tone",garden:"tone",ocean:null,pad:null,bowl:"bowl",breath:"breath",off:null};
+const PN={in:"Breathe in",top:"A little more",out:"Slowly out"};
+setInterval(()=>{if(!ac||mode==="off")return;const[p]=phase(performance.now()-t0);if(p!==last){last=p;const w=(performance.now()-t0)%B;const left=(p==="in"?IN-w:p==="top"?IN+TOP-w:B-w)/1000;shape(p,Math.max(.3,left));const gk=GUIDE[mode];if(gk&&!(gk==="bowl"&&p==="top"))voice(gk,p,Math.max(.3,left));const e=document.getElementById("pw");if(e)e.textContent=PN[p]+"…"}},40);
+let tok=0;
+document.getElementById("pb").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+ try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const m=ac.createGain();m.gain.value=.85;m.connect(ac.destination);bus.bg=ac.createGain();bus.guide=ac.createGain();bus.bg.connect(m);bus.guide.connect(m);bus.bg.gain.value=.55;bus.guide.gain.value=.75;noise=nbuf()}ac.resume()}catch(err){document.getElementById("pn").textContent="This browser would not play sound here.";return}
+ clear();mode=b.dataset.s;last="";for(const x of document.querySelectorAll("#pb button"))x.setAttribute("aria-pressed",x===b?"true":"false");
+ const my=++tok;
+ async function real(k,level,open,shut,fallback){try{const b=await loadBuf(k);if(my!==tok)return;recLoop(b,level,open,shut);document.getElementById("pn").dataset.rec="1"}catch(err){if(my!==tok)return;fallback();document.getElementById("pn").textContent+=" (recording could not load here, so a made-up version plays)"}}
+ if(mode==="water")real("stream",.8,9000,2200,()=>{stream(.9);bed[bed.length-1].base=.9});
+ if(mode==="garden"){real("stream",.22,3000,1200,()=>{stream(.35);bed[bed.length-1].base=.35});chirp()}
+ if(mode==="ocean")real("ocean",.9,7000,700,()=>{});
+ if(mode==="pad")pad();
+ window.__rip=(mode==="water"||mode==="ocean"||mode==="garden");
+ const note={water:"A real forest stream (CC0 recording) under a warm guiding note",garden:"Birds and the real stream far off, with the guiding note",ocean:"Real waves on a sand beach (CC0 recording): brighter as you breathe in, softer as you breathe out",pad:"A soft chord that opens on the breath in",bowl:"A bowl at the start of each breath in and out",breath:"Recorded-style breath: shown, not proposed",off:"Silent: on the phone, haptics lead"}[mode];
+ document.getElementById("pn").textContent=note;document.getElementById("pw").textContent=mode==="off"?"Silent":"Listening…"});
+document.getElementById("vb").addEventListener("input",e=>{if(bus.bg)bus.bg.gain.value=e.target.value/100});
+document.getElementById("vg").addEventListener("input",e=>{if(bus.guide)bus.guide.gain.value=e.target.value/100});
+
+const apps=[
+["Breathing Zone","Almost our look: a gold flower of overlapping petals on black. One Start button with a small \"⏱ 2m\" chip beside it for the length.","Proves the gold flower; take the quiet single Start"],
+["Breathe (idearockers)","A pale flower of circles with the count in the middle, \"1/12\" under it and one pause button. Endless mode with interval bells; extra time counts up.","Take: pause, endless, time counting on"],
+["Tide","Dark navy. A circle that fills like water, the big time inside (8:25), the step word under it, pause and stop side by side. Before the start: finish by Duration or Rounds, plus ambient sounds.","Take: pause beside stop; time as the big number"],
+["One Deep Breath","Coloured waves fill the screen. Before the start a \"Continuous session ∞\" button. During it a bottom bar: time so far, a red STOP, breath count. Sounds and gentle haptics for eyes-closed breathing.","Take: ∞ as a plain choice, eyes-closed haptics"],
+["Respire","A soft round shape and no words while you breathe. Length on a sideways wheel (2 · 3 · 4 min). The end: \"Well done. Today you have breathed mindfully for 9 minutes.\" Discreet vibrations.","Take: today's total in one sentence"],
+["iBreathe","One plain ring with \"Inhale\" and the cycles left. The exercise card says the real length (1 min 35 s). A streak screen with total time breathing.","Already have: real length shown"],
+["Awesome Breathing","A dot that travels round a square for box breathing. A style sheet: wave, circle, ring; light or dark; the guide words can be hidden.","Take: hide the words (our fade)"],
+["Breathwrk","Concentric soft rings with \"Inhale\"; many classes; a breath score and a share card.","Leave: scores and share cards"],
+["The Breathing App","One huge pale sphere that rises and sinks very slowly; no frills, resonance breathing only.","Proves one big calm shape is enough"],
+["Spirograph","A fine line drawing that grows on the breath in and fades on the way out; patterns as tiles with timings.","Leave: our flower is stronger"],
+["Open, Wim Hof, Othership","Classes with teachers, music and cold exposure. Not a tool for a hard moment.","Leave"],
+["Calm, Insight Timer, Prana","Calm's length ends in \"Endless\"; Insight Timer's in ∞ and it can add extra time after the end; Prana sells an infinite length.","Take: Endless and extra time; leave the paywall"]
+];
+document.getElementById("apps").innerHTML=apps.map(a=>`<div class="app"><h3>${a[0]}</h3><p>${a[1]}</p>${a[2]?`<div class="k">${a[2]}</div>`:""}</div>`).join("");
+const take=[
+"<b>Take:</b> ∞ Open as the fourth length, a plain choice (One Deep Breath, Calm, Insight Timer).",
+"<b>Take:</b> the time counting up as the main number, with breaths beside it (Tide, One Deep Breath).",
+"<b>Take:</b> a pause button beside the end, and pause by itself when a call comes or the app is left (Tide, Breathe, Respire).",
+"<b>Take:</b> hold to finish, so a stray tap never ends it.",
+"<b>Take:</b> eyes closed: a black screen and haptics that lead the breath (One Deep Breath, Respire).",
+"<b>Take:</b> after a timed breath, keep going without starting over (Insight Timer's extra time).",
+"<b>Take:</b> words fade after a minute and the screen dims (Awesome Breathing, Respire).",
+"<b>Take:</b> today's total said once on the end screen (Respire).",
+"<b>Keep ours:</b> the gold flower. Breathing Zone shows the look works; ours is richer, so no new shape.",
+"<b>Leave:</b> paywalls, scores, share cards, teachers and music libraries. Open stays free; breathing is the help-now tool."
+];
+document.getElementById("take").innerHTML=take.map(x=>`<li>${x}</li>`).join("");
+}
+</script>
+</body>
+</html>

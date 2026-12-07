@@ -72,10 +72,18 @@ async function show(info) {
 
 /* ── A pause first ───────────────────────────────────────────────────────── */
 
+/** The line a "type it" pause asks for, and whether what was typed matches it. */
+const typedLine = (host) => `I choose to open ${host} now`;
+const sameLine = (typed, line) => typed.replace(/\s+/g, " ").trim().toLowerCase() === line.toLowerCase();
+
 function wait(info) {
+  // Unlure's own pauses come in three kinds: the breath flower, a line typed out, or a plain wait.
+  const style = EDITION === "unrot" && ["type", "wait"].includes(info.style) ? info.style : "breath";
   setObject("pause");
   $("title").textContent = t("moment.wait.title", info.host);
-  $("detail").textContent = t(EDITION === "unrot" ? "moment.wait.flower" : "moment.wait.detail");
+  $("detail").textContent = style === "type" ? "Type the line below to open it. Leaving takes one click."
+    : style === "wait" ? "It opens when the ring is full. Leaving is always one click."
+    : t(EDITION === "unrot" ? "moment.wait.flower" : "moment.wait.detail");
   ownCard(t("moment.ownLabel"), info.own);
 
   // The question can be answered with a tap or the keys 1 to 4. The answer
@@ -118,13 +126,48 @@ function wait(info) {
   open.disabled = true;
   $("foot").textContent = info.opensLeft === null ? "" : t("moment.wait.opensLeft", info.opensLeft);
 
+  if (style === "type") {
+    // No timer: the site opens once the line is typed, letter by letter (pasting is refused).
+    const line = typedLine(info.host);
+    const box = document.createElement("label");
+    box.className = "mo-type";
+    const say = document.createElement("small");
+    say.textContent = "Type this";
+    const want = document.createElement("q");
+    want.textContent = line;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.setAttribute("aria-label", `Type: ${line}`);
+    input.addEventListener("paste", (e) => e.preventDefault());
+    input.addEventListener("drop", (e) => e.preventDefault());
+    box.append(say, want, input);
+    $("side").replaceChildren(box);
+    open.textContent = t("moment.wait.open", info.openMinutes);
+    input.addEventListener("input", () => {
+      const ok = sameLine(input.value, line);
+      open.disabled = !ok;
+      box.classList.toggle("ok", ok);
+    });
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !open.disabled) open.click(); });
+    open.onclick = async () => {
+      open.disabled = true;
+      if (picked) await askWithin(1500, "unrotMoment", { action: "answer", answer: picked });
+      const reply = await ask("distractionOpen");
+      if (!reply?.ok) { $("foot").textContent = t("moment.appMissing"); open.disabled = false; }
+    };
+    return;
+  }
+  if (style === "wait") info = { ...info, seconds: Math.max(30, info.seconds) };
+
   $("ring").hidden = false;
   $("ringUnit").hidden = false;
   const fill = $("ringFill");
   const started = Date.now();
   // Unrot's own flower breathes inside the ring while the seconds count: in
   // for four as it opens, out for six as it closes.
-  if (EDITION === "unrot") {
+  if (EDITION === "unrot" && style === "breath") {
     $("ring").classList.add("mo-flower");
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");

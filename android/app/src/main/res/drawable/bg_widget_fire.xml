@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unlure's fire widget: warm night, as in the streak mockup (design/unlure-streak-2026-12-07, screen 13). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="290" android:startColor="#FF2B170A" android:endColor="#FF120B06" />
+    <stroke android:width="1dp" android:color="#FF4A2A12" />
+    <corners android:radius="28dp" />
+</shape>

@@ -67,6 +67,12 @@ internal object UnrotPlus {
     private const val TRIAL_ENDS = "trial_ends"
     /** A subscription seen by the store is trusted this long without the store (offline, no Play). */
     private const val GRACE_MS = 3 * 24 * 3_600_000L
+    /** The store's last answer, kept apart from the grace window: was a subscription live then? */
+    private const val STORE_SUBSCRIBED = "store_subscribed"
+    /** Set once Plus was ever bought or tried here; the gift is only for people who never had it. */
+    private const val EVER = "ever_had_plus"
+
+    @Volatile private var lastCheck = 0L
 
     /** Bumped whenever Plus turns on or off, so open screens redraw. */
     val version = mutableIntStateOf(0)
@@ -100,11 +106,38 @@ internal object UnrotPlus {
     fun trialStarted(context: Context, days: Int) {
         if (days <= 0) return
         val ends = System.currentTimeMillis() + days * 24L * 3_600_000L
-        prefs(context).edit().putLong(TRIAL_ENDS, ends).apply()
+        prefs(context).edit().putLong(TRIAL_ENDS, ends).putBoolean(EVER, true).apply()
         PlusMoments.scheduleTrialReminder(context, days)
     }
 
     fun trialEnds(context: Context): Long = prefs(context).getLong(TRIAL_ENDS, 0L)
+
+    /** True if Plus was ever bought, tried or owned on this phone. */
+    fun everHad(context: Context): Boolean = prefs(context).getBoolean(EVER, false)
+
+    /**
+     * What the store said last time it answered, without the offline grace window: a trial that was
+     * cancelled reads false here as soon as the store has seen it, a running one stays true.
+     */
+    fun storeSaysSubscribed(context: Context): Boolean =
+        prefs(context).getBoolean(STORE_SUBSCRIBED, false) || prefs(context).getBoolean(LIFETIME, false)
+
+    /**
+     * Asks the store once what this account owns, so a paid subscription keeps Plus on past the
+     * three-day grace window without the person opening the Plus page. Called when the app opens;
+     * the client is closed again after a short while. Nothing happens in a build with no shop.
+     */
+    fun checkStore(context: Context) {
+        if (!PlusStores.available) return
+        val now = System.currentTimeMillis()
+        // At most every few hours: each check opens a store connection.
+        if (now - lastCheck < 4 * 3_600_000L) return
+        lastCheck = now
+        val appContext = context.applicationContext
+        val store = PlusStores.create() ?: return
+        runCatching { store.connect(appContext) }.onFailure { return }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { store.close() } }, 30_000L)
+    }
 
     /**
      * Whether a paid thing is open. A build with no shop (a direct download) cannot sell Plus, so
@@ -113,14 +146,27 @@ internal object UnrotPlus {
     fun open(context: Context, feature: PlusGate.Feature, have: Int = 0): Boolean =
         !PlusStores.available || PlusGate.open(feature, active(context), have)
 
+    /**
+     * Whether one more timed rule (a wait or a daily limit) may be added, for an app that has none
+     * yet. The free three are counted across both kinds; blocking an app stays free. Every page that
+     * saves a wait or a limit asks this first, and sends the person to the Plus page when it says no.
+     */
+    fun mayAddTimedRule(context: Context, state: HisnState, pkg: String? = null): Boolean {
+        val timed = state.appLimits.keys + app.hisn.android.OpenWaitStore.apps(context)
+        if (pkg != null && pkg in timed) return true
+        return open(context, PlusGate.Feature.MORE_RULES, timed.size)
+    }
+
     /** The store's verdict, written after every check and every purchase. */
     fun record(context: Context, subscribed: Boolean, lifetime: Boolean) {
         val p = prefs(context)
         val before = active(context)
-        p.edit()
+        val edit = p.edit()
             .putLong(PAID_UNTIL, if (subscribed) System.currentTimeMillis() + GRACE_MS else 0L)
             .putBoolean(LIFETIME, lifetime)
-            .apply()
+            .putBoolean(STORE_SUBSCRIBED, subscribed)
+        if (subscribed || lifetime) edit.putBoolean(EVER, true)
+        edit.apply()
         if (before != active(context)) version.intValue++
     }
 }
@@ -166,8 +212,14 @@ internal object PlusStores {
     private const val PLAY = "app.hisn.android.plus.PlayPlusStore"
     private const val REVENUECAT = "app.hisn.android.plus.RevenueCatPlusStore"
 
-    /** True when this build has a shop (the Play build); a direct build has none. */
-    val available: Boolean by lazy { runCatching { Class.forName(PLAY); true }.getOrDefault(false) }
+    /** Samsung's shop is reached only through RevenueCat; a Galaxy build without its key sells nothing. */
+    private val galaxy get() = app.hisn.android.BuildConfig.STORE == "galaxy"
+
+    /** True when this build has a shop (the Play build, or a Galaxy build with its key); a direct build has none. */
+    val available: Boolean by lazy {
+        runCatching { Class.forName(PLAY); true }.getOrDefault(false) &&
+            (!galaxy || app.hisn.android.BuildConfig.REVENUECAT_KEY.isNotBlank())
+    }
 
     /**
      * A new store client, or null where this build has no shop. RevenueCat when the build carries
@@ -175,7 +227,8 @@ internal object PlusStores {
      */
     fun create(): PlusStore? = runCatching {
         if (app.hisn.android.BuildConfig.DEBUG && PlusTest.demo) return@runCatching DemoPlusStore()
-        val name = if (app.hisn.android.BuildConfig.REVENUECAT_KEY.isNotBlank()) REVENUECAT else PLAY
+        val name = if (app.hisn.android.BuildConfig.REVENUECAT_KEY.isNotBlank()) REVENUECAT
+            else if (galaxy) return@runCatching null else PLAY
         Class.forName(name).getDeclaredConstructor().newInstance() as PlusStore
     }.getOrNull()
 }
@@ -185,7 +238,7 @@ internal object PlusStores {
  * adult content must never feel the help is behind a wall.
  */
 @Composable
-internal fun UnrotPlusScreen(onBack: () -> Unit) {
+internal fun UnrotPlusScreen(onBack: () -> Unit, placement: String = RemotePaywalls.PLUS_PAGE) {
     val context = LocalContext.current
     val haptics = rememberHisnHaptics()
     val store = remember { PlusStores.create() }
@@ -204,7 +257,10 @@ internal fun UnrotPlusScreen(onBack: () -> Unit) {
     val selling = remember { !UnrotPlus.active(context) }
     if (selling && store != null) {
         if (gift != app.hisn.android.PlusMoments.GiftState.NONE) UnrotGiftScreen(store, onBack)
-        else UnrotPaywall(store, minutesADay = 0, onFree = onBack, onDone = onBack)
+        // Superwall's paywall for this moment when the build has it ([placement]: You → Plus, or a rule past the free three).
+        else RemoteOrNativePaywall(placement, store, onClosed = { onBack() }) {
+            UnrotPaywall(store, minutesADay = UnrotAnswers.minutesADay(context), onFree = onBack, onDone = onBack)
+        }
         return
     }
 

@@ -2735,4 +2735,7 @@
     <string name="pane_see_apps">Seeing which app is open</string>
     <string name="home_help_now">Help now</string>
     <string name="unrot_setup_quick">Quick start</string>
+    <!-- Unlure's streak fire widget: named from XML, so it has an Arabic twin. -->
+    <string name="uf_widget_name">Streak fire</string>
+    <string name="uf_widget_desc">Your streak fire and its number</string>
 </resources>

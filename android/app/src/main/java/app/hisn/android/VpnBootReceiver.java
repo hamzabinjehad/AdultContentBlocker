@@ -36,6 +36,8 @@ public final class VpnBootReceiver extends BroadcastReceiver {
         try { WeeklyReport.Companion.schedule(context); } catch (RuntimeException ignored) { }
         try { HisnReminders.Companion.schedule(context); } catch (RuntimeException ignored) { }
         try { LayerWatchdog.syncSchedule(context); } catch (RuntimeException ignored) { }
+        try { PlusMoments.INSTANCE.rearm(context); } catch (RuntimeException ignored) { }
+        try { StreakFireAlarm.schedule(context); } catch (RuntimeException ignored) { }
         try { UninstallProtectionController.sync(context); }
         catch (RuntimeException ignored) { /* The shell repairs on next open. */ }
     }

@@ -32,7 +32,19 @@ UNROT_APP_SOURCES = ["Unrot/UnrotCore.swift", "Unrot/UnrotStore.swift", "Unrot/U
                      "Unrot/UnlureSafariLink.swift",
                      "Unrot/UnrotIdeasText.swift", "Unrot/UnrotIdeasTour.swift", "Unrot/UnrotIdeasUnlock.swift",
                      "Unrot/UnrotIdeasInstead.swift", "Unrot/UnrotIdeasNote.swift",
-                     "Unrot/UnlurePaywallText.swift", "Unrot/UnlurePaywall.swift", "Unrot/UnlureGift.swift"]
+                     "Unrot/UnlurePaywallText.swift", "Unrot/UnlurePaywall.swift", "Unrot/UnlureGift.swift",
+                     "Unrot/UnlureRemotePaywall.swift", "Unrot/UnrotFocusView.swift",
+                     "Unrot/UnrotStreakFire.swift", "Unrot/UnrotStreakFireMore.swift",
+                     "Unrot/UnrotFireArt.swift", "Unrot/UnlureFireActivity.swift"]
+# The streak chime (design/unlure-streak-2026-12-07/sound), an app resource.
+UNROT_CHIME = "Unrot/streak_chime.wav"
+# Superwall's remote paywalls, linked into the Unlure app target only (never Hisn, never an
+# extension). Dormant: nothing calls it unless the key below is set and Plus is on sale.
+SUPERWALL_PACKAGE = "https://github.com/superwall/Superwall-iOS"
+SUPERWALL_MINIMUM = "4.19.2"
+# Holds UNLURE_SUPERWALL_KEY (empty) and optionally includes the git-ignored
+# Unrot/UnlureSuperwall.local.xcconfig, where the owner puts the real public key.
+SUPERWALL_XCCONFIG = "Unrot/UnlureSuperwall.xcconfig"
 # Android's reviewed reminder pack, shared as-is so both phones show the same lines.
 # The Islamic edition's own face (first run, looks, Help now) on the shared protection.
 HISN_ISLAMIC_SOURCES = ["Hisn/Islamic/HisnLook.swift", "Hisn/Islamic/HisnContent.swift",
@@ -141,6 +153,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
                 "HisnTests/ListGenerationTests.swift",
                 "HisnTests/SafariGenerationRulesTests.swift",
                 "HisnTests/ReminderPlanTests.swift",
+                "HisnTests/HisnNightsTests.swift",
                 "../shared/tests/MirroredRuleStoreTests.swift"],
         monitor: ["HisnActivityMonitor/ActivityMonitor.swift", "Shared/AppUsageConfiguration.swift",
                   "Shared/PauseRule.swift",
@@ -181,7 +194,8 @@ def main(safari_only: bool = False, domain_only: bool = False,
         # Hisn's tests import HisnMobile; the Unrot test bundle has its own.
         sources[app] += UNROT_APP_SOURCES
         sources[monitor] += ["Unrot/UnrotCore.swift"]
-        sources[widget] = ["Shared/Edition.swift", "Unrot/Widget/UnrotWidget.swift", "Unrot/UnrotCore.swift"]
+        sources[widget] = ["Shared/Edition.swift", "Unrot/Widget/UnrotWidget.swift", "Unrot/UnrotCore.swift",
+                           "Unrot/Widget/UnlureFireWidget.swift", "Unrot/UnrotFireArt.swift", "Unrot/UnlureFireActivity.swift"]
         sources[tests] = UNROT_TEST_SOURCES
         # Unlure in Safari answers its extension's native messages from the app group (the link).
         sources[scanner] = ["Shared/Edition.swift", "UnrotWebExtension/SafariWebExtensionHandler.swift",
@@ -200,7 +214,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
         resources[app] += [HISN_ART, HISN_SAYINGS, *HISN_FONTS]
         resources[hisn_widget] = [privacy]
     if general:
-        resources[app] += ["Unrot/UnrotArt.xcassets", UNROT_REMINDERS]
+        resources[app] += ["Unrot/UnrotArt.xcassets", UNROT_REMINDERS, UNROT_CHIME]
         resources[widget] = ["Unrot/UnrotArt.xcassets", privacy]
     if safari_only:
         sources[app] = ["Shared/Edition.swift", "HisnSafariOnly/SafariOnlyApp.swift",
@@ -210,7 +224,8 @@ def main(safari_only: bool = False, domain_only: bool = False,
             resources[app] += ["Unrot/UnrotArt.xcassets"]
         sources = {name: sources[name] for name in names}
         resources = {app: resources[app]}
-    paths = sorted(set(sum(sources.values(), []) + sum(resources.values(), [])))
+    paths = sorted(set(sum(sources.values(), []) + sum(resources.values(), [])
+                       + ([SUPERWALL_XCCONFIG] if general else [])))
     for path in paths:
         if not (ROOT / path).exists():
             raise SystemExit(f"Missing project input: {path}")
@@ -218,7 +233,8 @@ def main(safari_only: bool = False, domain_only: bool = False,
     for path in paths:
         kind = {".swift": "sourcecode.swift", ".strings": "text.plist.strings", ".json": "text.json",
                 ".xcassets": "folder.assetcatalog", ".xcprivacy": "text.xml",
-                ".txt": "text", ".tsv": "text", ".ttf": "file"}[Path(path).suffix]
+                ".txt": "text", ".tsv": "text", ".ttf": "file", ".xcconfig": "text.xcconfig",
+                ".wav": "audio.wav"}[Path(path).suffix]
         refs[path] = p.add(oid("ios-file", path), "PBXFileReference", {
             "lastKnownFileType": kind, "path": q(path), "sourceTree": '"<group>"',
         })
@@ -255,16 +271,21 @@ def main(safari_only: bool = False, domain_only: bool = False,
             "SUPPORTS_MACCATALYST": "NO", "PRODUCT_NAME": q("$(TARGET_NAME)"),
             "LD_RUNPATH_SEARCH_PATHS": q("$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks")}
 
-    def configs(name: str, extra: dict) -> str:
+    def configs(name: str, extra: dict, base_config: str | None = None) -> str:
         ids = []
         for mode in ["Debug", "Release"]:
             settings = dict(base, **extra)
             settings.update({"SWIFT_OPTIMIZATION_LEVEL": q("-Onone" if mode == "Debug" else "-O"),
                              "ENABLE_TESTABILITY": "YES" if mode == "Debug" else "NO"})
+            if mode == "Debug" and general:
+                # Swift packages (SuperwallKit) build only the active architecture in Debug; the app
+                # and its test bundle must match or the other simulator architecture fails to link.
+                settings["ONLY_ACTIVE_ARCH"] = "YES"
             if mode == "Debug":
                 edition = settings.get("SWIFT_ACTIVE_COMPILATION_CONDITIONS")
                 settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = q(f"DEBUG {edition}") if edition else "DEBUG"
             ids.append(p.add(oid("ios-config", name, mode), "XCBuildConfiguration", {
+                **({"baseConfigurationReference": base_config} if base_config else {}),
                 "name": mode, "buildSettings": writer.build_settings(settings),
             }))
         return p.add(oid("ios-config-list", name), "XCConfigurationList", {
@@ -274,8 +295,9 @@ def main(safari_only: bool = False, domain_only: bool = False,
 
     project_id = oid("ios-project")
 
-    def phase(name: str, kind: str, members: list[str]) -> str:
+    def phase(name: str, kind: str, members: list[str], products_used: list[str] = ()) -> str:
         buildfiles = [p.add(oid("ios-build", name, kind, ref), "PBXBuildFile", {"fileRef": ref}) for ref in members]
+        buildfiles += [p.add(oid("ios-build", name, kind, ref), "PBXBuildFile", {"productRef": ref}) for ref in products_used]
         return p.add(oid("ios-phase", name, kind), kind, {"buildActionMask": "2147483647",
             "files": writer.plist_array(buildfiles), "runOnlyForDeploymentPostprocessing": "0"})
 
@@ -285,11 +307,20 @@ def main(safari_only: bool = False, domain_only: bool = False,
         return p.add(oid("ios-dependency", name, on), "PBXTargetDependency", {
             "target": oid("ios-target", on), "targetProxy": proxy})
 
+    superwall = None
+    if general:
+        package = p.add(oid("ios-package", "SuperwallKit"), "XCRemoteSwiftPackageReference", {
+            "repositoryURL": q(SUPERWALL_PACKAGE),
+            "requirement": "{\n\t\t\t\tkind = upToNextMajorVersion;\n\t\t\t\tminimumVersion = "
+                           + SUPERWALL_MINIMUM + ";\n\t\t\t}"})
+        superwall = p.add(oid("ios-package-product", "SuperwallKit"), "XCSwiftPackageProductDependency", {
+            "package": package, "productName": "SuperwallKit"})
     for name in names:
+        linked = [superwall] if superwall and name == app else []
         phases = [phase(name, "PBXSourcesBuildPhase", [refs[path] for path in sources[name]]),
-                  phase(name, "PBXFrameworksBuildPhase", []),
+                  phase(name, "PBXFrameworksBuildPhase", [], linked),
                   phase(name, "PBXResourcesBuildPhase", [loc, refs["Hisn/Assets.xcassets"], refs[privacy], refs["Hisn/Notices.txt"]]
-                        + ([refs["Unrot/UnrotArt.xcassets"], refs[UNROT_REMINDERS]] if general else [])
+                        + ([refs["Unrot/UnrotArt.xcassets"], refs[UNROT_REMINDERS], refs[UNROT_CHIME]] if general else [])
                         + ([refs["Unrot/UnrotArt.xcassets"]] if unrot_safari else [])
                         + ([refs[HISN_ART], refs[HISN_SAYINGS], *[refs[f] for f in HISN_FONTS]] if islamic else []) if name == app else
                         [loc, *[refs[path] for path in resources[name]]] if name in (widget, hisn_widget) else
@@ -416,13 +447,16 @@ def main(safari_only: bool = False, domain_only: bool = False,
             "name": q(name), "productName": q(name), "productReference": products[name],
             "productType": q("com.apple.product-type.application" if name == app else
                              "com.apple.product-type.bundle.unit-test" if name == tests else "com.apple.product-type.app-extension"),
-            "buildConfigurationList": configs(name, extra), "buildPhases": writer.plist_array(phases),
-            "dependencies": writer.plist_array(deps), "buildRules": "()"})
+            "buildConfigurationList": configs(name, extra, refs[SUPERWALL_XCCONFIG] if linked else None),
+            "buildPhases": writer.plist_array(phases),
+            "dependencies": writer.plist_array(deps), "buildRules": "()",
+            **({"packageProductDependencies": writer.plist_array(linked)} if linked else {})})
     p.add(project_id, "PBXProject", {"attributes": "{LastUpgradeCheck = 1600; BuildIndependentTargetsInParallel = 1;}",
         "buildConfigurationList": configs("project", {}), "compatibilityVersion": q("Xcode 14.0"),
         "developmentRegion": "en", "knownRegions": "(en, ar, Base)", "hasScannedForEncodings": "0",
         "mainGroup": group, "productRefGroup": product_group, "projectDirPath": '""', "projectRoot": '""',
-        "targets": writer.plist_array([oid("ios-target", name) for name in names])})
+        "targets": writer.plist_array([oid("ios-target", name) for name in names]),
+        **({"packageReferences": writer.plist_array([package])} if superwall else {})})
     # --out-dir writes the project somewhere else (to compare with the one on disk without touching it).
     project = (out_dir or ROOT) / project_name
     schemes = project / "xcshareddata/xcschemes"

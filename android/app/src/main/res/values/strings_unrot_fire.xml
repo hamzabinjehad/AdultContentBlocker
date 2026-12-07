@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unlure's streak fire (design/unlure-streak-2026-12-07). English only, like the setup v3 words. -->
+<resources>
+    <string name="uf_pill_desc">%1$d day streak. Open your streak.</string>
+    <string name="uf_title">Streak</string>
+    <plurals name="uf_days_word">
+        <item quantity="one">day streak</item>
+        <item quantity="other">day streak</item>
+    </plurals>
+    <plurals name="uf_n_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="uf_tier_none">Not lit yet</string>
+    <string name="uf_tier_spark">Spark</string>
+    <string name="uf_tier_flame">Flame</string>
+    <string name="uf_tier_gold">Gold fire</string>
+    <string name="uf_tier_blue">Blue fire</string>
+    <string name="uf_tier_violet">Violet fire</string>
+    <string name="uf_tier_crown">Crown</string>
+    <string name="uf_tier_rings">Crown · %1$d rings</string>
+    <string name="uf_next">next: %1$s in %2$s</string>
+    <string name="uf_next_ring">next ring in %1$s</string>
+    <string name="uf_today_rest">One slip: today starts over, your streak stays</string>
+    <string name="uf_today_out">A second slip: your streak starts over</string>
+    <string name="uf_tab_month">Month</string>
+    <string name="uf_tab_year">Year</string>
+    <string name="uf_lit">%1$d lit</string>
+    <string name="uf_clean_days">%1$d clean days</string>
+    <string name="uf_goal">Next celebration: %1$s</string>
+    <string name="uf_to_go">%1$s to go</string>
+    <string name="uf_rest_days">one-slip grace</string>
+    <string name="uf_rest_next">days until it’s back</string>
+    <string name="uf_rest_full">ready</string>
+    <string name="uf_longest">longest</string>
+    <string name="uf_fires">Fires</string>
+    <string name="uf_reached">Reached</string>
+    <string name="uf_here">You’re here</string>
+    <string name="uf_ring_every">A ring every year</string>
+    <string name="uf_rule">One slip restarts only that day. A second within %1$d days restarts the streak.</string>
+    <string name="uf_day_title">day streak!</string>
+    <string name="uf_comeback_title">day comeback!</string>
+    <string name="uf_day_sub">Yesterday stayed clean. Your fire grew.</string>
+    <string name="uf_new_fire">New fire: %1$s.</string>
+    <string name="uf_record">A new record.</string>
+    <string name="uf_beat">Beat your best: %1$s</string>
+    <string name="uf_continue">Continue</string>
+    <string name="uf_share">Share</string>
+    <string name="uf_rest_title">Day restarted</string>
+    <string name="uf_rest_body">One slip yesterday. It doesn’t undo your %1$d days.</string>
+    <string name="uf_still_safe">still safe</string>
+    <string name="uf_rest_left">days to stay clean</string>
+    <string name="uf_breathe">Breathe, then start again</string>
+    <string name="uf_out_title">Your streak starts over</string>
+    <string name="uf_out_body">A second slip within %1$d days is the habit, not one slip. Your record stays.</string>
+    <string name="uf_total">clean days</string>
+    <string name="uf_light">Start again today</string>
+    <plurals name="uf_chip_kept">
+        <item quantity="one">%1$d-day streak kept</item>
+        <item quantity="other">%1$d-day streak kept</item>
+    </plurals>
+    <string name="uf_chip_restart">Streak starts over</string>
+    <!-- v2 (BUILD-v2.md): quick look, story card, widget, sounds, evening line, fire at night. -->
+    <string name="uf_quick_next">%1$s · %2$s in %3$s</string>
+    <string name="uf_quick_ring">%1$s · next ring in %2$s</string>
+    <string name="uf_quick_unlit">Light your fire</string>
+    <string name="uf_counts_midnight">Today counts at midnight</string>
+    <string name="uf_counts_at">Today counts at %1$s</string>
+    <string name="uf_left">%1$s left</string>
+    <plurals name="uf_rest_held">
+        <item quantity="one">%1$d rest day</item>
+        <item quantity="other">%1$d rest days</item>
+    </plurals>
+    <string name="uf_see">See streak</string>
+    <plurals name="uf_strong">
+        <item quantity="one">day strong</item>
+        <item quantity="other">days strong</item>
+    </plurals>
+    <string name="uf_site">unlure.app</string>
+    <plurals name="uf_share_line">
+        <item quantity="one">%1$d day strong. unlure.app</item>
+        <item quantity="other">%1$d days strong. unlure.app</item>
+    </plurals>
+    <string name="uf_sounds">Streak sounds</string>
+    <string name="uf_reminders">Reminders</string>
+    <string name="uf_evening">Evening reminder</string>
+    <string name="uf_evening_sub">At 21:30, if you haven’t opened the app</string>
+    <string name="uf_night">Fire at night</string>
+    <string name="uf_night_sub">A countdown in your notifications until midnight</string>
+    <string name="uf_channel">Streak fire</string>
+    <string name="uf_night_channel">Fire at night</string>
+    <plurals name="uf_evening_body">
+        <item quantity="one">%1$d day! Keep your fire burning tonight.</item>
+        <item quantity="other">%1$d days! Keep your fire burning tonight.</item>
+    </plurals>
+    <string name="uf_evening_unlit">Light your fire tonight.</string>
+    <string name="uf_night_counts">Day %1$d counts at midnight</string>
+    <string name="uf_night_counts_at">Day %1$d counts at %2$s</string>
+    <string name="uf_night_in">Day %1$d counts in %2$s</string>
+</resources>
