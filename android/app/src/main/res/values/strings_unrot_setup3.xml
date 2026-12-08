@@ -580,4 +580,29 @@
     <string name="s3_plan_back_fine">Estimated from your last 7 days.</string>
     <string name="s3_plan_asleep">asleep by %1$s</string>
     <!-- end builder B -->
+    <!-- Back doors (8 Dec): after the three switches, the ways people slip past a blocker. -->
+    <string name="s3_doors_title">Close the back doors</string>
+    <string name="s3_doors_title_em">back doors</string>
+    <string name="s3_doors_sub">The ways people slip past a blocker.</string>
+    <string name="s3_doors_private">Private tabs</string>
+    <string name="s3_doors_private_body">Closed in every browser</string>
+    <string name="s3_doors_chrome">Only Chrome</string>
+    <string name="s3_doors_chrome_body">Other browsers close</string>
+    <string name="s3_doors_pictures">Adult pictures</string>
+    <string name="s3_doors_pictures_body">Checked on this phone</string>
+    <string name="s3_doors_later">You can change these later on Protect.</string>
+    <string name="s3_doors_go">Keep them closed</string>
+    <string name="s3_space_title">One more door</string>
+    <string name="s3_space_sub">Your phone has a Secure Folder.</string>
+    <string name="s3_space_name">Secure Folder</string>
+    <string name="s3_space_body">Its apps and browsers run where Unlure can\u2019t see.</string>
+    <string name="s3_space_note">It opens, then Unlure closes it.</string>
+    <string name="s3_space_go">Block Secure Folder</string>
+    <string name="s3_space_skip">Not now</string>
+    <string name="s3_closed_title">Doors closed</string>
+    <string name="s3_closed_sub">Nothing slips round the side.</string>
+    <string name="s3_closed_private">Private tabs closed</string>
+    <string name="s3_closed_chrome">Only Chrome</string>
+    <string name="s3_closed_pictures">Adult pictures checked</string>
+    <string name="s3_closed_space">Secure Folder blocked</string>
 </resources>

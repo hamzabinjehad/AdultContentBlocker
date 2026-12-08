@@ -139,6 +139,8 @@ interface OnboardingActions {
     fun setCheck(key: String, on: Boolean) {}
     fun checkedApps(): Set<String> = emptySet()
     fun setCheckedApps(packages: Set<String>) {}
+    /** Adds one app to the always-blocked list (setup's Secure Folder button). */
+    fun blockApp(packageName: String) {}
 }
 
 private val ProtectionKeys = listOf("dns", "accessibility")

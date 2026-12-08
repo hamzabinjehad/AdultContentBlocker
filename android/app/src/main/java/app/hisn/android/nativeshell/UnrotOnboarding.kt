@@ -148,7 +148,7 @@ private enum class Step {
     Hello, Sees, Plant, Grown,
     Name, Goals, Tried, When, Sleep, Feel, Instead, Answers, Start,
     Year, Cost, Tricks, Hard, Unlure,
-    Switches, Solve, Glass, Wave,
+    Switches, Doors, Solve, Glass, Wave,
     Demo0, Demo1, Demo2, Lives, Expect,
     Apps, Sort, Firm, Try, Quiet, Note, Notify, Plan, Hold, Done, Unlured, FirstDay,
     // Only on the short way: one real test before the first tree.
@@ -178,7 +178,7 @@ private val Chapters = SetupParts.names
 private fun chapterOf(step: Step): Int = when (step) {
     Step.Hello, Step.Sees, Step.Plant, Step.Grown, Step.Name, Step.Goals, Step.Tried, Step.When, Step.Sleep, Step.Feel, Step.Instead, Step.Answers, Step.Start -> 0
     Step.Year, Step.Cost, Step.Tricks, Step.Hard, Step.Unlure -> 1
-    Step.Switches, Step.Solve, Step.Glass, Step.Wave -> 2
+    Step.Switches, Step.Doors, Step.Solve, Step.Glass, Step.Wave -> 2
     Step.Demo0, Step.Demo1, Step.Demo2, Step.Lives, Step.Expect -> 3
     else -> 4
 }
@@ -191,7 +191,7 @@ private fun rememberPath(context: android.content.Context, path: String) {
 /** How far through the whole setup this step is, 0..1, for the one hairline in the top bar. */
 private fun setupProgress(step: Step, quick: Boolean): Float {
     if (quick) {
-        val short = listOf(Step.Switches, Step.Apps, Step.Test, Step.Done)
+        val short = listOf(Step.Switches, Step.Doors, Step.Apps, Step.Test, Step.Done)
         return (short.indexOf(step).coerceAtLeast(0) + 1f) / short.size
     }
     return step.ordinal.toFloat() / (Step.entries.size - 1)
@@ -240,6 +240,12 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     var firmAt by rememberSaveable { mutableStateOf(0) }
     var trickAt by rememberSaveable { mutableStateOf(0) }
     var costAt by rememberSaveable { mutableStateOf(0) }
+    // "Close the back doors": 0 the three doors, 1 the Secure Folder (only when there is one), 2 what is closed.
+    var doorsAt by rememberSaveable { mutableStateOf(0) }
+    var doorsSeeded by rememberSaveable { mutableStateOf(false) }
+    var picturesWanted by rememberSaveable { mutableStateOf(SetupDoors.picturesSupported) }
+    var spaceBlocked by rememberSaveable { mutableStateOf(false) }
+    var doorsTick by remember { mutableStateOf(0) }
     var forward by rememberSaveable { mutableStateOf(true) }
     // The part (1..5) whose chapter moment is showing, or 0 for none.
     var moment by rememberSaveable { mutableStateOf(0) }
@@ -406,6 +412,31 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             (step == Step.Grown || (step !in Opening && chapterOf(target) != chapterOf(step)))) moment = chapterOf(target) + 1
         step = target
     }
+    val hasSpace = remember { SetupDoors.secureFolder(context) }
+    fun enterDoors() {
+        if (!doorsSeeded) { SetupDoors.seed(context); doorsSeeded = true }
+        doorsAt = 0
+        go(Step.Doors)
+    }
+    /** Forward inside the back doors; true once its last page is done. */
+    fun doorsNext(block: Boolean = true): Boolean {
+        when (doorsAt) {
+            0 -> {
+                if (picturesWanted && SetupDoors.picturesSupported && !actions.checkOn("images")) actions.setCheck("images", true)
+                doorsAt = if (hasSpace && !spaceBlocked) 1 else 2
+            }
+            1 -> { if (block) { actions.blockApp(SetupDoors.SECURE_FOLDER); spaceBlocked = true }; doorsAt = 2 }
+            else -> return true
+        }
+        return false
+    }
+    fun doorsBack() {
+        when (doorsAt) {
+            0 -> go(Step.Switches, false)
+            2 -> doorsAt = if (hasSpace && !spaceBlocked) 1 else 0
+            else -> doorsAt = 0
+        }
+    }
     fun saveAnswers() { UnrotAnswers.save(context, goals, whenKey, feel, instead); UnrotAnswers.saveOwn(context, feelOwn.trim(), insteadOwn.trim()) }
     /** Saves the first tree with the tree rule's own stores: the kind, the day end, the evening question. */
     fun plantFirstTree() {
@@ -422,7 +453,8 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     val costLast = if (costAdult) 3 else 2
     fun next(skip: Boolean = false) {
         if (quick) when (step) {
-            Step.Switches -> { go(Step.Apps); return }
+            Step.Switches -> { enterDoors(); return }
+            Step.Doors -> { if (doorsNext()) go(Step.Apps); return }
             // The plan is written as soon as the apps are picked: there is no summary page to confirm.
             Step.Apps -> {
                 saveAnswers()
@@ -461,7 +493,8 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             Step.Tricks -> if (trickAt < 3) trickAt++ else go(Step.Hard)
             Step.Hard -> go(Step.Unlure)
             Step.Unlure -> go(Step.Switches)
-            Step.Switches -> go(Step.Solve)
+            Step.Switches -> enterDoors()
+            Step.Doors -> if (doorsNext()) go(Step.Solve)
             Step.Solve -> go(Step.Glass)
             Step.Glass -> go(Step.Wave)
             Step.Wave -> go(Step.Demo0)
@@ -520,7 +553,8 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         val order = Step.entries
         if (quick) when (step) {
             Step.Switches -> { quick = false; quiet = "${22 * 60},${7 * 60}"; go(Step.Hello, false); return }
-            Step.Apps -> { go(Step.Switches, false); return }
+            Step.Apps -> { go(Step.Doors, false); return }
+            Step.Doors -> { doorsBack(); return }
             Step.Test -> { go(Step.Apps, false); return }
             Step.Done -> { go(if (canTest) Step.Test else Step.Apps, false); return }
             else -> {}
@@ -537,6 +571,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             // The first tree is planted: there is nothing behind this page to go back to.
             Step.Unlured, Step.FirstDay -> {}
             Step.Test -> go(Step.Apps, false)
+            Step.Doors -> doorsBack()
             else -> go(order[step.ordinal - 1], false)
         }
     }
@@ -588,6 +623,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         Step.Expect -> stringResource(R.string.vo_expect)
         Step.Firm -> chosen.toList().getOrNull(firmAt + 1)?.let { stringResource(R.string.s3_firm_next, labels[it] ?: it) } ?: stringResource(R.string.s3_firm_right)
         Step.Solve -> stringResource(R.string.s3_solve_go)
+        Step.Doors -> stringResource(when (doorsAt) { 0 -> R.string.s3_doors_go; 1 -> R.string.s3_space_go; else -> R.string.unrot_setup_next })
         Step.Apps -> if (chosen.isEmpty()) stringResource(R.string.unrot_setup_next)
             else pluralStringResource(R.plurals.unrot_setup_apps_next, chosen.size, chosen.size)
         Step.Try -> stringResource(R.string.unrot_setup_fair)
@@ -601,7 +637,8 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         else -> stringResource(R.string.unrot_setup_next)
     }
     val skipWord = stringResource(R.string.s3_skip)
-    val secondary: Pair<String, () -> Unit>? = if (quick) null else when (step) {
+    val secondary: Pair<String, () -> Unit>? = if (step == Step.Doors && doorsAt == 1) stringResource(R.string.s3_space_skip) to { doorsNext(block = false); Unit }
+    else if (quick) null else when (step) {
         // The short way, for those who want protection first: the switches, the apps, the first tree.
         Step.Name, Step.Goals, Step.Tried, Step.When, Step.Sleep, Step.Feel, Step.Instead -> skipWord to { next(skip = true) }
         Step.Start -> if (!usageOn) stringResource(R.string.s3_start_real) to { actions.request("usage") } else null
@@ -819,6 +856,23 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                         }
                     }
                     Step.Switches -> S3Switches(actions, refresh)
+                    Step.Doors -> {
+                        val tick = doorsTick
+                        val privateOn = remember(tick, refresh) { app.hisn.android.PrivateTabsStore.on(context) }
+                        val chromeOn = remember(tick, refresh) { app.hisn.android.BrowserOnlyStore.on(context) }
+                        val picturesOn = picturesWanted || actions.checkOn("images")
+                        when (doorsAt) {
+                            0 -> S3Doors(privateOn, chromeOn, picturesOn,
+                                onPrivate = { app.hisn.android.PrivateTabsStore.set(context, !privateOn); doorsTick++ },
+                                onChrome = { app.hisn.android.BrowserOnlyStore.set(context, !chromeOn); doorsTick++ },
+                                onPictures = {
+                                    if (picturesOn) { picturesWanted = false; if (actions.checkOn("images")) actions.setCheck("images", false) }
+                                    else picturesWanted = true
+                                })
+                            1 -> S3SecondSpace()
+                            else -> S3DoorsClosed(privateOn, chromeOn, picturesOn && SetupDoors.picturesSupported, spaceBlocked)
+                        }
+                    }
                     Step.Notify -> S3Notify()
                     Step.Test -> TestStep(testApp ?: "", labels[testApp] ?: "", started = testStarted > 0) {
                         testStarted = System.currentTimeMillis()
