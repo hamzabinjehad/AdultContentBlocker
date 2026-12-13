@@ -5,21 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy · Unlure</title>
 <meta name="description" content="What the Unlure app, the website and the waitlist keep, and why.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://unlure.app/privacy">
 <meta name="theme-color" content="#0b0a08">
-<link rel="icon" href="assets/leaf.webp" type="image/webp">
-<link rel="stylesheet" href="site.css?v=15">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="site.css?v=38">
 </head>
 <body>
 <header class="bar">
   <div class="wrap bar-in">
-    <a class="brand" href="./"><img src="assets/leaf.webp" alt="" width="28" height="28">Unlure</a>
+    <a class="brand" href="./"><img src="assets/logo.webp" alt="" width="28" height="28">Unlure</a>
     <a class="bar-cta" href="./#join">Join the waitlist</a>
   </div>
 </header>
 <main class="wrap doc">
-  <p class="eyebrow">Last updated 7 December 2026</p>
+  <p class="eyebrow">Last updated 10 December 2026</p>
   <h1>Privacy</h1>
-  <p>This page covers the Unlure app on Android and iPhone, Unlure Plus purchases, and the website unlure.app with its waitlist.</p>
+  <p>The initial release is for Android only. Mac is coming soon. References to other platforms describe planned versions or testing.</p>
+  <p>This page covers the Unlure app on Android and iPhone, and the website unlure.app with its waitlist.</p>
 
   <h2>The app, in short</h2>
   <p>Unlure has <strong>no account, no analytics, no ads and no tracking</strong>. It checks pages, searches and apps <strong>on your phone</strong>, and never sends us the sites you visit, the text it reads, pictures, or what it closed. Your trees, notes, reason and setup answers stay on your phone; deleting the app deletes them. Nothing about adult content ever appears on a share card, a widget or a notification.</p>
@@ -28,15 +31,12 @@
   <ul>
     <li><strong>The website filter.</strong> To close adult sites in every app, the names your phone looks up (not the pages) are asked of a family DNS service, Cloudflare for Families, over encrypted DNS. Cloudflare sees those names and your IP address under its own policy; we see none of them.</li>
     <li><strong>Block-list updates.</strong> The app downloads the latest block list from GitHub, where the list is published. That request carries only your IP address and the time, like any download.</li>
-    <li><strong>Plus purchases.</strong> See below.</li>
+    <li><strong>Purchases.</strong> If you buy Unlure Unlimited, the store you bought from (Google Play or the App Store) handles the payment under its own policy — we never see your card. The app checks what your account owns through RevenueCat, with an anonymous app id and your purchase status only: never the sites you visit, the text it reads, or what it closed. See below.</li>
   </ul>
   <p>On Android, the accessibility service reads text on screen only in the apps you choose, to close adult content; it is checked on the phone and dropped, never kept or sent. Picture checks, if you turn them on, run on the phone too. On iPhone, Screen Time data stays inside Apple’s Screen Time.</p>
 
-  <h2>Unlure Plus purchases</h2>
-  <p>If you buy Unlure Plus, <strong>Google Play or the App Store takes the payment</strong> under its own privacy policy. We never receive your card details, name or email from the store.</p>
-  <p>On Android, the subscription is managed through <strong>RevenueCat</strong> (RevenueCat, Inc.), which checks with Google Play what you own. RevenueCat receives a <strong>random ID made by the app</strong> (not your name, email or Google account), your purchase and renewal records from Google Play, and basic device details such as the app version, system version, country and IP address. It also tells the app which version of the Plus page to show you. It never receives anything about what Unlure blocks or what you do on your phone. On iPhone, Apple’s StoreKit checks the purchase on the phone.</p>
-  <p>Unlure also uses <strong>Superwall</strong> (Superwall, Inc.) to choose which Plus page to show at a few moments (the end of setup, the Plus page, and adding a fourth wait or limit), and to count which page works best. Superwall receives a <strong>random ID it makes itself</strong> (never your name, email or Google or Apple account), which Plus page was shown and whether it was closed or used to buy, your purchase records from the store, and basic device details such as the app version, system version, language, country and IP address. We switch off its advertising and attribution features: no advertising ID, no ad tracking, no install attribution, no push messages. It never receives anything about what Unlure blocks, your setup answers or what you do on your phone. Once you have Plus, the app no longer starts it.</p>
-  <p>Purchase data is used only to give you Plus, to restore it, to count which Plus page works best, and to handle refunds. The legal basis is the contract you enter by buying (GDPR Article 6(1)(b)).</p>
+  <h2>Purchases and paywalls</h2>
+  <p>Unlure Unlimited is a subscription sold in the app stores, with a free trial for new members. Payments are handled by Google Play or Apple under their own policies; we never see or keep card details. To know what your account owns, the app uses RevenueCat (RevenueCat, Inc.) with an anonymous app id — it receives your purchase and entitlement status, nothing about what you browse, block or type. Paywall screens may be delivered by Superwall (Superwall, Inc.), which receives the same anonymous id and no content data.</p>
 
   <h2>The website and waitlist</h2>
 
@@ -61,7 +61,7 @@
   <p>[Your full name or company, postal address and email go here before the site goes live.]</p>
 </main>
 <footer>
-  <div class="wrap foot"><span>© 2026 Unlure</span><a href="./">Home</a><a href="terms.html">Terms</a><span class="mail">info@unlure.app</span></div>
+  <div class="wrap foot"><span>© 2026 Unlure</span><a href="./">Home</a><a href="/terms">Terms</a><span class="mail">info@unlure.app</span></div>
 </footer>
 </body>
 </html>

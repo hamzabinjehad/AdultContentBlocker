@@ -1,8 +1,9 @@
 # Unlure: store listing and release record
 
-**29 November 2026.** Unlure is the general edition of Hisn ("Unrot" in the code).
-Launch plan: Android on 1 January 2027 (Google Play), iPhone early 2027
-(App Store), Europe first. Policy and permission details shared with Hisn are in
+**Updated 13 December 2026.** Unlure is the general edition of Hisn ("Unrot" in the code).
+The 1 January 2027 launch is Android only, starting in Europe on Google Play.
+Mac is coming soon. The iPhone notes below are for development and have no published launch date.
+Policy and permission details shared with Hisn are in
 [ANDROID_STORE.md](ANDROID_STORE.md) and [IOS_STORE.md](IOS_STORE.md); this page
 covers what is different for Unlure. Privacy policy draft:
 [UNLURE_PRIVACY.md](UNLURE_PRIVACY.md).
@@ -36,7 +37,7 @@ covers what is different for Unlure. Privacy policy draft:
 >
 > **Private by design.** No account. No ads, no trackers. Everything is checked on your phone, and your struggle never appears on anything you share.
 >
-> Free keeps adult content out, for good. Unlure Plus (7 days free, then €29.99 a year) gives you every rule you need for apps and feeds.
+> Unlure Unlimited (3 days free, then €29.99 a year) keeps every layer running: blocking, your forest, Focus and Help now. Cancel any time in your store account.
 
 ## Store questionnaires
 
@@ -57,12 +58,18 @@ covers what is different for Unlure. Privacy policy draft:
 
 1. Install, no account. Setup takes about 4 minutes; "Quick start" (Android)
    goes straight to the protection switches.
-2. Protection: turn on the switches on "First, close the door to adult content".
+2. Unlimited: the offer at the end of setup is the hard paywall (owner, 10 Dec).
+   Start the 3-day free trial of the yearly plan to continue; cancel it
+   immediately in the review device — protection keeps running for the trial.
+   "Restore purchases" brings back a bought plan. With no store connection at
+   all, "open for a day" appears instead of any purchase.
+3. Protection: turn on the switches on "First, close the door to adult content".
    No adult content is needed to review: open an ordinary page, nothing is closed.
-3. Feeds: pick YouTube with a breath first, open it, the breath screen appears.
-4. The tree: Today shows today's seed growing with the clock. "Had a hard
+4. Feeds: pick YouTube with a breath first, open it, the breath screen appears.
+5. The tree: Today shows today's seed growing with the clock. "Had a hard
    moment" → "Yes, I did" dries today's tree (use a test install).
-5. Plus: the offer at the end of setup can be skipped with "Continue with Free".
+6. A lapse stands the protection down by itself (the DNS filter and Safari's
+   rules read the same store values); buying again turns it straight back on.
 
 ## Screenshots to make
 
@@ -86,6 +93,10 @@ sizes: Play 1080×1920 or larger; App Store 6.9" (1320×2868) and 6.5".
 | Signed release build of Unlure for Play | Not made from a clean commit yet |
 | Android release check (`check-release.py --expect-distribution play`) | Passes on the general release build (29 Nov); Plus store kept by R8 |
 | Play Billing | Moved to Billing 8 with auto reconnect (29 Nov); Plus page shows the period and renewal terms |
+| iPhone hard paywall | Built (10 Dec): `UnlureGate` closes the app behind Unlimited, the DNS filter, Safari content blockers and the Safari scanner stand down on a lapse through `UnlureBlockingLicense`, and a lapsed subscription arms the win-back gift month. The master switch `UnrotPlusStore.selling` is **off until the App Store products exist** (one flag flips it on). |
+| iPhone App Store Connect products | **Not created.** Needed before submission: group "Plus" with `app.unrot.plus.yearly` (3-day free-trial introductory offer), `app.unrot.plus.monthly` (3-day trial), `app.unrot.plus.weekly`, gifts `app.unrot.plus.yearly.gift` / `app.unrot.plus.monthly.gift` (1-month introductory offer), and the non-consumable `app.unrot.plus.lifetime`. A build without them shows the paywall with no plans. |
+| Android hard paywall | Applied (10 Dec): `UnlureGate` closes the whole shell behind Unlimited (`ShellActivity`), the DNS filter stands down on a lapse through `UnlureBlockingLicense` (nothing blocked, nothing rewritten, the reply guard off; the self-check still answers), and the trial reminder fires for the 3-day trial the day before it ends (`PlusMoments.scheduleTrialReminder`). A lapsed Unlimited arms the win-back gift month (`UnrotPlus.record` → `PlusMoments.armWinBack`), which waits as a gold banner on the lock screen and opens the gift screen, as on the iPhone. Trial lengths come from the Play offers, never from code. |
+| Play Console products | **Not created.** Needed before the hard paywall can sell: subscription `unrot_plus` with base plans `yearly` (3-day free-trial offer), `monthly` (3-day trial) and `weekly`, a 1-month offer tagged `gift` on yearly and monthly, and the one-time product `unrot_plus_lifetime`. |
 | Android `applicationId` | Still `app.hisn.android.general`; **owner to decide before the first upload** (Play never allows a change) |
 | Play-only vs direct-only permissions | **Owner decision.** Special-use foreground service, overlay, secure settings, battery and device admin ship in both builds. Recommendation from the 29 Nov check: in the Play build remove WRITE_SECURE_SETTINGS, device admin and REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (send people to battery settings instead); keep special-use FGS, overlay, VPN, usage access and accessibility with their Play declarations. Hisn's own plan keeps the device-owner uninstall block in its Play-style build, so this is not applied yet. |
 | iPhone DNS proxy extension | Apple normally limits `dns-proxy` to supervised or managed devices; **confirm before submitting** |

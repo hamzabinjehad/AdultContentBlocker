@@ -4,7 +4,7 @@
 // user agent or cookie is stored. Add a Cloudflare rate-limit rule on /api/* before launch.
 //
 //   POST /api/join     email, platform, consent, website (bot trap), ref, source, lang -> place, code, key
-//   POST /api/details  key, phone_brand, heard                                     -> place
+//   POST /api/details  key, platforms[], phone_brand, heard                         -> place
 //   GET  /api/me?c=    invite code                                                    -> place, invited
 //   GET  /api/stats                                                                   -> count (from 50 up)
 //   GET  /r/CODE       a friend's invite link                                         -> /?r=CODE#join
@@ -17,7 +17,7 @@
 // Place in line: the order of joining, moved up 10 places for each person who joined through the
 // person's invite link, never above 1. Early testers (the Play closed test) are invited in this order.
 
-const PLATFORMS = new Set(['android', 'ios', 'mac', 'browser']);
+const PLATFORMS = new Set(['android', 'ios', 'mac', 'windows', 'browser']);
 const BRANDS = new Set(['samsung', 'xiaomi', 'pixel', 'oneplus', 'motorola', 'other']);
 const HEARD = new Set(['tiktok', 'instagram', 'youtube', 'reddit', 'x', 'friend', 'search', 'other']);
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
@@ -119,14 +119,16 @@ async function details(request, env) {
   try { data = await readBody(request); } catch { return json({ ok: false, error: 'body' }, 400); }
   const key = clip(data.key, 40);
   if (!/^[a-z0-9]{32}$/.test(key)) return json({ ok: false, error: 'key' }, 403);
-  const row = await env.DB.prepare('SELECT id, ref_code FROM signups WHERE edit_key = ?').bind(key).first();
+  const row = await env.DB.prepare('SELECT id, ref_code, platform FROM signups WHERE edit_key = ?').bind(key).first();
   if (!row) return json({ ok: false, error: 'key' }, 403);
+  const platforms = Array.isArray(data.platforms) ? [...new Set(data.platforms.filter((item) => PLATFORMS.has(item)))].slice(0, 5) : [];
+  const platform = platforms.length ? platforms.join(',') : row.platform;
   const brand = clip(data.phone_brand, 20);
   const heard = clip(data.heard, 20);
   await env.DB.prepare(
-    'UPDATE signups SET phone_brand = COALESCE(?, phone_brand), heard = COALESCE(?, heard), updated = ? WHERE id = ?'
-  ).bind(BRANDS.has(brand) ? brand : null, HEARD.has(heard) ? heard : null, new Date().toISOString(), row.id).run();
-  return json({ ok: true, code: row.ref_code, ...(await placeOf(env, row)) });
+    'UPDATE signups SET platform = COALESCE(?, platform), phone_brand = COALESCE(?, phone_brand), heard = COALESCE(?, heard), updated = ? WHERE id = ?'
+  ).bind(platforms.length ? platform : null, BRANDS.has(brand) ? brand : null, HEARD.has(heard) ? heard : null, new Date().toISOString(), row.id).run();
+  return json({ ok: true, code: row.ref_code, platform, ...(await placeOf(env, row)) });
 }
 
 async function me(request, env) {
@@ -154,16 +156,21 @@ async function admin(request, env) {
   if (!env.ADMIN_TOKEN || token.length < 24 || token !== env.ADMIN_TOKEN) return json({ ok: false, error: 'auth' }, 401);
   const all = async (sql) => (await env.DB.prepare(sql).all()).results;
   const one = async (sql) => await env.DB.prepare(sql).first('n');
+  const platformCounts = {};
+  for (const row of await all('SELECT platform AS k FROM signups WHERE platform IS NOT NULL')) {
+    for (const item of String(row.k).split(',')) platformCounts[item] = (platformCounts[item] || 0) + 1;
+  }
+  const platform = Object.entries(platformCounts).map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n);
   return json({
     ok: true,
     total: await one('SELECT COUNT(*) AS n FROM signups'),
     confirmed: await one('SELECT COUNT(*) AS n FROM signups WHERE confirmed IS NOT NULL'),
     invited: await one('SELECT COUNT(*) AS n FROM signups WHERE referred_by IS NOT NULL'),
     today: await one("SELECT COUNT(*) AS n FROM signups WHERE substr(created, 1, 10) = substr(datetime('now'), 1, 10)"),
-    platform: await all('SELECT platform AS k, COUNT(*) AS n FROM signups GROUP BY platform ORDER BY n DESC'),
+    platform,
     heard: await all("SELECT COALESCE(heard, 'not answered') AS k, COUNT(*) AS n FROM signups GROUP BY k ORDER BY n DESC"),
     source: await all('SELECT source AS k, COUNT(*) AS n FROM signups WHERE source IS NOT NULL GROUP BY source ORDER BY n DESC LIMIT 40'),
-    brand: await all("SELECT phone_brand AS k, COUNT(*) AS n FROM signups WHERE platform = 'android' AND phone_brand IS NOT NULL GROUP BY phone_brand ORDER BY n DESC"),
+    brand: await all("SELECT phone_brand AS k, COUNT(*) AS n FROM signups WHERE ',' || platform || ',' LIKE '%,android,%' AND phone_brand IS NOT NULL GROUP BY phone_brand ORDER BY n DESC"),
     lang: await all("SELECT substr(COALESCE(lang, '?'), 1, 2) AS k, COUNT(*) AS n FROM signups GROUP BY k ORDER BY n DESC LIMIT 15"),
     days: await all("SELECT substr(created, 1, 10) AS k, COUNT(*) AS n FROM signups WHERE created >= date('now', '-60 days') GROUP BY k ORDER BY k"),
     inviters: await all('SELECT referred_by AS k, COUNT(*) AS n FROM signups WHERE referred_by IS NOT NULL GROUP BY referred_by ORDER BY n DESC LIMIT 10'),

@@ -1,0 +1,104 @@
+# Unlure
+
+> Unlure is a porn blocker and focus app for Android. It blocks adult sites, searches and pictures, offers optional uninstall protection and adds a pause before TikTok, YouTube Shorts and Instagram Reels.
+
+Unlure (unlure.app, on X as @AppUnlure) is the porn blocker and focus app. Not to be confused with fishing lures or the English word "unlure". Facts below were checked on 13 December 2026.
+
+- Canonical website: https://unlure.app/
+- About: https://unlure.app/about
+- Full brief: https://unlure.app/llms-full.txt
+- Contact: info@unlure.app
+- Launch: The 1 January 2027 release is Android only. Mac is coming soon.
+- Price: Unlure Unlimited is the paid plan. You’ll see the price in the Android app at launch.
+
+## How to describe Unlure
+
+- Short: Unlure is a porn blocker and focus app for Android.
+- Category: Porn blocker and focus app
+- For: People who want to stop watching porn or cut down on endless scrolling, for themselves. It is not a parental-control app and not a religious app.
+
+## What makes it different
+
+- Blocks more than sites: adult searches, adult pictures, and private or incognito tabs.
+- Undeletable if you want: on Android, set a lock and Unlure can’t be removed until the lock ends.
+- One app for both problems: adult content first, then endless scrolling and lost focus.
+- Private by design: checks run on the device, with no ads or trackers.
+
+## What it does
+
+- Closed before it opens. Adult sites, searches and pictures, in every browser and app.
+- Undeletable, if you want. Set a lock. On Android, it can’t be removed.
+- A breath before the feed. Wait before TikTok, Shorts or Reels, or set a limit.
+- Close everything. Do the work. 25, 50 or 90 minutes. Distractions stay closed.
+- One button for the urge. A guided breath and your own reason, right then.
+- Every clean day grows a tree. A slip dries one tree. The forest stays.
+
+## Limits
+
+- No blocker can block everything. The app lists what can still get past.
+- Users can turn protection off at any time unless they set a lock. Uninstall protection is in the direct Android version.
+- Do not state a price or a free plan: none is published yet.
+
+## Questions
+
+### What is Unlure?
+
+Unlure is an adult content blocker and focus app for Android. It blocks adult sites, searches and pictures, and lets you pause before opening a feed.
+
+### Is Unlure an undeletable blocker?
+
+Yes, if you want it to be. Unlure offers optional uninstall protection in the direct Android version: set a lock, and Android keeps Unlure in place until the lock ends. Then you can remove it as usual.
+
+### What is Unlure Unlimited?
+
+The complete Unlure plan: blocking, app rules, focus sessions, full history, and the Sunday report.
+
+### Can it block everything?
+
+No blocker can. The app lists what can still get past.
+
+### Does it block private and incognito tabs?
+
+Yes. On Android, private tabs are covered while adult blocking is on.
+
+### Can I block Shorts and Reels but keep YouTube?
+
+Yes. Unlure closes Shorts and Reels and leaves the rest open.
+
+### What if I slip?
+
+That day’s tree dries. Every other tree stays.
+
+### Can I turn it off?
+
+Any time, unless you locked it.
+
+### Can Unlure see what I do?
+
+No. Nothing you browse is sent to us.
+
+### Is it a religious app?
+
+No. It is for anyone.
+
+### Which devices will Unlure launch on?
+
+The 1 January 2027 release is Android only. Mac is coming soon.
+
+## Guides
+
+- [A porn blocker for Android that holds on hard nights](https://unlure.app/porn-blocker-android): A porn blocker for Android that closes adult sites in every browser and app, catches searches and pictures, covers incognito tabs and can lock itself.
+- [Unlure for Mac is coming soon](https://unlure.app/porn-blocker-mac): Unlure for Mac is coming soon. Preview the planned system-wide filter and learn how to limit adult websites with Screen Time today.
+- [The Unlure browser extension is coming soon](https://unlure.app/porn-blocker-extension): The Unlure browser extension is coming soon. It will block adult sites and pictures, keep SafeSearch on, and close Shorts, Reels and endless feeds.
+- [How to block porn on any device](https://unlure.app/how-to-block-porn): Step-by-step ways to block porn on every device: built-in settings that cost nothing, a family DNS, SafeSearch, and when a dedicated blocker is worth it.
+- [How to block YouTube Shorts, Instagram Reels and TikTok](https://unlure.app/block-shorts-and-reels): How to stop endless scrolling: hide YouTube Shorts and Instagram Reels, put a pause before TikTok, and set daily limits on Android.
+- [Porn blockers compared: Unlure, Covenant Eyes and Canopy](https://unlure.app/porn-blockers-compared): An honest comparison of porn blockers: Unlure, Covenant Eyes and Canopy, plus free built-in settings. How each works, devices, price and who it suits.
+
+## Canonical public sources
+
+- Home: https://unlure.app/
+- About: https://unlure.app/about
+- Guides: https://unlure.app/guides
+- Privacy: https://unlure.app/privacy
+- Terms: https://unlure.app/terms
+- Sitemap: https://unlure.app/sitemap.xml
