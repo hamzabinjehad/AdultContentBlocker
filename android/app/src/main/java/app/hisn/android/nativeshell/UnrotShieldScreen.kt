@@ -428,6 +428,15 @@ internal fun unrotShieldSection(state: HisnState, onOpen: (String) -> Unit, jump
                 trailing = { UnrotSwitch(on) { want -> if (PrivateTabsStore.set(context, want)) on = want else snackbar(HisnMessage(refused)) } }
             ) { if (PrivateTabsStore.set(context, !on)) on = !on else snackbar(HisnMessage(refused)) }
         } }
+        // "Only browsers Unlure controls": every other browser closes, Chrome stays. Lost when Protect
+        // replaced the old rules list; a second browser (or one in a Secure Folder) is the easy way round.
+        item(key = "more-browsers") { EnterRise(3) {
+            var on by remember { mutableStateOf(app.hisn.android.BrowserOnlyStore.on(context)) }
+            ListRow(R.drawable.unrot_3d_globe, stringResource(R.string.rules_browser_only),
+                stringResource(if (on) R.string.rules_browser_only_on else R.string.shield_row_off),
+                trailing = { UnrotSwitch(on) { want -> if (app.hisn.android.BrowserOnlyStore.set(context, want)) on = want else snackbar(HisnMessage(refused)) } }
+            ) { if (app.hisn.android.BrowserOnlyStore.set(context, !on)) on = !on else snackbar(HisnMessage(refused)) }
+        } }
     }
 }
 
