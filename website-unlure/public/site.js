@@ -9,15 +9,7 @@
   /* ---------- bar, reading progress and quiet reveal on scroll ---------- */
   const bar = $(".bar");
   const progress = $(".scroll-progress");
-  // Keep the countdown tied to the Android release date in the page.
   const countdown = $("#countdown");
-  if (countdown) {
-    const days = Math.ceil((Date.parse(countdown.dataset.launch) - Date.now()) / 864e5);
-    const t = $("#countdown-t");
-    if (t && days > 1) t.textContent = "Android launch in " + days + " days";
-    else if (t && days === 1) t.textContent = "Android launch tomorrow";
-    else if (t && days <= 0) t.textContent = "Mac coming soon";
-  }
   let scrollFrame = 0;
   const onScroll = () => {
     scrollFrame = 0;
@@ -228,7 +220,7 @@
       const link = `unlure.app/r/${st.code}`;
       $("#wl-link").value = link;
       $("#wl-invited").textContent = st.invited || 0;
-      const text = "Have a look at Unlure. " + releaseNote + " ";
+      const text = $('meta[property="og:description"]').content + " ";
       $("#wl-wa").href = "https://wa.me/?text=" + encodeURIComponent(text + "https://" + link);
       $("#wl-tg").href = "https://t.me/share/url?url=" + encodeURIComponent("https://" + link) + "&text=" + encodeURIComponent(text.trim());
       $("#wl-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(text + "https://" + link);

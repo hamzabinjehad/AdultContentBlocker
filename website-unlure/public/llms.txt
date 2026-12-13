@@ -1,6 +1,6 @@
 # Unlure
 
-> Unlure is a porn blocker and focus app for Android. It blocks adult sites, searches and pictures, offers optional uninstall protection and adds a pause before TikTok, YouTube Shorts and Instagram Reels.
+> Unlure is a porn blocker and focus app. It blocks adult sites, searches and pictures, offers optional uninstall protection and adds a pause before TikTok, YouTube Shorts and Instagram Reels.
 
 Unlure (unlure.app, on X as @AppUnlure) is the porn blocker and focus app. Not to be confused with fishing lures or the English word "unlure". Facts below were checked on 13 December 2026.
 
@@ -9,12 +9,12 @@ Unlure (unlure.app, on X as @AppUnlure) is the porn blocker and focus app. Not t
 - Full brief: https://unlure.app/llms-full.txt
 - Contact: info@unlure.app
 - Discord: https://discord.gg/BCTGCeadJS
-- Launch: The 1 January 2027 release is Android only. Mac is coming soon.
+- Launch: Android launches in January 2027. Mac, iPhone, Windows and browser extensions are coming soon.
 - Price: Unlure Unlimited is the paid plan. You’ll see the price in the Android app at launch.
 
 ## How to describe Unlure
 
-- Short: Unlure is a porn blocker and focus app for Android.
+- Short: Unlure is a porn blocker and focus app.
 - Category: Porn blocker and focus app
 - For: People who want to stop watching porn or cut down on endless scrolling, for themselves. It is not a parental-control app and not a religious app.
 
@@ -44,7 +44,7 @@ Unlure (unlure.app, on X as @AppUnlure) is the porn blocker and focus app. Not t
 
 ### What is Unlure?
 
-Unlure is an adult content blocker and focus app for Android. It blocks adult sites, searches and pictures, and lets you pause before opening a feed.
+Unlure is an adult content blocker and focus app. It blocks adult sites, searches and pictures, and lets you pause before opening a feed.
 
 ### Is Unlure an undeletable blocker?
 
@@ -84,7 +84,7 @@ No. It is for anyone.
 
 ### Which devices will Unlure launch on?
 
-The 1 January 2027 release is Android only. Mac is coming soon.
+Android launches in January 2027. Mac, iPhone, Windows and browser extensions are coming soon.
 
 ### Is there a community?
 

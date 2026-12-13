@@ -59,7 +59,7 @@ def main():
     gold = "#d8b56c"
     muted = "#b5aa96"
     eyebrow = font("sans-medium.ttf", 20)
-    tracked(draw, (76, 91), f"ANDROID LAUNCH · {content['launch'].upper()}", eyebrow, gold, 2.1)
+    tracked(draw, (76, 91), f"LAUNCHING · {content['launch'].upper()}", eyebrow, gold, 2.1)
 
     title = content["hero"]["title"]
     first = fitted(title[0], "display-semibold.ttf", 72, 620)
@@ -68,7 +68,7 @@ def main():
     draw.text((70, 250), title[1], font=second, fill=gold)
 
     draw.text((76, 382), "Adult-content blocker & focus app", font=font("sans-medium.ttf", 26), fill=cream)
-    draw.text((76, 425), "Android only at launch · Mac coming soon", font=font("sans-regular.ttf", 24), fill=muted)
+    draw.text((76, 425), "Join the waitlist at unlure.app", font=font("sans-regular.ttf", 24), fill=muted)
 
     logo = Image.open(PUBLIC / "assets" / "logo.webp").convert("RGBA")
     logo.thumbnail((48, 48), Image.Resampling.LANCZOS)

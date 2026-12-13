@@ -9,7 +9,6 @@ Python's standard library only. It stops with a clear message when a screenshot 
 icon named in content.json is missing, or when a feature says more than it should.
 """
 import html, json, pathlib, re, struct, sys
-from datetime import datetime
 
 HERE = pathlib.Path(__file__).resolve().parent
 PUBLIC = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE / "public"
@@ -111,13 +110,13 @@ GUIDE_PAGE = """<!doctype html>
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Unlure for Android. Mac coming soon.">
+<meta property="og:image:alt" content="Unlure adult content blocker and focus app.">
 %(article_modified)s
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="%(title)s">
 <meta name="twitter:description" content="%(desc)s">
 <meta name="twitter:image" content="https://unlure.app/assets/unlure-share.png">
-<meta name="twitter:image:alt" content="Unlure for Android. Mac coming soon.">
+<meta name="twitter:image:alt" content="Unlure adult content blocker and focus app.">
 <link rel="alternate" type="text/plain" href="https://unlure.app/llms.txt" title="AI-readable Unlure product facts">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/touch-icon.png">
@@ -335,9 +334,9 @@ def main():
     h, pl = c["hero"], c["plans"]
     title_flat = " ".join(h["title"])
     guides = build_guides(c)
-    meta = "Block adult sites, searches and pictures, and pause endless feeds. " + c["availability"]
-    share_meta = c["availability"] + " Join the waitlist for launch updates."
-    share_alt = title_flat + " " + c["availability"]
+    meta = "Block adult sites, searches and pictures, and pause endless feeds. " + "Launching in " + c["launch"] + "."
+    share_meta = meta + " Join the waitlist."
+    share_alt = title_flat + " Launching in " + c["launch"] + "."
     org = {"@id": "https://unlure.app/#organization"}
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "Organization", **org, "name": "Unlure", "url": "https://unlure.app/",
@@ -373,7 +372,6 @@ def main():
         "jsonld": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
         "nav": "\n".join('      <a href="#%s">%s</a>' % (f["id"], e(f["nav"])) for f in c["features"] if f.get("nav")),
         "hero_eyebrow": "Android launch · " + e(c["launch"]),
-        "launch_iso": datetime.strptime(c["launch"], "%d %B %Y").date().isoformat(),
         "availability": e(c["availability"]),
         "hero_title": '<span class="hero-line"><span>%s</span></span> <span class="hero-line gold"><span>%s</span></span>' % (e(h["title"][0]), e(h["title"][1])),
         "hero_line": e(h["line"]),

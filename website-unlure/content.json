@@ -1,12 +1,12 @@
 {
   "_how": "This file is the single list of what the website says about the app. Change it here, run `python3 build.py`, and public/index.html is rewritten. See README.md, section 'Keep the site in step with the app'.",
-  "launch": "1 January 2027",
+  "launch": "January 2027",
   "hero": {
     "title": [
       "Block porn.",
       "Get your focus back."
     ],
-    "line": "Block adult sites and searches on Android. Take a moment before opening TikTok, Reels or Shorts.",
+    "line": "Block adult sites and searches. Take a moment before opening TikTok, Reels or Shorts.",
     "front": {
       "shot": "block",
       "alt": "The Unlure screen that replaces an adult page: This page was closed."
@@ -273,7 +273,7 @@
   "faq": [
     {
       "q": "What is Unlure?",
-      "a": "Unlure is an adult content blocker and focus app for Android. It blocks adult sites, searches and pictures, and lets you pause before opening a feed. <a href=\"/about\">More about Unlure</a>"
+      "a": "Unlure is an adult content blocker and focus app. It blocks adult sites, searches and pictures, and lets you pause before opening a feed. <a href=\"/about\">More about Unlure</a>"
     },
     {
       "q": "Is Unlure an undeletable blocker?",
@@ -354,8 +354,8 @@
   },
   "brand": {
     "_how": "The one way to describe Unlure. build.py uses these exact words in the page description, the structured data, the About page and llms.txt, so search engines and AI answers see one consistent description. Change them here only.",
-    "short": "Unlure is a porn blocker and focus app for Android.",
-    "definition": "Unlure is a porn blocker and focus app for Android. It blocks adult sites, searches and pictures, offers optional uninstall protection and adds a pause before TikTok, YouTube Shorts and Instagram Reels.",
+    "short": "Unlure is a porn blocker and focus app.",
+    "definition": "Unlure is a porn blocker and focus app. It blocks adult sites, searches and pictures, offers optional uninstall protection and adds a pause before TikTok, YouTube Shorts and Instagram Reels.",
     "category": "Porn blocker and focus app",
     "different": [
       "Blocks more than sites: adult searches, adult pictures, and private or incognito tabs.",
@@ -367,5 +367,5 @@
     "name": "The name means to take away the lure: the pull of the next click.",
     "price": "Unlure Unlimited is the paid plan. You’ll see the price in the Android app at launch."
   },
-  "availability": "The {{launch}} release is Android only. Mac is coming soon."
+  "availability": "Android launches in {{launch}}. Mac, iPhone, Windows and browser extensions are coming soon."
 }

@@ -88,7 +88,7 @@ class SiteContracts(unittest.TestCase):
         section = self.html.split('id="unlimited"', 1)[1].split("</section>", 1)[0]
         for text in ("Unlure Unlimited", "Unlimited Focus", "Every app rule", "Full history", "Sunday report",
                      "Manage or cancel in the store where you joined.",
-                     "The 1 January 2027 release is Android only. Mac is coming soon."):
+                     "Android launches in January 2027. Mac, iPhone, Windows and browser extensions are coming soon."):
             self.assertIn(text, section)
         self.assertNotIn("Coming", section)
         self.assertNotIn("multi-device", section.lower())
@@ -108,12 +108,13 @@ class SiteContracts(unittest.TestCase):
         self.assertIn("Android only at launch", self.html)
         self.assertIn("Mac coming soon", self.html)
         self.assertIn('class="device soon rv" href="/porn-blocker-mac"', self.html)
-        self.assertIn('data-launch="2027-01-01"', self.html)
+        self.assertNotIn("data-launch=", self.html)
+        self.assertNotRegex(self.html.split("</head>")[0].split("<script")[0], r"Android|Mac|1 January 2027")
         mac = (PUBLIC / "porn-blocker-mac.html").read_text("utf-8")
         self.assertIn("Unlure for Mac is coming soon", mac)
         self.assertIn("Android only at launch", mac)
         for name in ("llms.txt", "llms-full.txt", "about.html", "index.html"):
-            self.assertIn("The 1 January 2027 release is Android only. Mac is coming soon.",
+            self.assertIn("Android launches in January 2027. Mac, iPhone, Windows and browser extensions are coming soon.",
                           (PUBLIC / name).read_text("utf-8"), name)
         for path in [*PUBLIC.glob("*.html"), *PUBLIC.glob("llms*.txt"), PUBLIC / "site.js"]:
             page = path.read_text("utf-8")
@@ -140,7 +141,7 @@ class SiteContracts(unittest.TestCase):
         schema = json.loads(match.group(1))
         types = {item["@type"] for item in schema["@graph"]}
         self.assertEqual(types, {"Organization", "WebSite", "WebPage", "SoftwareApplication", "FAQPage"})
-        self.assertIn('content="https://unlure.app/assets/unlure-share.png"', self.html)
+        self.assertIn('content="https://unlure.app/assets/unlure-share.png?v=', self.html)
         self.assertIn('property="og:image:secure_url"', self.html)
         self.assertIn('property="og:image:alt"', self.html)
         self.assertIn('name="twitter:image:alt"', self.html)

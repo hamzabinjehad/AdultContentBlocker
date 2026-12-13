@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Unlure: Porn Blocker and Focus App for Android</title>
+<title>Unlure: Porn Blocker and Focus App</title>
 <meta name="description" content="{{meta}}">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="author" content="Unlure">
@@ -14,8 +14,8 @@
 <meta property="og:site_name" content="Unlure">
 <meta property="og:title" content="Unlure · {{title_flat}}">
 <meta property="og:description" content="{{share_meta}}">
-<meta property="og:image" content="https://unlure.app/assets/unlure-share.png">
-<meta property="og:image:secure_url" content="https://unlure.app/assets/unlure-share.png">
+<meta property="og:image" content="https://unlure.app/assets/unlure-share.png?v={{v}}">
+<meta property="og:image:secure_url" content="https://unlure.app/assets/unlure-share.png?v={{v}}">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -24,7 +24,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Unlure · {{title_flat}}">
 <meta name="twitter:description" content="{{share_meta}}">
-<meta name="twitter:image" content="https://unlure.app/assets/unlure-share.png">
+<meta name="twitter:image" content="https://unlure.app/assets/unlure-share.png?v={{v}}">
 <meta name="twitter:image:alt" content="{{share_alt}}">
 <link rel="alternate" type="text/plain" href="https://unlure.app/llms.txt" title="AI-readable Unlure product facts">
 <link rel="alternate" hreflang="en" href="https://unlure.app/">
@@ -85,7 +85,7 @@
         <form class="wl-pane" id="wl-2" novalidate hidden>
           <p class="wl-ok"><span aria-hidden="true">✓</span>You’re on the list. Your place: <b class="wl-place-n"></b></p>
           <p class="wl-h">Personalize your invite <small>optional</small></p>
-          <p class="wl-small">Android launches first. Mac is coming soon. Other devices are for future updates.</p>
+          <p class="wl-small">{{availability}}</p>
           <fieldset class="wl-plat" id="wl-platforms">
             <legend>Which devices do you use? Choose all that apply.</legend>
             <label><input type="checkbox" name="platforms" value="android"><span>Android</span></label>
@@ -138,6 +138,7 @@
       </div>
       <ul class="platforms" aria-label="Platforms">
         <li>Android only at launch</li><li class="soon">Mac coming soon</li>
+        <li class="soon">iPhone, Windows and browser extensions coming soon</li>
       </ul>
     </div>
     <div class="hero-phones">
@@ -294,7 +295,7 @@
     </div>
   </div>
 </footer>
-<p class="countdown" id="countdown" data-launch="{{launch_iso}}" aria-hidden="true"><span class="dot"></span><span id="countdown-t">Android · {{launch}}</span></p>
+<p class="countdown" id="countdown" aria-hidden="true"><span class="dot"></span><span id="countdown-t">Android · {{launch}}</span></p>
 <script src="site.js?v={{v}}" defer></script>
 </body>
 </html>
