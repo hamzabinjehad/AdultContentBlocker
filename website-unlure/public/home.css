@@ -125,6 +125,13 @@ body.o { --stage: #030303; --glass: rgba(255,255,255,.035); --glass2: rgba(255,2
 .o .footer-cta p { color: var(--mute); }
 .o .footer-label { font-family: var(--sans); }
 
+/* Community, before the questions */
+.o .community { padding-block: clamp(2rem, 5vw, 4rem); }
+.o .community-card { text-align: center; max-width: 46rem; margin-inline: auto; padding: clamp(2.2rem, 5vw, 3.6rem) clamp(1.3rem, 4vw, 3rem); border-radius: 36px; border: 1px solid var(--edge); background: radial-gradient(ellipse 70% 80% at 50% 0%, rgba(231,198,132,.08), transparent 70%), rgba(255,255,255,.02); }
+.o .community-card h2 { margin: 1.15rem auto 0; max-width: 16ch; font-size: clamp(2rem, 4.6vw, 3.4rem); }
+.o .community-line { margin: 1.1rem auto 0; max-width: 46ch; color: var(--mute); font-size: 1.05rem; line-height: 1.6; }
+.o .community-card .btn { margin-top: 1.7rem; min-height: 48px; }
+
 /* Launch countdown pill (Opal's live counter, honest version) */
 .o .countdown { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translate(-50%, 140%); z-index: 9; margin: 0; display: flex; align-items: center; gap: .55rem; padding: .6rem 1.05rem; border-radius: 999px; background: rgba(18,17,15,.78); border: 1px solid var(--edge); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: #d9d2c4; font-size: .84rem; white-space: nowrap; transition: transform .35s cubic-bezier(.2,.7,.2,1); pointer-events: none; }
 .o .countdown.show { transform: translate(-50%, 0); }

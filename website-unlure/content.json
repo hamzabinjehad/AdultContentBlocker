@@ -262,6 +262,14 @@
     ],
     "note": "Manage or cancel in the store where you joined."
   },
+  "_discord": "The only Discord invite. The footer, the community section and the community question all use discordInvite.",
+  "discordInvite": "https://discord.gg/BCTGCeadJS",
+  "community": {
+    "kicker": "Community",
+    "title": "You don’t have to do this alone.",
+    "line": "Join the Unlure Discord: daily check-ins, accountability partners, an anonymous vent channel, private circles for women and men, and a library of book summaries and talks on how urges work. Free, private, and moderated.",
+    "cta": "Join the Discord"
+  },
   "faq": [
     {
       "q": "What is Unlure?",
@@ -306,6 +314,10 @@
     {
       "q": "Which devices will Unlure launch on?",
       "a": "{{availability}} <a href=\"/porn-blocker-mac\">Preview the Mac version</a>"
+    },
+    {
+      "q": "Is there a community?",
+      "a": "Yes. Join the Unlure Discord for daily check-ins, accountability partners, an anonymous vent channel, private circles for women and men, and a library of book summaries and talks on how urges work. Free, private, and moderated. <a href=\"{{discordInvite}}\" target=\"_blank\" rel=\"noopener\">Join the Discord</a>"
     }
   ],
   "final": {

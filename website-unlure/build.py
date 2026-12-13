@@ -13,7 +13,7 @@ from datetime import datetime
 
 HERE = pathlib.Path(__file__).resolve().parent
 PUBLIC = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE / "public"
-VERSION = "38"                 # raise when site.css or site.js changes, so browsers fetch them again
+VERSION = "40"                 # raise when site.css, home.css or site.js changes, so browsers fetch them again
 MAX_TITLE_WORDS, MAX_LINE_WORDS, MAX_POINT_WORDS = 6, 10, 5
 
 problems = []
@@ -290,7 +290,7 @@ def build_guides(c):
     L = ["# Unlure", "", "> " + b["definition"], "",
          "Unlure (unlure.app, on X as @AppUnlure) is the porn blocker and focus app. Not to be confused with fishing lures or the English word \"unlure\". Facts below were checked on %s." % human_date(updated), "",
          "- Canonical website: https://unlure.app/", "- About: https://unlure.app/about", "- Full brief: https://unlure.app/llms-full.txt",
-         "- Contact: info@unlure.app", "- Launch: " + c["availability"], "- Price: " + b["price"], "",
+         "- Contact: info@unlure.app", "- Discord: " + c["discordInvite"], "- Launch: " + c["availability"], "- Price: " + b["price"], "",
          "## How to describe Unlure", "", "- Short: " + b["short"], "- Category: " + b["category"], "- For: " + b["for"], "",
          "## What makes it different", ""] + ["- " + x for x in b["different"]] + [
          "", "## What it does", ""] + ["- %s %s" % (f["title"], f["line"]) for f in c["features"]] + [
@@ -325,9 +325,13 @@ def build_guides(c):
 def main():
     c = json.loads((HERE / "content.json").read_text("utf-8"))
     t = (HERE / "index.template.html").read_text("utf-8")
+    # discordInvite in content.json is the only Discord invite URL.
+    invite = c.get("discordInvite", "")
+    if not invite.startswith("https://discord.gg/") or any(ch.isspace() for ch in invite):
+        problems.append("discordInvite must be one https://discord.gg/ URL")
     c["availability"] = c["availability"].replace("{{launch}}", c["launch"])
     for item in c["faq"]:
-        item["a"] = item["a"].replace("{{availability}}", e(c["availability"]))
+        item["a"] = item["a"].replace("{{availability}}", e(c["availability"])).replace("{{discordInvite}}", e(invite))
     h, pl = c["hero"], c["plans"]
     title_flat = " ".join(h["title"])
     guides = build_guides(c)
@@ -340,7 +344,7 @@ def main():
          "alternateName": ["Unlure app", "Unlure porn blocker"],
          "description": c["brand"]["short"], "slogan": " ".join(c["hero"]["title"]),
          "logo": {"@type": "ImageObject", "url": "https://unlure.app/assets/touch-icon.png"},
-         "email": "info@unlure.app", "sameAs": ["https://github.com/hamzabinjehad/AdultContentBlocker"]},
+         "email": "info@unlure.app", "sameAs": ["https://github.com/hamzabinjehad/AdultContentBlocker", invite]},
         {"@type": "WebSite", "@id": "https://unlure.app/#website", "name": "Unlure",
          "url": "https://unlure.app/", "description": meta, "publisher": org, "inLanguage": "en",
          "about": {"@id": "https://unlure.app/#app"}},
@@ -395,6 +399,11 @@ def main():
         "brand_definition": e(c["brand"]["definition"]),
         "faq": "\n".join('      <details class="q"><summary>%s</summary><p>%s</p></details>' % (e(q["q"]), q["a"]) for q in c["faq"]),
         "final_title": e(c["final"]["title"]), "final_line": e(c["final"]["line"]),
+        "discord_invite": e(invite),
+        "community_kicker": e(c["community"]["kicker"]),
+        "community_title": e(c["community"]["title"]),
+        "community_line": e(c["community"]["line"]),
+        "community_cta": e(c["community"]["cta"]),
         "launch": e(c["launch"]),
         "guide_links": "\n".join('          <a href="/%s">%s</a>' % (g["slug"], e(g["nav"])) for g in guides),
     }
