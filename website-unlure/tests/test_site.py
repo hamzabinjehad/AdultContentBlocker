@@ -181,6 +181,31 @@ class SiteContracts(unittest.TestCase):
         self.assertIn("data.platforms.filter", worker)
         self.assertIn("platforms.join(',')", worker)
 
+    def test_discord_community_uses_one_invite(self):
+        url = "https://discord.gg/BCTGCeadJS"
+        raw = (ROOT / "content.json").read_text("utf-8")
+        content = json.loads(raw)
+        self.assertEqual(content["discordInvite"], url)
+        self.assertEqual(raw.count(url), 1, "the invite URL lives only in content.json")
+        for name in ("build.py", "index.template.html", "public/home.css", "public/site.css"):
+            self.assertNotIn(url, (ROOT / name).read_text("utf-8"), name)
+        self.assertEqual(self.html.count(f'href="{url}"'), 3)
+        for snippet in self.html.split(f'href="{url}"')[1:]:
+            head = snippet[:160]
+            self.assertIn('target="_blank"', head)
+            self.assertIn('rel="noopener"', head)
+        footer = self.html.split("<footer>", 1)[1]
+        self.assertIn(">Discord<span class=\"sr\">: join the community", footer)
+        self.assertIn("Join the Discord", self.html)
+        self.assertIn("Is there a community?", self.html)
+        section = self.html.split('id="community"', 1)[1].split("</section>", 1)[0]
+        self.assertIn("You don’t have to do this alone.", section)
+        self.assertIn("Free, private, and moderated.", section)
+        self.assertNotRegex(section, r"January|2027|Android and Mac")
+        faq = self.html.split("<summary>Is there a community?</summary>", 1)[1].split("</details>", 1)[0]
+        self.assertNotRegex(faq, r"January|2027|Android and Mac")
+        self.assertIn(url, (PUBLIC / "llms.txt").read_text("utf-8"))
+
     def test_rejected_marketing_claims_are_not_rendered(self):
         llms = (PUBLIC / "llms.txt").read_text("utf-8")
         for text in ("Open source", "3 days free", "Three days free", "Join free", "Free to join"):

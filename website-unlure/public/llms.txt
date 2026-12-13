@@ -8,6 +8,7 @@ Unlure (unlure.app, on X as @AppUnlure) is the porn blocker and focus app. Not t
 - About: https://unlure.app/about
 - Full brief: https://unlure.app/llms-full.txt
 - Contact: info@unlure.app
+- Discord: https://discord.gg/BCTGCeadJS
 - Launch: The 1 January 2027 release is Android only. Mac is coming soon.
 - Price: Unlure Unlimited is the paid plan. You’ll see the price in the Android app at launch.
 
@@ -84,6 +85,10 @@ No. It is for anyone.
 ### Which devices will Unlure launch on?
 
 The 1 January 2027 release is Android only. Mac is coming soon.
+
+### Is there a community?
+
+Yes. Join the Unlure Discord for daily check-ins, accountability partners, an anonymous vent channel, private circles for women and men, and a library of book summaries and talks on how urges work. Free, private, and moderated.
 
 ## Guides
 
