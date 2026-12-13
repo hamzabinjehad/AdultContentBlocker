@@ -1,8 +1,15 @@
-# Hisn documentation
+# Unlure and Hisn documentation
 
-Every document in this folder, grouped by topic. *Historical* records describe a
-past version; *superseded* documents point to their replacement. Start with the
-[project README](../README.md) for the overview.
+Start with the [repository map](../README.md#repository-layout) to find the source for each platform. Dated plans and release records describe the project at the time they were written.
+
+| I want to… | Read |
+|---|---|
+| Build or test a change | [Development](DEVELOPMENT.md) · [Test commands](../README.md#testing) |
+| Work on Unlure | [Store listing](UNLURE_STORE.md) · [Privacy draft](UNLURE_PRIVACY.md) · [Website](../website-unlure/README.md) |
+| Work on Hisn | [Setup](SETUP.md) · [Website and Vault](../website/README.md) |
+| Review app designs | [Design index](../design/README.md) · [Design guide](DESIGN_GUIDE.md) |
+| Check a release | [Versions](VERSIONS.md) · [Runbook](RELEASE_RUNBOOK.md) · [Changelog](CHANGELOG.md) |
+| Report a problem | [Support](../SUPPORT.md) · [Security policy](../SECURITY.md) |
 
 ## Start here
 
