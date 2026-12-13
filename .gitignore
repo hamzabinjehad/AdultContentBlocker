@@ -77,3 +77,41 @@ design/competitors-*/
 # Cloud phone test output (phones.yml)
 android/build-ci/
 ios/build-ci/
+
+# Local signing, device setup and environment files
+/*-LOCK-PASSWORD.txt
+/Unlure-Adult-Lock*.mobileconfig
+*.p8
+*.p12
+*.mobileprovision
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Local checkouts, assistant state and test device captures
+/hisn-android/
+/.hallmark/
+/.kimi-skillrefs/
+/.verification/
+/artifacts/second-pass/*install*.json
+/artifacts/second-pass/*install*.xml
+/artifacts/second-pass/ios-boot-state.png
+
+# Device builds and downloaded dependencies
+/ios/.ios-build/
+*.apk
+*.aab
+*.ipa
+node_modules/
+/website-unlure/.wrangler/
+/german_tiktok/vendor/
+
+# Locally supplied reference media and fonts
+/*-subscription-screenshot.png
+/german_tiktok/source/
+/german_tiktok/*.ttf
+/german_tiktok/screenshot-*.png
+/german_tiktok/tiktok-sounds-support.html
