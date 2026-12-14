@@ -5,10 +5,10 @@
     {
       "slug": "porn-blocker-android",
       "nav": "Porn blocker for Android",
-      "title": "Porn Blocker for Android · Unlure",
+      "title": "Porn Blocker for Android · Coming Soon · Unlure",
       "description": "A porn blocker for Android that closes adult sites in every browser and app, catches searches and pictures, covers incognito tabs and can lock itself.",
       "h1": "A porn blocker for Android that holds on hard nights",
-      "lede": "Unlure blocks adult sites in every browser and app on your Android phone, catches adult searches and pictures, and can be made undeletable while a lock runs. It launches in {{launch}}.",
+      "lede": "Unlure blocks adult sites in every browser and app on your Android phone, catches adult searches and pictures, and can be made undeletable while a lock runs. It’s coming soon, with launch planned for {{launch}}.",
       "shot": {
         "shot": "block",
         "alt": "The Unlure screen that replaces an adult page on Android: This page was closed."
@@ -453,7 +453,7 @@
                 ],
                 [
                   "Devices",
-                  "Android at launch. Mac coming soon.",
+                  "Android and Mac are coming soon.",
                   "iPhone, iPad, Android, Mac, Windows",
                   "iPhone, Mac, Android, Windows, Chrome"
                 ],

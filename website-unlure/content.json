@@ -268,7 +268,7 @@
     "kicker": "Community",
     "title": "You don’t have to do this alone.",
     "line": "Join the Unlure Discord: daily check-ins, accountability partners, an anonymous vent channel, private circles for women and men, and a library of book summaries and talks on how urges work. Free, private, and moderated.",
-    "cta": "Join the Discord"
+    "cta": "Join the Discord community now"
   },
   "faq": [
     {
@@ -317,7 +317,7 @@
     },
     {
       "q": "Is there a community?",
-      "a": "Yes. Join the Unlure Discord for daily check-ins, accountability partners, an anonymous vent channel, private circles for women and men, and a library of book summaries and talks on how urges work. Free, private, and moderated. <a href=\"{{discordInvite}}\" target=\"_blank\" rel=\"noopener\">Join the Discord</a>"
+      "a": "Yes. The community is open now. Join the Unlure Discord for daily check-ins, accountability partners, an anonymous vent channel, private circles for women and men, and a library of book summaries and talks on how urges work. Free, private, and moderated. <a href=\"{{discordInvite}}\" target=\"_blank\" rel=\"noopener\">Join the Discord community now</a>"
     }
   ],
   "final": {
@@ -335,18 +335,19 @@
   },
   "devices": {
     "kicker": "Availability",
-    "title": "Android first. Mac coming soon.",
+    "title": "Coming soon to all platforms.",
     "items": [
       {
         "icon": "mobile",
         "name": "Android",
-        "t": "Block adult sites, pause feeds and set daily limits.",
+        "t": "Coming soon · January 2027",
+        "soon": true,
         "href": "/porn-blocker-android"
       },
       {
         "icon": "laptop",
         "name": "Mac",
-        "t": "Preview the upcoming Mac app.",
+        "t": "Coming soon · Preview the Mac app.",
         "href": "/porn-blocker-mac",
         "soon": true
       }
@@ -367,5 +368,5 @@
     "name": "The name means to take away the lure: the pull of the next click.",
     "price": "Unlure Unlimited is the paid plan. You’ll see the price in the Android app at launch."
   },
-  "availability": "Android launches in {{launch}}. Mac, iPhone, Windows and browser extensions are coming soon."
+  "availability": "Android is coming soon, with launch planned for {{launch}}. Mac, iPhone, Windows and browser extensions are coming soon."
 }

@@ -88,7 +88,7 @@ class SiteContracts(unittest.TestCase):
         section = self.html.split('id="unlimited"', 1)[1].split("</section>", 1)[0]
         for text in ("Unlure Unlimited", "Unlimited Focus", "Every app rule", "Full history", "Sunday report",
                      "Manage or cancel in the store where you joined.",
-                     "Android launches in January 2027. Mac, iPhone, Windows and browser extensions are coming soon."):
+                     "Android is coming soon, with launch planned for January 2027. Mac, iPhone, Windows and browser extensions are coming soon."):
             self.assertIn(text, section)
         self.assertNotIn("Coming", section)
         self.assertNotIn("multi-device", section.lower())
@@ -105,16 +105,16 @@ class SiteContracts(unittest.TestCase):
         graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', self.html, re.S).group(1))["@graph"]
         app = next(item for item in graph if item["@type"] == "SoftwareApplication")
         self.assertEqual(app["operatingSystem"], "Android")
-        self.assertIn("Android only at launch", self.html)
+        self.assertIn("Android coming soon", self.html)
         self.assertIn("Mac coming soon", self.html)
         self.assertIn('class="device soon rv" href="/porn-blocker-mac"', self.html)
         self.assertNotIn("data-launch=", self.html)
         self.assertNotRegex(self.html.split("</head>")[0].split("<script")[0], r"Android|Mac|1 January 2027")
         mac = (PUBLIC / "porn-blocker-mac.html").read_text("utf-8")
         self.assertIn("Unlure for Mac is coming soon", mac)
-        self.assertIn("Android only at launch", mac)
+        self.assertIn("Android coming soon", mac)
         for name in ("llms.txt", "llms-full.txt", "about.html", "index.html"):
-            self.assertIn("Android launches in January 2027. Mac, iPhone, Windows and browser extensions are coming soon.",
+            self.assertIn("Android is coming soon, with launch planned for January 2027. Mac, iPhone, Windows and browser extensions are coming soon.",
                           (PUBLIC / name).read_text("utf-8"), name)
         for path in [*PUBLIC.glob("*.html"), *PUBLIC.glob("llms*.txt"), PUBLIC / "site.js"]:
             page = path.read_text("utf-8")
@@ -196,8 +196,9 @@ class SiteContracts(unittest.TestCase):
             self.assertIn('target="_blank"', head)
             self.assertIn('rel="noopener"', head)
         footer = self.html.split("<footer>", 1)[1]
-        self.assertIn(">Discord<span class=\"sr\">: join the community", footer)
-        self.assertIn("Join the Discord", self.html)
+        self.assertIn(">Discord community<span class=\"sr\">: join now", footer)
+        self.assertIn("Join the Discord community now", self.html)
+        self.assertIn("The community is open now.", self.html)
         self.assertIn("Is there a community?", self.html)
         section = self.html.split('id="community"', 1)[1].split("</section>", 1)[0]
         self.assertIn("You don’t have to do this alone.", section)

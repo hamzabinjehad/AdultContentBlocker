@@ -12,7 +12,7 @@ import html, json, pathlib, re, struct, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 PUBLIC = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE / "public"
-VERSION = "40"                 # raise when site.css, home.css or site.js changes, so browsers fetch them again
+VERSION = "40"                 # raise when site.css or site.js changes, so browsers fetch them again
 MAX_TITLE_WORDS, MAX_LINE_WORDS, MAX_POINT_WORDS = 6, 10, 5
 
 problems = []
@@ -141,7 +141,7 @@ GUIDE_PAGE = """<!doctype html>
 %(body)s
   <aside class="guide-cta">
     <img src="assets/logo.webp" alt="" width="56" height="56" loading="lazy">
-    <div><b>Android only at launch · %(launch)s</b><span>Mac coming soon.</span></div>
+    <div><b>Android coming soon · %(launch)s</b><span>Mac coming soon.</span></div>
     <a class="btn" href="/#join">Join the waitlist</a>
   </aside>
 %(faq)s
@@ -371,7 +371,7 @@ def main():
         "share_meta": e(share_meta), "share_alt": e(share_alt),
         "jsonld": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
         "nav": "\n".join('      <a href="#%s">%s</a>' % (f["id"], e(f["nav"])) for f in c["features"] if f.get("nav")),
-        "hero_eyebrow": "Android launch · " + e(c["launch"]),
+        "hero_eyebrow": "Android coming soon · " + e(c["launch"]),
         "availability": e(c["availability"]),
         "hero_title": '<span class="hero-line"><span>%s</span></span> <span class="hero-line gold"><span>%s</span></span>' % (e(h["title"][0]), e(h["title"][1])),
         "hero_line": e(h["line"]),
