@@ -67,6 +67,32 @@ async function sendConfirm(env, email, token, origin) {
   if (!res.ok) throw new Error('mail ' + res.status);
 }
 
+async function passesChallenge(token, env, request) {
+  if (!env.TURNSTILE_SECRET || typeof token !== 'string' || !token || token.length > 2048) return false;
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST', body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const check = await res.json();
+    return res.ok && check.success === true && check.action === 'waitlist' &&
+      check.hostname === new URL(request.url).hostname && ['unlure.app','www.unlure.app'].includes(check.hostname);
+  } catch { return false; }
+}
+
+// Reject only conclusive negatives. A temporary DNS outage is not a bad address.
+async function acceptsMail(domain) {
+  try {
+    const res = await fetch('https://cloudflare-dns.com/dns-query?type=MX&name=' + encodeURIComponent(domain),
+      { headers: { Accept: 'application/dns-json' }, signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return true;
+    const dns = await res.json();
+    if (dns.Status === 3) return false;
+    const mx = (dns.Answer || []).filter(r => r.type === 15);
+    return !mx.length || mx.some(r => r.data.trim() !== '0 .');
+  } catch { return true; }
+}
+
 async function join(request, env, ctx) {
   if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
   if (!sameOrigin(request)) return json({ ok: false, error: 'origin' }, 403);
@@ -83,6 +109,8 @@ async function join(request, env, ctx) {
   if (!platform) return json({ ok: false, error: 'platform' }, 400);
   if (data.consent !== 'yes') return json({ ok: false, error: 'consent' }, 400);
 
+  if (!await passesChallenge(data.token, env, request)) return json({ ok: false, error: 'challenge' }, 403);
+  if (!await acceptsMail(email.split('@')[1])) return json({ ok: false, error: 'domain' }, 400);
   const existing = await env.DB.prepare('SELECT id, ref_code FROM signups WHERE email = ?').bind(email).first();
   // The edit key is never handed out again, so whoever types someone else's email cannot change their details.
   if (existing) return json({ ok: true, existed: true, code: existing.ref_code, ...(await placeOf(env, existing)) });
@@ -101,7 +129,7 @@ async function join(request, env, ctx) {
         'INSERT INTO signups (created, email, platform, ref_code, referred_by, edit_key, source, lang, consent, confirm_token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
       ).bind(new Date().toISOString(), email, platform, code, referredBy, key, source, lang, CONSENT, confirmToken).run();
       const row = await env.DB.prepare('SELECT id, ref_code FROM signups WHERE ref_code = ?').bind(code).first();
-      if (mail) ctx.waitUntil(sendConfirm(env, email, confirmToken, new URL(request.url).origin).catch(() => {}));
+      if (mail) ctx.waitUntil(sendConfirm(env, email, confirmToken, 'https://unlure.app').catch(() => {}));
       return json({ ok: true, code, key, confirm: mail, ...(await placeOf(env, row)) });
     } catch {
       const known = await env.DB.prepare('SELECT id, ref_code FROM signups WHERE email = ?').bind(email).first();
@@ -142,8 +170,13 @@ async function me(request, env) {
 async function confirm(request, env) {
   const t = clip(new URL(request.url).searchParams.get('t'), 40);
   let ok = false;
-  if (/^[a-z0-9]{32}$/.test(t)) {
-    const res = await env.DB.prepare("UPDATE signups SET confirmed = COALESCE(confirmed, ?) WHERE confirm_token = ?").bind(new Date().toISOString(), t).run();
+  if (request.method === 'GET' && /^[a-z0-9]{32}$/.test(t)) {
+    return new Response('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Confirm Unlure waitlist</title><link rel="stylesheet" href="/connect.css"><main><h1>Confirm your email</h1><p>Only confirm if you joined the Unlure waitlist.</p><form method="post"><button>Confirm my place</button></form></main></html>', {
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'" }
+    });
+  }
+  if (request.method === 'POST' && sameOrigin(request) && /^[a-z0-9]{32}$/.test(t)) {
+    const res = await env.DB.prepare("UPDATE signups SET confirmed = COALESCE(confirmed, ?), confirm_token = NULL WHERE confirm_token = ?").bind(new Date().toISOString(), t).run();
     ok = (res.meta?.changes || 0) > 0;
   }
   return Response.redirect(new URL(ok ? '/?confirmed=1#join' : '/?confirmed=0#join', request.url).toString(), 302);
@@ -164,6 +197,7 @@ async function admin(request, env) {
   return json({
     ok: true,
     total: await one('SELECT COUNT(*) AS n FROM signups'),
+    engaged: await all("SELECT day AS k, interactions AS n FROM engagement_daily ORDER BY day DESC LIMIT 60"),
     confirmed: await one('SELECT COUNT(*) AS n FROM signups WHERE confirmed IS NOT NULL'),
     invited: await one('SELECT COUNT(*) AS n FROM signups WHERE referred_by IS NOT NULL'),
     today: await one("SELECT COUNT(*) AS n FROM signups WHERE substr(created, 1, 10) = substr(datetime('now'), 1, 10)"),
@@ -188,6 +222,12 @@ export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
     try {
+      if (path === '/api/engaged') {
+        if (request.method !== 'POST' || request.headers.get('Origin') !== new URL(request.url).origin)
+          return new Response(null, {status:403});
+        await env.DB.prepare("INSERT INTO engagement_daily(day, interactions) VALUES(date('now'),1) ON CONFLICT(day) DO UPDATE SET interactions=interactions+1").run();
+        return new Response(null, {status:204});
+      }
       if (path === '/api/join') return await join(request, env, ctx);
       if (path === '/api/confirm') return await confirm(request, env);
       if (path === '/api/admin') return await admin(request, env);

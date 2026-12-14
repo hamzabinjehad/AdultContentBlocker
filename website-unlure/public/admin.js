@@ -45,6 +45,7 @@
       $("#adm-login").hidden = true; $("#adm-out").hidden = false;
       $("#k-total").textContent = fmt(out.total); $("#k-today").textContent = fmt(out.today);
       $("#k-invited").textContent = fmt(out.invited); $("#k-confirmed").textContent = fmt(out.confirmed);
+      days($("#adm-engaged"), out.engaged);
       days($("#adm-days"), out.days);
       for (const k of ["platform", "heard", "source", "brand", "lang", "inviters"]) table($(`#t-${k}`), out[k]);
     } catch (e) {

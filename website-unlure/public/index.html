@@ -77,6 +77,7 @@
           </div>
           <p class="wl-typo" id="wl-typo" hidden>Did you mean <button type="button" id="wl-typo-fix"></button>?</p>
           <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAGu-xQb-Yy-n7O37" data-theme="dark" data-action="waitlist" data-size="flexible" data-appearance="interaction-only" data-refresh-expired="auto"></div>
           <p class="msg" id="wl-msg" role="status" aria-live="polite"></p>
           <p class="fine">Your invite and launch updates. Nothing else. <a href="/privacy">Privacy</a></p>
           <p class="wl-count" id="wl-count" hidden><span class="wl-dots" aria-hidden="true"><i></i><i></i><i></i></span><span><b id="wl-count-n"></b> people have joined</span></p>
@@ -380,6 +381,7 @@
     </div>
   </div>
 </footer>
-<script src="site.js?v=40" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="site.js?v=40-guard" defer></script>
 </body>
 </html>

@@ -1,6 +1,15 @@
-// unlure.app: the waitlist forms and a gentle reveal. No third party, no cookies, no tracking.
+// unlure.app: the waitlist forms and a gentle reveal. Cloudflare Turnstile checks signups.
 (() => {
   window.__unlure = true;
+  // One anonymous interaction count per homepage load. Never send the event itself.
+  if (document.getElementById("wl-1")) {
+    const count = event => {
+      if (!event.isTrusted || document.hidden) return;
+      for (const type of ["pointerdown", "keydown", "wheel"]) window.removeEventListener(type, count);
+      fetch("/api/engaged", { method: "POST", credentials: "omit", keepalive: true }).catch(() => {});
+    };
+    for (const type of ["pointerdown", "keydown", "wheel"]) window.addEventListener(type, count, { passive: true });
+  }
   const $ = (s, el = document) => el.querySelector(s);
 
   const motionQuery = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -237,6 +246,8 @@
     const ERRORS = {
       email: "That email doesn’t look right. Check it and try again.",
       platform: "Pick the device you use most, then try again.",
+      challenge: "Please complete the security check and try again. If it doesn’t load, refresh the page.",
+      domain: "This domain doesn’t appear to receive email. Check the spelling.",
       origin: "Please join from unlure.app.",
       server: "Something went wrong on our side. Please try again in a minute.",
       network: "You seem to be offline. Check your connection and try again.",
@@ -248,17 +259,20 @@
       const value = email.value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) || value.length > 200) { say(ERRORS.email, "err"); email.setAttribute("aria-invalid", "true"); email.focus(); return; }
       // The guessed device keeps the existing join contract; it can be refined on the next step.
+      const token = new FormData(f1).get("cf-turnstile-response");
+      if (!token) { say(ERRORS.challenge, "err"); return; }
       const chosen = guess;
       joinBtn.disabled = true; joinBtn.textContent = "Joining…"; f1.setAttribute("aria-busy", "true"); say("");
       let out = {}, res;
       try {
         res = await fetch("/api/join", {
           method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ email: value, platform: chosen, consent: "yes", website: f1.website.value,
+          body: JSON.stringify({ token, email: value, platform: chosen, consent: "yes", website: f1.website.value,
             ref: ss.get("unlure-invite"), source: ss.get("unlure-src"), lang: (navigator.language || "").slice(0, 12) }),
         });
         out = await res.json().catch(() => ({}));
       } catch { out = { error: "network" }; }
+      window.turnstile?.reset();
       joinBtn.disabled = false; joinBtn.innerHTML = JOIN_HTML; f1.removeAttribute("aria-busy");
       if (!out.ok) { say(ERRORS[out.error] || ERRORS.server, "err"); if (out.error === "email") email.setAttribute("aria-invalid", "true"); return; }
       if (out.bot) return;

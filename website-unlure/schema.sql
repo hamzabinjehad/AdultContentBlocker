@@ -21,3 +21,5 @@ CREATE TABLE IF NOT EXISTS signups (
 );
 CREATE INDEX IF NOT EXISTS signups_confirm_token ON signups (confirm_token);
 CREATE INDEX IF NOT EXISTS signups_referred_by ON signups (referred_by);
+
+CREATE TABLE IF NOT EXISTS engagement_daily (day TEXT PRIMARY KEY, interactions INTEGER NOT NULL DEFAULT 0);
