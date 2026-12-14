@@ -33,7 +33,7 @@
 <link rel="apple-touch-icon" href="assets/touch-icon.png">
 <link rel="preload" href="fonts/display-semibold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="site.css?v={{v}}">
-<link rel="stylesheet" href="home.css?v={{v}}">
+<link rel="stylesheet" href="home.css?v={{v}}-platforms">
 <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.__unlure)document.documentElement.classList.remove("js")},2500);</script>
 <script type="application/ld+json">{{jsonld}}</script>
 <link rel="canonical" href="https://unlure.app/">
@@ -136,10 +136,16 @@
           <button type="button" class="wl-reset" id="wl-reset">Not you? Use another email</button>
         </div>
       </div>
-      <ul class="platforms" aria-label="Platforms">
-        <li class="soon">Android coming soon</li><li class="soon">Mac coming soon</li>
-        <li class="soon">iPhone, Windows and browser extensions coming soon</li>
-      </ul>
+      <div class="platform-list">
+        <p>Coming soon</p>
+        <ul class="platforms" aria-label="Coming soon">
+          <li><a href="/porn-blocker-android">Android</a></li>
+          <li><a href="/porn-blocker-mac">Mac</a></li>
+          <li><a href="#devices">iPhone</a></li>
+          <li><a href="#devices">Windows</a></li>
+          <li><a href="/porn-blocker-extension">Browser extension</a></li>
+        </ul>
+      </div>
       <p class="fine"><a href="#community">Discord community is open now ↓</a></p>
     </div>
     <div class="hero-phones">
@@ -167,7 +173,7 @@
     </div>
   </section>
 
-  <section class="devices" aria-labelledby="dev-h">
+  <section id="devices" class="devices" aria-labelledby="dev-h">
     <div class="wrap">
       <header class="sec-head rv">
         <p class="tag">{{devices_kicker}}</p>

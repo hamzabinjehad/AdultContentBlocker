@@ -350,6 +350,27 @@
         "t": "Coming soon · Preview the Mac app.",
         "href": "/porn-blocker-mac",
         "soon": true
+      },
+      {
+        "icon": "mobile",
+        "name": "iPhone",
+        "t": "Coming soon",
+        "href": "#join",
+        "soon": true
+      },
+      {
+        "icon": "laptop",
+        "name": "Windows",
+        "t": "Coming soon",
+        "href": "#join",
+        "soon": true
+      },
+      {
+        "icon": "globe",
+        "name": "Browser extension",
+        "t": "Coming soon",
+        "href": "/porn-blocker-extension",
+        "soon": true
       }
     ]
   },

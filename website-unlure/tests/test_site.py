@@ -106,7 +106,11 @@ class SiteContracts(unittest.TestCase):
         app = next(item for item in graph if item["@type"] == "SoftwareApplication")
         self.assertEqual(app["operatingSystem"], "Android")
         self.assertIn("Android coming soon", self.html)
-        self.assertIn("Mac coming soon", self.html)
+        platforms = self.html.split('class="platforms" aria-label="Coming soon">')[1].split('</ul>')[0]
+        for name in ("Android", "Mac", "iPhone", "Windows", "Browser extension"):
+            self.assertIn(f">{name}</a>", platforms)
+            self.assertIn(f"<b>{name}</b>", self.html)
+        self.assertIn('href="/porn-blocker-extension"', platforms)
         self.assertIn('class="device soon rv" href="/porn-blocker-mac"', self.html)
         self.assertNotIn("data-launch=", self.html)
         self.assertNotRegex(self.html.split("</head>")[0].split("<script")[0], r"Android|Mac|1 January 2027")

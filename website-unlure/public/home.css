@@ -23,7 +23,7 @@ body.o { --stage: #030303; --glass: rgba(255,255,255,.035); --glass2: rgba(255,2
 .o .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(159,207,154,.14); }
 
 /* Hero */
-.o .hero { position: relative; overflow: hidden; padding-top: clamp(8rem, 15vh, 10rem); text-align: center; isolation: isolate; }
+.o .hero { position: relative; overflow: hidden; padding-top: calc(5.75rem + env(safe-area-inset-top)); text-align: center; isolation: isolate; }
 .o .hero-sky { position: absolute; inset: 0 0 auto; height: 100%; z-index: -1; pointer-events: none; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
   background:
     radial-gradient(ellipse 38% 30% at 50% 6%, rgba(255,236,196,.22), transparent 70%),
@@ -44,10 +44,14 @@ body.o { --stage: #030303; --glass: rgba(255,255,255,.035); --glass2: rgba(255,2
 .o .wl .fine, .o .wl-count, .o .wl .msg, .o .wl-typo { padding: 0 1rem; }
 .o .wl .fine { padding-bottom: .5rem; text-align: center; color: var(--mute); }
 .o .wl-count { justify-content: center; padding-bottom: .4rem; }
-.o .platforms { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: 1.6rem 0 0; padding: 0; }
-.o .platforms li { padding: .5rem .95rem; border-radius: 12px; background: var(--glass); border: 1px solid var(--edge); font-size: .86rem; color: #d9d2c4; }
-.o .platforms li.soon { color: var(--mute); border-style: dashed; }
-.o .hero-phones { position: relative; display: flex; justify-content: center; align-items: flex-start; gap: 0; height: clamp(22rem, 46vw, 34rem); margin-top: clamp(3rem, 6vw, 4.5rem); overflow: hidden; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+.o .platform-list { margin: 1rem auto; }
+.o .platform-list p { margin: 0 0 .45rem; color: var(--mute); font-size: .88rem; }
+.o .platforms { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.o .platforms a { display: block; padding: .6rem .8rem; border: 1px solid var(--edge); border-radius: 12px; color: var(--white); background: var(--glass); font-size: .88rem; text-decoration: none; }
+.o .platforms a:hover, .o .platforms a:focus-visible { color: var(--gold); border-color: var(--gold); }
+.o #devices { scroll-margin-top: 5rem; }
+.o .device-row .device:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.o .hero-phones { position: relative; display: flex; justify-content: center; align-items: flex-start; gap: 0; height: clamp(22rem, 46vw, 34rem); margin-top: 1.5rem; overflow: hidden; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
 .o .hero-phones .ph { margin: 0; width: clamp(12rem, 22vw, 17.5rem); flex: none; border-radius: clamp(28px, 3vw, 40px); overflow: hidden; border: 1px solid var(--edge2); background: #000; box-shadow: 0 40px 120px -30px rgba(0,0,0,.9), 0 0 0 6px rgba(255,255,255,.03); }
 .o .hero-phones .ph img { display: block; width: 100%; height: auto; }
 .o .hero-phones .front { position: relative; z-index: 2; box-shadow: 0 0 90px -10px rgba(231,198,132,.28), 0 40px 120px -30px rgba(0,0,0,.9), 0 0 0 6px rgba(255,255,255,.04); }
