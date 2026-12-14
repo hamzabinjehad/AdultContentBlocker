@@ -168,6 +168,12 @@ class SiteContracts(unittest.TestCase):
         self.assertIn("optional uninstall protection", self.html)
         self.assertNotIn("undeleteable", self.html.lower())
 
+    def test_home_statement_uses_content_height(self):
+        css = (PUBLIC / "home.css").read_text("utf-8")
+        rule = css.split(".o .statement {", 1)[1].split("}", 1)[0]
+        self.assertIn("min-height: 0", rule)
+        self.assertIn("margin-bottom: 0", rule)
+
     def test_no_placeholder_links_or_hidden_scroll_statement(self):
         self.assertNotIn('href="#"', self.html)
         self.assertIn("data-word-reveal", self.html)

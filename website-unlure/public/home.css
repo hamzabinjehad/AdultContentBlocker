@@ -60,7 +60,7 @@ body.o { --stage: #030303; --glass: rgba(255,255,255,.035); --glass2: rgba(255,2
 .o .hero-phones .right { margin-left: -2.8rem; transform: scale(.9) rotate(4deg); }
 
 /* Statement */
-.o .statement { padding: clamp(5rem, 12vw, 9rem) 0; text-align: center; border: 0; background: none; }
+.o .statement { min-height: 0; margin-bottom: 0; padding: clamp(3rem, 5vw, 4rem) 0; text-align: center; border: 0; background: none; }
 .o .statement h2 { margin: 1.4rem auto 0; max-width: 18ch; font-size: clamp(2.2rem, 5.4vw, 4.2rem); }
 .o .statement p:last-child { margin: 1.4rem auto 0; color: var(--mute); font-size: 1.15rem; max-width: 30rem; }
 
