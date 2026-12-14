@@ -9,6 +9,7 @@ Start with the [repository map](../README.md#repository-layout) to find the sour
 | Work on Hisn | [Setup](SETUP.md) · [Website and Vault](../website/README.md) |
 | Review app designs | [Design index](../design/README.md) · [Design guide](DESIGN_GUIDE.md) |
 | Check a release | [Versions](VERSIONS.md) · [Runbook](RELEASE_RUNBOOK.md) · [Changelog](CHANGELOG.md) |
+| Tell testers about a build | [Discord changelog](DISCORD_CHANGELOG.md) |
 | Report a problem | [Support](../SUPPORT.md) · [Security policy](../SECURITY.md) |
 
 ## Start here
@@ -139,6 +140,7 @@ Start with the [repository map](../README.md#repository-layout) to find the sour
 - [Dogfooding protocol](DOGFOOD.md): A three-month plan for living with Hisn: what to log, which bypasses to try, and what blocks release.
 - [Extension signing key](EXTENSION_KEY.md): Where the extension signing key lives, why it pins the extension ID, and how to regenerate it safely.
 - [Release runbook](RELEASE_RUNBOOK.md): Step-by-step instructions for preparing, building, notarizing and checking a signed Mac release, plus the blockers still open.
+- [Discord changelog](DISCORD_CHANGELOG.md): How to post a short public tester note. Release notes stay in GitHub; only a `## For testers` section is sent.
 - [Release validation record](RELEASE_VALIDATION.md): A validation template for each release candidate, followed by dated engineering-check and extension-candidate records.
 - [Test matrix](TEST_MATRIX.md): A ledger of which claims rest on automated tests and which still need manual checks on real hardware.
 - [Android live accessibility test](ANDROID_LIVE_GUARD_2026-10-19.md): October 19 Samsung test of the accessibility guard on harmless screens: fixes found and final pass results. *Historical.*
