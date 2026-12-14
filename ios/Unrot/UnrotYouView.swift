@@ -6,6 +6,7 @@ enum UnlureLinks {
     /// Listed in website-unlure/public/sitemap.xml.
     static let privacy = "https://unlure.app/privacy"
     static let support = ""
+    static let appleSetup = "https://unlure.app/apple"
     /// website-unlure/public/terms.html (drafted 7 Dec; live once the site is deployed).
     static let terms = "https://unlure.app/terms"
 
@@ -463,6 +464,12 @@ struct UnrotPrivacyPage: View {
                         YouRow(icon: "questionmark.circle", title: "u.help.title", detail: Text("u.help.sub"))
                     }
                     .buttonStyle(.plain)
+                    if let url = UnlureLinks.url(UnlureLinks.appleSetup) {
+                        Divider().overlay(UPalette.cardLine)
+                        Link(destination: url) {
+                            YouRow(icon: "link", title: "layer.screenTime", detail: Text(verbatim: "DNS · unlure.app"))
+                        }.buttonStyle(.plain)
+                    }
                     if let url = UnlureLinks.url(UnlureLinks.privacy) {
                         Divider().overlay(UPalette.cardLine)
                         Link(destination: url) { YouRow(icon: "link", title: "u.privacy.policy") }.buttonStyle(.plain)

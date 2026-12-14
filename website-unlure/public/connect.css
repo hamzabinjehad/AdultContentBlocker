@@ -18,3 +18,7 @@ strong{font-size:.92rem}
 .platform{border-top:1px solid #39342a;padding:.4rem 0}
 .platform>summary{font-size:1.28rem;font-weight:600}
 .platform small{margin-left:1.5rem;color:#c9c4bb;letter-spacing:.02em;font-size:.92rem;font-weight:400}
+.apple-handoff {text-align:center}
+.apple-handoff img {display:block;margin:1.2rem auto;border-radius:12px}
+.apple-handoff a {display:inline-block;background:#efd195;color:#161109;padding:.75rem 1.4rem;border-radius:2rem;text-decoration:none;font-weight:600}
+@media(max-width:600px){.apple-handoff img{display:none}}

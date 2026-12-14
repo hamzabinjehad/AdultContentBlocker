@@ -1,0 +1,9 @@
+nav{display:flex;align-items:center;justify-content:space-between;font-size:.95rem}
+header{padding:1.15rem 0 .45rem}
+header p{max-width:28rem;margin:.75rem auto}
+ol{padding-left:1.4rem}
+li::marker{color:#efd195;font-weight:600}
+b{color:#f3eee6;font-weight:550}
+details{border-top:1px solid #333;margin-top:1rem}
+.download{display:block;text-align:center;padding:.85rem 1rem;border-radius:2rem;background:#efd195;color:#171108;font-weight:600;text-decoration:none}
+footer{text-align:center;padding:1rem}

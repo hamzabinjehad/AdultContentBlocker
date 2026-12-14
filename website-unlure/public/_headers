@@ -13,3 +13,7 @@
 /admin.html
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
+
+/unlure-dns.mobileconfig
+  Content-Type: application/x-apple-aspen-config
+  Cache-Control: no-store

@@ -12,6 +12,12 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
   android.open = false;
 }
 
+if (/Android/.test(navigator.userAgent)) {
+  const [apple, android] = document.querySelectorAll('.platform');
+  apple.open = false;
+  android.open = true;
+}
+
 if (usbSupported() && window.isSecureContext) {
   button.disabled = false;
   message('Ready to select a phone.');
