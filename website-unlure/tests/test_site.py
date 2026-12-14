@@ -199,6 +199,8 @@ class SiteContracts(unittest.TestCase):
         self.assertIn(">Discord community<span class=\"sr\">: join now", footer)
         self.assertIn("Join the Discord community now", self.html)
         self.assertIn("The community is open now.", self.html)
+        self.assertIn('href="#community"', self.html)
+        self.assertNotIn('id="countdown"', self.html)
         self.assertIn("Is there a community?", self.html)
         section = self.html.split('id="community"', 1)[1].split("</section>", 1)[0]
         self.assertIn("You don’t have to do this alone.", section)
