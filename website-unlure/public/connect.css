@@ -14,3 +14,7 @@ summary{cursor:pointer;padding:.7rem 0}
 button{border:0;border-radius:2rem;color:#171108;background:#efd195;padding:.9rem 1.3rem;font:inherit;font-weight:600;cursor:pointer}
 button:disabled{opacity:.55}
 strong{font-size:.92rem}
+
+.platform{border-top:1px solid #39342a;padding:.4rem 0}
+.platform>summary{font-size:1.28rem;font-weight:600}
+.platform small{margin-left:1.5rem;color:#c9c4bb;letter-spacing:.02em;font-size:.92rem;font-weight:400}

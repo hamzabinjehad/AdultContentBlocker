@@ -5,6 +5,13 @@ const status = document.querySelector('#status');
 const message = text => { status.textContent = text; };
 const pkg = 'app.unlureAddiction.android';
 
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+  const [apple, android] = document.querySelectorAll('.platform');
+  apple.open = true;
+  android.open = false;
+}
+
 if (usbSupported() && window.isSecureContext) {
   button.disabled = false;
   message('Ready to select a phone.');
@@ -21,7 +28,8 @@ if (usbSupported() && window.isSecureContext) {
         new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 60000); })
       ]);
       clearTimeout(timer);
-      message('Checking for Unlure…');
+      const release = (await client.shell('getprop ro.build.version.release')).trim();
+      message('Android ' + release + ' connected. Checking for Unlure…');
       const path = await client.shell('pm path ' + pkg);
       if (!/^package:.*\.apk/m.test(path)) {
         message('Unlure was not found. Check the installation on your phone.');
