@@ -1,0 +1,169 @@
+name: Discord changelog
+
+# Posts a short public tester note to Discord #changelog.
+# Release notes stay in GitHub. A published release is posted only when its
+# body has a "## For testers" section, and only that section is sent.
+# Untrusted text arrives in environment variables and is encoded as JSON by
+# script/discord_changelog.py. The run scripts do not interpolate it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version testers should see, such as 1.6.0"
+        required: true
+        type: string
+      whats_new:
+        description: 'What changed. In this form, type \n where a new line should appear.'
+        required: true
+        type: string
+      what_to_test:
+        description: 'What testers should try. Optional. \n starts a new line.'
+        required: false
+        type: string
+      download_note:
+        description: "How to get the build, with no repository link. Optional."
+        required: false
+        type: string
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - ".github/workflows/discord-changelog.yml"
+      - "script/discord_changelog.py"
+      - "script/test_discord_changelog.py"
+      - "docs/DISCORD_CHANGELOG.md"
+      - "docs/README.md"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Tester-section tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Section extraction and payload tests
+        run: python3 -m unittest discover -s script -p "test_discord_changelog.py" -v
+
+  post:
+    name: Post the public note
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # On a release, use the script from the default branch. The release body
+      # comes from the event, not from the tagged tree.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || github.ref }}
+
+      - name: Build the public message
+        id: build
+        env:
+          CHANGELOG_MODE: ${{ github.event_name == 'release' && 'release' || 'manual' }}
+          CHANGELOG_VERSION: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.version }}
+          CHANGELOG_WHATS_NEW: ${{ inputs.whats_new }}
+          CHANGELOG_WHAT_TO_TEST: ${{ inputs.what_to_test }}
+          CHANGELOG_DOWNLOAD_NOTE: ${{ inputs.download_note }}
+          CHANGELOG_RELEASE_BODY: ${{ github.event.release.body }}
+        run: |
+          set -euo pipefail
+          status_file="$RUNNER_TEMP/discord-status.txt"
+          payload="$RUNNER_TEMP/discord-payload.json"
+          set +e
+          python3 script/discord_changelog.py --out "$payload" > "$status_file"
+          status=$?
+          set -e
+          note="$(head -n 1 "$status_file" | tr -d '\r')"
+          if [ "$status" -eq 2 ]; then
+            echo "post=false" >> "$GITHUB_OUTPUT"
+            echo "redacted=false" >> "$GITHUB_OUTPUT"
+            case "$note" in
+              "skip no-section")
+                echo "This release has no '## For testers' section, so nothing was posted to Discord." >> "$GITHUB_STEP_SUMMARY"
+                ;;
+              "skip empty")
+                echo "The '## For testers' section was empty, so nothing was posted to Discord." >> "$GITHUB_STEP_SUMMARY"
+                ;;
+              "skip redacted-empty")
+                echo "The tester note had no public text left after removing repository links, hashes, and internal names, so nothing was posted." >> "$GITHUB_STEP_SUMMARY"
+                ;;
+              *)
+                echo "Nothing public was posted to Discord." >> "$GITHUB_STEP_SUMMARY"
+                exit 1
+                ;;
+            esac
+            exit 0
+          fi
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+          case "$note" in
+            post\ redacted=[0-9]*)
+              ;;
+            *)
+              echo "The changelog builder returned an unexpected status." >&2
+              exit 1
+              ;;
+          esac
+          redacted="${note#post redacted=}"
+          case "$redacted" in
+            ""|*[!0-9]*)
+              echo "The changelog builder returned an unexpected status." >&2
+              exit 1
+              ;;
+          esac
+          echo "post=true" >> "$GITHUB_OUTPUT"
+          if [ "$redacted" -gt 0 ]; then
+            echo "redacted=true" >> "$GITHUB_OUTPUT"
+            echo "Repository links, hashes, or internal names were removed from the public text." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "redacted=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Post to Discord
+        if: steps.build.outputs.post == 'true'
+        env:
+          DISCORD_CHANGELOG_WEBHOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DISCORD_CHANGELOG_WEBHOOK:-}" ]; then
+            echo "Discord changelog was not posted because the DISCORD_CHANGELOG_WEBHOOK secret is not set." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! python3 script/discord_changelog.py --check-webhook >/dev/null; then
+            echo "DISCORD_CHANGELOG_WEBHOOK is set, but it is not a Discord webhook URL. Nothing was posted." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          payload="$RUNNER_TEMP/discord-payload.json"
+          response="$RUNNER_TEMP/discord-response.txt"
+          if [ ! -f "$payload" ]; then
+            echo "The public message was not built." >&2
+            exit 1
+          fi
+          http_code="$(curl --silent --show-error --max-time 30 --proto '=https' --max-redirs 0 \
+            -o "$response" -w "%{http_code}" \
+            -X POST \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -H "User-Agent: unlure-changelog" \
+            --data-binary @"$payload" \
+            "$DISCORD_CHANGELOG_WEBHOOK")" || {
+            echo "The Discord request failed before a response. Nothing was confirmed posted." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          if [ "$http_code" != "204" ] && [ "$http_code" != "200" ]; then
+            echo "Discord returned HTTP ${http_code}. Nothing was confirmed posted." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Posted the public tester note to Discord (#changelog)." >> "$GITHUB_STEP_SUMMARY"
