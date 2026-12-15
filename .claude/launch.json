@@ -243,7 +243,7 @@
       "runtimeExecutable": "/bin/sh",
       "runtimeArgs": [
         "-c",
-        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/08cebfb6-f488-44eb-8f64-9b36fc6daaf6/scratchpad/site && exec /usr/bin/python3 -m http.server 8779 --bind 127.0.0.1"
+        "cd /private/tmp/claude-501/-Users-x-Desktop-GitHub-AdultContentBlocker/08cebfb6-f488-44eb-8f64-9b36fc6daaf6/scratchpad/site && exec /usr/bin/python3 -m http.server 8781 --bind 127.0.0.1"
       ],
       "port": 8779,
       "autoPort": false
@@ -343,6 +343,137 @@
         "cd /Users/x/Desktop/GitHub/AdultContentBlocker/design/unlure-breathe-open-2026-12-07 && exec /usr/bin/python3 -m http.server 8771 --bind 127.0.0.1"
       ],
       "port": 8771
+    },
+    {
+      "name": "unlure-trailer",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/s/161282226584/scratchpad/trailer && exec /usr/bin/python3 -m http.server 8790 --bind 127.0.0.1"
+      ],
+      "port": 8790
+    },
+    {
+      "name": "living-glass",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/797914491293/scratchpad/serve_lg.py"
+      ],
+      "port": 8767
+    },
+    {
+      "name": "logo-lab",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/986474084599/scratchpad/work/serve.py"
+      ],
+      "port": 8793
+    },
+    {
+      "name": "video-plan",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/261513154328/scratchpad/vp/serve.py"
+      ],
+      "port": 8826
+    },
+    {
+      "name": "rules-mockup",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-I",
+        "-c",
+        "import os; os.chdir('/private/tmp/claude-501/s/647958047451/scratchpad/canvas'); import http.server; http.server.test(HandlerClass=http.server.SimpleHTTPRequestHandler, port=8771, bind='127.0.0.1')"
+      ],
+      "port": 8771
+    },
+    {
+      "name": "unlure-site-redesign",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-I",
+        "-c",
+        "import os; os.chdir('/private/tmp/claude-501/s/075431841654/scratchpad/site'); import http.server; http.server.test(HandlerClass=http.server.SimpleHTTPRequestHandler, port=8831, bind='127.0.0.1')"
+      ],
+      "port": 8831
+    },
+    {
+      "name": "valley-preview",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/764766649024/scratchpad/serve_valley.py"
+      ],
+      "port": 8773
+    },
+    {
+      "name": "whole-app",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/s/408335975889/scratchpad/whole && exec /usr/bin/python3 -m http.server 8781 --bind 127.0.0.1"
+      ],
+      "port": 8781
+    },
+    {
+      "name": "premium-screens",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/s/056522589355/scratchpad/prem && exec /usr/bin/python3 -m http.server 8783 --bind 127.0.0.1"
+      ],
+      "port": 8783
+    },
+    {
+      "name": "coach-premium",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/s/140554592698/scratchpad/coach && exec /usr/bin/python3 -m http.server 8793 --bind 127.0.0.1"
+      ],
+      "port": 8793
+    },
+    {
+      "name": "x-paste",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/468869081025/scratchpad/xpost/serve.py"
+      ],
+      "port": 8799
+    },
+    {
+      "name": "trailer-cut4",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/261513154328/scratchpad/trailer/serve.py"
+      ],
+      "port": 8831
+    },
+    {
+      "name": "safari-closed-page",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/s/200785074183/scratchpad/dd/Build/Products/Debug-iphonesimulator/HisnText.appex && exec /usr/bin/python3 -m http.server 8791"
+      ],
+      "port": 8791
+    },
+    {
+      "name": "unlure-site-guides",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-I",
+        "/private/tmp/claude-501/s/777229101048/scratchpad/sitesrv/serve.py"
+      ],
+      "port": 8790
+    },
+    {
+      "name": "face-scores",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/151927079308/scratchpad/faces/server.py",
+        "8794"
+      ],
+      "port": 8794
     }
   ]
 }

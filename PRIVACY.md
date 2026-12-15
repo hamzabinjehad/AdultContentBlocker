@@ -47,7 +47,10 @@ The following are processed locally and are not saved or sent:
   compare the current local day with the saved limit.
 
 The visual models ship with the app and run locally. History is not retained by
-the visual engine.
+the visual engine. The text check works the same way: a small model that ships
+with the app reads visible text on the device to tell a page that invites to
+adult content from one that only discusses it (a recovery book, a ruling, a
+news report). The text it reads is not saved or sent.
 
 ## What leaves your device
 

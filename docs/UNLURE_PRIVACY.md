@@ -2,7 +2,7 @@
 
 **Draft, 29 November 2026.** Unlure is the general edition of Hisn and runs the
 same blocking code, so this page follows [PRIVACY.md](../PRIVACY.md) and adds
-what is new in Unlure (the tree, notes, Plus). Before release: publish it at a
+what is new in Unlure (the tree, notes, Unlimited). Before release: publish it at a
 stable address on the Unlure website, next to the waitlist privacy page, and
 make the store privacy answers match it. Lines marked *(check)* need the owner's
 confirmation.
@@ -18,7 +18,7 @@ own page (`website-unlure/public/privacy.html`).
 - Your trees, notes, reason, answers from setup and hard moments stay **on your
   phone**. Nothing about adult content ever appears on a share card, a widget or
   a notification.
-- If you buy Unlure Plus, Google Play or the App Store handles the payment. We
+- If you buy Unlure Unlimited, Google Play or the App Store handles the payment. We
   receive no card details.
 
 ## What stays on your phone
@@ -52,7 +52,7 @@ what you see on it (a count of trees and your plant), never adult-content data.
 | --- | --- | --- | --- |
 | Block-list update *(check: Android, iPhone)* | The host of the signed list and your network | The file requested, your IP address, the time | When the list updates |
 | DNS questions, if the DNS filter is on | The resolver in use (default Cloudflare for Families) and your network | The names your phone looks up | While the DNS filter is on |
-| Plus purchase and restore | Google Play or Apple | What the store needs for the purchase, under its own policy | Only when you buy or restore |
+| Unlimited purchase and restore | Google Play or Apple | What the store needs for the purchase, under its own policy | Only when you buy or restore |
 
 Your network, phone maker and store may collect data under their own policies.
 Unlure adds no analytics or crash-reporting SDK.

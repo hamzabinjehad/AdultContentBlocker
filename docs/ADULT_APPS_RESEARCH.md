@@ -50,6 +50,7 @@ whose package ids leak the actual purpose:
 | iPlayer - Offline Video Player | `iplayer.link.mdisk.terabox.com` |
 | iPlayer - Video & Media Player | `iplayer.video.mdisk.terabox.com` |
 | lPlayer - Offline Video Player | `iplayer.and.new.com` |
+| Lplayer-VistaWave | `com.vibecast.vistata` |
 
 (`iPlaySR Lite` as it circulates is this iPlayer family — store searches
 normalise it back to "iPlayer Lite".) These apps are listed as ordinary players
@@ -155,7 +156,9 @@ domain routes do:
   above is the seed for such a list). Since 17 November 2026 the Android app
   blocks the clearly adult-purpose entries on its own while the built-in adult
   layer is on: the iPlayer family and `com.hdvideo.player.offline`, whose feed
-  showed adult clips on an owner's phone. General players stay off that list
+  showed adult clips on an owner's phone. Since 12 December 2026 also
+  `com.vibecast.vistata` ("Lplayer-VistaWave", Play Store), the same lPlayer
+  kind of app, used to watch adult videos on an owner's phone. General players stay off that list
   (`android/core/.../AdultApps.java`); iOS cannot introspect other apps, so the
   Safari/DNS layer is the only lever there.
 

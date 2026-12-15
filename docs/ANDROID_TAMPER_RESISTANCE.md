@@ -51,6 +51,20 @@ The in-app commitment is called the **protection lock**. While one runs:
 - A lock does not stop Android Settings, data clearing, permission revocation,
   clock changes or another device. Those remain documented limits.
 
+## Locked by your Mac (added 2026-12-14)
+
+Unlure for Mac → Settings → Lock your phone makes Unlure device owner over USB
+(`dpm set-device-owner`), then hands the phone a 32-byte secret through
+`MacLockProvider` (adb shell only). While the secret is held, every weakening switch
+refuses, managed mode cannot be released, and Android refuses the uninstall. Managed
+lockdown now holds nine basic restrictions (adds `no_add_managed_profile`, which
+blocks work profiles and Samsung Secure Folder) and strict adds `no_debugging_features`,
+so after "seal" no computer can reach the phone. Unlocking: the phone shows a request
+code, the Mac answers with an HMAC after the chosen wait, and the phone then releases
+everything. The secret is forgotten only after Android lets go. Guide:
+`docs/LOCK_YOUR_PHONE_GUIDE.md`. Tested on an Android 16 emulator (lock, refused
+uninstall, wrong and right answers, release); the sealed exit was not tested.
+
 ## Protection-screen guard in every build (changed 2026-12-05)
 
 The owner decided on 2026-12-05 that every Android build, Play included, shows
