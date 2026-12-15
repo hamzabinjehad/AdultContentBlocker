@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forest tab, now</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:1520px;height:1060px;box-sizing:border-box;padding:40px;background:#151517;color:#F4EBDD;font-family:'DM Sans',sans-serif;display:flex;flex-direction:column;gap:24px">
+  <div>
+    <h1 style="margin:0;font-family:Fraunces,serif;font-size:40px;line-height:1.05">The Forest tab today: about 20 blocks, 5 screens of scroll</h1>
+    <p style="margin:8px 0 0;font-size:17px;color:#B9AE9A">The main goal, days without adult content, is in small grey text halfway down.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px">
+    <sc-for list="{{ shots }}" as="s" hint-placeholder-count="5">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <img src="{{ s.src }}" alt="{{ s.alt }}" style="width:100%;border-radius:22px;display:block">
+        <sc-for list="{{ s.notes }}" as="n" hint-placeholder-count="2">
+          <div style="display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35">
+            <span style="flex:none;width:24px;height:24px;border-radius:12px;background:#E7C684;color:#1a1408;font-weight:700;font-size:13px;display:grid;place-items:center">{{ n.k }}</span>
+            <span>{{ n.t }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const B = '/_blob/';
+    return { shots: [
+      { src: B + 'de24a00af2be96d961709b881fa0b516', alt: 'Forest tab, top', notes: [{ k: 1, t: 'Title is the level name. Clean days, the real goal, is not on top.' }, { k: 2, t: 'Today’s tree is hard to find on the hill.' }] },
+      { src: B + '878814c51fab21dfe2732712aba33813', alt: 'Counts and calendar', notes: [{ k: 3, t: 'Three equal tiles; none of them says "clean days".' }, { k: 4, t: 'Whole month grid: 3 of 5 rows are empty future days.' }] },
+      { src: B + 'e967921377ceecd75959ae66ff92eec3', alt: 'Legend and Earned', notes: [{ k: 5, t: 'Legend needed to read the calendar.' }, { k: 6, t: 'Earned: 6 big tiles, most grey. Nothing says what is next.' }] },
+      { src: B + 'dada887f79648906b65fd74711dc7c9c', alt: 'Cards', notes: [{ k: 7, t: 'Sleep, Focus, Calm are to-dos, not progress, in large tiles.' }, { k: 8, t: 'Week shown three times: calendar, check-in dots, "How was this week?".' }] },
+      { src: B + '740d6a3aafd185b12cdcf8fafbd6f7ee', alt: 'Kept out and questions', notes: [{ k: 9, t: '"Kept out" appears twice. Usage ask appears twice.' }, { k: 10, t: 'Five long question sections fill the rest of the page.' }] }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

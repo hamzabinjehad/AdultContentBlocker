@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Look deeper</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;display=swap">
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+a{color:#E7C684;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid #E7C684;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;min-height:860px;box-sizing:border-box;background:#0c0c0d;color:#F4EBDD;font-family:'DM Sans',sans-serif;font-size:15px;display:flex;flex-direction:column;gap:16px;padding:18px 18px 28px">
+  <div style="display:flex;align-items:center;gap:6px">
+    <a href="Main.dc.html" aria-label="Back to Forest" style="width:44px;height:44px;display:grid;place-items:center;margin-left:-12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4EBDD" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 style="margin:0;font-family:Fraunces,serif;font-size:30px;line-height:1.05">Look deeper</h1>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="6">
+      <button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button>
+    </sc-for>
+  </div>
+
+  <div style="padding:16px;border-radius:20px;background:#17171a;display:flex;flex-direction:column;gap:12px">
+    <div style="font-family:Fraunces,serif;font-size:22px;font-weight:700">{{ cur.q }}</div>
+    <div style="font-size:14px;color:#B9AE9A">{{ cur.sub }}</div>
+    <sc-for list="{{ cur.rows }}" as="r" hint-placeholder-count="7">
+      <div style="display:flex;align-items:center;gap:10px;font-size:14px">
+        <span style="width:84px">{{ r.n }}</span>
+        <div style="flex:1;height:12px;border-radius:6px;background:#2a2926;overflow:hidden"><div style="{{ r.bar }}"></div></div>
+        <span style="width:58px;text-align:right;color:#B9AE9A">{{ r.v }}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{ cur.locked }}" hint-placeholder-val="{{ false }}">
+    <div style="padding:16px;border-radius:20px;border:1px solid #E7C684;display:flex;align-items:center;gap:12px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E7C684" stroke-width="2" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg>
+      <span style="flex:1">Your day opens with Unlimited</span>
+      <a href="#" style="font-weight:700">Open</a>
+    </div>
+  </sc-if>
+
+  <div style="padding:16px;border-radius:20px;background:#17171a;display:flex;align-items:center;gap:12px">
+    <img src="/_blob/2fad96d1bd089c5a2e69128428b649ea" alt="" style="width:40px;height:40px">
+    <span style="flex:1"><span style="display:block;font-weight:700">See your real minutes</span><span style="font-size:13px;color:#B9AE9A">Turn on usage access</span></span>
+    <a href="#" style="font-weight:700">Turn on</a>
+  </div>
+  <div style="font-size:12px;color:#8d877d;text-align:center">Sample numbers</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0 }; }
+  renderVals() {
+    const bar = (p) => 'width:' + p + '%;height:100%;background:#E7C684;border-radius:6px';
+    const row = (n, p, v) => ({ n, v, bar: bar(p) });
+    const pages = [
+      { label: 'Week', q: 'How was this week?', sub: 'Feed time each day', rows: [row('Mon', 70, '1h 52m'), row('Tue', 62, '1h 40m'), row('Wed', 55, '1h 28m'), row('Thu', 58, '1h 33m'), row('Fri', 46, '1h 14m'), row('Sat', 40, '1h 04m'), row('Sun', 33, '53m')] },
+      { label: 'Apps', q: 'Where does the time go?', sub: 'This week', rows: [row('YouTube', 80, '4h 10m'), row('Instagram', 52, '2h 42m'), row('X', 30, '1h 35m'), row('TikTok', 12, '38m')] },
+      { label: 'Helps', q: 'What is helping?', sub: 'Times used this week', rows: [row('Wait', 90, '18'), row('Breath', 45, '9'), row('Focus', 25, '5'), row('Sleep', 15, '3')] },
+      { label: 'Hours', q: 'Your hard hours', sub: 'When the pull is strongest', rows: [row('Morning', 30, '22m'), row('Afternoon', 25, '18m'), row('Evening', 60, '44m'), row('Late night', 85, '1h 02m')] },
+      { label: 'Back', q: 'What you got back', sub: 'Against your usual', rows: [row('Time', 75, '+8h 40m'), row('Sleep', 50, '+35m'), row('Mornings', 40, '+1h 10m')] },
+      { label: 'Your day', q: 'Your day', sub: 'A full map of one day', rows: [], locked: true }
+    ];
+    const t = this.state.tab;
+    return {
+      tabs: pages.map((p, i) => ({ label: p.label, pick: () => this.setState({ tab: i }),
+        style: 'border:0;min-height:40px;padding:0 14px;border-radius:20px;font-weight:700;' + (i === t ? 'background:#E7C684;color:#1a1408' : 'background:#1a1a1c;color:#B9AE9A') })),
+      cur: pages[t]
+    };
+  }
+}
+</script>
+</body>
+</html>

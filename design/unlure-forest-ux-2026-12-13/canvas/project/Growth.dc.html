@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Seed box, how each tree grows</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;display=swap">
+<style>
+body{margin:0;background:#0b0a09}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:#E7C684;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid #E7C684;outline-offset:3px}
+.grain{background-image:url('/_blob/b9bb4b80b059de6759fd38d3a659cfcd');background-size:160px}
+@keyframes popA{0%{opacity:0;transform:scale(.7)}70%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}70%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+@keyframes sway{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
+@keyframes glow{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#231a0d 0%,#120d07 40%,#0b0a09 72%);color:#F4EBDD;font-family:'DM Sans',sans-serif">
+  <div class="grain" aria-hidden="true" style="position:absolute;inset:0;opacity:.05;pointer-events:none;z-index:50;mix-blend-mode:overlay"></div>
+
+  <div style="position:absolute;left:8px;right:20px;top:14px;display:flex;align-items:center;gap:4px;z-index:10">
+    <a href="Premium.dc.html" aria-label="Back to Forest" style="width:44px;height:44px;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4EBDD" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 style="margin:0;flex:1;font-family:Fraunces,serif;font-size:30px;font-weight:600;line-height:1.05;color:#F8EEDC">Seed box</h1>
+    <span style="font-size:13px;font-weight:700;color:#E7C684">9h 40m back</span>
+  </div>
+
+  <div style="position:absolute;left:12px;right:12px;top:76px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;z-index:10">
+    <sc-for list="{{ kinds }}" as="k" hint-placeholder-count="7">
+      <button onClick="{{ k.pick }}" aria-label="{{ k.name }}" aria-pressed="{{ k.on }}" style="{{ k.style }}">
+        <img src="{{ k.src }}" alt="" style="{{ k.imgStyle }}">
+        <sc-if value="{{ k.locked }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:16px;height:16px;border-radius:8px;background:#E7C684;display:grid;place-items:center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#1a1408" stroke-width="3" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg></span></sc-if>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;top:150px;height:400px">
+    <span aria-hidden="true" style="position:absolute;left:50%;top:40px;width:340px;height:340px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,140,.22),rgba(255,214,140,0));animation:glow 5s ease-in-out infinite"></span>
+    <span aria-hidden="true" style="position:absolute;left:50%;top:330px;width:230px;height:40px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0))"></span>
+    <div style="{{ bigWrap }}">
+      <img src="{{ big }}" alt="{{ bigAlt }}" style="width:300px;height:300px;display:block;transform-origin:50% 90%;animation:sway 5s ease-in-out infinite alternate">
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;top:560px;display:flex;flex-direction:column;align-items:center;gap:4px">
+    <span style="font-family:Fraunces,serif;font-size:28px;font-weight:600;line-height:1.1;color:#F8EEDC">{{ title }}</span>
+    <span style="{{ whenStyle }}">{{ when }}</span>
+  </div>
+
+  <div style="position:absolute;left:16px;right:16px;top:640px;padding:12px 8px 10px;border-radius:24px;background:linear-gradient(180deg,rgba(31,30,34,.95),rgba(20,20,22,.95));border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.45)">
+    <div style="position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end">
+      <span aria-hidden="true" style="position:absolute;left:10%;right:10%;bottom:27px;height:2px;border-radius:1px;background:rgba(255,255,255,.08)"></span>
+      <span aria-hidden="true" style="{{ trackStyle }}"></span>
+      <sc-for list="{{ steps }}" as="s" hint-placeholder-count="5">
+        <button onClick="{{ s.pick }}" aria-label="{{ s.name }}" aria-pressed="{{ s.on }}" style="position:relative;border:0;background:none;padding:0;min-height:44px;display:flex;flex-direction:column;align-items:center;gap:6px">
+          <img src="{{ s.src }}" alt="" style="{{ s.imgStyle }}">
+          <span style="{{ s.dotStyle }}"></span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="margin-top:10px;display:flex;justify-content:center;gap:8px">
+      <button onClick="{{ play }}" style="display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(231,198,132,.12);color:#E7C684;font-weight:700;font-size:14px"><svg width="14" height="14" viewBox="0 0 24 24" fill="#E7C684" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Watch it grow</button>
+      <sc-if value="{{ seed.show }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ seed.pick }}" aria-pressed="{{ seed.on }}" style="{{ seed.style }}">{{ seed.label }}</button>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { kind: 'cherry', stage: 3, gen: 0, mine: 'cherry' }; }
+  stop() { if (this.t) { clearInterval(this.t); this.t = null; } }
+  componentWillUnmount() { this.stop(); }
+  renderVals() {
+    const B = '/_blob/';
+    const G = { cherry: ['170cd1cced57a19edb1ce1a3553c941c', 'fea37086d29856da093d8b6c1df861fc', '670a9a635e46f1e5eff2b73ee47518e3', '51002a6e31cade7c19ac5a33acea7d31', '35df639841aec6f4a30391a313f8cf61'], oak: ['8ddcd3737d1b7eba6fc9638c3074c863', '8d5d87e25aabaa6e1d0d2892b158bfbe', 'cff2c18bdb9306037bdd35410ae2fabe', 'f281c95b099bc7dc0a3376ab53f5086e', '7b1c6aa3cf04e88647dd496e4ccdbeee'], pine: ['b9f45e02e400f7691d59196c98d11d60', 'c320d11a6f9f5383b9a7dde83e6dfc1e', '38629f0db3a851b340827d97430e2694', 'a9720cbc12a173eba756b2b55f16c96e', '86b6dacfd4891ce995bbcdf2b5d793f3'], olive: ['6202cef0ec62249e927ef2f3787e1e83', '879d5351cfe6e8beaa225e7f374d87eb', '22a2d0d0b1b6c256841b34372f600228', '2248e687acacffaf3f7e0bca7334cc4d', '8015b78bd2d9dfc896c4d73b691045b8'], maple: ['5e190d2b5efac0d47b97810bdea8c2ce', '388ed51247c82c7c878ac7dd15c3e214', '1a91d3d335d06d47e56591a7a6194ede', '22cacb31163ca6397cc3cf89a28f2a2e', '02a652704bca252b0ac9abfdbdd8ecbb'], lemon: ['082ffcee86cbfb1b04b18892181f709e', '7f4ae7dbe6e2afa4cad67809c7117475', 'fec7c0a229964b0ff224bfcc163d134d', '72ed3c5b0a882d2064c2f93c90ef2cad', 'b90a7121f71914810fab53ad04d0813f'], willow: ['2986aab649c9bd38cdf474ccb6715a49', '17148ad40c90def2ebc475748cbfb4b2', '2e39c3438dbb1aebb66d84632c2117e4', '3b0e99a900d971a3c5031b1f3e84ce5e', '1a28ee268d750b2e92765ebf97c209a2'] };
+    // The app's rule (TreeRuns.java): oak, pine, olive open at once; cherry at 3 h given back, maple at 6 h,
+    // lemon at 12 h; a willow is never chosen, it grows the day after a hard day. Sample: 9 h 40 m given back.
+    const order = ['oak', 'pine', 'olive', 'cherry', 'maple', 'lemon', 'willow'];
+    const opensAt = { lemon: 12 };
+    const label = { cherry: 'Cherry', oak: 'Oak', pine: 'Pine', olive: 'Olive', maple: 'Maple', lemon: 'Lemon', willow: 'Willow' };
+    const names = ['seed', 'sprout', 'sapling', 'young tree', 'grown tree'];
+    const when = ['planted at night', 'from 9 am', 'from 11 am', 'from 1 pm', 'at 6 pm'];
+    const k = this.state.kind, st = this.state.stage, mine = this.state.mine;
+    const locked = !!opensAt[k], willow = k === 'willow';
+    const ids = G[k];
+    const go = (i) => { this.stop(); this.setState({ stage: i, gen: this.state.gen + 1 }); };
+    return {
+      kinds: order.map((x) => ({ name: label[x] + (opensAt[x] ? ', opens at ' + opensAt[x] + ' h given back' : ''), on: x === k ? 'true' : 'false', src: B + G[x][0], locked: !!opensAt[x],
+        imgStyle: 'width:40px;height:40px;display:block;' + (opensAt[x] ? 'filter:grayscale(1);opacity:.45' : ''),
+        pick: () => { this.stop(); this.setState({ kind: x, gen: this.state.gen + 1 }); },
+        style: 'position:relative;border:0;min-height:52px;border-radius:16px;display:grid;place-items:center;' + (x === k ? 'background:rgba(231,198,132,.14);box-shadow:inset 0 0 0 1.5px #E7C684' : 'background:none;opacity:.8') })),
+      big: B + ids[st], bigAlt: label[k] + ' ' + names[st],
+      bigWrap: 'position:absolute;left:50%;top:40px;width:300px;height:300px;margin-left:-150px;transform-origin:50% 90%;animation:' + (this.state.gen % 2 ? 'popB' : 'popA') + ' .55s cubic-bezier(.3,1.4,.5,1) both',
+      title: [label[k] + ' seed', label[k] + ' sprout', label[k] + ' sapling', 'Young ' + label[k].toLowerCase(), label[k] + ' tree'][st],
+      when: locked ? 'Opens at ' + opensAt[k] + ' h given back' : willow ? 'Grows the day after a hard day' : when[st],
+      whenStyle: 'font-size:13px;' + (locked ? 'color:#B9AE9A' : 'color:#E7C684'),
+      seed: { show: !willow, on: k === mine ? 'true' : 'false',
+        label: locked ? 'Opens at ' + opensAt[k] + ' h' : k === mine ? 'Your seed' : 'Choose seed',
+        pick: () => { if (!locked) this.setState({ mine: k }); },
+        style: 'height:44px;padding:0 16px;border-radius:22px;font-weight:700;font-size:14px;' + (locked ? 'border:1px solid rgba(255,255,255,.1);background:none;color:#8d877d' : k === mine ? 'border:1.5px solid #E7C684;background:none;color:#E7C684' : 'border:0;background:linear-gradient(180deg,#F1D79C,#D9B565);color:#1a1408') },
+      trackStyle: 'position:absolute;left:10%;bottom:27px;height:2px;border-radius:1px;background:linear-gradient(90deg,#B98A2E,#F1D79C);box-shadow:0 0 6px rgba(231,198,132,.6);transition:width .4s ease;width:' + (st * 20) + '%',
+      steps: ids.map((id, i) => ({ src: B + id, name: label[k] + ' ' + names[i], on: i === st ? 'true' : 'false', pick: () => go(i),
+        imgStyle: 'display:block;width:' + (i === st ? 60 : 48) + 'px;height:' + (i === st ? 60 : 48) + 'px;transition:width .25s,height .25s;' + (i > st ? 'filter:grayscale(1);opacity:.32' : ''),
+        dotStyle: 'width:10px;height:10px;border-radius:5px;margin-bottom:4px;' + (i <= st ? 'background:#E7C684;box-shadow:0 0 6px rgba(231,198,132,.7)' : 'background:#3a3733') })),
+      play: () => {
+        this.stop();
+        let i = 0;
+        this.setState({ stage: 0, gen: this.state.gen + 1 });
+        this.t = setInterval(() => {
+          i += 1;
+          if (i > 4) { this.stop(); return; }
+          this.setState({ stage: i, gen: this.state.gen + 1 });
+        }, 1100);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

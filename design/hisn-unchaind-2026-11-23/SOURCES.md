@@ -128,3 +128,31 @@ shown as «فيه الهوى».
 
 The reminders (`HisnReminders`) take the morning saying from `Sayings.notePool()`: whole sayings of
 150 characters or fewer, 94 at this date.
+
+## al-Kalim al-Ṭayyib website (2026-12-14)
+
+149 more sayings, chosen from kalemtayeb.com ("الكلم الطيب"), which sorts scholars' sayings by the
+book they come from. Sections read: Ibn al-Qayyim (al-Fawāʾid, al-Jawāb al-Kāfī, Madārij, Ighātha,
+al-Wābil, Ṭarīq al-Hijratayn, Miftāḥ Dār al-Saʿāda, ʿUddat al-Ṣābirīn, Ḥādī, Rawḍat al-Muḥibbīn),
+Ibn al-Jawzī (Ṣayd al-Khāṭir, Dhamm al-Hawā, al-Mudhish, Baḥr al-Dumūʿ, Mawāʿiẓ, Ḥifẓ al-ʿUmr),
+Ibn Taymiyya (al-ʿUbūdiyya) and Ibn Rajab (Laṭāʾif, Istinshāq, al-Takhwīf min al-Nār, Asbāb al-Maghfira).
+
+The site gives no page, so it was used only to find passages: 2,986 sayings fetched
+(`tools/kalemtayeb_fetch.py`), each looked up in the full text of its book on Turath
+(`files.turath.io/books-v3/<id>.json`, `tools/kalemtayeb_match.py`, letters only, footnotes cut).
+903 matched exactly; 462 matched first and last words and were kept only when 85% alike, and then
+the book's own wording is shown, never the site's. The other 1,609 (summaries, merged lines, the
+Ibn Taymiyya "كلمات" section with no book named) were dropped.
+
+Left out, as before: anything quoting the Prophet ﷺ or "قال الله" reports, dreams, passages that are
+mostly a chain of narrators, poetry, passages over 520 characters, off-topic passages, al-Muḥāsibī
+(owner to decide), sayings of earlier prophets, and anything already in the library (40-letter
+overlap). Some Dhamm al-Hawā rows keep a short «سمعت فلانًا يقول» before the speaker, as printed.
+463 were read; 155 chosen by hand; 6 of those were in the library already. Rows are appended (saved sayings keep their index), source `book`, score from the
+topic table + 8. Five books were added (Mawāʿiẓ al-Yāqūta, Ḥifẓ al-ʿUmr, al-ʿUbūdiyya,
+Asbāb al-Maghfira, Ighātha ت الفقي). Each cut runs to the book's own end mark
+(Dhamm al-Hawā and al-Mudhish print none). Cleaning: footnote digits, editor's paragraph numbers and
+«•» bullets removed; honorific ligatures (﷿ ﵁ ﵇ …) spelled out, as the older rows do; page breaks
+inside a sentence joined. Three numbered list items («السابع: أن يعلم أنّ…») start at their own
+subject with «…». Build step: `tools/kalemtayeb_build.py`. The picks with site item ids
+are in `tools/kalemtayeb_picks.json`.

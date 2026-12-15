@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrot — Forest, reimagined in 3D · Design mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: oklch(0.145 0.015 150);
+    --card: rgba(255,255,255,.05);
+    --card-2: rgba(255,255,255,.08);
+    --line: rgba(255,255,255,.09);
+    --ink: oklch(0.93 0.015 95);
+    --dim: oklch(0.7 0.015 120);
+    --gold: oklch(0.82 0.11 88);
+    --gold-deep: oklch(0.66 0.11 75);
+    --r-lg: 22px;
+    --font-d: "Fraunces", Georgia, serif;
+    --font-b: "Outfit", "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(1200px 700px at 70% -10%, oklch(0.22 0.04 120 / .5), transparent 60%),
+      radial-gradient(900px 600px at 10% 110%, oklch(0.19 0.03 155 / .5), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--font-b);
+    min-height:100dvh;
+    overflow-x:hidden;
+  }
+  ::selection{background:oklch(0.82 0.11 88 / .3)}
+
+  .page-head{text-align:center; padding:44px 20px 8px}
+  .page-head .kicker{font-size:12px; letter-spacing:.32em; text-transform:uppercase; color:var(--gold); font-weight:600}
+  .page-head h1{font-family:var(--font-d); font-weight:400; font-size:clamp(28px,4vw,44px); margin-top:10px}
+  .page-head p{color:var(--dim); font-size:14px; margin-top:10px}
+
+  .stage{display:flex; justify-content:center; align-items:flex-start; gap:56px; padding:36px 20px 90px}
+
+  .notes{width:264px; flex:none; display:none; flex-direction:column; gap:14px; position:sticky; top:40px}
+  @media (min-width:1240px){ .notes{display:flex} }
+  .note{background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg); padding:16px 18px; backdrop-filter:blur(8px)}
+  .note b{display:block; font-family:var(--font-d); font-weight:500; font-size:16px; margin-bottom:6px; color:var(--ink)}
+  .note span{font-size:13px; line-height:1.55; color:var(--dim)}
+  .note .num{display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%;
+    background:linear-gradient(180deg,var(--gold),var(--gold-deep)); color:oklch(0.2 0.03 90);
+    font-size:12px; font-weight:700; margin-bottom:8px}
+
+  /* ————— phone ————— */
+  .phone{
+    width:min(390px, 100%); flex:none; border-radius:52px; padding:10px;
+    background:linear-gradient(160deg, oklch(0.32 0.02 120), oklch(0.15 0.015 150) 40%, oklch(0.28 0.03 90));
+    box-shadow:0 0 0 1px rgba(255,255,255,.08), 0 40px 90px -20px rgba(0,0,0,.75),
+      0 0 120px -30px oklch(0.82 0.11 88 / .22);
+  }
+  .screen{
+    background:#0b0d0b;
+    border-radius:44px; overflow:hidden;
+    height:min(840px, calc(100dvh - 220px)); min-height:620px;
+    display:flex; flex-direction:column; position:relative;
+  }
+  .statusbar{display:flex; justify-content:space-between; align-items:center;
+    padding:14px 26px 6px; font-size:13px; font-weight:600; flex:none}
+  .scroll{overflow-y:auto; flex:1; overscroll-behavior:contain; padding:2px 18px 34px; scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+
+  /* ————— title ————— */
+  .title-row{display:flex; align-items:center; justify-content:space-between; margin-top:10px}
+  .title-row h2{font-family:var(--font-d); font-weight:500; font-size:34px; letter-spacing:.01em}
+  .icon-btns{display:flex; gap:2px}
+  .icon-btn{width:42px; height:42px; display:grid; place-items:center; border-radius:50%;
+    background:transparent; border:none; color:var(--ink); cursor:pointer;
+    transition:background .18s ease, transform .18s ease}
+  .icon-btn:hover{background:var(--card-2)}
+  .icon-btn:active{transform:scale(.92)}
+  .icon-btn:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+
+  /* ————— painted hero ————— */
+  .hero{
+    margin-top:14px; border-radius:26px; overflow:hidden; position:relative;
+    height:320px; flex:none;
+    background:linear-gradient(180deg,#070a0d,#0a0c08);
+  }
+  .scene-art{position:absolute; inset:0; transition:filter 1s ease}
+  .hill{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 40%}
+  .trees-layer{position:absolute; inset:0; z-index:3}
+  .trees-layer img{
+    position:absolute; transform:translate(-50%,-100%) scale(0); transform-origin:bottom center;
+    transition:transform .7s cubic-bezier(.2,1.4,.3,1), filter .5s ease;
+    filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));
+    cursor:pointer;
+  }
+  .trees-layer img.planted{transform:translate(-50%,-100%) scale(1)}
+  .trees-layer img.great{filter:drop-shadow(0 6px 8px rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(255,200,100,.45))}
+  .trees-layer img.today-tree{animation:breathe 2.6s ease-in-out infinite}
+  @keyframes breathe{
+    0%,100%{transform:translate(-50%,-100%) scale(1)}
+    50%{transform:translate(-50%,-100%) scale(1.06)}
+  }
+  .trees-layer .seal-dot{
+    position:absolute; width:9px; height:9px; border-radius:50%; transform:translate(-50%,0) scale(0);
+    background:radial-gradient(circle at 35% 30%, #ffe9b0, oklch(0.66 0.11 75));
+    box-shadow:0 0 8px rgba(255,210,120,.9);
+    transition:transform .5s cubic-bezier(.2,1.4,.3,1) .25s; pointer-events:none;
+  }
+  .trees-layer .seal-dot.planted{transform:translate(-50%,0) scale(1)}
+  .mood-overlay{position:absolute; inset:0; z-index:4; pointer-events:none; transition:background 1s ease}
+  .fireflies{position:absolute; inset:0; z-index:5; pointer-events:none; transition:opacity 1s ease}
+  .ff{position:absolute; width:3px; height:3px; border-radius:50%; background:#ffd98a;
+    box-shadow:0 0 6px 2px rgba(255,210,120,.7); animation:drift 6s ease-in-out infinite alternate}
+  @keyframes drift{
+    0%{transform:translate(0,0); opacity:.25}
+    50%{opacity:.9}
+    100%{transform:translate(10px,-14px); opacity:.3}
+  }
+  [data-mood="dusk"] .scene-art{filter:none}
+  [data-mood="dusk"] .mood-overlay{background:transparent}
+  [data-mood="dusk"] .fireflies{opacity:.55}
+  [data-mood="night"] .scene-art{filter:brightness(.78) saturate(.85) hue-rotate(-12deg)}
+  [data-mood="night"] .mood-overlay{background:linear-gradient(180deg, rgba(24,34,80,.32), rgba(10,16,40,.14))}
+  [data-mood="night"] .fireflies{opacity:1}
+  [data-mood="dawn"] .scene-art{filter:brightness(1.06) saturate(1.03) hue-rotate(5deg)}
+  [data-mood="dawn"] .mood-overlay{background:linear-gradient(180deg, rgba(255,140,110,.2), rgba(255,180,120,.07))}
+  [data-mood="dawn"] .fireflies{opacity:.25}
+  [data-mood="day"] .scene-art{filter:brightness(1.38) saturate(1.06)}
+  [data-mood="day"] .mood-overlay{background:linear-gradient(180deg, rgba(200,230,255,.16), rgba(255,245,220,.08))}
+  [data-mood="day"] .fireflies{opacity:0}
+  .hero-top{position:absolute; top:12px; left:12px; right:12px; display:flex;
+    justify-content:space-between; align-items:center; pointer-events:none; z-index:3}
+  .tod{pointer-events:auto; display:flex; gap:2px; padding:3px; border-radius:99px;
+    background:rgba(8,10,8,.55); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.1)}
+  .tod button{border:none; background:transparent; color:var(--dim); cursor:pointer;
+    font:600 11px/1 var(--font-b); letter-spacing:.04em; padding:7px 11px; border-radius:99px; transition:all .2s ease}
+  .tod button[aria-pressed="true"]{background:linear-gradient(180deg,var(--gold),var(--gold-deep)); color:oklch(0.2 0.03 90)}
+  .tod button:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+  .hero-hint{pointer-events:none; font-size:10.5px; color:rgba(255,255,255,.55);
+    background:rgba(8,10,8,.45); padding:6px 10px; border-radius:99px; backdrop-filter:blur(8px)}
+  .day-ctl{position:absolute; left:12px; right:12px; bottom:12px; z-index:3;
+    display:flex; align-items:center; gap:10px;
+    background:rgba(8,10,8,.55); backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.1); border-radius:18px; padding:8px 12px}
+  .day-ctl button{width:34px; height:34px; flex:none; border-radius:12px; border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.06); color:var(--ink); font-size:17px; cursor:pointer;
+    transition:background .15s ease, transform .15s ease}
+  .day-ctl button:hover{background:rgba(255,255,255,.14)}
+  .day-ctl button:active{transform:scale(.9)}
+  .day-ctl button:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+  .day-ctl input[type=range]{flex:1; accent-color:var(--gold); height:28px; cursor:pointer}
+  .day-ctl .day-num{font:600 11.5px/1.2 var(--font-b); color:var(--gold); text-align:right; min-width:52px}
+  .day-ctl .day-num small{display:block; color:var(--dim); font-weight:400; font-size:10px}
+
+  /* ————— day detail line ————— */
+  .day-detail{margin:12px 4px 0; font-size:14px; color:var(--dim); min-height:20px}
+  .day-detail b{color:var(--ink); font-weight:600}
+
+  /* ————— three counts ————— */
+  .counts{display:flex; gap:10px; margin-top:14px}
+  .count{flex:1; background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
+    padding:14px 6px 12px; text-align:center}
+  .count b{font-family:var(--font-d); font-weight:500; font-size:26px; display:block; font-variant-numeric:tabular-nums}
+  .count.gold b{color:var(--gold)}
+  .count span{font-size:10.5px; color:var(--dim); letter-spacing:.04em; display:block; margin-top:3px}
+
+  /* ————— level line ————— */
+  .level-line{margin:16px 4px 0}
+  .level-line b{font-family:var(--font-d); font-weight:500; font-size:19px}
+  .level-line .rest{color:var(--dim); font-size:14.5px}
+  .level-line .sub{color:var(--dim); font-size:12.5px; margin-top:5px; line-height:1.5}
+  .level-bar{height:4px; border-radius:99px; background:rgba(255,255,255,.08); margin-top:10px; overflow:hidden}
+  .level-bar i{display:block; height:100%; border-radius:99px; width:40%;
+    background:linear-gradient(90deg,var(--gold),var(--gold-deep));
+    transition:width .5s cubic-bezier(.2,.8,.2,1)}
+
+  /* ————— calendar ————— */
+  .cal{margin-top:16px; background:var(--card); border:1px solid var(--line);
+    border-radius:var(--r-lg); padding:16px 14px 14px}
+  .cal-head{display:flex; align-items:center; justify-content:space-between}
+  .cal-head .mn{text-align:center; flex:1}
+  .cal-head .mn b{font-family:var(--font-d); font-weight:500; font-size:20px; display:block}
+  .cal-head .mn span{font-size:11.5px; color:var(--dim)}
+  .cal-nav{width:38px; height:38px; border-radius:50%; border:none; background:transparent; color:var(--dim);
+    cursor:pointer; font-size:16px; transition:background .15s ease}
+  .cal-nav:hover{background:var(--card-2); color:var(--ink)}
+  .cal-nav:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-top:12px}
+  .cal-wd{text-align:center; font-size:10.5px; color:var(--dim); padding:4px 0 6px; letter-spacing:.06em}
+  .cal-cell{aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border-radius:12px; position:relative; border:none; background:transparent; cursor:pointer; padding:1px;
+    transition:background .15s ease}
+  .cal-cell:hover{background:rgba(255,255,255,.06)}
+  .cal-cell:focus-visible{outline:2px solid var(--gold); outline-offset:1px}
+  .cal-cell img{width:78%; height:auto; pointer-events:none}
+  .cal-cell .dnum{font-size:8.5px; color:var(--dim); line-height:1; margin-top:-3px; pointer-events:none}
+  .cal-cell.future{cursor:default}
+  .cal-cell.future:hover{background:transparent}
+  .cal-cell.future .dnum{font-size:10px; opacity:.35; margin-top:0}
+  .cal-cell.today{box-shadow:inset 0 0 0 1.5px var(--gold)}
+  .cal-cell .seal{position:absolute; bottom:2px; right:3px; width:8px; height:8px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffe9b0, var(--gold-deep));
+    box-shadow:0 0 5px rgba(255,210,120,.8); pointer-events:none}
+
+  /* ————— bars / range ————— */
+  .range-switch{display:flex; gap:2px; padding:3px; margin-top:16px; background:rgba(255,255,255,.05); border-radius:15px}
+  .range-switch button{flex:1; border:none; background:transparent; color:var(--dim); cursor:pointer;
+    font:600 13px/1 var(--font-b); padding:10px 0; border-radius:12px; transition:all .2s ease}
+  .range-switch button[aria-pressed="true"]{background:linear-gradient(180deg,var(--gold),var(--gold-deep)); color:oklch(0.2 0.03 90)}
+  .range-switch button:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+  .card{margin-top:12px; background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg); padding:16px 16px 14px}
+  .card-head{display:flex; justify-content:space-between; align-items:baseline}
+  .card-head h3{font-family:var(--font-d); font-weight:500; font-size:19px}
+  .card-head .total{color:var(--gold); font-weight:600; font-size:13px; font-variant-numeric:tabular-nums}
+  .bars{display:flex; align-items:flex-end; gap:4px; height:110px; margin-top:16px}
+  .bar-col{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0}
+  .bar-col .val{font-size:9.5px; color:var(--dim); font-variant-numeric:tabular-nums; white-space:nowrap}
+  .bar-wrap{flex:1; width:100%; display:flex; align-items:flex-end; justify-content:center}
+  .bar{width:12px; border-radius:99px; min-height:6px;
+    background:linear-gradient(180deg,var(--gold),var(--gold-deep));
+    transition:height .45s cubic-bezier(.2,.8,.2,1)}
+  .bar.dry{background:rgba(255,255,255,.16)}
+  .bar.today{opacity:.55}
+  .bar-col .lab{font-size:10.5px; color:var(--dim)}
+  .bar-col .lab.today{color:var(--gold); font-weight:700}
+
+  /* ————— gauge ————— */
+  .gauge-wrap{display:flex; align-items:center; gap:18px; margin-top:6px}
+  .gauge-svg{flex:none}
+  .gauge-txt b{font-family:var(--font-d); font-size:22px; font-weight:500; display:block}
+  .gauge-txt p{color:var(--dim); font-size:13px; line-height:1.5; margin-top:5px}
+
+  /* ————— seed row ————— */
+  .seed-row{margin-top:14px; width:100%; display:flex; align-items:center; gap:12px; text-align:left;
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
+    padding:14px; cursor:pointer; color:var(--ink); font-family:var(--font-b);
+    transition:background .18s ease, transform .18s ease}
+  .seed-row:hover{background:var(--card-2)}
+  .seed-row:active{transform:scale(.985)}
+  .seed-row:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+  .seed-row .seed-ico{width:42px; height:42px; border-radius:14px; flex:none; display:grid; place-items:center;
+    background:linear-gradient(150deg, oklch(0.3 0.06 150), oklch(0.2 0.04 160)); border:1px solid rgba(255,255,255,.09)}
+  .seed-row b{font-family:var(--font-d); font-weight:500; font-size:16.5px; display:block}
+  .seed-row small{color:var(--dim); font-size:12.5px; display:block; margin-top:2px}
+  .seed-row .chev{margin-left:auto; color:var(--dim); flex:none}
+
+  /* ————— social ————— */
+  .social{margin-top:24px}
+  .social h3{font-family:var(--font-d); font-weight:500; font-size:19px}
+  .social .sub{color:var(--dim); font-size:12.5px; margin-top:3px}
+  .social-strip{display:flex; gap:12px; overflow-x:auto; margin:14px -18px 0; padding:2px 18px 10px;
+    scroll-snap-type:x mandatory; scrollbar-width:none}
+  .social-strip::-webkit-scrollbar{display:none}
+  .person{flex:none; width:218px; scroll-snap-align:start;
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
+    padding:15px 16px; display:flex; flex-direction:column; gap:10px}
+  .person .who{display:flex; align-items:center; gap:10px}
+  .person .ava{width:36px; height:36px; border-radius:50%; flex:none; display:grid; place-items:center;
+    font:600 13px/1 var(--font-b); color:oklch(0.2 0.03 90);
+    background:linear-gradient(150deg,var(--gold),var(--gold-deep))}
+  .person:nth-child(2) .ava{background:linear-gradient(150deg,oklch(0.72 0.1 160),oklch(0.5 0.09 160)); color:oklch(0.97 0.01 120)}
+  .person:nth-child(3) .ava{background:linear-gradient(150deg,oklch(0.75 0.1 45),oklch(0.52 0.1 45)); color:oklch(0.97 0.01 60)}
+  .person:nth-child(4) .ava{background:linear-gradient(150deg,oklch(0.72 0.08 200),oklch(0.48 0.08 200)); color:oklch(0.97 0.01 200)}
+  .person .who b{font-size:13.5px; display:block}
+  .person .who small{color:var(--dim); font-size:11px; display:block; margin-top:1px}
+  .person q{font-size:12.8px; line-height:1.55; color:var(--ink); quotes:"“" "”"; opacity:.92}
+  .person .mini-forest{display:flex; align-items:flex-end; gap:3px; height:26px}
+  .person .mini-forest img{height:100%; width:auto; opacity:.9}
+  .person .streak{font-size:11px; color:var(--gold); font-weight:600; letter-spacing:.04em}
+
+  .screen-foot{text-align:center; color:var(--dim); font-size:10.5px; letter-spacing:.18em;
+    text-transform:uppercase; margin-top:28px; opacity:.7}
+
+  /* ————— modals / toast / tip ————— */
+  .modal-back{position:fixed; inset:0; background:rgba(4,6,5,.6); backdrop-filter:blur(6px);
+    display:none; place-items:center; z-index:50; padding:20px}
+  .modal-back.open{display:grid}
+  .modal{width:min(360px,100%); max-height:80dvh; overflow-y:auto;
+    background:linear-gradient(180deg, oklch(0.19 0.02 150), oklch(0.15 0.015 155));
+    border:1px solid var(--line); border-radius:26px; padding:22px 20px 20px;
+    box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
+  .modal h3{font-family:var(--font-d); font-weight:500; font-size:21px; margin-bottom:10px}
+  .modal p{color:var(--dim); font-size:13.5px; line-height:1.6}
+  .modal p + p{margin-top:8px}
+  .modal .close{margin-top:16px; width:100%; padding:12px; border:none; border-radius:14px; cursor:pointer;
+    background:linear-gradient(180deg,var(--gold),var(--gold-deep));
+    color:oklch(0.2 0.03 90); font:600 14px/1 var(--font-b);
+    transition:filter .15s ease, transform .15s ease}
+  .modal .close:hover{filter:brightness(1.07)}
+  .modal .close:active{transform:scale(.98)}
+  .modal .close:focus-visible{outline:2px solid var(--ink); outline-offset:2px}
+  .seed-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px}
+  .seed-cell{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; text-align:center}
+  .seed-cell img{width:44px; height:44px}
+  .seed-cell .nm{font-size:12.5px; font-weight:600; margin-top:6px}
+  .seed-cell .req{font-size:10.5px; color:var(--dim); margin-top:2px}
+  .seed-cell.locked img{filter:grayscale(1) brightness(.6)}
+  .seed-cell.locked .nm{opacity:.6}
+  .seed-cell .req.open{color:var(--gold)}
+
+  .toast{position:fixed; left:50%; bottom:30px; transform:translate(-50%, 20px);
+    background:oklch(0.22 0.02 150); border:1px solid var(--line); color:var(--ink);
+    padding:11px 18px; border-radius:99px; font-size:13px; opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease; z-index:60}
+  .toast.show{opacity:1; transform:translate(-50%, 0)}
+
+  .tree-tip{position:absolute; z-index:4; pointer-events:none; display:none;
+    background:rgba(6,8,6,.85); backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.12); border-radius:12px;
+    padding:8px 11px; font-size:11.5px; color:var(--ink); white-space:nowrap;
+    transform:translate(-50%, -115%)}
+  .tree-tip b{color:var(--gold)}
+
+  @media (max-width:520px){
+    .page-head{padding-top:26px}
+    .stage{padding:18px 10px 60px}
+    .phone{padding:6px; border-radius:40px}
+    .screen{border-radius:36px; height:calc(100dvh - 150px); min-height:560px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition-duration:.01ms !important; animation-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <div class="kicker">Unrot · Design mockup</div>
+  <h1>The Forest, painted premium</h1>
+  <p>Same trees, same numbers — richer art, no gimmicks · December 2026</p>
+</header>
+
+<main class="stage">
+
+  <aside class="notes" aria-label="Design goals">
+    <div class="note"><span class="num">1</span><b>Your trees, exactly your trees</b>
+      <span>A hand-painted hill, generated in the app's own style, is the stage. On it stand the app's real tree PNGs — cherry, lemon, willow, oak — one per clean day, with soft shadows and a staggered grow-in.</span></div>
+    <div class="note"><span class="num">2</span><b>The golden gap stays</b>
+      <span>The warm light at the horizon is the app's signature. Dawn, dusk and night only move that light — the forest is always a nocturne.</span></div>
+    <div class="note"><span class="num">3</span><b>Nothing ever dies</b>
+      <span>A broken day stays as the bare silver tree, in the forest and in the calendar. Every 10th clean day seals with a drop of gold.</span></div>
+    <div class="note"><span class="num">4</span><b>Unlimited by design</b>
+      <span>Beyond your grove, dark trees fade into the night — the wood always feels like it goes on. The last level is “an endless forest”.</span></div>
+  </aside>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="statusbar">
+        <span>9:41</span>
+        <span style="display:flex;gap:6px;align-items:center">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/><path d="M23 4v4a2.2 2.2 0 0 0 0-4z" fill="currentColor" opacity=".4"/></svg>
+        </span>
+      </div>
+
+      <div class="scroll">
+        <div class="title-row">
+          <h2>Forest</h2>
+          <div class="icon-btns">
+            <button class="icon-btn" id="btn-share" aria-label="Share your forest">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+            </button>
+            <button class="icon-btn" id="btn-explain" aria-label="How the forest works">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.8.3-1 .9-1 1.7"/><circle cx="12" cy="17" r=".4" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- painted hero -->
+        <div class="hero" id="hero" data-mood="dusk">
+          <div class="scene-art" id="scene-art">
+            <img class="hill" src="./hill.jpg" alt="">
+            <div class="trees-layer" id="trees-layer"></div>
+            <div class="fireflies" id="fireflies"></div>
+            <div class="mood-overlay"></div>
+          </div>
+          <div class="hero-top">
+            <div class="tod" role="group" aria-label="Time of day">
+              <button data-tod="dawn">Dawn</button>
+              <button data-tod="day">Day</button>
+              <button data-tod="dusk" aria-pressed="true">Dusk</button>
+              <button data-tod="night">Night</button>
+            </div>
+            <span class="hero-hint">tap a tree</span>
+          </div>
+          <div class="tree-tip" id="tree-tip"></div>
+          <div class="day-ctl">
+            <button id="day-minus" aria-label="One day back">−</button>
+            <input type="range" id="day-slider" min="1" max="47" value="47" aria-label="Day of your forest">
+            <button id="day-plus" aria-label="One day forward">+</button>
+            <div class="day-num"><span id="day-label">Day 47</span><small id="day-sub">today</small></div>
+          </div>
+        </div>
+
+        <div class="day-detail" id="day-detail"></div>
+
+        <!-- three counts -->
+        <div class="counts">
+          <div class="count gold"><b id="c-trees">45</b><span>trees planted</span></div>
+          <div class="count"><b id="c-streak">24</b><span>days in a row</span></div>
+          <div class="count"><b id="c-sealed">4</b><span>sealed with gold</span></div>
+        </div>
+
+        <!-- level -->
+        <div class="level-line">
+          <b id="level-name">A grove</b>
+          <span class="rest" id="level-rest">· 45 trees — A wood at 30</span>
+          <div class="sub" id="level-sub">Every 30th clean day in a row grows a great tree: 6 clean days to go.</div>
+          <div class="level-bar"><i id="level-fill"></i></div>
+        </div>
+
+        <!-- month calendar with the real trees -->
+        <div class="cal">
+          <div class="cal-head">
+            <button class="cal-nav" id="cal-prev" aria-label="Previous month">‹</button>
+            <div class="mn"><b id="cal-month">December</b><span id="cal-sub">24 of 25 days clean</span></div>
+            <button class="cal-nav" id="cal-next" aria-label="Next month">›</button>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+
+        <!-- range bars -->
+        <div class="range-switch" role="group" aria-label="Time range">
+          <button data-range="week" aria-pressed="true">Week</button>
+          <button data-range="month" aria-pressed="false">Month</button>
+          <button data-range="all" aria-pressed="false">All</button>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3 id="bars-title">This week</h3>
+            <span class="total" id="bars-total">6 h 10 m</span>
+          </div>
+          <div class="bars" id="bars"></div>
+        </div>
+
+        <!-- gauge -->
+        <div class="card">
+          <div class="card-head"><h3>Am I better than before?</h3></div>
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" width="110" height="66" viewBox="0 0 110 66">
+              <path d="M8 60 A 47 47 0 0 1 102 60" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="9" stroke-linecap="round"/>
+              <path id="gauge-arc" d="M8 60 A 47 47 0 0 1 102 60" fill="none" stroke="url(#gg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="148" stroke-dashoffset="148"/>
+              <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="oklch(0.82 0.11 88)"/><stop offset="1" stop-color="oklch(0.66 0.11 75)"/>
+              </linearGradient></defs>
+              <text id="gauge-num" x="55" y="52" text-anchor="middle" fill="oklch(0.93 0.015 95)" font-family="Fraunces,serif" font-size="19">−62%</text>
+            </svg>
+            <div class="gauge-txt">
+              <b id="gauge-now">46 min a day now</b>
+              <p>Before Unrot it was 120. The arc fills as your days get lighter.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- seed box -->
+        <button class="seed-row" id="seed-open">
+          <span class="seed-ico">
+            <img src="./trees/tree_soil.png" alt="" width="30" height="30">
+          </span>
+          <span>
+            <b>Seed box</b>
+            <small>31 h of 60 h to the Cherry</small>
+          </span>
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+
+        <!-- social -->
+        <div class="social">
+          <h3>Forests around the world</h3>
+          <div class="sub">People walking the same path — their streaks, their words.</div>
+          <div class="social-strip">
+            <div class="person">
+              <div class="who"><span class="ava">MK</span><span><b>Marta K.</b><small>Day 112 · Kraków</small></span></div>
+              <q>I stopped counting what I lost. I just come to see my trees.</q>
+              <div class="mini-forest" aria-hidden="true"><img src="./trees/tree_pine.png" alt=""><img src="./trees/tree_oak.png" alt=""><img src="./trees/tree_cherry.png" alt=""><img src="./trees/tree_lemon.png" alt=""><img src="./trees/tree_gold.png" alt=""></div>
+              <span class="streak">108 TREES · 74 H BACK</span>
+            </div>
+            <div class="person">
+              <div class="who"><span class="ava">JT</span><span><b>Jonas T.</b><small>Day 45 · Malmö</small></span></div>
+              <q>The dry tree from my slip is still standing. Somehow that helps more than a reset.</q>
+              <div class="mini-forest" aria-hidden="true"><img src="./trees/tree_oak.png" alt=""><img src="./trees/tree_dry.png" alt=""><img src="./trees/tree_pine.png" alt=""><img src="./trees/tree_willow.png" alt=""><img src="./trees/tree_maple.png" alt=""></div>
+              <span class="streak">43 TREES · 29 H BACK</span>
+            </div>
+            <div class="person">
+              <div class="who"><span class="ava">AR</span><span><b>Amara R.</b><small>Day 230 · Nairobi</small></span></div>
+              <q>Two hundred evenings I chose myself. The forest remembers every one.</q>
+              <div class="mini-forest" aria-hidden="true"><img src="./trees/tree_lemon.png" alt=""><img src="./trees/tree_cherry.png" alt=""><img src="./trees/tree_gold.png" alt=""><img src="./trees/tree_olive.png" alt=""><img src="./trees/tree_oak.png" alt=""></div>
+              <span class="streak">226 TREES · 161 H BACK</span>
+            </div>
+            <div class="person">
+              <div class="who"><span class="ava">DS</span><span><b>Daiki S.</b><small>Day 12 · Osaka</small></span></div>
+              <q>Twelve saplings. Small forest, but it is mine and it is growing.</q>
+              <div class="mini-forest" aria-hidden="true"><img src="./trees/tree_sapling.png" alt=""><img src="./trees/tree_sapling.png" alt=""><img src="./trees/tree_pine.png" alt=""><img src="./trees/tree_sapling.png" alt=""><img src="./trees/tree_oak.png" alt=""></div>
+              <span class="streak">12 TREES · 6 H BACK</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="screen-foot">Unrot · concept</div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="notes" aria-label="Try it">
+    <div class="note"><span class="num">5</span><b>Try the day slider</b>
+      <span>Scrub back to day 1 and grow the grove again, tree by tree — the “unlimited” feeling is watching 47 days become a wood.</span></div>
+    <div class="note"><span class="num">6</span><b>Tap a tree, tap a day</b>
+      <span>Every tree knows its day: the date, the minutes given back, the kind. The month calendar below uses the same art — tap any cell.</span></div>
+    <div class="note"><span class="num">7</span><b>You are not alone</b>
+      <span>A quiet strip of other people’s forests under your own — streaks and words, no feeds, no likes, no comparison charts.</span></div>
+    <div class="note"><span class="num">8</span><b>Same numbers as today</b>
+      <span>Counts, streak, seals, levels, week bars and the gauge all read from the same store the app has — the 3D is a new face, not new math.</span></div>
+  </aside>
+</main>
+
+<!-- explainer modal -->
+<div class="modal-back" id="modal-explain" role="dialog" aria-modal="true" aria-labelledby="mx-t">
+  <div class="modal">
+    <h3 id="mx-t">How the forest works</h3>
+    <p>Every clean day plants a tree. The minutes you would have lost become its height — a tall tree is a day you truly gave back to yourself.</p>
+    <p>A hard day does not kill anything. It stands bare and silver, and the forest keeps growing around it. Every tenth clean day seals with a drop of gold.</p>
+    <p>Levels name your wood as it thickens: a seedling, a young grove, a grove, a wood, a forest, an old forest — and then an endless forest, which has no ceiling.</p>
+    <button class="close" data-close>Got it</button>
+  </div>
+</div>
+
+<!-- seed box modal -->
+<div class="modal-back" id="modal-seeds" role="dialog" aria-modal="true" aria-labelledby="ms-t">
+  <div class="modal">
+    <h3 id="ms-t">Seed box</h3>
+    <p>New kinds of trees open with the time you have given back. Nothing is bought — everything is grown.</p>
+    <div class="seed-grid">
+      <div class="seed-cell"><img src="./trees/tree_pine.png" alt="Pine"><div class="nm">Pine</div><div class="req open">open</div></div>
+      <div class="seed-cell"><img src="./trees/tree_oak.png" alt="Oak"><div class="nm">Oak</div><div class="req open">open</div></div>
+      <div class="seed-cell"><img src="./trees/tree_lemon.png" alt="Lemon"><div class="nm">Lemon</div><div class="req open">open</div></div>
+      <div class="seed-cell locked"><img src="./trees/tree_cherry.png" alt=""><div class="nm">Cherry</div><div class="req">60 h</div></div>
+      <div class="seed-cell locked"><img src="./trees/tree_willow.png" alt=""><div class="nm">Willow</div><div class="req">120 h</div></div>
+      <div class="seed-cell locked"><img src="./trees/tree_gold.png" alt=""><div class="nm">Golden</div><div class="req">300 h</div></div>
+    </div>
+    <button class="close" data-close>Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

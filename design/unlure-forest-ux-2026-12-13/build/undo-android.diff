@@ -1,0 +1,280 @@
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotProgress.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotProgress.kt
+@@ -22,6 +22,7 @@
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.selection.selectable
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material.icons.Icons
+@@ -146,10 +147,152 @@
+ 
+ @Composable
+ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (String) -> Unit) {
++    // The premium Forest (UnrotForestPremium.kt, 13 Dec 2026); the tab as it was is UnrotProgressClassic below.
++    UnrotForestTab(state, padding, onOpen)
++}
++
++/**
++ * Look deeper (design/unlure-forest-ux-2026-12-13, Deeper board): everything the Forest tab used
++ * to unfold, nothing dropped, in short tabs: the week (with its 7 days / 30 days / All switch and
++ * its key), the apps, what helps, the hard hours, what came back, and Your day (with its key).
++ */
++@Composable
++internal fun UnrotLookDeeperPage(state: HisnState, onBack: () -> Unit, onOpen: (String) -> Unit) {
+     val context = LocalContext.current
+     var resumes by remember { mutableIntStateOf(0) }
+     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
+     val usageOn = remember(resumes) { Usage.hasAccess(context) }
++    val apps by produceState<Set<String>?>(null, resumes, state.blockedApps.size, state.appLimits.size) {
++        value = withContext(Dispatchers.IO) { FeedHistories.feedApps(context, state) }
++    }
++    val ruled by produceState<Set<String>>(emptySet(), resumes, state.blockedApps.size, state.appLimits.size, state.shortVideos.on) {
++        value = withContext(Dispatchers.IO) { FeedHistories.ruledApps(context, state) }
++    }
++    val history by produceState<FeedHistory?>(null, resumes, apps, usageOn) {
++        if (!usageOn) { value = null; return@produceState }
++        val feeds = apps ?: return@produceState
++        value = withContext(Dispatchers.IO) { FeedHistories.read(context, feeds, fresh = resumes > 1) }
++    }
++    val today = LocalDate.now()
++    val steps = remember(resumes) { StepIns.range(context, today.minusDays(6), today) }
++    val goals = remember(resumes) { UnrotAnswers.goals(context) }
++    val onDay = { date: LocalDate -> onOpen("progress:day:${date.toEpochDay()}") }
++    val wins by produceState<WinsSummary?>(null, resumes, usageOn, state.personal.day) {
++        value = if (!usageOn) null else withContext(Dispatchers.IO) { runCatching { Wins.read(context, state) }.getOrNull() }
++    }
++    var range by rememberSaveable { mutableIntStateOf(0) }
++    var keyFor by remember { mutableStateOf<app.hisn.core.PlusGate.Feature?>(null) }
++    PlusKeySheet(keyFor) { keyFor = null }
++    val yourDay = state.permissions["usage"] == true
++    val tabs = listOfNotNull(
++        stringResource(R.string.pr_week), stringResource(R.string.fr4_tab_apps), stringResource(R.string.fr4_tab_helps),
++        stringResource(R.string.fr4_tab_hours), stringResource(R.string.fr4_tab_back), if (yourDay) stringResource(R.string.fr4_tab_your_day) else null
++    )
++    var tab by rememberSaveable { mutableIntStateOf(0) }
++    val current = tab.coerceIn(0, tabs.lastIndex)
++    val peak = state.personal.peakStart >= 0
++    UnrotPage(back = stringResource(R.string.tab_forest), title = stringResource(R.string.fr4_look_deeper), sub = null, onBack = onBack) {
++        item(key = "tabs") { DeeperTabs(tabs, current) { tab = it } }
++        when (current) {
++            0 -> {
++                wins?.let { w ->
++                    deeper("range") {
++                        val historyLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.LONG_HISTORY) }
++                        ProgressRangeSwitch(range, lockedFrom = if (historyLocked) 1 else Int.MAX_VALUE) {
++                            if (it > 0 && historyLocked) keyFor = app.hisn.core.PlusGate.Feature.LONG_HISTORY else range = it
++                        }
++                    }
++                    deeper("week-card") {
++                        when (range) {
++                            0 -> UnrotWeekCard(w)
++                            1 -> UnrotRangeCard(w, 30, stringResource(R.string.pr_month))
++                            else -> UnrotRangeCard(w, 0, stringResource(R.string.pr_all))
++                        }
++                    }
++                }
++                deeper("q1") { Question(1, R.string.pq_week) }
++                deeper("q1-body") { if (!usageOn) UsageInvite { state.openPermission("usage") } else WeekQuestion(history, onDay) }
++            }
++            1 -> {
++                if (usageOn) {
++                    deeper("q2") { Question(2, R.string.pq_where) }
++                    deeper("q2-body") { AppsQuestion(history, ruled) }
++                } else deeper("apps-invite") { UsageInvite { state.openPermission("usage") } }
++                deeper("went-to") { UnrotWentToCard() }
++            }
++            2 -> {
++                deeper("q3") { Question(3, R.string.pq_helping) }
++                deeper("q3-body") { HelpingQuestion(history, steps) }
++                deeper("analytics-top") { UnrotAnalyticsTop(wins, state.personal.day, steps) }
++            }
++            3 -> {
++                if (peak || history != null) {
++                    deeper("q4") { Question(4, R.string.pq_hardest) }
++                    deeper("q4-body") { if (peak) HardHoursCard(state) else history?.let { FeedHoursCard(it) } }
++                } else if (!usageOn) deeper("hours-invite") { UsageInvite { state.openPermission("usage") } }
++            }
++            4 -> {
++                wins?.let { w ->
++                    if (!w.heavier) deeper("hero") { UnrotProgressHero(w) }
++                    deeper("wins") {
++                        if (w.heavier) UnrotHeavyCard(w, state, resumes, onOpen, onChanged = { resumes++ })
++                        else UnrotWinsSection(w, onShare = { shareWinsCard(context, w) })
++                    }
++                    deeper("spread") { UnrotSpreadCard(w) }
++                }
++                deeper("kept") { UnrotKeptOutCard(state, resumes) }
++                deeper("q5") { Question(5, R.string.pq_back) }
++                deeper("q5-body") { GoalsQuestion(history, goals, state.blockedLookups, onEdit = { onOpen("personal") }) }
++            }
++            else -> deeper("your-day") {
++                UnrotYourDayRow { if (PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.YOUR_DAY)) keyFor = app.hisn.core.PlusGate.Feature.YOUR_DAY else onOpen("yourday") }
++            }
++        }
++        deeper("private") {
++            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
++                Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
++                Spacer(Modifier.width(6.dp))
++                Text(stringResource(R.string.pp_private), style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
++            }
++        }
++    }
++}
++
++/** One block of Look deeper, with the old tab's spacing above it. */
++private fun androidx.compose.foundation.lazy.LazyListScope.deeper(key: String, content: @Composable () -> Unit) =
++    item(key = key) { Box(Modifier.padding(top = 10.dp)) { content() } }
++
++/** Look deeper's tabs: short gold chips that wrap. */
++@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
++@Composable
++private fun DeeperTabs(tabs: List<String>, current: Int, onPick: (Int) -> Unit) {
++    val haptics = rememberHisnHaptics()
++    androidx.compose.foundation.layout.FlowRow(
++        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
++        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
++    ) {
++        tabs.forEachIndexed { i, label ->
++            val on = i == current
++            Box(
++                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) Color(0xFFE7C684) else Color(0xFF1A1A1C))
++                    .selectable(selected = on, role = Role.Tab) { haptics.tick(); onPick(i) }.padding(horizontal = 14.dp),
++                contentAlignment = Alignment.Center
++            ) {
++                Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (on) Color(0xFF1A1408) else Color(0xFFB9AE9A))
++            }
++        }
++    }
++}
++
++/** The Forest tab as it was before the premium pass (13 Dec 2026), kept compiled until the owner has seen the new one. */
++@Suppress("unused")
++@Composable
++internal fun UnrotProgressClassic(state: HisnState, padding: PaddingValues, onOpen: (String) -> Unit) {
++    val context = LocalContext.current
++    var resumes by remember { mutableIntStateOf(0) }
++    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
++    val usageOn = remember(resumes) { Usage.hasAccess(context) }
+     // Both scan the installed apps, so they are read off the main thread; null / empty until then.
+     val apps by produceState<Set<String>?>(null, resumes, state.blockedApps.size, state.appLimits.size) {
+         value = withContext(Dispatchers.IO) { FeedHistories.feedApps(context, state) }
+@@ -959,25 +1102,9 @@
+     val colors = MaterialTheme.colorScheme
+     val gold = colors.primary
+     val grey = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) }
+-    // The longest run of clean days the forest has ever had, today's run included.
+-    val best = remember(forest) {
+-        var run = 0; var top = 0; var last = Long.MIN_VALUE
+-        forest.trees.sortedBy { it.day }.forEach { t ->
+-            run = if (t.dry) 0 else if (last != Long.MIN_VALUE && t.day == last + 1) run + 1 else 1
+-            if (t.dry) run = 0
+-            last = t.day; top = maxOf(top, run)
+-        }
+-        maxOf(top, forest.inARow)
+-    }
+-    val firstTree = forest.planted > 0 || forest.trees.any { !it.dry }
+-    val medals = listOf(
+-        Triple(firstTree, R.drawable.unrot_3d_leaf, stringResource(R.string.bo_earned_first)),
+-        Triple(best >= 7, R.drawable.unrot_3d_medal, pluralStringResource(R.plurals.bo_earned_row, 7, 7)),
+-        Triple(best >= 14, R.drawable.unrot_3d_trophy, pluralStringResource(R.plurals.bo_earned_row, 14, 14)),
+-        Triple(best >= 30, R.drawable.unrot_3d_star, pluralStringResource(R.plurals.bo_earned_row, 30, 30)),
+-        Triple(forest.sealedTrees > 0, R.drawable.unrot_3d_sun, stringResource(R.string.bo_earned_gold)),
+-        Triple(forest.greatTrees > 0, R.drawable.unrot_tree_gold, stringResource(R.string.bo_earned_great))
+-    )
++    // The nine prizes, from the same rule as the Forest tab and the Prizes page (ForestPrizes).
++    val prizes = remember(forest) { app.hisn.core.ForestPrizes.of(forest) }
++    val medals = prizes.map { p -> Triple(p.earned, prizeArt(p.kind), prizeName(p.kind)) }
+     val yes = stringResource(R.string.bo_earned_yes)
+     val notYet = stringResource(R.string.bo_earned_not_yet)
+     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+@@ -996,7 +1123,7 @@
+                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
+                     ) {
+                         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), contentDescription = null, colorFilter = if (won) null else grey,
+-                            modifier = Modifier.size(40.dp).graphicsLayer { alpha = if (won) 1f else .4f })
++                            modifier = Modifier.size(48.dp).graphicsLayer { alpha = if (won) 1f else .4f })
+                         Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                             textAlign = TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                             color = if (won) colors.onSurface else colors.onSurfaceVariant.copy(alpha = .6f))
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotWood.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotWood.kt
+@@ -427,12 +427,11 @@
+         app.hisn.core.TreeRuns.WILLOW to ImageBitmap.imageResource(R.drawable.unrot_tree_willow)
+     )
+     val dryArt = ImageBitmap.imageResource(R.drawable.unrot_tree_dry)
+-    val saplingArt = ImageBitmap.imageResource(R.drawable.unrot_tree_sapling)
+-    val soilArt = ImageBitmap.imageResource(R.drawable.unrot_tree_soil)
+     val context = LocalContext.current
+     val locale = appLocale()
+     val rings = remember(forest, UnrotRings.version.intValue) { UnrotRings.count(context) }
+     val stage = remember(forest) { UnrotTrees.stage(context) }
++    val growingArt = ImageBitmap.imageResource(treeStageArt(stage, forest.todayKind, false))
+     var sheetFor by remember { mutableStateOf<TreeView?>(null) }
+     val places = remember(forest, stage, locale) {
+         val res = context.resources
+@@ -445,13 +444,13 @@
+             val date = LocalDate.ofEpochDay(t.day)
+             ForestPlace(art, factor, date.dayOfMonth.toString(), treeLine(res, view, locale) + " · " + date.format(short), false, view)
+         }
++        // today's own kind at its stage: each kind's seed, sprout, sapling and young tree share the grown trees' disc
+         val nowArt = when {
+             forest.todayDry -> dryArt
+-            stage == 0 -> soilArt
+-            stage < app.hisn.core.TreeRuns.LAST_STAGE -> saplingArt
++            stage < app.hisn.core.TreeRuns.LAST_STAGE -> growingArt
+             else -> kinds[forest.todayKind] ?: kinds.getValue("oak")
+         }
+-        val nowFactor = when { forest.todayDry -> .82f; stage == 0 -> .55f; stage <= 2 -> .7f; stage == 3 -> .8f; else -> 1f }
++        val nowFactor = if (forest.todayDry) .82f else 1f
+         val today = currentTreeView(forest, stage)
+         finished + ForestPlace(nowArt, nowFactor, res.getString(R.string.tr_tree_now), treeLine(res, today, locale), true, today)
+     }
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTrees.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTrees.kt
+@@ -356,21 +356,35 @@
+     else -> R.string.tr_next_full
+ }
+ 
+-/** The painting of a day's tree at a stage: soil with a seed, the sapling while it grows, then its own kind; dry when it dried. */
++/**
++ * The painting of a day's tree at a stage (design/unlure-forest-ux-2026-12-13): every kind grows
++ * its own way, from its seed (an acorn, a pine cone, a maple key…) through sprout, sapling and young
++ * tree to its own grown tree; dry when it dried. All stages share the grown trees' grass disc.
++ */
+ internal fun treeStageArt(stage: Int, kind: String, dry: Boolean): Int = when {
+     dry -> R.drawable.unrot_tree_dry
+-    stage <= 0 -> R.drawable.unrot_tree_soil
+-    stage < TreeRuns.LAST_STAGE -> R.drawable.unrot_tree_sapling
+-    else -> treeKindArt(kind)
++    stage >= TreeRuns.LAST_STAGE -> treeKindArt(kind)
++    else -> treeGrowArt(kind)[stage.coerceAtLeast(0)]
+ }
+ 
+-/** How big today's tree stands in the jar, as a share of the jar: it grows through the day. */
+-internal fun treeStageSize(stage: Int, dry: Boolean): Float = when {
+-    dry -> .40f
+-    else -> when (stage.coerceIn(0, TreeRuns.LAST_STAGE)) { 0 -> .30f; 1 -> .26f; 2 -> .32f; 3 -> .38f; else -> .44f }
++/** A kind's seed, sprout, sapling and young tree. */
++private fun treeGrowArt(kind: String): IntArray = when (kind) {
++    "pine" -> intArrayOf(R.drawable.unrot_tree_pine_seed, R.drawable.unrot_tree_pine_sprout, R.drawable.unrot_tree_pine_sapling, R.drawable.unrot_tree_pine_young)
++    "cherry" -> intArrayOf(R.drawable.unrot_tree_cherry_seed, R.drawable.unrot_tree_cherry_sprout, R.drawable.unrot_tree_cherry_sapling, R.drawable.unrot_tree_cherry_young)
++    "maple" -> intArrayOf(R.drawable.unrot_tree_maple_seed, R.drawable.unrot_tree_maple_sprout, R.drawable.unrot_tree_maple_sapling, R.drawable.unrot_tree_maple_young)
++    "olive" -> intArrayOf(R.drawable.unrot_tree_olive_seed, R.drawable.unrot_tree_olive_sprout, R.drawable.unrot_tree_olive_sapling, R.drawable.unrot_tree_olive_young)
++    "lemon" -> intArrayOf(R.drawable.unrot_tree_lemon_seed, R.drawable.unrot_tree_lemon_sprout, R.drawable.unrot_tree_lemon_sapling, R.drawable.unrot_tree_lemon_young)
++    TreeRuns.WILLOW -> intArrayOf(R.drawable.unrot_tree_willow_seed, R.drawable.unrot_tree_willow_sprout, R.drawable.unrot_tree_willow_sapling, R.drawable.unrot_tree_willow_young)
++    else -> intArrayOf(R.drawable.unrot_tree_oak_seed, R.drawable.unrot_tree_oak_sprout, R.drawable.unrot_tree_oak_sapling, R.drawable.unrot_tree_oak_young)
+ }
+ 
+ /**
++ * How big today's tree stands in the jar, as a share of the jar. Every stage's painting stands on
++ * the same grass disc as the grown tree, so the size stays put and the plant grows in the picture.
++ */
++internal fun treeStageSize(stage: Int, dry: Boolean): Float = if (dry) .40f else .44f
++
++/**
+  * The tree's size right now: it grows a little every minute, from this stage's size toward the
+  * next one's, so nothing jumps when a stage arrives. [minute] is the minute of the day.
+  */

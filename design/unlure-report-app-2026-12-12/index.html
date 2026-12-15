@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure report an app</title>
+<meta name="claude:search" content="A mockup of a new Unlure Android flow for reporting an app that shows adult content. Three dark phone screens with gold accents: a new row on the adult protection page, a search sheet listing installed apps, and a confirmation that blocks the app on this phone and sends the report. Similar to a report or flag screen in a content blocker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070707;--ph:#0b0b0b;--card:#1a1a1a;--line:#2a2a2a;--ink:#f3eee6;--dim:#9b958c;--gold:#e8c88a;--gold2:#b98c4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:40px 20px 8px}
+h1{font:600 clamp(32px,5vw,48px)/1.05 Fraunces,Georgia,serif;margin:0 0 10px}
+header p{color:var(--dim);margin:0;max-width:62ch}
+.row{max-width:1240px;margin:0 auto;padding:28px 20px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px;align-items:start}
+figure{margin:0}
+figcaption{color:var(--dim);font-size:15px;margin-top:12px;text-align:center}
+figcaption b{color:var(--ink);font-weight:600}
+.phone{width:100%;max-width:340px;margin:0 auto;aspect-ratio:9/19.5;background:var(--ph);border-radius:44px;border:8px solid #1d1d1d;position:relative;overflow:hidden;box-shadow:0 30px 80px #000c}
+.bar{display:flex;justify-content:space-between;padding:12px 22px 0;font-size:12px;color:#ddd}
+.in{padding:10px 16px}
+.t{font:600 28px/1.1 Fraunces,Georgia,serif;margin:6px 0 14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:99px;padding:4px;margin-bottom:14px}
+.seg span{flex:1;text-align:center;padding:8px 0;border-radius:99px;font-size:13px;font-weight:600}
+.seg .on{background:#262626;color:var(--gold)}
+.card{background:var(--card);border-radius:20px;overflow:hidden}
+.it{display:flex;gap:12px;align-items:center;padding:13px 14px;border-top:1px solid var(--line)}
+.it:first-child{border-top:0}
+.ic{width:34px;height:34px;flex:none;display:grid;place-items:center}
+.it b{display:block;font-size:14px}
+.it small{display:block;color:var(--dim);font-size:12px;line-height:1.35}
+.tg{margin-left:auto;width:40px;height:24px;border-radius:99px;background:var(--gold);position:relative;flex:none}
+.tg::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#1b160e}
+.new{outline:2px solid var(--gold);outline-offset:-2px;border-radius:20px;background:#211c13}
+.chev{margin-left:auto;color:var(--gold);font-size:20px}
+.dim{position:absolute;inset:0;background:#000a}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#141414;border-radius:28px 28px 0 0;padding:10px 16px 20px}
+.grab{width:40px;height:4px;border-radius:9px;background:#444;margin:0 auto 12px}
+.st{font:600 22px/1.15 Fraunces,Georgia,serif;margin:2px 0 12px}
+.search{display:flex;gap:8px;align-items:center;background:#222;border-radius:14px;padding:11px 12px;font-size:15px;color:var(--ink);margin-bottom:10px}
+.search i{color:var(--dim);font-style:normal}
+.lab{font-size:12px;color:var(--dim);margin:10px 2px 4px}
+.app{display:flex;gap:12px;align-items:center;padding:9px 4px;border-radius:12px}
+.app .a{width:36px;height:36px;border-radius:10px;background:#2c2c2c;display:grid;place-items:center;font-weight:600;color:#cfc8bc;flex:none}
+.app b{font-size:14px;font-weight:500}
+.app small{display:block;color:var(--dim);font-size:11px}
+.app.sel{background:#2a2317;outline:1px solid var(--gold2)}
+.app .mk{margin-left:auto;color:var(--gold);font-size:13px;font-weight:600}
+.btn{display:block;text-align:center;background:var(--gold);color:#1b160e;font-weight:600;border-radius:99px;padding:14px;margin-top:14px;font-size:15px}
+.ghost{display:block;text-align:center;color:var(--gold);font-weight:600;padding:12px 0 0;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.chips span{border:1px solid var(--line);border-radius:99px;padding:7px 12px;font-size:13px}
+.chips .on{border-color:var(--gold);color:var(--gold);background:#211c13}
+.done{display:grid;place-items:center;text-align:center;padding:4px 6px 0}
+.check{width:74px;height:74px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;margin:6px 0 12px}
+.check svg{width:34px}
+.sw{display:flex;gap:10px;align-items:center;background:#1f1f1f;border-radius:14px;padding:12px;margin:12px 0 0;text-align:left}
+.sw small{display:block;color:var(--dim);font-size:12px}
+.sw b{font-size:14px;font-weight:600}
+section.notes{max-width:1240px;margin:0 auto;padding:10px 20px 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.notes h2{font:600 22px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;color:var(--gold)}
+.notes p,.notes li{color:#cfc8bc;font-size:15px}
+.notes ul{margin:0;padding-left:18px}
+.sample{color:var(--dim);font-size:13px;text-align:center;margin:0 0 12px}
+</style>
+</head>
+<body>
+<header>
+<h1>Report an app</h1>
+<p>Someone sees adult content in an app. Two taps: find the app, send it. It is blocked on their phone straight away, and we check it and add it to the list every Unlure phone gets the next day.</p>
+</header>
+
+<div class="row">
+<figure>
+<div class="phone"><div class="bar"><span>9:52</span><span>●●● 65</span></div>
+<div class="in">
+<div class="t">Protect</div>
+<div class="seg"><span class="on">Adult content</span><span>Your feeds</span></div>
+<div class="card">
+<div class="it"><div class="ic"><svg fill="none" stroke="#e8c88a" stroke-width="1.8" width="26" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div><div><b>See which app is open</b><small>On</small></div><div class="tg"></div></div>
+<div class="it"><div class="ic"><svg fill="none" stroke="#e8c88a" stroke-width="1.8" width="26" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg></div><div><b>Filter websites</b><small>On · every browser</small></div><div class="tg"></div></div>
+<div class="it"><div class="ic"><svg fill="none" stroke="#e8c88a" stroke-width="1.8" width="26" viewBox="0 0 24 24"><path d="M3 5h7a2 2 0 012 2v12a2 2 0 00-2-2H3zM21 5h-7a2 2 0 00-2 2v12a2 2 0 012-2h7z"/></svg></div><div><b>Adult words in apps</b><small>On · search bars and captions</small></div><div class="tg"></div></div>
+</div>
+<div style="height:12px"></div>
+<div class="card new"><div class="it"><div class="ic"><svg viewBox="0 0 24 24" width="26" fill="none" stroke="#e8c88a" stroke-width="1.8"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></div><div><b>Report an app</b><small>Seen adult content in an app?</small></div><span class="chev">›</span></div></div>
+</div></div>
+<figcaption><b>1 · New row</b> under the adult switches</figcaption>
+</figure>
+
+<figure>
+<div class="phone"><div class="bar"><span>9:52</span><span>●●● 65</span></div>
+<div class="in" style="opacity:.35"><div class="t">Protect</div></div>
+<div class="dim"></div>
+<div class="sheet" style="top:96px">
+<div class="grab"></div>
+<div class="st">Which app?</div>
+<div class="search"><i>⌕</i> lpl<span style="color:var(--gold)">|</span></div>
+<div class="app sel"><div class="a">L</div><div><b>Lplayer-VistaWave</b><small>Installed today</small></div><span class="mk">✓</span></div>
+<div class="lab">Recently opened</div>
+<div class="app"><div class="a">T</div><div><b>Telegram</b><small>2 h ago</small></div></div>
+<div class="app"><div class="a">X</div><div><b>X</b><small>Today</small></div></div>
+<div class="app"><div class="a">M</div><div><b>Media Player</b><small>Yesterday</small></div></div>
+<div class="lab">All apps · A–Z</div>
+<div class="app"><div class="a">A</div><div><b>AliExpress</b></div></div>
+<a class="btn">Report Lplayer-VistaWave</a>
+</div></div>
+<figcaption><b>2 · Search your apps</b> newest and recent first, real icons in the app</figcaption>
+</figure>
+
+<figure>
+<div class="phone"><div class="bar"><span>9:53</span><span>●●● 65</span></div>
+<div class="in" style="opacity:.35"><div class="t">Protect</div></div>
+<div class="dim"></div>
+<div class="sheet" style="top:120px">
+<div class="grab"></div>
+<div class="done">
+<div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="#e8c88a" stroke-width="2.2"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<div class="st" style="margin:0 0 6px">Blocked on this phone</div>
+<div style="color:var(--dim);font-size:14px">Lplayer-VistaWave closes while adult blocking is on.</div>
+</div>
+<div class="lab" style="margin-top:16px">What did you see? (optional)</div>
+<div class="chips"><span class="on">Videos</span><span>Pictures</span><span>Ads</span><span>Links</span></div>
+<div class="sw"><div><b>Send to Unlure</b><small>App name only. Never what you saw.</small></div><div class="tg"></div></div>
+<a class="btn">Done</a>
+<a class="ghost">Undo, unblock it</a>
+</div></div>
+<figcaption><b>3 · Blocked now, report sent</b></figcaption>
+</figure>
+</div>
+<p class="sample">App names in screen 2 are sample content.</p>
+
+<section class="notes">
+<div><h2>What happens</h2>
+<ul><li>The app joins this phone's own block list at once, so it works offline and without us.</li>
+<li>The report carries the package name, app name and the chosen chip. Nothing else.</li>
+<li>We check it and add it to <code>adult_apps.txt</code>. Every Unlure phone gets it with the next daily list.</li></ul></div>
+<div><h2>Guard rails</h2>
+<ul><li>Unlure, Settings, Phone, Play Store, Chrome and other core apps never show in the list.</li>
+<li>Undo stays possible here, but a cooldown applies like every other loosening.</li>
+<li>Same flow in German, same words count.</li></ul></div>
+<div><h2>Your call</h2>
+<ul><li>Where reports go: an email to your support inbox (simple, nothing to run), or a small form on unlure.app (needs a server).</li>
+<li>Should "Undo" be there at all, or is a report final?</li></ul></div>
+</section>
+</body>
+</html>

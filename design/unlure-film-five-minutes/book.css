@@ -1,0 +1,82 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--amber:#f9c77d;--pale:#fff4e2;--sky:#b4cde8;--edge:#26374f;--muted:#a6bad1}
+html{scroll-behavior:smooth;scroll-padding-top:22px}
+body{margin:0 auto;background:#080f1c;color:var(--pale);font-family:'Geeza Pro','Tahoma',Arial,sans-serif;line-height:1.9;font-size:19px}
+main,header{width:min(1200px,92vw);margin:auto}
+header,footer,nav,figcaption{display:flex;align-items:center;justify-content:space-between}
+header,footer{padding:24px 0;gap:15px}
+header b,footer b{font:600 27px Georgia,serif}
+header span,small,figcaption,.by,.files{font:600 13px/1.6 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:1.2px;color:var(--amber)}
+header span{margin-left:auto;color:var(--muted)}
+nav{gap:4px;flex-wrap:wrap}
+nav a,.en{font:600 14px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+nav a{padding:6px 9px;border-radius:4px;color:var(--sky)}
+nav a:hover{background:#1b324d}
+a{color:var(--amber);text-decoration:none}
+a:hover{text-decoration:underline}
+img{display:block;width:100%;height:auto;border-radius:5px}
+.poster{border-radius:8px;aspect-ratio:16/9}
+h1,h2,h3,p{margin:0}
+h1,h2{line-height:1.4;margin:8px 0 17px}
+h1{font-size:clamp(34px,4.2vw,62px)}
+h2{font-size:clamp(26px,3vw,39px)}
+h3{margin:0 0 8px;color:var(--sky);font-size:23px}
+p{margin-bottom:16px}
+.intro,.spread,.grid,.shot{display:grid;align-items:start;gap:clamp(26px,4vw,70px)}
+.intro{grid-template-columns: .87fr 1.13fr;padding:60px 0}
+.intro>div>p:first-child{font-size:23px;line-height:1.8}
+.sub,.sound,aside,footer{color:var(--muted);font-size:.92em}
+.scene,.notes,footer{border-top:1px solid var(--edge)}
+.scene,.notes{padding:54px 0}
+.spread{grid-template-columns:1.1fr 1fr}
+.scene:nth-child(even) figure{grid-column:2;grid-row:1}
+.scene:nth-child(even) .spread{grid-template-columns:1fr 1.1fr}
+figure{margin:0}
+figcaption{margin-top:11px;text-transform:uppercase;letter-spacing:1px}
+figcaption span{color:var(--muted);font-size:12px}
+aside{padding-right:17px;border-right:2px solid #e8ad61}
+summary,button{cursor:pointer;color:var(--amber)}
+button{border:1px solid #8e744d;background:#131e30;padding:8px 17px;font:inherit;border-radius:5px}
+button:hover{background:#253851}
+.en{margin-inline-start:15px;display:inline-block}
+.chapter{margin-top:23px;background:#0e1929;border-radius:6px;padding:13px 23px}
+.chapter>summary{font-size:17px}
+.shot{grid-template-columns:.75fr 1.25fr;gap:30px;font:16px/1.65 -apple-system,BlinkMacSystemFont,Arial,sans-serif;border-top:1px solid var(--edge);margin-top:18px;padding:30px 0 10px}
+.shot small,.by{font-size:12px}
+.shot img{aspect-ratio:16/9}
+.shot img.ui{object-fit:contain;max-height:300px;aspect-ratio:auto;background:#080f1c}
+.lines{display:grid;margin:10px 0;gap:4px}
+.lines strong{font:22px/1.45 Georgia,serif}
+.lines span[lang=ar]{font:20px/1.8 'Geeza Pro',Tahoma,Arial,sans-serif;color:var(--sky)}
+.by,.files{color:var(--muted);text-transform:uppercase}
+.files{display:block;margin:10px 0;text-transform:none;color:var(--sky);letter-spacing:.3px}
+.direction{border-right:none;border-left:1px solid var(--edge);padding:0 17px}
+.direction button{font-size:14px}
+.notes[dir=ltr]{font:17px/1.7 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.notes[dir=ltr] h2{font:40px/1.25 Georgia,serif}
+.grid{grid-template-columns:1fr 1fr;margin-top:18px}
+@media(max-width:850px){
+  body{font-size:17px}
+  header{flex-wrap:wrap;gap:5px;padding:13px 0}
+  header span{display:none}
+  nav{order:3;justify-content:space-around;width:100%}
+  nav a{padding:5px}
+  .spread,.scene:nth-child(even) .spread,.grid,.intro,.shot{grid-template-columns:1fr;gap:16px}
+  .scene:nth-child(even) figure{grid-column:auto}
+  .scene,.intro,.notes{padding:32px 0}
+  .intro>div>p:first-child{font-size:20px}
+  figcaption,figcaption span{font-size:11px}
+  .en{margin:10px}
+  .chapter{padding:12px}
+  .shot{padding-top:20px}
+  .lines strong{font-size:19px}
+}
+@media print{
+  :root{color-scheme:light;--amber:#714417;--pale:#121c30;--muted:#394662;--sky:#20365a}
+  body{background:white}
+  .chapter,nav,button,header,.en{display:none}
+  .scene,.notes{break-before:page;border:0}
+  .spread,.scene:nth-child(even) .spread,.intro,.grid{display:block}
+  figure{margin-bottom:30px}
+  .poster{margin-top:24px}
+}

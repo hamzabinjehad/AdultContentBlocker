@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onboarding detail mockup</title>
+<meta name="claude:search" content="A before and after mockup of seven Unlure onboarding pages. Each pair shows the real Android screen today beside a proposed quieter version drawn in the app's dark gold style. Press the gold buttons and chips to try the proposed pages.">
+<style>
+@font-face{font-family:Disp;src:url(f/unrot_display_semibold.ttf)}
+@font-face{font-family:Sans;src:url(f/unrot_sans_regular.ttf)}
+@font-face{font-family:Sans;src:url(f/unrot_sans_medium.ttf);font-weight:600}
+:root{color-scheme:dark;--bg:#0b0907;--pg:#120f0b;--ink:#f3ead8;--ink2:#b9ad97;--ink3:#7d7363;--gold:#e7c684;--gold2:#f0cf85;--line:rgba(231,198,132,.18);--card:#1b1712}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sans,system-ui,sans-serif;overflow-x:clip}
+header{padding:48px 16px 24px;max-width:1240px;margin:auto}
+h1{font:600 clamp(32px,6vw,50px)/1.05 Disp,Georgia,serif;margin:0 0 12px}
+header p{max-width:62ch;color:var(--ink2);margin:0}
+section{max-width:1240px;margin:auto;padding:28px 16px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:24px;align-items:start}
+@media(max-width:900px){section{grid-template-columns:minmax(0,1fr)}}
+section h2{font:600 28px/1.1 Disp,Georgia,serif;margin:0 0 8px}
+.why{color:var(--ink2)}
+.why li{margin:4px 0}
+figure{margin:0;display:grid;gap:8px;justify-items:center}
+figcaption{font-size:13px;color:var(--ink3)}
+.shot{width:300px;max-width:100%;border-radius:28px;border:1px solid #2a241c;display:block}
+.ph{width:300px;max-width:100%;aspect-ratio:9/20;border-radius:28px;border:1px solid var(--line);background:radial-gradient(120% 50% at 50% 0,rgba(231,198,132,.13),transparent 60%),var(--pg);display:flex;flex-direction:column;padding:34px 16px 16px;position:relative;overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;font-size:9px;letter-spacing:.14em;color:var(--ink3);margin-bottom:14px}
+.bar .seg{flex:1;display:flex;gap:4px}.bar .seg i{flex:1;height:2px;border-radius:2px;background:rgba(255,255,255,.12)}.bar .seg i.on{background:var(--gold)}
+.bar b{font-weight:600}
+.t{font:600 25px/1.1 Disp,Georgia,serif;margin:0 0 6px}.t em{font-style:normal;color:var(--gold2)}
+.s{font-size:12.5px;color:var(--ink2);margin:0}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center}
+.cta{margin-top:auto;border:0;border-radius:24px;min-height:44px;background:linear-gradient(#f0d595,#c9a052);color:#2a1d07;font:600 14px Sans,sans-serif;cursor:pointer;width:100%}
+.cta:disabled{background:#2a251e;color:var(--ink3);cursor:default}
+.cta:focus-visible,.chip:focus-visible,.kind:focus-visible,.fold:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.quiet{background:none;border:0;color:var(--ink2);font:600 12.5px Sans,sans-serif;min-height:36px;cursor:pointer}
+.trust{font-size:11px;color:var(--ink3)}
+.plaque{background:linear-gradient(#f3dfa8,#c99a45 60%,#8e6526);color:#4a3410;border-radius:9px;padding:6px 16px;font:600 15px Disp,serif}
+.plaque small{display:block;font:600 9px Sans,sans-serif;letter-spacing:.16em}
+.field{width:100%;background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;font:600 20px Disp,serif;color:var(--ink);text-align:center}
+.card{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:start}
+.big{font:600 34px/1 Disp,serif;color:var(--gold2)}
+.slider{width:100%;accent-color:var(--gold)}
+.dots{display:grid;grid-template-columns:repeat(26,1fr);gap:2px;width:100%}
+.dots i{aspect-ratio:1;border-radius:50%;background:#2a251e}.dots i.l{background:#e07a6a}.dots i.b{background:var(--gold)}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px}
+.row:first-child{border-top:0}.row img{width:30px;height:30px;object-fit:contain}.row span{flex:1;text-align:start}.row b{color:var(--gold2);font-weight:600;font-size:12px}
+.mini{width:180px;border-radius:22px;border:1px solid #2f281f;background:#0e0c09;padding:14px 12px;display:grid;gap:8px;justify-items:center}
+.flower{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle,#f6d98f 0 18%,#d9a84e 19% 40%,rgba(231,198,132,.25) 41% 70%,transparent 71%);animation:br 6s ease-in-out infinite}
+@keyframes br{50%{transform:scale(.82)}}
+@media(prefers-reduced-motion:reduce){.flower{animation:none}}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.kind{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 4px;color:var(--ink);font:13px Sans,sans-serif;cursor:pointer;min-height:44px}
+.kind img{width:100%;height:62px;object-fit:contain}.kind[aria-pressed=true]{border-color:var(--gold);background:#2a2214}
+.fold{background:none;border:1px solid var(--line);border-radius:12px;color:var(--ink2);font:13px Sans,sans-serif;width:100%;min-height:40px;cursor:pointer}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:18px;color:var(--ink);padding:7px 12px;font:13px Sans,sans-serif;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{border-color:var(--gold);color:var(--gold2)}
+.note{font-size:13px;color:var(--ink3);max-width:1240px;margin:auto;padding:24px 16px 56px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+<h1>Seven onboarding pages, quieter</h1>
+<p>Each pair shows the real Android screen today beside a proposed version: one idea, one object, fewer words. Buttons and chips on the proposed pages work. Nothing here is built yet: it waits for your yes.</p>
+</header>
+<main id="m"></main>
+<p class="note">Apps page left out on purpose: its empty space shows only on the test phone, which has one feed app. On a real phone the suggested apps fill it. Same rules throughout: adult content first, no fake waiting, no guilt numbers, every feature keeps its home.</p>
+<script>
+{
+const bar=(p,f)=>`<div class="bar"><span class="seg">${[0,1,2,3].map(i=>`<i class="${i<p||(i==p&&f)?'on':''}"></i>`).join('')}</span><b>${['ABOUT YOU','THE COST','PROTECTION','YOUR PLAN'][p]}</b></div>`;
+let dots='';for(let i=0;i<364;i++)dots+=`<i class="${i<45?'l':i<67?'b':''}"></i>`;
+const P=[
+{id:'welcome',h:'Welcome',now:'Hello',why:['One headline instead of two, with the adult promise as the single line under it.','The three brass objects go: the pages after this one show each of them.','The trust line stays, the short setup link stays at the top.'],
+ui:`<div style="text-align:end"><button class="quiet">Short setup</button></div><div class="mid"><img src="a/unlure_jar3_seed.webp" alt="" style="width:78%"><p class="t">Win your life back.</p><p class="s">Adult content closed first.</p></div><p class="trust" style="text-align:center">No account · Private · Off any time</p><button class="cta">Start</button>`},
+{id:'name',h:'Name',now:'Name',why:['The field and the brass plaque sit together, so typing fills the plaque you are looking at.','The "First name" label goes: the title already asks it.','Skip stays, as a quiet link under the button.'],
+ui:`${bar(0,1)}<p class="t">What should we <em>call</em> you?</p><div class="mid"><img src="a/unlure_jar3_seed.webp" alt="" style="width:56%"><div class="plaque" id="pl">Your name<small>PLANTED 11 DEC</small></div><input class="field" id="nm" aria-label="Your first name" placeholder="Sam" maxlength="20"></div><button class="cta" id="nb" disabled>Next</button><button class="quiet">Skip</button>`},
+{id:'start',h:'Starting point',now:'Start',why:['The blurred fake chart goes: it read as broken.','One honest card says what sharing usage adds, with its lock.','The slider stays the main way, a guess is enough.'],
+ui:`${bar(0,1)}<p class="t">Your <em>starting point</em></p><p class="s">A guess is enough.</p><div class="mid"><div class="big" id="hv">About 3 h a day</div><input class="slider" id="hs" type="range" min="1" max="8" value="3" aria-label="Hours a day"><div class="card" style="display:flex;gap:10px;align-items:center"><img src="a/unlure_obj_lock.webp" alt="" style="width:30px"><span class="s">Share usage to make it exact. Read on this phone.</span></div></div><button class="cta">That's my day</button>`},
+{id:'year',h:'Your year',now:'Year',why:['The dots fill in order: red for days lost, gold for days you take back, grey for the rest.','The share reads at a glance; random dots did not.','The short beat before Continue stays (owner, 10 Dec).'],
+ui:`${bar(1,1)}<p class="s">About 3 h a day is</p><p class="t" style="margin:4px 0 12px"><em style="font-size:64px;line-height:1">45</em><br>days a year</p><div class="dots" aria-hidden="true">${dots}</div><p class="s" style="margin-top:10px"><span style="color:#e07a6a">45 lost to feeds</span> · <span style="color:var(--gold2)">22 back if you halve it</span></p><button class="cta" style="margin-top:auto">What does it do to me?</button>`},
+{id:'try',h:'Try it',now:'Try',why:['The pause screen preview is larger, so the breathing flower reads.','One line under it: your app rules are not on yet.','The "again" link stays.'],
+ui:`${bar(3,1)}<p class="t">Try it once, <em>safely</em>.</p><p class="s">Your app rules are not on yet.</p><div class="mid"><div class="mini"><span class="s">YouTube</span><b style="font:600 14px Disp,serif">Take a breath first</b><div class="flower"></div><span class="s">Breathe in</span><button class="cta" style="min-height:34px;font-size:12px">Close YouTube</button></div></div><button class="cta">That's fair · Next</button>`},
+{id:'plan',h:'Plan',now:'Plan',why:['The first great tree date becomes the hero, where the empty third was.','Rows are larger, each with its brass object.','"Tap a row to change it" stays.'],
+ui:`${bar(3,1)}<p class="t">Here's your <em>plan</em>.</p><div class="mid"><img src="a/unrot_tree_pine.webp" alt="" style="width:40%"><p class="s">Your first great tree can stand on</p><div class="big" style="font-size:28px">9 January</div><div class="card"><div class="row"><img src="a/unlure_obj_eye.webp" alt=""><span>Adult content</span><b>3 of 3 on</b></div><div class="row"><img src="a/unlure_obj_hourglass.webp" alt=""><span>YouTube</span><b>Feed closed</b></div><div class="row"><img src="a/unlure_obj_moon.webp" alt=""><span>Quiet</span><b>22:00–07:00</b></div></div></div><button class="cta">Make it live</button>`},
+{id:'tree',h:'First tree',now:'Done',why:['The kind of tree comes first and alone.','Day end and the evening question fold under one row, already set.','Nothing is removed: both settings open in place.'],
+ui:`<p class="t" style="text-align:center;margin-top:8px">Plant your <em>first tree</em></p><p class="s" style="text-align:center">It grows today. Tonight it is planted for good.</p><div class="mid"><img id="ti" src="a/unrot_tree_oak.webp" alt="" style="width:60%"><div class="kinds">${['oak','pine','olive'].map((k,i)=>`<button class="kind" data-k="${k}" aria-pressed="${i==0}"><img src="a/unrot_tree_${k}.webp" alt="">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div><button class="fold" id="fd" aria-expanded="false">Day ends at midnight · Evening question daily</button><div class="card" id="fo" hidden><div class="row"><img src="a/unlure_obj_moon.webp" alt=""><span>My day ends at</span><b>midnight</b></div><div class="row"><img src="a/unlure_obj_bell.webp" alt=""><span>Evening question</span><b>Every day</b></div></div></div><button class="cta">Plant it</button>`}
+];
+document.getElementById('m').innerHTML=P.map(p=>`<section id="${p.id}"><div><h2>${p.h}</h2><ul class="why">${p.why.map(w=>`<li>${w}</li>`).join('')}</ul></div><figure><img class="shot" src="before/${p.now}.png" alt="${p.h} page on Android today"><figcaption>Now</figcaption></figure><figure><div class="ph">${p.ui}</div><figcaption>Proposed</figcaption></figure></section>`).join('');
+const nm=document.getElementById('nm'),pl=document.getElementById('pl'),nb=document.getElementById('nb');
+nm.addEventListener('input',()=>{const v=nm.value.trim();pl.firstChild.textContent=v||'Your name';nb.disabled=!v});
+const hs=document.getElementById('hs'),hv=document.getElementById('hv');
+hs.addEventListener('input',()=>{hv.textContent=`About ${hs.value} h a day`});
+document.querySelectorAll('.kind').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.kind').forEach(x=>x.setAttribute('aria-pressed',x==b));document.getElementById('ti').src=`a/unrot_tree_${b.dataset.k}.webp`}));
+const fd=document.getElementById('fd'),fo=document.getElementById('fo');
+fd.addEventListener('click',()=>{const o=fo.hidden;fo.hidden=!o;fd.setAttribute('aria-expanded',o)});
+}
+</script>
+</body>
+</html>

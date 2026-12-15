@@ -1,0 +1,1144 @@
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/DetailScreens.kt b/android/app/src/main/java/app/hisn/android/nativeshell/DetailScreens.kt
+index eb9eff24..a3281fd7 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/DetailScreens.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/DetailScreens.kt
+@@ -931,7 +931,7 @@ fun LimitScreen(
+                 haptics.confirm()
+                 snackbar(
+                     HisnMessage(
+-                        text = "${appLabel(context, packageName)} limited to $minutes min",
++                        text = lang("${appLabel(context, packageName)} limited to $minutes min", "${appLabel(context, packageName)} auf $minutes Min. begrenzt"),
+                         actionLabel = ia("Undo", "تراجع"),
+                         onAction = {
+                             if (previous == null) {
+@@ -967,7 +967,7 @@ fun LimitScreen(
+                         icon = Icons.Rounded.Timer,
+                         title = ia("Use a daily limit", "استخدم حدًّا يوميًّا"),
+                         supporting = if (state.limit.on) {
+-                            if (limited.isEmpty()) ia("On · No apps selected yet", "مفعّل · لم تختر تطبيقات بعد") else ia("On · ${limited.size} apps limited", "مفعّل · ${limitedAppsAr(limited.size)}")
++                            if (limited.isEmpty()) ia("On · No apps selected yet", "مفعّل · لم تختر تطبيقات بعد") else ia(lang("On · ${limited.size} apps limited", "An · ${limited.size} ${if (limited.size == 1) "App" else "Apps"} begrenzt"), "مفعّل · ${limitedAppsAr(limited.size)}")
+                         } else {
+                             ia("Off · Saved apps are not limited", "متوقف · التطبيقات المحفوظة بلا حدّ")
+                         },
+@@ -979,7 +979,7 @@ fun LimitScreen(
+ 
+             item {
+                 SectionHeader(
+-                    title = if (limited.isEmpty()) ia("No apps limited yet", "لا تطبيقات محدودة بعد") else ia("${limited.size} apps limited", limitedAppsAr(limited.size)),
++                    title = if (limited.isEmpty()) ia("No apps limited yet", "لا تطبيقات محدودة بعد") else ia(lang("${limited.size} apps limited", "${limited.size} ${if (limited.size == 1) "App" else "Apps"} begrenzt"), limitedAppsAr(limited.size)),
+                     supporting = ia("Each limit counts from local midnight and is set per app.", "يُحسب كل حدّ من منتصف الليل، ويُضبط لكل تطبيق على حدة.")
+                 )
+             }
+@@ -1155,7 +1155,7 @@ private fun LimitRow(
+                 IconButton(onClick = onRemove) {
+                     Icon(
+                         Icons.Rounded.Delete,
+-                        contentDescription = ia("Remove the limit for $label", "أزل حدّ $label")
++                        contentDescription = ia(lang("Remove the limit for $label", "Limit für $label entfernen"), "أزل حدّ $label")
+                     )
+                 }
+             }
+@@ -1201,7 +1201,7 @@ fun LimitAppsScreen(
+             }
+     }
+ 
+-    DetailScaffold("Add apps", onBack) { innerPadding ->
++    DetailScaffold(lang("Add apps", "Apps hinzufügen"), onBack) { innerPadding ->
+         LazyColumn(
+             modifier = Modifier
+                 .padding(innerPadding)
+@@ -1212,8 +1212,12 @@ fun LimitAppsScreen(
+             item {
+                 PageIntro(
+                     ia(
+-                        "Tap a row to add the app to the daily limit. A new app starts at " +
+-                            "${HisnState.DEFAULT_MINUTES} minutes; open Daily limit to change it.",
++                        lang(
++                            "Tap a row to add the app to the daily limit. A new app starts at " +
++                                "${HisnState.DEFAULT_MINUTES} minutes; open Daily limit to change it.",
++                            "Tippe auf eine Zeile, um die App zum Tageslimit hinzuzufügen. Eine neue App startet mit " +
++                                "${HisnState.DEFAULT_MINUTES} Minuten; ändern kannst du das unter Tageslimit."
++                        ),
+                         "اضغط صفًّا لإضافة التطبيق إلى الحدّ اليومي. يبدأ التطبيق الجديد بـ ${nums(HisnState.DEFAULT_MINUTES)} دقيقة، وتغيّرها من الحدّ اليومي."
+                     )
+                 )
+@@ -1240,11 +1244,11 @@ fun LimitAppsScreen(
+             item { ShowAllAppsRow(showAll) { showAll = it } }
+             item {
+                 SectionHeader(
+-                    title = ia("${limited.size} ${if (limited.size == 1) "app" else "apps"} limited", limitedAppsAr(limited.size)),
++                    title = ia(lang("${limited.size} ${if (limited.size == 1) "app" else "apps"} limited", "${limited.size} ${if (limited.size == 1) "App" else "Apps"} begrenzt"), limitedAppsAr(limited.size)),
+                     supporting = when {
+                         loading -> ia("Reading this phone's apps…", "تُقرأ تطبيقات هذا الهاتف…")
+                         apps.isEmpty() -> ia("No launchable apps were returned by this phone.", "لم يُرجع هذا الهاتف تطبيقات قابلة للتشغيل.")
+-                        else -> ia("${apps.size} ${if (showAll) "apps" else "launchable apps"} on this phone.", "${nums(apps.size)} من التطبيقات على هذا الهاتف.")
++                        else -> ia(lang("${apps.size} ${if (showAll) "apps" else "launchable apps"} on this phone.", "${apps.size} ${if (showAll) (if (apps.size == 1) "App" else "Apps") else (if (apps.size == 1) "startbare App" else "startbare Apps")} auf diesem Handy."), "${nums(apps.size)} من التطبيقات على هذا الهاتف.")
+                     }
+                 )
+             }
+@@ -1261,7 +1265,7 @@ fun LimitAppsScreen(
+                                     if (query.isBlank()) {
+                                         ia("This phone returned no launchable apps.", "لم يُرجع هذا الهاتف تطبيقات قابلة للتشغيل.")
+                                     } else {
+-                                        ia("Nothing installed matches \"$query\".", "لا تطبيق مثبّت يطابق «$query».")
++                                        ia(lang("Nothing installed matches \"$query\".", "Keine installierte App passt zu „$query“."), "لا تطبيق مثبّت يطابق «$query».")
+                                     },
+                                     style = MaterialTheme.typography.bodyMedium,
+                                     color = MaterialTheme.colorScheme.onSurfaceVariant
+@@ -1289,9 +1293,9 @@ fun LimitAppsScreen(
+                                 supportingContent = {
+                                     Text(
+                                         text = if (minutes == null) {
+-                                            "${app.packageName} · No limit"
++                                            "${app.packageName} · ${lang("No limit", "Kein Limit")}"
+                                         } else {
+-                                            "${app.packageName} · $minutes min a day"
++                                            "${app.packageName} · ${lang("$minutes min a day", "$minutes Min. am Tag")}"
+                                         },
+                                         style = MaterialTheme.typography.bodySmall,
+                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+@@ -1311,7 +1315,7 @@ fun LimitAppsScreen(
+                                             haptics.toggle(true)
+                                             snackbar(
+                                                 HisnMessage(
+-                                                    text = "${app.label} · ${HisnState.DEFAULT_MINUTES} min a day",
++                                                    text = "${app.label} · ${lang("${HisnState.DEFAULT_MINUTES} min a day", "${HisnState.DEFAULT_MINUTES} Min. am Tag")}",
+                                                     actionLabel = ia("Undo", "تراجع"),
+                                                     onAction = { state.removeAppLimit(app.packageName) }
+                                                 )
+@@ -1322,7 +1326,7 @@ fun LimitAppsScreen(
+                                             haptics.toggle(false)
+                                             snackbar(
+                                                 HisnMessage(
+-                                                    text = "${app.label} removed from the limit",
++                                                    text = lang("${app.label} removed from the limit", "${app.label} aus dem Limit entfernt"),
+                                                     actionLabel = ia("Undo", "تراجع"),
+                                                     onAction = {
+                                                         if (previous != null) {
+@@ -1345,7 +1349,7 @@ fun LimitAppsScreen(
+ }
+ 
+ @Composable
+-private fun MinutesDialog(
++internal fun MinutesDialog(
+     appLabel: String,
+     initial: Int,
+     onDismiss: () -> Unit,
+@@ -1355,7 +1359,7 @@ private fun MinutesDialog(
+     val haptics = rememberHisnHaptics()
+     AlertDialog(
+         onDismissRequest = onDismiss,
+-        title = { Text(ia("Daily limit for $appLabel", "الحدّ اليومي لـ $appLabel")) },
++        title = { Text(ia(lang("Daily limit for $appLabel", "Tageslimit für $appLabel"), "الحدّ اليومي لـ $appLabel")) },
+         text = {
+             Column {
+                 Row(
+@@ -1384,7 +1388,7 @@ private fun MinutesDialog(
+                         )
+                         Spacer(Modifier.width(4.dp))
+                         Text(
+-                            text = "min",
++                            text = lang("min", "Min."),
+                             style = MaterialTheme.typography.titleSmall,
+                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                         )
+@@ -2237,7 +2241,37 @@ fun InfoScreen(key: String, onBack: () -> Unit) {
+     }
+ }
+ 
+-private fun infoFor(key: String): Pair<String, String> = if (isArabicUi()) infoForAr(key) else infoForEn(key)
++private fun infoFor(key: String): Pair<String, String> = when {
++    isArabicUi() -> infoForAr(key)
++    isGermanUi() -> infoForDe(key)
++    else -> infoForEn(key)
++}
++
++private fun infoForDe(key: String): Pair<String, String> {
++    val n = Edition.NAME
++    return when (key) {
++        "uninstall" -> "Schutz vor dem Deinstallieren" to
++            "In der direkten Version kann $n die Bildschirme zum Deinstallieren und Deaktivieren schließen, solange eine Schutzsperre läuft. Die Play-Version hat diese Sperre nicht. Android-Einstellungen und das Löschen aller Daten bleiben außerhalb von $n, außer das Handy wird anderweitig verwaltet."
++        "keep" -> "Schutz am Laufen halten" to
++            "Android kann Dienste im Hintergrund pausieren. Die Überwachung prüft alle 15 Minuten und warnt dich, wenn eine Ebene stoppt, kann sie aber nicht selbst neu starten. Öffne $n nach einem Neustart oder einer geänderten Berechtigung."
++        "guardian" -> "Kopplung mit Vertrauensperson" to
++            "Die Kopplung mit dem Laptop einer Vertrauensperson erlaubt einer signierten Richtlinie, weitere Sperren hinzuzufügen. Sie kann die Sperre nicht früher beenden, und $n braucht dafür kein Konto."
++        "how" -> "So funktioniert $n" to
++            "$n verbindet einen DNS-Filter, das Sperren ganzer Apps und Prüfungen von Text, Tags und Bildern auf dem Gerät. Alles wird auf dem Handy geprüft. Es gibt kein Konto und keinen Browserverlauf. Die Systemsperre (Bildschirmzeit, Geräteinhaber, MDM) ist getrennt von den eigenen Regeln von $n."
++        "bypass" -> "Was an $n vorbeikommt" to
++            "Der DNS-Filter deckt unterstützte Domain-Abfragen ab, keine direkten IP-Verbindungen, zwischengespeicherte Antworten oder Apps mit eigenem verschlüsseltem DNS. Text-, Tag- und Bildprüfungen gelten nur in den Apps, die du wählst, und greifen eventuell erst, wenn Inhalte schon zu sehen sind. Android kann Dienste stoppen oder Berechtigungen entziehen. Die Schutzsperre friert die Regeln in $n ein, nicht die Android-Einstellungen oder das Deinstallieren."
++        "privacy" -> "Datenschutz" to
++            "Alles wird auf dem Gerät geprüft. Eingaben, Bildschirmbilder und Seitentext werden nicht hochgeladen. $n speichert keinen Browserverlauf. Die Listen-Aktualisierung lädt nur die signierte Liste. Ein DNS-Tunnel schickt erlaubte Abfragen weiterhin an den eingestellten Server, wie der DNS-Bildschirm erklärt."
++        "language" -> "Sprache" to
++            "$n folgt der Sprache dieses Handys. Englisch, Deutsch und Arabisch sind in jeder Sprachversion enthalten. Ab Android 13 kannst du unter Einstellungen › Apps › $n › Sprache auch nur für $n eine Sprache wählen."
++        "gap" -> "Prüfung im Hintergrund" to
++            "Die Überwachung hat eine gestoppte Ebene gefunden. Schalte sie unter Schutz wieder ein und starte dann unter Einstellungen › Sitzungsdiagnose die DNS-Routenprüfung, um die Route zu bestätigen."
++        "about" -> "Über $n" to
++            "$n ${app.hisn.android.BuildConfig.VERSION_NAME} · Schutz vor Inhalten für Erwachsene für Android, der auf dem Gerät arbeitet. DNS-Filter, App-Sperren und Text- und Bildprüfungen laufen auf diesem Handy. Kein Konto, keine Cloud, kein Browserverlauf."
++        else -> "Über $n" to
++            "$n prüft alles auf diesem Handy. Kein Konto, keine Cloud, kein Browserverlauf."
++    }
++}
+ 
+ private fun infoForAr(key: String): Pair<String, String> {
+     val n = Edition.NAME_AR
+@@ -2310,12 +2344,19 @@ fun DetailHost(
+         unrotEdition && detail == "notes" -> UnrotNotesScreen(onBack)
+         unrotEdition && detail == "webonly" -> UnrotWebOnlyPage(state, onBack)
+         unrotEdition && detail == "seedbox" -> UnrotSeedBoxPage(state, onBack)
++        // The premium Forest's two pages (design/unlure-forest-ux-2026-12-13): everything the tab used to unfold, and the nine prizes.
++        unrotEdition && detail == "deeper" -> UnrotLookDeeperPage(state, onBack, onNavigate)
++        unrotEdition && detail == "prizes" -> UnrotPrizesPage(state, onBack)
+         unrotEdition && detail == "streak" -> UnrotStreakPage(state, onBack)
+         unrotEdition && detail == "closeglass" -> UnrotCloseGlassPage(state, onBack, onNavigate)
+         unrotEdition && detail == "yourday" -> UnrotYourDayPage(state, onBack, onNavigate)
+         unrotEdition && detail == "hardhour" -> UnrotHardHourPage(state, onBack)
+         unrotEdition && detail == "lines" -> UnrotLinesPage(onBack)
+-        unrotEdition && detail.startsWith("newrule") -> UnrotRuleSentencePage(state, detail.substringAfter("newrule:", "").ifEmpty { null }, onBack, onNavigate)
++        unrotEdition && detail.startsWith("newrule") -> UnrotRuleSentencePage(state, detail.removePrefix("newrule").ifEmpty { null }, onBack, onNavigate)
++        // Unlure's "progress" is the week in one look (the forest itself is its own tab).
++        unrotEdition && detail == "progress" -> UnrotWeekPage(state, onBack, onNavigate)
++        unrotEdition && detail == "schedule" -> UnrotQuietPage(state, onBack)
++        unrotEdition && detail == "limit" -> UnrotLimitPage(state, onAddApps = { onNavigate("limit:apps") }, onBack = onBack)
+         unrotEdition && detail == "plus" -> UnrotPlusScreen(onBack)
+         // The same page, opened because a wait or limit went past the free three (its own Superwall moment).
+         unrotEdition && detail == "plus_rule" -> UnrotPlusScreen(onBack, RemotePaywalls.RULE_LIMIT)
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotNewPages.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotNewPages.kt
+index 1cb827f2..57bde836 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotNewPages.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotNewPages.kt
+@@ -60,11 +60,13 @@ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.selection.selectable
++import androidx.compose.foundation.selection.toggleable
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.res.pluralStringResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.font.FontWeight
+@@ -106,25 +108,29 @@ private val WaitSeconds = intArrayOf(5, 10, 20, 30)
+ private val LimitMinutes = intArrayOf(15, 30, 45, 60, 90)
+ 
+ /** A gold word in the sentence: tap it and it changes. */
++
++/** A choice in the rule builder: stone, or lit in gold when it is the chosen one. */
+ @Composable
+-private fun GoldWord(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+-    val shape = RoundedCornerShape(13.dp)
+-    AnimatedContent(targetState = text, transitionSpec = {
+-        (slideInVertically(tween(260)) { it / 3 } + fadeIn(tween(260))) togetherWith fadeOut(tween(120))
+-    }, label = "word") { t ->
+-        Text(
+-            t, style = MaterialTheme.typography.headlineMedium.storySerif().copy(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Normal),
+-            color = if (enabled) NGoldHi else NInk, maxLines = 1, overflow = TextOverflow.Ellipsis,
+-            modifier = (if (enabled) Modifier.clip(shape).background(NGold.copy(alpha = .11f)).border(1.dp, NGold.copy(alpha = .38f), shape)
+-                .clickable(role = Role.Button, onClick = onClick) else Modifier).padding(horizontal = 10.dp, vertical = 2.dp)
+-        )
++private fun BuilderChip(text: String, on: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, leading: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
++    val shape = RoundedCornerShape(16.dp)
++    Row(
++        modifier.height(48.dp).clip(shape)
++            .background(if (on) NGold.copy(alpha = .11f) else Color.White.copy(alpha = .05f))
++            .border(1.dp, if (on) NGold.copy(alpha = .75f) else Color.White.copy(alpha = .09f), shape)
++            .selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = onClick).padding(horizontal = 10.dp),
++        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
++    ) {
++        if (leading != null) { leading(); Spacer(Modifier.width(7.dp)) }
++        Text(text, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
++            color = if (on) Color(0xFFF2DBA8) else NInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+     }
+ }
+ 
+ /**
+- * One rule, read aloud: "I want to pause before Instagram for 10 seconds." The verb is one of the
+- * three things this phone really does to an app (a wait, a daily limit, closed), and Save writes
+- * the same stores the older rule pages write.
++ * One rule, read aloud: "When I open Instagram, I wait 10 seconds." (design/unlure-rules-2026-12-08).
++ * The sentence card shows what the person will see; under it the three things this phone really does
++ * to an app (a wait, a daily limit, closed), the app and the length, all in view. Save writes the
++ * same stores the older rule pages write.
+  */
+ @OptIn(ExperimentalLayoutApi::class)
+ @Composable
+@@ -135,8 +141,12 @@ private fun RuleSentenceBody(state: HisnState, startApp: String?, onBack: () ->
+         runCatching { FeedHistories.feedApps(context, state) }.getOrDefault(emptySet())
+             .map { it to appLabel(context, it) }.sortedBy { it.second.lowercase() }
+     }
+-    var verb by rememberSaveable { mutableIntStateOf(0) }
+-    var pkg by rememberSaveable { mutableStateOf(startApp?.takeIf { p -> apps.any { it.first == p } } ?: apps.firstOrNull()?.first.orEmpty()) }
++    // The route says where to start: "newrule:<package>" for an app, "newrule?limit" or "newrule?close" for a kind.
++    val startKind = when (startApp) { "?limit" -> 1; "?close" -> 2; else -> 0 }
++    val startPkg = startApp?.takeIf { it.startsWith(":") }?.drop(1)
++    var verb by rememberSaveable { mutableIntStateOf(startKind) }
++    var pkg by rememberSaveable { mutableStateOf(startPkg?.takeIf { p -> apps.any { it.first == p } } ?: apps.firstOrNull()?.first.orEmpty()) }
++    var grows by rememberSaveable { mutableStateOf(OpenWaitStore.grows(context)) }
+     val waitApps = remember { OpenWaitStore.apps(context) }
+     var seconds by rememberSaveable { mutableIntStateOf(OpenWaitStore.seconds(context)) }
+     var minutes by rememberSaveable { mutableIntStateOf(state.appLimit(pkg) ?: 30) }
+@@ -158,73 +168,155 @@ private fun RuleSentenceBody(state: HisnState, startApp: String?, onBack: () ->
+         // A wait or a limit on one more app than the free three is Plus; closing an app stays free.
+         if (verb != 2 && !UnrotPlus.mayAddTimedRule(context, state, pkg)) { haptics.tap(); onOpen("plus_rule"); return }
+         val ok = when (verb) {
+-            0 -> OpenWaitStore.save(context, waitApps + pkg, if (waitApps.isEmpty()) seconds else OpenWaitStore.seconds(context), OpenWaitStore.grows(context))
++            0 -> OpenWaitStore.save(context, waitApps + pkg, if (waitApps.isEmpty()) seconds else OpenWaitStore.seconds(context), if (waitApps.isEmpty()) grows else OpenWaitStore.grows(context))
+             1 -> { state.setAppLimit(pkg, minutes); state.appLimit(pkg) == minutes }
+             else -> { state.setAppBlocked(pkg, true); state.isAppBlocked(pkg) }
+         }
+         if (ok) {
++            RulesChanged.intValue++
+             haptics.confirm()
+             Toast.makeText(context, R.string.rs_saved, Toast.LENGTH_SHORT).show()
+             onBack()
+         } else Toast.makeText(context, R.string.rs_refused, Toast.LENGTH_LONG).show()
+     }
+ 
++    val appName = apps.firstOrNull { it.first == pkg }?.second ?: pkg
++    val scheme = MaterialTheme.colorScheme
+     Box(Modifier.fillMaxSize()) {
+-    UnrotPage(back = stringResource(R.string.tab_protect), title = stringResource(R.string.rs_title),
+-        sub = stringResource(R.string.rs_sub), onBack = onBack,
++    UnrotPage(back = stringResource(R.string.tab_protect), title = stringResource(R.string.rs_title), sub = null, onBack = onBack,
+         bottom = {
+             when {
+                 verb == 1 && !usageOn -> UnrotGoldButton(stringResource(R.string.yd_allow), Modifier.fillMaxWidth()) { state.openPermission("usage") }
+                 else -> UnrotGoldButton(stringResource(R.string.rs_save), Modifier.fillMaxWidth().coachTarget("rule-save")) { save() }
+             }
+-            Text(
+-                stringResource(when { verb == 1 && !usageOn -> R.string.rs_need_usage; !state.apps.on -> R.string.rs_need_watch
+-                    verb == 0 -> R.string.rs_note_pause; verb == 1 -> R.string.rs_note_limit; else -> R.string.rs_note_close }),
+-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+-            )
++            // Only what stands in the way is said under the button; what the rule does is in the card above.
++            val need = when { verb == 1 && !usageOn -> R.string.rs_need_usage; !state.apps.on -> R.string.rs_need_watch; else -> null }
++            if (need != null) Text(stringResource(need), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
++                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+         }) {
++        // The rule as one sentence, and under it what the person will see.
+         item(key = "sentence") {
+-            FlowRow(Modifier.fillMaxWidth().padding(top = 22.dp).coachTarget("rule-sentence"), horizontalArrangement = Arrangement.spacedBy(8.dp),
+-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+-                Text(stringResource(R.string.rs_start), style = serif, color = NInk, modifier = Modifier.padding(vertical = 2.dp))
+-                Box(Modifier.coachTarget("rule-verb")) {
+-                    GoldWord(stringResource(when (verb) { 0 -> R.string.rs_pause; 1 -> R.string.rs_limit; else -> R.string.rs_close })) {
+-                        haptics.tap(); verb = (verb + 1) % 3
++            val shape = RoundedCornerShape(28.dp)
++            val well = RoundedCornerShape(20.dp)
++            Column(Modifier.padding(top = 14.dp).fillMaxWidth().unrotFrame(shape, hero = true).clip(shape).background(scheme.surfaceContainer)
++                .drawBehind { drawRect(Brush.verticalGradient(listOf(NGold.copy(alpha = .15f), Color.Transparent), endY = size.height * .6f)) }
++                .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 14.dp).coachTarget("rule-sentence")) {
++                val sentence = when (verb) {
++                    0 -> stringResource(R.string.rb_wait_sentence, appName, seconds)
++                    1 -> stringResource(R.string.rb_limit_sentence, appName, minutes)
++                    else -> stringResource(R.string.rb_close_sentence, appName)
++                }
++                Text(goldWords(sentence, underline = true), style = serif.copy(fontSize = 27.sp, lineHeight = 34.sp), color = NInk,
++                    modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
++                Row(Modifier.padding(top = 14.dp).fillMaxWidth().clip(well).background(Color(0xFF0C0C0D)).border(1.dp, Color.White.copy(alpha = .08f), well)
++                    .padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
++                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
++                    val small = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 1.4.sp)
++                    val strong = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
++                    val quiet = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
++                    when (verb) {
++                        0 -> {
++                            // the breath itself, small: rings of gold with the seconds in the middle
++                            val lift = breath()
++                            Box(Modifier.size(64.dp).drawBehind {
++                                val r = size.minDimension / 2f
++                                drawCircle(NGold.copy(alpha = .06f), r); drawCircle(NGold.copy(alpha = .12f), r * (.72f + .04f * lift))
++                                drawCircle(NGold.copy(alpha = .24f), r * (.52f + .04f * lift)); drawCircle(NGold.copy(alpha = .62f), r * .32f)
++                            }, contentAlignment = Alignment.Center) {
++                                Text(seconds.toString(), style = serif.copy(fontSize = 19.sp, lineHeight = 22.sp), color = Color(0xFF1C1404))
++                            }
++                            Column(Modifier.weight(1f)) {
++                                Text(stringResource(R.string.rb_see).uppercase(), style = small, color = scheme.onSurfaceVariant)
++                                Text(stringResource(R.string.rb_breath, seconds), style = strong, color = NInk, modifier = Modifier.padding(top = 2.dp))
++                                Text(stringResource(R.string.rb_then_opens, appName), style = quiet, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                            }
++                        }
++                        1 -> {
++                            Image(painterResource(R.drawable.unrot_3d_hourglass), contentDescription = null, modifier = Modifier.size(58.dp))
++                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
++                                val limitMs = minutes * 60_000L
++                                Row(verticalAlignment = Alignment.CenterVertically) {
++                                    Text(stringResource(R.string.rb_today).uppercase(), style = small, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
++                                    if (usageOn) Text(stringResource(R.string.rn_used, Wins.short(usedToday), Wins.short(limitMs)), style = quiet, color = scheme.onSurfaceVariant)
++                                }
++                                val part = if (usageOn) grow((usedToday / limitMs.toFloat()).coerceIn(0f, 1f), 150) else 0f
++                                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = .09f))) {
++                                    Box(Modifier.fillMaxWidth(part.coerceAtLeast(.02f)).height(8.dp).clip(CircleShape)
++                                        .background(Brush.horizontalGradient(if (part >= 1f) listOf(NEmber, Color(0xFFFFC9A0)) else listOf(Color(0xFFC59A4F), NGoldHi))))
++                                }
++                                Text(if (usageOn) stringResource(R.string.rb_left_then, Wins.short((limitMs - usedToday).coerceAtLeast(0L))) else stringResource(R.string.rs_note_limit),
++                                    style = strong, color = NInk)
++                            }
++                        }
++                        else -> {
++                            Image(painterResource(R.drawable.unrot_3d_lock), contentDescription = null, modifier = Modifier.size(58.dp))
++                            Column(Modifier.weight(1f)) {
++                                Text(stringResource(R.string.rb_see).uppercase(), style = small, color = scheme.onSurfaceVariant)
++                                Text(stringResource(R.string.rb_stays_closed, appName), style = strong, color = NInk, modifier = Modifier.padding(top = 2.dp))
++                                Text(stringResource(R.string.rs_note_close), style = quiet, color = scheme.onSurfaceVariant)
++                            }
++                        }
+                     }
+                 }
+-                GoldWord(apps.firstOrNull { it.first == pkg }?.second ?: pkg) { haptics.tap(); picking = true }
+-                when (verb) {
+-                    0 -> GoldWord(stringResource(R.string.rs_for_seconds, seconds), enabled = waitApps.isEmpty()) {
+-                        haptics.tap(); seconds = WaitSeconds[(WaitSeconds.indexOf(seconds).coerceAtLeast(0) + 1) % WaitSeconds.size]
++            }
++        }
++        // What it should do: the three things this phone really does to an app.
++        item(key = "should") {
++            RuleLabel(stringResource(R.string.rb_should))
++            Row(Modifier.fillMaxWidth().coachTarget("rule-verb"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                listOf(Triple(0, R.drawable.unrot_3d_pause, R.string.rb_wait), Triple(1, R.drawable.unrot_3d_hourglass, R.string.rb_limit),
++                    Triple(2, R.drawable.unrot_3d_lock, R.string.rb_close)).forEach { (v, art, name) ->
++                    BuilderChip(stringResource(name), verb == v, Modifier.weight(1f), leading = { Image(painterResource(art), contentDescription = null, modifier = Modifier.size(24.dp)) }) {
++                        haptics.tap(); verb = v
+                     }
+-                    1 -> GoldWord(stringResource(R.string.rs_to_minutes, minutes)) {
+-                        haptics.tap(); minutes = LimitMinutes[(LimitMinutes.indexOf(minutes).coerceAtLeast(0) + 1) % LimitMinutes.size]
++                }
++            }
++        }
++        // Which app: the chosen one, one more to switch to, and the whole list behind the plus.
++        item(key = "for") {
++            RuleLabel(stringResource(R.string.rb_for))
++            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                (listOf(pkg) + apps.map { it.first }.filter { it != pkg }.take(1)).forEach { p ->
++                    BuilderChip(apps.firstOrNull { it.first == p }?.second ?: p, p == pkg, Modifier.weight(1f), leading = { AppIcon(p, size = 24.dp) }) {
++                        haptics.tap(); pkg = p; minutes = state.appLimit(p) ?: minutes
+                     }
+-                    else -> GoldWord(stringResource(R.string.rs_all_day), enabled = false) { }
+                 }
+-                Text(".", style = serif, color = NInk)
++                val more = stringResource(R.string.rs_pick_app)
++                BuilderChip("+", false, Modifier.width(52.dp).semantics { contentDescription = more }) { haptics.tap(); picking = true }
+             }
+         }
+-        // What the rule does to today, from this phone's own count.
+-        if (verb == 1 && usageOn) item(key = "preview") {
+-            val part = grow((usedToday / (minutes * 60_000f)).coerceIn(0f, 1f), 150)
+-            Column(Modifier.padding(top = 26.dp)) {
+-                Text(stringResource(R.string.rs_used_today, Wins.short(usedToday), Wins.short(minutes * 60_000L)),
+-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+-                Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(10.dp).clip(CircleShape).background(Color.White.copy(alpha = .08f))) {
+-                    Box(Modifier.fillMaxWidth(part.coerceAtLeast(.02f)).height(10.dp).clip(CircleShape)
+-                        .background(Brush.horizontalGradient(if (part >= 1f) listOf(NEmber, Color(0xFFFFC9A0)) else listOf(Color(0xFFC59A4F), NGoldHi))))
++        // How long: stones, as on Focus. A wait is one setting for all the apps that wait, so it only changes with the first.
++        if (verb == 0) item(key = "wait") {
++            RuleLabel(stringResource(R.string.rb_wait))
++            Row(Modifier.fillMaxWidth().alpha(if (waitApps.isEmpty()) 1f else .45f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                WaitSeconds.forEach { s ->
++                    BuilderChip(stringResource(R.string.rb_secs, s), seconds == s, Modifier.weight(1f), enabled = waitApps.isEmpty()) { haptics.tap(); seconds = s }
++                }
++            }
++            if (waitApps.isEmpty()) {
++                val shape = RoundedCornerShape(16.dp)
++                Row(Modifier.padding(top = 10.dp).fillMaxWidth().clip(shape).background(scheme.surfaceContainer).border(1.dp, Color.White.copy(alpha = .08f), shape)
++                    .toggleable(value = grows, role = Role.Switch) { haptics.toggle(it); grows = it }.padding(horizontal = 14.dp, vertical = 6.dp),
++                    verticalAlignment = Alignment.CenterVertically) {
++                    Text(stringResource(R.string.rb_grows), style = MaterialTheme.typography.titleSmall, color = NInk, modifier = Modifier.weight(1f))
++                    androidx.compose.material3.Switch(checked = grows, onCheckedChange = null)
++                }
++            } else Text(stringResource(R.string.rb_shared), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
++                modifier = Modifier.padding(start = 4.dp, top = 8.dp))
++        }
++        if (verb == 1) item(key = "limit") {
++            RuleLabel(stringResource(R.string.rb_a_day))
++            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++                LimitMinutes.forEach { m ->
++                    BuilderChip(stringResource(R.string.rb_mins, m), minutes == m, Modifier.weight(1f)) { haptics.tap(); minutes = m }
+                 }
+             }
+         }
+         if (verb == 2) item(key = "hours") {
+             Text(stringResource(R.string.rs_hours), style = MaterialTheme.typography.labelLarge, color = NGold,
+-                modifier = Modifier.padding(top = 20.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { onOpen("schedule") }.padding(vertical = 8.dp))
++                modifier = Modifier.padding(top = 14.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { onOpen("schedule") }.padding(vertical = 8.dp, horizontal = 4.dp))
+         }
+     }
+-
+-    if (!picking) UnrotCoach("new-rule", listOf(CoachHint("rule-verb", R.string.co_word_t, R.string.co_word_b)))
+     }
+ 
+     if (picking) GlassSheet(onDismiss = { picking = false }) {
+@@ -322,7 +414,7 @@ private fun CloseGlassBody(state: HisnState, onBack: () -> Unit, onOpen: (String
+             ) {
+                 haptics.confirm()
+                 when {
+-                    all && usageOn -> onOpen("yourday")
++                    all && usageOn && !PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.YOUR_DAY) -> onOpen("yourday")
+                     all -> onBack()
+                     else -> panes.first { !it.on }.fix()
+                 }
+@@ -529,8 +621,8 @@ private fun RowScope.DayTile(dot: Color, label: String, ms: Long) {
+         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
+             val big = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 34.sp, fontWeight = FontWeight.Normal)
+             val unit = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+-            if (minutes >= 60) { Text("${minutes / 60}", style = big); Text("h", style = unit, modifier = Modifier.padding(start = 2.dp, end = 6.dp, bottom = 5.dp)) }
+-            Text("${minutes % 60}", style = big); Text("m", style = unit, modifier = Modifier.padding(start = 2.dp, bottom = 5.dp))
++            if (minutes >= 60) { Text("${minutes / 60}", style = big); Text(lang("h", "Std."), style = unit, modifier = Modifier.padding(start = 2.dp, end = 6.dp, bottom = 5.dp)) }
++            Text("${minutes % 60}", style = big); Text(lang("m", "Min."), style = unit, modifier = Modifier.padding(start = 2.dp, bottom = 5.dp))
+         }
+     }
+ }
+@@ -538,13 +630,18 @@ private fun RowScope.DayTile(dot: Color, label: String, ms: Long) {
+ /** The row on Progress that opens today's page. */
+ @Composable
+ internal fun UnrotYourDayRow(onClick: () -> Unit) {
+-    UnrotRow(R.drawable.unrot_3d_chart, stringResource(R.string.yd_title), stringResource(R.string.yd_open), onClick = onClick)
++    val context = LocalContext.current
++    val locked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.YOUR_DAY) }
++    Box {
++        UnrotRow(R.drawable.unrot_3d_chart, stringResource(R.string.yd_title), stringResource(R.string.yd_open), onClick = onClick)
++        if (locked) PlusKeyBadge(Modifier.align(Alignment.CenterEnd).padding(end = 44.dp))
++    }
+ }
+ 
+ // These pages are painted for the Onyx room (light inks, lit cards), so they keep it when the phone is in light mode.
+ 
+ @Composable
+-internal fun UnrotSeedBoxPage(state: HisnState, onBack: () -> Unit) = UnrotNight { TreeSeedBoxBody(state, onBack) }
++internal fun UnrotSeedBoxPage(state: HisnState, onBack: () -> Unit) = UnrotNight { UnrotSeedBoxPremium(state, onBack) }
+ 
+ @Composable
+ internal fun UnrotRuleSentencePage(state: HisnState, startApp: String?, onBack: () -> Unit, onOpen: (String) -> Unit) =
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotPremium.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotPremium.kt
+index 6347fa59..4d7830b7 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotPremium.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotPremium.kt
+@@ -9,6 +9,15 @@ import androidx.compose.animation.core.animateFloat
+ import androidx.compose.animation.core.infiniteRepeatable
+ import androidx.compose.animation.core.rememberInfiniteTransition
+ import androidx.compose.animation.core.tween
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.gestures.detectTapGestures
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.onClick
++import androidx.compose.ui.semantics.role
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+@@ -269,7 +278,10 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
+     val haptics = rememberHisnHaptics()
+     val scope = rememberCoroutineScope()
+     val t = remember { Animatable(0f) }
+-    LaunchedEffect(Unit) { t.animateTo(1f, tween(CEREMONY_MS, easing = LinearEasing)) }
++    // Before it plays: "Last night's tree is waiting." under a lamp, until the person holds Lift
++    // (the 2 Dec morning ritual, as the iPhone app does it). Tapping elsewhere does nothing yet.
++    var waiting by remember { mutableStateOf(!skipMorningWait) }
++    LaunchedEffect(waiting) { if (!waiting) t.animateTo(1f, tween(CEREMONY_MS, easing = LinearEasing)) }
+     LaunchedEffect(Unit) {
+         var landed = false; var seeded = false
+         snapshotFlow { t.value }.collect { v ->
+@@ -286,7 +298,7 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
+     val msg1 = if (yesterday.dry) stringResource(R.string.up3_cer_dry) else stringResource(R.string.up3_cer_planted, forest.planted)
+     val kicker = if (!yesterday.dry && yesterday.great) stringResource(R.string.tr_great_kicker) else null
+     val msg2 = stringResource(R.string.tr_title_seed)
+-    val line = if (stage <= 0) kindName + " · " + stringResource(treeNextName(0), treeHourWords(context, TreeRuns.stageHour(1))).replaceFirstChar { it.lowercase(locale) }
++    val line = if (stage <= 0) kindName + " · " + stringResource(treeNextName(0), treeHourWords(context, TreeRuns.stageHour(1))).lowerFirstInSentence(locale)
+         else treePlaqueWords(stage, forest.todayKind, forest.todayDry)
+     val quiet = when {
+         yesterday.dry && forest.planted > 0 -> pluralStringResource(R.plurals.tr_willow_kept, forest.planted, forest.planted)
+@@ -309,8 +321,17 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
+                     val c = Offset(size.width / 2f, size.height * .5f)
+                     drawCircle(Brush.radialGradient(listOf(PGold.copy(alpha = .16f), Color.Transparent), center = c, radius = size.width * .8f), size.width * .8f, c)
+                 }
+-                .clickable(interactionSource = tap, indication = null) { if (t.value < 1f) skip() }
++                .clickable(interactionSource = tap, indication = null) { if (!waiting && t.value < 1f) skip() }
+         ) {
++            // The lamp over the glass while it waits.
++            val lampA by androidx.compose.animation.core.animateFloatAsState(if (waiting) 1f else 0f, tween(700), label = "lamp")
++            if (lampA > 0f) Canvas(Modifier.fillMaxSize()) {
++                val w = size.width; val h = size.height
++                val beam = androidx.compose.ui.graphics.Path().apply {
++                    moveTo(w * .36f, 0f); lineTo(w * .64f, 0f); lineTo(w * .98f, h * .62f); lineTo(w * .02f, h * .62f); close()
++                }
++                drawPath(beam, Brush.verticalGradient(listOf(PGoldHi.copy(alpha = .13f * lampA), Color.Transparent), endY = h * .62f))
++            }
+             BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+                 val w = maxWidth; val h = maxHeight
+                 val hillW = w - 28.dp
+@@ -321,7 +342,8 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
+                 val jarTop = titleTop + 62.dp
+                 val jarLeft = (w - jar) / 2
+                 val side = jar * .44f
+-                val seedSide = jar * .30f
++                // today's tree at its stage, each kind its own (seed, sprout, sapling, young), on the grown trees' disc
++                val seedSide = jar * treeStageSize(stage, forest.todayDry)
+                 val v = t.value
+                 // where the rising tree lands on the hill, and how small it is there
+                 val landSide = hillH * .42f
+@@ -345,6 +367,22 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
+                             })
+                 }
+ 
++                // While it waits: the morning words where the hill will come.
++                val waitA by androidx.compose.animation.core.animateFloatAsState(if (waiting) 1f else 0f, tween(500), label = "wait")
++                if (waitA > 0f) Column(Modifier.fillMaxWidth().offset(y = hillTop + 22.dp).padding(horizontal = 24.dp).graphicsLayer { alpha = waitA },
++                    horizontalAlignment = Alignment.CenterHorizontally) {
++                    Text(stringResource(R.string.bp_morning_eyebrow).uppercase(locale),
++                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.4.sp, fontSize = 12.sp), color = Color(0xFFA9A399))
++                    Text(
++                        androidx.compose.ui.text.buildAnnotatedString {
++                            append(stringResource(R.string.bp_morning_a)); append("\n")
++                            pushStyle(androidx.compose.ui.text.SpanStyle(color = PGoldHi)); append(stringResource(R.string.bp_morning_b)); pop()
++                        },
++                        style = MaterialTheme.typography.headlineMedium.storySerif().copy(fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Normal),
++                        color = Color(0xFFF5F1E9), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() }
++                    )
++                }
++
+                 // The words between the hill and the glass.
+                 Column(Modifier.fillMaxWidth().offset(y = titleTop).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                     Box(contentAlignment = Alignment.TopCenter) {
+@@ -376,7 +414,7 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
+                     if (rise <= 0f) Image(bitmap = treeBitmap, contentDescription = null,
+                         modifier = Modifier.offset(x = (jar - side) / 2, y = jar * .715f - side * .93f).requiredSize(side).graphicsLayer { alpha = goneA })
+                     val seedA = win(v, .58f, SEED_AT)
+-                    Image(painterResource(R.drawable.unrot_tree_soil), contentDescription = null,
++                    Image(painterResource(treeStageArt(stage, forest.todayKind, forest.todayDry)), contentDescription = null,
+                         modifier = Modifier.offset(x = (jar - seedSide) / 2, y = jar * .715f - seedSide * .93f).requiredSize(seedSide)
+                             .graphicsLayer { alpha = seedA; if (!reduce) translationY = (1f - seedA) * -150.dp.toPx() })
+                     val lid = if (reduce) 0f else win(v, .08f, .18f) - win(v, .62f, .72f)
+@@ -405,6 +443,12 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
+                         textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                 }
+ 
++                // Lift: hold the ring and the glass rises. With Reduce Motion a tap is enough.
++                if (waitA > 0f) Box(Modifier.fillMaxWidth().offset(y = jarTop + jar + 18.dp).graphicsLayer { alpha = waitA },
++                    contentAlignment = Alignment.Center) {
++                    MorningLiftRing(reduce) { haptics.confirm(); waiting = false }
++                }
++
+                 // Start today: the one gold button, there once the seed is in.
+                 val buttonA = win(v, .74f, .84f)
+                 UnrotGoldButton(stringResource(R.string.tr_willow_start),
+@@ -415,6 +459,42 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
+     }
+ }
+ 
++/** Shots and tests may skip the morning's wait (UnlureMockShots). */
++internal var skipMorningWait = false
++
++/** The Lift ring: a gold ring that fills while held (about a second), then lifts the glass. */
++@Composable
++private fun MorningLiftRing(reduce: Boolean, onLift: () -> Unit) {
++    val fill = remember { Animatable(0f) }
++    val scope = rememberCoroutineScope()
++    val label = stringResource(R.string.bp_morning_lift)
++    Box(
++        Modifier.size(84.dp).clip(CircleShape)
++            .background(Brush.radialGradient(listOf(PGold.copy(alpha = .16f), Color(0x22000000))))
++            .semantics { role = androidx.compose.ui.semantics.Role.Button; contentDescription = label
++                onClick(label) { onLift(); true } }
++            .pointerInput(reduce) {
++                detectTapGestures(
++                    onTap = { if (reduce) onLift() },
++                    onPress = {
++                        if (reduce) return@detectTapGestures
++                        val run = scope.launch { fill.animateTo(1f, tween(((1f - fill.value) * 900).toInt().coerceAtLeast(1), easing = LinearEasing)); onLift() }
++                        val released = tryAwaitRelease()
++                        if (fill.value < 1f) { run.cancel(); scope.launch { fill.animateTo(0f, tween(250)) } }
++                        if (!released) run.cancel()
++                    }
++                )
++            }
++            .drawBehind {
++                val w = 2.dp.toPx(); val at = Offset(w / 2, w / 2); val sz = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
++                drawArc(PGold.copy(alpha = .55f), 0f, 360f, false, at, sz, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
++                if (fill.value > 0f) drawArc(PGoldHi, -90f, 360f * fill.value, false, at, sz,
++                    style = androidx.compose.ui.graphics.drawscope.Stroke(w * 2f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
++            },
++        contentAlignment = Alignment.Center
++    ) { Text(label, style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 19.sp, fontWeight = FontWeight.Normal), color = Color(0xFFF5F1E9)) }
++}
++
+ // ───────────────────────── The widget's glass ─────────────────────────
+ 
+ /**
+@@ -495,7 +575,7 @@ internal fun UnrotFullTreeReached(kind: String, great: Boolean, inARow: Int, pla
+     val pop = remember { Animatable(if (reduce) 1f else 0f) }
+     LaunchedEffect(Unit) { if (!reduce) pop.animateTo(1f, tween(1300, easing = FastOutSlowInEasing)) }
+     val gold = Color(0xFFE7C684); val goldHi = Color(0xFFF8E8C0); val goldLo = Color(0xFFA57F3E)
+-    val name = treePlaqueWords(TreeRuns.LAST_STAGE, kind, false).lowercase(appLocale())
++    val name = treePlaqueWords(TreeRuns.LAST_STAGE, kind, false).lowerInSentence(appLocale())
+     androidx.compose.ui.window.Dialog(
+         onDismissRequest = onDismiss,
+         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotProgress.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotProgress.kt
+index 2087cead..5f780865 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotProgress.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotProgress.kt
+@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.selection.selectable
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material.icons.Icons
+@@ -86,11 +87,11 @@ import kotlinx.coroutines.withContext
+ private val Good = Color(0xFF3F8A5A)
+ private val Bad = Color(0xFFD2543A)
+ 
+-/** The language the app is really showing: Arabic or English, never the phone's third language. */
++/** The language the app is really showing: Arabic, German (Unlure) or English, never a language it has no words for. */
+ @Composable
+ internal fun appLocale(): Locale {
+     val system = androidx.core.os.ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
+-    return if (system?.language == "ar") system else Locale.ENGLISH
++    return shownLocale(system)
+ }
+ 
+ private fun dur(ms: Long): String = Usage.formatDuration(kotlin.math.abs(ms))
+@@ -146,6 +147,148 @@ private fun timeDelta(diff: Long): Pair<String, Boolean>? =
+ 
+ @Composable
+ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (String) -> Unit) {
++    // The premium Forest (UnrotForestPremium.kt, 13 Dec 2026); the tab as it was is UnrotProgressClassic below.
++    UnrotForestTab(state, padding, onOpen)
++}
++
++/**
++ * Look deeper (design/unlure-forest-ux-2026-12-13, Deeper board): everything the Forest tab used
++ * to unfold, nothing dropped, in short tabs: the week (with its 7 days / 30 days / All switch and
++ * its key), the apps, what helps, the hard hours, what came back, and Your day (with its key).
++ */
++@Composable
++internal fun UnrotLookDeeperPage(state: HisnState, onBack: () -> Unit, onOpen: (String) -> Unit) {
++    val context = LocalContext.current
++    var resumes by remember { mutableIntStateOf(0) }
++    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
++    val usageOn = remember(resumes) { Usage.hasAccess(context) }
++    val apps by produceState<Set<String>?>(null, resumes, state.blockedApps.size, state.appLimits.size) {
++        value = withContext(Dispatchers.IO) { FeedHistories.feedApps(context, state) }
++    }
++    val ruled by produceState<Set<String>>(emptySet(), resumes, state.blockedApps.size, state.appLimits.size, state.shortVideos.on) {
++        value = withContext(Dispatchers.IO) { FeedHistories.ruledApps(context, state) }
++    }
++    val history by produceState<FeedHistory?>(null, resumes, apps, usageOn) {
++        if (!usageOn) { value = null; return@produceState }
++        val feeds = apps ?: return@produceState
++        value = withContext(Dispatchers.IO) { FeedHistories.read(context, feeds, fresh = resumes > 1) }
++    }
++    val today = LocalDate.now()
++    val steps = remember(resumes) { StepIns.range(context, today.minusDays(6), today) }
++    val goals = remember(resumes) { UnrotAnswers.goals(context) }
++    val onDay = { date: LocalDate -> onOpen("progress:day:${date.toEpochDay()}") }
++    val wins by produceState<WinsSummary?>(null, resumes, usageOn, state.personal.day) {
++        value = if (!usageOn) null else withContext(Dispatchers.IO) { runCatching { Wins.read(context, state) }.getOrNull() }
++    }
++    var range by rememberSaveable { mutableIntStateOf(0) }
++    var keyFor by remember { mutableStateOf<app.hisn.core.PlusGate.Feature?>(null) }
++    PlusKeySheet(keyFor) { keyFor = null }
++    val yourDay = state.permissions["usage"] == true
++    val tabs = listOfNotNull(
++        stringResource(R.string.pr_week), stringResource(R.string.fr4_tab_apps), stringResource(R.string.fr4_tab_helps),
++        stringResource(R.string.fr4_tab_hours), stringResource(R.string.fr4_tab_back), if (yourDay) stringResource(R.string.fr4_tab_your_day) else null
++    )
++    var tab by rememberSaveable { mutableIntStateOf(0) }
++    val current = tab.coerceIn(0, tabs.lastIndex)
++    val peak = state.personal.peakStart >= 0
++    UnrotPage(back = stringResource(R.string.tab_forest), title = stringResource(R.string.fr4_look_deeper), sub = null, onBack = onBack) {
++        item(key = "tabs") { DeeperTabs(tabs, current) { tab = it } }
++        when (current) {
++            0 -> {
++                wins?.let { w ->
++                    deeper("range") {
++                        val historyLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.LONG_HISTORY) }
++                        ProgressRangeSwitch(range, lockedFrom = if (historyLocked) 1 else Int.MAX_VALUE) {
++                            if (it > 0 && historyLocked) keyFor = app.hisn.core.PlusGate.Feature.LONG_HISTORY else range = it
++                        }
++                    }
++                    deeper("week-card") {
++                        when (range) {
++                            0 -> UnrotWeekCard(w)
++                            1 -> UnrotRangeCard(w, 30, stringResource(R.string.pr_month))
++                            else -> UnrotRangeCard(w, 0, stringResource(R.string.pr_all))
++                        }
++                    }
++                }
++                deeper("q1") { Question(1, R.string.pq_week) }
++                deeper("q1-body") { if (!usageOn) UsageInvite { state.openPermission("usage") } else WeekQuestion(history, onDay) }
++            }
++            1 -> {
++                if (usageOn) {
++                    deeper("q2") { Question(2, R.string.pq_where) }
++                    deeper("q2-body") { AppsQuestion(history, ruled) }
++                } else deeper("apps-invite") { UsageInvite { state.openPermission("usage") } }
++                deeper("went-to") { UnrotWentToCard() }
++            }
++            2 -> {
++                deeper("q3") { Question(3, R.string.pq_helping) }
++                deeper("q3-body") { HelpingQuestion(history, steps) }
++                deeper("analytics-top") { UnrotAnalyticsTop(wins, state.personal.day, steps) }
++            }
++            3 -> {
++                if (peak || history != null) {
++                    deeper("q4") { Question(4, R.string.pq_hardest) }
++                    deeper("q4-body") { if (peak) HardHoursCard(state) else history?.let { FeedHoursCard(it) } }
++                } else if (!usageOn) deeper("hours-invite") { UsageInvite { state.openPermission("usage") } }
++            }
++            4 -> {
++                wins?.let { w ->
++                    if (!w.heavier) deeper("hero") { UnrotProgressHero(w) }
++                    deeper("wins") {
++                        if (w.heavier) UnrotHeavyCard(w, state, resumes, onOpen, onChanged = { resumes++ })
++                        else UnrotWinsSection(w, onShare = { shareWinsCard(context, w) })
++                    }
++                    deeper("spread") { UnrotSpreadCard(w) }
++                }
++                deeper("kept") { UnrotKeptOutCard(state, resumes) }
++                deeper("q5") { Question(5, R.string.pq_back) }
++                deeper("q5-body") { GoalsQuestion(history, goals, state.blockedLookups, onEdit = { onOpen("personal") }) }
++            }
++            else -> deeper("your-day") {
++                UnrotYourDayRow { if (PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.YOUR_DAY)) keyFor = app.hisn.core.PlusGate.Feature.YOUR_DAY else onOpen("yourday") }
++            }
++        }
++        deeper("private") {
++            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
++                Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
++                Spacer(Modifier.width(6.dp))
++                Text(stringResource(R.string.pp_private), style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
++            }
++        }
++    }
++}
++
++/** One block of Look deeper, with the old tab's spacing above it. */
++private fun androidx.compose.foundation.lazy.LazyListScope.deeper(key: String, content: @Composable () -> Unit) =
++    item(key = key) { Box(Modifier.padding(top = 10.dp)) { content() } }
++
++/** Look deeper's tabs: short gold chips that wrap. */
++@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
++@Composable
++private fun DeeperTabs(tabs: List<String>, current: Int, onPick: (Int) -> Unit) {
++    val haptics = rememberHisnHaptics()
++    androidx.compose.foundation.layout.FlowRow(
++        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
++        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
++    ) {
++        tabs.forEachIndexed { i, label ->
++            val on = i == current
++            Box(
++                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) Color(0xFFE7C684) else Color(0xFF1A1A1C))
++                    .selectable(selected = on, role = Role.Tab) { haptics.tick(); onPick(i) }.padding(horizontal = 14.dp),
++                contentAlignment = Alignment.Center
++            ) {
++                Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (on) Color(0xFF1A1408) else Color(0xFFB9AE9A))
++            }
++        }
++    }
++}
++
++/** The Forest tab as it was before the premium pass (13 Dec 2026), kept compiled until the owner has seen the new one. */
++@Suppress("unused")
++@Composable
++internal fun UnrotProgressClassic(state: HisnState, padding: PaddingValues, onOpen: (String) -> Unit) {
+     val context = LocalContext.current
+     var resumes by remember { mutableIntStateOf(0) }
+     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
+@@ -173,6 +316,8 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
+     // The forest: every tree that left the glass, and every clean day (UnrotTrees.kt, TreeRuns).
+     val forest = remember(resumes, GlassUi.version.intValue, state.personal.day) { UnrotTrees.read(context, state.personal.day) }
+     var range by rememberSaveable { mutableIntStateOf(0) }
++    var keyFor by remember { mutableStateOf<app.hisn.core.PlusGate.Feature?>(null) }
++    PlusKeySheet(keyFor) { keyFor = null }
+     var help by rememberSaveable { mutableStateOf(false) }
+     if (help) ProgressExplainerSheet(onDismiss = { help = false })
+     LazyColumn(
+@@ -204,7 +349,12 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
+         item(key = "earned") { UnrotTreeEarned(forest) }
+         // The week and the gauge, unfolded right under the counts (BEST-OF-BOTH 10).
+         wins?.let { w ->
+-            item(key = "range") { Box(Modifier.padding(top = 4.dp)) { ProgressRangeSwitch(range) { range = it } } }
++            item(key = "range") {
++                val historyLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.LONG_HISTORY) }
++                Box(Modifier.padding(top = 4.dp)) {
++                    ProgressRangeSwitch(range, lockedFrom = if (historyLocked) 1 else Int.MAX_VALUE) { if (it > 0 && historyLocked) keyFor = app.hisn.core.PlusGate.Feature.LONG_HISTORY else range = it }
++                }
++            }
+             item(key = "week-card") {
+                 when (range) {
+                     0 -> UnrotWeekCard(w)
+@@ -219,7 +369,7 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
+         item(key = "seedbox") {
+             UnrotSeedBoxRow(wins?.givenBackMs ?: app.hisn.android.GlassMoments.lastGiven(context)) { onOpen("seedbox") }
+         }
+-        if (state.permissions["usage"] == true) item(key = "your-day") { UnrotYourDayRow { onOpen("yourday") } }
++        if (state.permissions["usage"] == true) item(key = "your-day") { UnrotYourDayRow { if (PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.YOUR_DAY)) keyFor = app.hisn.core.PlusGate.Feature.YOUR_DAY else onOpen("yourday") } }
+         // Where the time went, once a few days have been given a purpose on Today.
+         item(key = "went-to") { UnrotWentToCard() }
+         wins?.let { w ->
+@@ -268,12 +418,17 @@ private fun WeekQuestion(history: FeedHistory?, onDay: (LocalDate) -> Unit) {
+     val haptics = rememberHisnHaptics()
+     var four by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+     val resources = LocalResources.current
++    // Four weeks is history past this week: it opens with the key on Free (PlusGate.LONG_HISTORY).
++    val context = LocalContext.current
++    val historyLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.LONG_HISTORY) }
++    var historyKey by remember { androidx.compose.runtime.mutableStateOf(false) }
++    PlusKeySheet(if (historyKey) app.hisn.core.PlusGate.Feature.LONG_HISTORY else null) { historyKey = false }
+     ProgressCard {
+         ConnectedChoice(
+             options = listOf(false, true),
+             selected = four,
+             label = { stringResource(if (it) R.string.pw_four else R.string.pw_this_week) },
+-            onSelect = { four = it }
++            onSelect = { if (it && historyLocked) historyKey = true else four = it }
+         )
+         Spacer(Modifier.height(8.dp))
+         if (history == null) {
+@@ -715,7 +870,7 @@ internal fun UnrotDayScreen(state: HisnState, epochDay: Long, onBack: () -> Unit
+     val title = when (day) {
+         today -> stringResource(R.string.pd_today)
+         today.minusDays(1) -> stringResource(R.string.pd_yesterday)
+-        else -> day.format(DateTimeFormatter.ofPattern("EEEE d MMM", locale))
++        else -> day.format(DateTimeFormatter.ofPattern(datePattern("EEEE d MMM"), locale))
+     }
+     val h0 = history
+     val index0 = h0?.index(day) ?: -1
+@@ -947,25 +1102,9 @@ internal fun UnrotTreeEarned(forest: app.hisn.core.TreeRuns.Forest) {
+     val colors = MaterialTheme.colorScheme
+     val gold = colors.primary
+     val grey = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) }
+-    // The longest run of clean days the forest has ever had, today's run included.
+-    val best = remember(forest) {
+-        var run = 0; var top = 0; var last = Long.MIN_VALUE
+-        forest.trees.sortedBy { it.day }.forEach { t ->
+-            run = if (t.dry) 0 else if (last != Long.MIN_VALUE && t.day == last + 1) run + 1 else 1
+-            if (t.dry) run = 0
+-            last = t.day; top = maxOf(top, run)
+-        }
+-        maxOf(top, forest.inARow)
+-    }
+-    val firstTree = forest.planted > 0 || forest.trees.any { !it.dry }
+-    val medals = listOf(
+-        Triple(firstTree, R.drawable.unrot_3d_leaf, stringResource(R.string.bo_earned_first)),
+-        Triple(best >= 7, R.drawable.unrot_3d_medal, pluralStringResource(R.plurals.bo_earned_row, 7, 7)),
+-        Triple(best >= 14, R.drawable.unrot_3d_trophy, pluralStringResource(R.plurals.bo_earned_row, 14, 14)),
+-        Triple(best >= 30, R.drawable.unrot_3d_star, pluralStringResource(R.plurals.bo_earned_row, 30, 30)),
+-        Triple(forest.sealedTrees > 0, R.drawable.unrot_3d_sun, stringResource(R.string.bo_earned_gold)),
+-        Triple(forest.greatTrees > 0, R.drawable.unrot_tree_gold, stringResource(R.string.bo_earned_great))
+-    )
++    // The nine prizes, from the same rule as the Forest tab and the Prizes page (ForestPrizes).
++    val prizes = remember(forest) { app.hisn.core.ForestPrizes.of(forest) }
++    val medals = prizes.map { p -> Triple(p.earned, prizeArt(p.kind), prizeName(p.kind)) }
+     val yes = stringResource(R.string.bo_earned_yes)
+     val notYet = stringResource(R.string.bo_earned_not_yet)
+     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+@@ -984,7 +1123,7 @@ internal fun UnrotTreeEarned(forest: app.hisn.core.TreeRuns.Forest) {
+                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
+                     ) {
+                         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), contentDescription = null, colorFilter = if (won) null else grey,
+-                            modifier = Modifier.size(40.dp).graphicsLayer { alpha = if (won) 1f else .4f })
++                            modifier = Modifier.size(48.dp).graphicsLayer { alpha = if (won) 1f else .4f })
+                         Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                             textAlign = TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                             color = if (won) colors.onSurface else colors.onSurfaceVariant.copy(alpha = .6f))
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTrees.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTrees.kt
+index 6f099991..a4fa7763 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTrees.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTrees.kt
+@@ -356,20 +356,34 @@ internal fun treeNextName(stage: Int): Int = when (stage.coerceIn(0, TreeRuns.LA
+     else -> R.string.tr_next_full
+ }
+ 
+-/** The painting of a day's tree at a stage: soil with a seed, the sapling while it grows, then its own kind; dry when it dried. */
++/**
++ * The painting of a day's tree at a stage (design/unlure-forest-ux-2026-12-13): every kind grows
++ * its own way, from its seed (an acorn, a pine cone, a maple key…) through sprout, sapling and young
++ * tree to its own grown tree; dry when it dried. All stages share the grown trees' grass disc.
++ */
+ internal fun treeStageArt(stage: Int, kind: String, dry: Boolean): Int = when {
+     dry -> R.drawable.unrot_tree_dry
+-    stage <= 0 -> R.drawable.unrot_tree_soil
+-    stage < TreeRuns.LAST_STAGE -> R.drawable.unrot_tree_sapling
+-    else -> treeKindArt(kind)
++    stage >= TreeRuns.LAST_STAGE -> treeKindArt(kind)
++    else -> treeGrowArt(kind)[stage.coerceAtLeast(0)]
+ }
+ 
+-/** How big today's tree stands in the jar, as a share of the jar: it grows through the day. */
+-internal fun treeStageSize(stage: Int, dry: Boolean): Float = when {
+-    dry -> .40f
+-    else -> when (stage.coerceIn(0, TreeRuns.LAST_STAGE)) { 0 -> .30f; 1 -> .26f; 2 -> .32f; 3 -> .38f; else -> .44f }
++/** A kind's seed, sprout, sapling and young tree. */
++private fun treeGrowArt(kind: String): IntArray = when (kind) {
++    "pine" -> intArrayOf(R.drawable.unrot_tree_pine_seed, R.drawable.unrot_tree_pine_sprout, R.drawable.unrot_tree_pine_sapling, R.drawable.unrot_tree_pine_young)
++    "cherry" -> intArrayOf(R.drawable.unrot_tree_cherry_seed, R.drawable.unrot_tree_cherry_sprout, R.drawable.unrot_tree_cherry_sapling, R.drawable.unrot_tree_cherry_young)
++    "maple" -> intArrayOf(R.drawable.unrot_tree_maple_seed, R.drawable.unrot_tree_maple_sprout, R.drawable.unrot_tree_maple_sapling, R.drawable.unrot_tree_maple_young)
++    "olive" -> intArrayOf(R.drawable.unrot_tree_olive_seed, R.drawable.unrot_tree_olive_sprout, R.drawable.unrot_tree_olive_sapling, R.drawable.unrot_tree_olive_young)
++    "lemon" -> intArrayOf(R.drawable.unrot_tree_lemon_seed, R.drawable.unrot_tree_lemon_sprout, R.drawable.unrot_tree_lemon_sapling, R.drawable.unrot_tree_lemon_young)
++    TreeRuns.WILLOW -> intArrayOf(R.drawable.unrot_tree_willow_seed, R.drawable.unrot_tree_willow_sprout, R.drawable.unrot_tree_willow_sapling, R.drawable.unrot_tree_willow_young)
++    else -> intArrayOf(R.drawable.unrot_tree_oak_seed, R.drawable.unrot_tree_oak_sprout, R.drawable.unrot_tree_oak_sapling, R.drawable.unrot_tree_oak_young)
+ }
+ 
++/**
++ * How big today's tree stands in the jar, as a share of the jar. Every stage's painting stands on
++ * the same grass disc as the grown tree, so the size stays put and the plant grows in the picture.
++ */
++internal fun treeStageSize(stage: Int, dry: Boolean): Float = if (dry) .40f else .44f
++
+ /**
+  * The tree's size right now: it grows a little every minute, from this stage's size toward the
+  * next one's, so nothing jumps when a stage arrives. [minute] is the minute of the day.
+@@ -390,7 +404,7 @@ internal fun treeLiveSize(stage: Int, minute: Int, dayEndHour: Int, dry: Boolean
+ @Composable
+ internal fun treePlaqueWords(stage: Int, kind: String, dry: Boolean): String {
+     val locale = appLocale()
+-    val name = stringResource(treeKindName(kind)).lowercase(locale)
++    val name = stringResource(treeKindName(kind)).lowerInSentence(locale)
+     val words = when {
+         dry -> stringResource(R.string.tr_plaque_dry, name)
+         else -> when (stage.coerceIn(0, TreeRuns.LAST_STAGE)) {
+@@ -410,6 +424,8 @@ internal fun treeHourWords(context: Context, hour: Int): String {
+     if (h == 0) return context.getString(R.string.tr_midnight)
+     val locale = androidx.core.os.ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: java.util.Locale.ENGLISH
+     val time = java.time.LocalTime.of(h, 0)
++    // German reads the hour as "21 Uhr" in every sentence it lands in ("um 21 Uhr").
++    if (isGermanUi()) return time.format(java.time.format.DateTimeFormatter.ofPattern("H 'Uhr'", java.util.Locale.GERMAN))
+     return if (android.text.format.DateFormat.is24HourFormat(context)) time.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", locale))
+         else time.format(java.time.format.DateTimeFormatter.ofPattern("h a", locale)).lowercase(locale)
+ }
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotWood.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotWood.kt
+index 3263bdef..34dbc3ee 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotWood.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotWood.kt
+@@ -154,7 +154,7 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
+     val wind = rememberInfiniteTransition(label = "wood-wind")
+     val phase by wind.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart), label = "p")
+     val locale = appLocale()
+-    val fmt = remember(locale) { DateTimeFormatter.ofPattern("EEE d MMM", locale) }
++    val fmt = remember(locale) { DateTimeFormatter.ofPattern(datePattern("EEE d MMM"), locale) }
+     val names = TreeKind.entries.associateWith { stringResource(it.label) }
+     val woodDesc = stringResource(R.string.wood_desc, treeCount, Wins.short(givenBackMs))
+     val art = rememberTreeArt()
+@@ -227,12 +227,12 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
+         ) {
+             Column(Modifier.weight(1f)) {
+                 if (givenBackMs > 0) {
+-                    val since = remember(day, locale) { java.time.LocalDate.now().minusDays((day - 1).coerceAtLeast(0).toLong()).format(DateTimeFormatter.ofPattern("d MMM", locale)) }
++                    val since = remember(day, locale) { java.time.LocalDate.now().minusDays((day - 1).coerceAtLeast(0).toLong()).format(DateTimeFormatter.ofPattern(datePattern("d MMM"), locale)) }
+                     Text(Wins.short(givenBackMs), style = MaterialTheme.typography.displayLarge.storySerif().copy(
+                         fontSize = 54.sp, lineHeight = 58.sp, fontWeight = FontWeight.Light,
+                         brush = Brush.verticalGradient(listOf(Color(0xFFFFF6DC), Color(0xFFF8E8C0), Color(0xFFE7C684)))),
+                         maxLines = 1, modifier = Modifier.semantics { heading() })
+-                    Text(stringResource(R.string.wins_given_since, since).replaceFirstChar { it.lowercase(locale) },
++                    Text(stringResource(R.string.wins_given_since, since).lowerFirstInSentence(locale),
+                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), color = Color.White, maxLines = 1)
+                 } else if (day <= 1) {
+                     // Day one: no total yet, so the page says what tonight brings.
+@@ -260,7 +260,7 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
+             }
+             // What that day's time was for, when the person said so on Today.
+             val purpose = Ahead.purpose(LocalContext.current, t.date)?.takeIf { it != Ahead.SKIP }
+-            val line = if (purpose != null) label + " " + stringResource(R.string.ah_tree_for, stringResource(UnrotAnswers.insteadTitle(purpose)).lowercase(locale)) else label
++            val line = if (purpose != null) label + " " + stringResource(R.string.ah_tree_for, stringResource(UnrotAnswers.insteadTitle(purpose)).lowerInSentence(locale)) else label
+             Text(line, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium,
+                 modifier = Modifier.padding(horizontal = 18.dp))
+         }
+@@ -427,12 +427,11 @@ internal fun UnrotForestCard(forest: app.hisn.core.TreeRuns.Forest, givenBackMs:
+         app.hisn.core.TreeRuns.WILLOW to ImageBitmap.imageResource(R.drawable.unrot_tree_willow)
+     )
+     val dryArt = ImageBitmap.imageResource(R.drawable.unrot_tree_dry)
+-    val saplingArt = ImageBitmap.imageResource(R.drawable.unrot_tree_sapling)
+-    val soilArt = ImageBitmap.imageResource(R.drawable.unrot_tree_soil)
+     val context = LocalContext.current
+     val locale = appLocale()
+     val rings = remember(forest, UnrotRings.version.intValue) { UnrotRings.count(context) }
+     val stage = remember(forest) { UnrotTrees.stage(context) }
++    val growingArt = ImageBitmap.imageResource(treeStageArt(stage, forest.todayKind, false))
+     var sheetFor by remember { mutableStateOf<TreeView?>(null) }
+     val places = remember(forest, stage, locale) {
+         val res = context.resources
+@@ -445,13 +444,13 @@ internal fun UnrotForestCard(forest: app.hisn.core.TreeRuns.Forest, givenBackMs:
+             val date = LocalDate.ofEpochDay(t.day)
+             ForestPlace(art, factor, date.dayOfMonth.toString(), treeLine(res, view, locale) + " · " + date.format(short), false, view)
+         }
++        // today's own kind at its stage: each kind's seed, sprout, sapling and young tree share the grown trees' disc
+         val nowArt = when {
+             forest.todayDry -> dryArt
+-            stage == 0 -> soilArt
+-            stage < app.hisn.core.TreeRuns.LAST_STAGE -> saplingArt
++            stage < app.hisn.core.TreeRuns.LAST_STAGE -> growingArt
+             else -> kinds[forest.todayKind] ?: kinds.getValue("oak")
+         }
+-        val nowFactor = when { forest.todayDry -> .82f; stage == 0 -> .55f; stage <= 2 -> .7f; stage == 3 -> .8f; else -> 1f }
++        val nowFactor = if (forest.todayDry) .82f else 1f
+         val today = currentTreeView(forest, stage)
+         finished + ForestPlace(nowArt, nowFactor, res.getString(R.string.tr_tree_now), treeLine(res, today, locale), true, today)
+     }
+@@ -634,7 +633,7 @@ internal fun ForestLevelTitle(planted: Int, onShare: (() -> Unit)? = null, onHel
+ 
+ /** "Lemon tree", "Dry cherry", "Young olive tree": a day's tree in words, outside composition. */
+ private fun treeLine(res: android.content.res.Resources, view: TreeView, locale: java.util.Locale): String {
+-    val name = res.getString(treeKindName(view.kind)).lowercase(locale)
++    val name = res.getString(treeKindName(view.kind)).lowerInSentence(locale)
+     val words = when {
+         view.dry -> res.getString(R.string.tr_plaque_dry, name)
+         else -> when (view.stage) {
+@@ -690,7 +689,7 @@ private fun ForestCalendar(forest: app.hisn.core.TreeRuns.Forest, stage: Int, mo
+         }
+         val lead = month.atDay(1).dayOfWeek.value - 1
+         val cells = lead + month.lengthOfMonth()
+-        val dates = DateTimeFormatter.ofPattern("EEEE d MMMM", locale)
++        val dates = DateTimeFormatter.ofPattern(datePattern("EEEE d MMMM"), locale)
+         val res = LocalContext.current.resources
+         for (row in 0 until (cells + 6) / 7) {
+             Row(Modifier.fillMaxWidth()) {
+diff --git a/android/test-core.sh b/android/test-core.sh
+index d705815e..53778c1c 100644
+--- a/android/test-core.sh
++++ b/android/test-core.sh
+@@ -14,7 +14,7 @@ hisn_test_output=$(mktemp -d "${TMPDIR:-/tmp}/hisn-core.XXXXXX")
+ # Test class files stay in a newly created temporary directory; no repo files are changed.
+ hisn_java_bin=${JAVA_HOME:+$JAVA_HOME/bin/}
+ "${hisn_java_bin}javac" -d "$hisn_test_output" core/src/main/java/app/hisn/core/*.java core/src/test/java/app/hisn/core/*.java
+-for hisn_test in TextFolding DeviceFamily OemGuide Hostname PersonalProfile AdultTldPolicy WordMatcher VisibleTextSample LabelScan GuardWindows VisualCadence VisualRetry AccessibilityGrant InterventionRepeat GuardHealth SetupGuide ProtectionReadiness PolicyVersion PolicyIdentity PolicyReceipt EvidenceAge DnsCheck HostDecision ProxiedHost AddressBarHost AddressBarQuery PageSearchBox SiteCheckInput Ed25519 SignedManifest RulePreview RuleDocument DomainPolicy DistractionSites SocialApps BrowserCanary BrowserCoverage DnsPolicy DnsUdpTruncation DnsExchange DnsTunnelProbe DnsTunnelTcpProbe DnsReplyGuard Ipv4DnsPacket Ipv4TcpPacket DnsTcpServer DnsTcpFallback DnsPacketKind Ipv6DnsPacket Ipv6TcpPacket EncryptedDnsProviders EncryptedDnsResolvers DnsHealth DnsNotice PolicyChangeError RemainingTime CommitmentClock DailyAppSchedule AppTimeLimit PauseTally PauseHours BreathPattern SetupPlan FeedWeek ScanScope ShortVideoSurfaces UninstallProtection ProtectionLock ManagedRestrictions AlwaysOnVpn BlockedAppSuspension GuardianPairing GuardianPolicy SafeSearch DnsPolicyRewrite BrowserAllowlist DomainListHash LayerWatch SeedFreshness SelfProtectionScreens VisualFrameGate VisualExecutionPolicy InspectionHealth VisualHealth VisualVerdictCache VisualRuntimeDeadline VisualDuty ResolverFailover UnderlyingNetwork SettingsIntegrity SavedSettings RestPeriod OpenWait PrivateBrowsing AdultApps ControlledBrowsers TunnelBrowsers AdultAppNames ContentBox PeopleRegions BlazeFace UncheckedArea GlassState GlassMood PlusGate Sayings PrayerTimes HijriTabular SkyClock StaySetup ReminderPlan ShieldVerdict GlassEvent HonestStart HabitDay GlassGrowth HardHour TreeRuns StreakFire StreakNight BookLines FocusPlan; do
++for hisn_test in TextFolding DeviceFamily OemGuide Hostname PersonalProfile AdultTldPolicy WordMatcher VisibleTextSample LabelScan GuardWindows VisualCadence VisualRetry AccessibilityGrant InterventionRepeat GuardHealth SetupGuide ProtectionReadiness PolicyVersion PolicyIdentity PolicyReceipt EvidenceAge DnsCheck HostDecision ProxiedHost AddressBarHost AddressBarQuery PageSearchBox SiteCheckInput Ed25519 SignedManifest RulePreview RuleDocument DomainPolicy DistractionSites SocialApps BrowserCanary BrowserCoverage DnsPolicy DnsUdpTruncation DnsExchange DnsTunnelProbe DnsTunnelTcpProbe DnsReplyGuard Ipv4DnsPacket Ipv4TcpPacket DnsTcpServer DnsTcpFallback DnsPacketKind Ipv6DnsPacket Ipv6TcpPacket EncryptedDnsProviders EncryptedDnsResolvers DnsHealth DnsNotice PolicyChangeError RemainingTime CommitmentClock DailyAppSchedule AppTimeLimit PauseTally PauseHours BreathPattern SetupPlan FeedWeek ScanScope ShortVideoSurfaces UninstallProtection ProtectionLock ManagedRestrictions AlwaysOnVpn BlockedAppSuspension GuardianPairing GuardianPolicy SafeSearch DnsPolicyRewrite BrowserAllowlist DomainListHash LayerWatch SeedFreshness SelfProtectionScreens VisualFrameGate VisualExecutionPolicy InspectionHealth VisualHealth VisualVerdictCache VisualRuntimeDeadline VisualDuty ResolverFailover UnderlyingNetwork SettingsIntegrity SavedSettings RestPeriod OpenWait PrivateBrowsing AdultApps ControlledBrowsers TunnelBrowsers AdultAppNames ContentBox PeopleRegions BlazeFace UncheckedArea GlassState GlassMood PlusGate Sayings PrayerTimes HijriTabular SkyClock StaySetup ReminderPlan ShieldVerdict GlassEvent HonestStart HabitDay GlassGrowth HardHour TreeRuns ForestPrizes ForestRange StreakFire StreakNight BookLines FocusPlan; do
+     "${hisn_java_bin}java" -cp "$hisn_test_output" "app.hisn.core.${hisn_test}Test"
+ done
+ # A test class that is not named above would compile and never run. Every file in the test
+@@ -44,12 +44,12 @@ done
+     app/src/main/java/app/hisn/android/FaceResultCache.java \
+     release-test/java/app/hisn/android/FaceResultCacheTest.java
+ "${hisn_java_bin}java" -cp "$hisn_test_output/face-cache" app.hisn.android.FaceResultCacheTest
+-# weight<TAB>language<TAB>phrase, the same subset AdultPolicyAssets loads (English, Arabic,
+-# Franco-Arabic "ar-latn" and the negative context).
++# weight<TAB>language<TAB>phrase, the same subset AdultPolicyAssets loads (TERM_LANGUAGES: English,
++# Arabic, Franco-Arabic "ar-latn", German, Spanish, French, Italian, Portuguese, and the negative context).
+ python3 - <<'PY' > "$hisn_test_output/adult-terms.tsv"
+ import json
+ data = json.load(open('../seed/terms.json'))
+-rules = [r for r in data['terms'] if r['l'] in ('en', 'ar', 'ar-latn')] + data['negatives']
++rules = [r for r in data['terms'] if r['l'] in ('en', 'ar', 'ar-latn', 'de', 'es', 'fr', 'it', 'pt')] + data['negatives']
+ for rule in rules:
+     assert not any(c in rule['t'] for c in '\r\n\t')
+     print(str(int(rule['w'])) + '\t' + rule.get('l', 'neg') + '\t' + rule['t'])
+@@ -57,6 +57,10 @@ PY
+ "${hisn_java_bin}java" -cp "$hisn_test_output" app.hisn.core.AdultTextPolicyTest "$hisn_test_output/adult-terms.tsv"
+ # Telegram's search box and channel titles, judged with the same signed terms.
+ "${hisn_java_bin}java" -cp "$hisn_test_output" app.hisn.core.TelegramSearchTest "$hisn_test_output/adult-terms.tsv"
++# The meaning judge: the same model file and reference numbers the browser extension asserts,
++# then words and meaning together on whole screens (IntentScreen).
++"${hisn_java_bin}java" -cp "$hisn_test_output" app.hisn.core.IntentModelTest ../extension/intent/intent.bin ../blocklist/terms/intent_cases.json
++"${hisn_java_bin}java" -cp "$hisn_test_output" app.hisn.core.IntentScreenTest ../extension/intent/intent.bin
+ # Hostname keyword fixture: the same signed terms, exemptions and shared cases the Mac and Chrome use.
+ python3 - <<'PY' > "$hisn_test_output/host-policy.tsv"
+ import json

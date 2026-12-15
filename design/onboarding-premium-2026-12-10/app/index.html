@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure — onboarding mockup (Dec 2026)</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap");
+
+/* ============ Unlure Onyx tokens (mirror of superwall/design/tokens.css) ============ */
+:root{
+  --color-page:#09090a;
+  --color-fg:#f5f1e9;
+  --color-fg-secondary:rgb(245 241 233 / .74);
+  --color-fg-tertiary:rgb(245 241 233 / .56);
+  --color-fg-muted:rgb(245 241 233 / .4);
+  --color-gold:#e7c684;
+  --color-gold-pale:#f3dfa8;
+  --color-gold-ink:#1c1404;
+  --color-cta-top:#f2d79c;
+  --color-cta-bottom:#dbb46a;
+  --color-stone-top:#202022;
+  --color-stone-bottom:#161617;
+  --color-stone-picked-top:#2e2718;
+  --color-stone-picked-bottom:#1e1a11;
+  --color-edge:rgb(245 241 233 / .1);
+  --color-lamp:rgb(255 240 210 / .1);
+  --font-serif:Fraunces,"Iowan Old Style",Georgia,serif;
+  --font-sans:"DM Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --radius-md:15px; --radius-lg:18px; --radius-cta:29px; --radius-full:999px; --radius-sm:6px;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--font-sans);
+  background:#060607;
+  color:var(--color-fg);
+  -webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100dvh;padding:28px 16px;gap:18px;
+}
+button{cursor:pointer;font-family:inherit}
+:focus-visible{outline:2px solid var(--color-gold);outline-offset:2px;border-radius:4px}
+
+/* ============ Mockup chrome (not part of the design under review) ============ */
+.chrome-head{display:flex;align-items:center;gap:14px;color:var(--color-fg-muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.chrome-head b{color:var(--color-fg-tertiary);font-weight:500;letter-spacing:.04em;text-transform:none}
+.chrome-nav{display:flex;align-items:center;gap:14px}
+.chrome-btn{
+  width:38px;height:38px;border-radius:var(--radius-full);
+  border:1px solid var(--color-edge);background:transparent;color:var(--color-fg-secondary);
+  font-size:16px;display:grid;place-items:center;transition:all .15s var(--ease-out);
+}
+.chrome-btn:hover:not(:disabled){border-color:rgb(245 241 233/.3);color:var(--color-fg)}
+.chrome-btn:disabled{opacity:.3;cursor:default}
+.chrome-label{font-size:13px;color:var(--color-fg-tertiary);min-width:220px;text-align:center}
+.chrome-label b{color:var(--color-gold-pale);font-weight:500}
+.chrome-hint{font-size:11.5px;color:var(--color-fg-muted);text-align:center;max-width:420px;line-height:1.5}
+
+/* ============ Phone frame ============ */
+.phone{
+  width:390px;height:min(844px,calc(100dvh - 220px));min-height:640px;
+  border-radius:54px;padding:11px;
+  background:linear-gradient(160deg,#3a3a3e,#141416 30%,#2c2c30 70%,#0c0c0e);
+  box-shadow:0 40px 90px rgb(0 0 0/.65),0 4px 18px rgb(0 0 0/.5),inset 0 1px 1px rgb(255 255 255/.12);
+}
+.screen-glass{
+  position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;
+  background:var(--color-page);
+}
+.island{
+  position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  width:112px;height:32px;border-radius:20px;background:#000;z-index:40;
+}
+.statusbar{
+  position:absolute;top:0;left:0;right:0;height:56px;z-index:30;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 30px 0;pointer-events:none;
+  font-size:14.5px;font-weight:600;color:var(--color-fg);
+}
+.statusbar .sicons{display:flex;gap:6px;align-items:center}
+.home-indicator{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:128px;height:5px;border-radius:3px;background:rgb(245 241 233/.32);z-index:40}
+
+/* ============ Screen stack ============ */
+.stack{position:absolute;inset:0}
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  padding:64px 24px 34px;
+  opacity:0;visibility:hidden;transform:translateY(10px);
+  transition:opacity .26s var(--ease-out),transform .26s var(--ease-out),visibility 0s .26s;
+  overflow-y:auto;scrollbar-width:none;
+}
+.screen::-webkit-scrollbar{display:none}
+.screen.active{opacity:1;visibility:visible;transform:none;transition:opacity .26s var(--ease-out),transform .26s var(--ease-out)}
+.screen::before{ /* the gold lamp at the top of the room */
+  content:"";position:absolute;top:-140px;left:50%;transform:translateX(-50%);
+  width:420px;height:300px;pointer-events:none;
+  background:radial-gradient(closest-side,rgb(255 224 160/.13),rgb(255 224 160/.045) 55%,transparent 75%);
+}
+
+/* In-phone header: progress + back */
+.ph-head{display:flex;align-items:center;gap:14px;margin-bottom:22px;position:relative;z-index:5}
+.ph-back{
+  width:34px;height:34px;border-radius:var(--radius-full);border:1px solid var(--color-edge);
+  background:transparent;color:var(--color-fg-secondary);font-size:15px;flex:none;
+  display:grid;place-items:center;transition:border-color .15s;
+  visibility:hidden;
+}
+.ph-back.show{visibility:visible}
+.ph-back:hover{border-color:rgb(245 241 233/.3)}
+.progress{flex:1;display:flex;gap:5px}
+.progress i{height:3px;flex:1;border-radius:2px;background:rgb(245 241 233/.13);overflow:hidden;position:relative}
+.progress i.done::after{content:"";position:absolute;inset:0;background:var(--color-gold);border-radius:2px}
+.progress i.now::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--color-gold) 50%,transparent 50%);border-radius:2px;opacity:.85}
+.ph-close{position:absolute;top:64px;right:20px;width:32px;height:32px;border-radius:var(--radius-full);background:rgb(245 241 233/.09);border:none;color:var(--color-fg-secondary);font-size:13px;z-index:35;display:none}
+.ph-close.show{display:grid;place-items:center}
+
+/* ============ Shared building blocks ============ */
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-gold);font-weight:500;margin-bottom:12px}
+h1.title{font-family:var(--font-serif);font-weight:400;font-size:27px;line-height:1.16;letter-spacing:.002em;color:var(--color-fg);margin-bottom:12px}
+.lede{font-size:15px;line-height:1.55;color:var(--color-fg-secondary);max-width:32ch}
+.body-copy{font-size:14.5px;line-height:1.6;color:var(--color-fg-secondary)}
+.footnote{font-size:12px;line-height:1.55;color:var(--color-fg-muted)}
+.grow{flex:1}
+.foot{display:flex;flex-direction:column;gap:12px;padding-top:20px}
+.notice{text-align:center;font-size:12.5px;color:var(--color-fg-tertiary);line-height:1.45}
+.cta{
+  height:58px;width:100%;border:none;border-radius:var(--radius-cta);
+  background:linear-gradient(180deg,var(--color-cta-top),var(--color-cta-bottom));
+  color:var(--color-gold-ink);font-size:16px;font-weight:600;letter-spacing:.01em;
+  transition:transform .08s var(--ease-out),filter .15s;
+}
+.cta:hover{filter:brightness(1.05)}
+.cta:active{transform:scale(.985)}
+.link{background:none;border:none;color:var(--color-fg-tertiary);font-size:13.5px;padding:6px;transition:color .15s}
+.link:hover{color:var(--color-fg-secondary)}
+.link-row{display:flex;justify-content:center;gap:26px}
+
+/* Lit stone card */
+.stone{
+  position:relative;border-radius:var(--radius-lg);border:1px solid var(--color-edge);
+  background:linear-gradient(180deg,var(--color-stone-top),var(--color-stone-bottom));
+  overflow:hidden;
+}
+.stone::before{content:"";position:absolute;top:0;left:0;right:0;height:22%;background:linear-gradient(180deg,var(--color-lamp),transparent);pointer-events:none}
+.stone.picked{border-color:rgb(231 198 132/.55);background:linear-gradient(180deg,var(--color-stone-picked-top),var(--color-stone-picked-bottom))}
+
+/* Thin-ring mark (formal, no glow) */
+.mark{width:76px;height:76px;border-radius:50%;border:1px solid rgb(231 198 132/.5);display:grid;place-items:center;color:var(--color-gold)}
+.mark svg{width:32px;height:32px}
+
+/* Benefit / feature rows */
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:14px;padding:15px 2px;border-bottom:1px solid var(--color-edge)}
+.row:last-child{border-bottom:none}
+.row .ric{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgb(231 198 132/.4);display:grid;place-items:center;color:var(--color-gold)}
+.row .ric svg{width:16px;height:16px}
+.row .rt{font-size:14.5px;line-height:1.4;color:var(--color-fg)}
+.row .rs{font-size:12px;color:var(--color-fg-tertiary);margin-top:2px}
+.row .rmap{margin-left:auto;font-size:12.5px;color:var(--color-gold-pale);text-align:right;max-width:44%;line-height:1.35}
+
+/* Loop diagram (screen 3) */
+.loop{display:flex;flex-direction:column;align-items:center;gap:0;padding:26px 20px}
+.loop-node{
+  padding:10px 22px;border-radius:var(--radius-full);border:1px solid var(--color-edge);
+  font-size:13.5px;color:var(--color-fg);background:rgb(245 241 233/.03);
+}
+.loop-node.hot{border-color:rgb(231 198 132/.55);color:var(--color-gold-pale)}
+.loop-arrow{width:1px;height:26px;background:linear-gradient(180deg,rgb(231 198 132/.55),rgb(231 198 132/.15));position:relative;margin:2px 0}
+.loop-arrow::after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);border:4px solid transparent;border-top-color:rgb(231 198 132/.4)}
+.loop-return{font-size:11px;color:var(--color-fg-muted);letter-spacing:.08em;text-transform:uppercase;margin-top:10px}
+
+/* Feed fade visual (screen 2) */
+.feed{display:flex;flex-direction:column;gap:10px;padding:24px 20px}
+.feed i{display:block;height:12px;border-radius:6px;background:rgb(245 241 233/.1)}
+.feed i:nth-child(1){width:82%}
+.feed i:nth-child(2){width:64%}
+.feed i:nth-child(3){width:74%;background:rgb(231 198 132/.28)}
+.feed i:nth-child(4){width:58%;background:rgb(231 198 132/.16)}
+.feed i:nth-child(5){width:68%;background:rgb(231 198 132/.07)}
+.feed-cap{text-align:center;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-fg-muted);padding-bottom:18px}
+
+/* Promise (screen 6) */
+.name-field{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.name-field label{font-size:12.5px;color:var(--color-fg-tertiary)}
+.name-field input{
+  height:52px;border-radius:var(--radius-md);border:1px solid var(--color-edge);
+  background:rgb(245 241 233/.04);color:var(--color-fg);font:500 16px var(--font-sans);
+  padding:0 16px;outline:none;transition:border-color .15s;
+}
+.name-field input:focus{border-color:rgb(231 198 132/.55)}
+.name-field input::placeholder{color:var(--color-fg-muted)}
+.promise-card{padding:24px 22px 22px;margin-top:20px}
+.promise-card .pline{font-family:var(--font-serif);font-size:19px;line-height:1.4;color:var(--color-fg)}
+.promise-card .pline em{color:var(--color-gold-pale);font-style:normal}
+.promise-card .psig{display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;padding-top:14px;border-top:1px solid var(--color-edge)}
+.promise-card .psig .who{font-family:var(--font-serif);font-style:italic;font-size:17px;color:var(--color-gold-pale)}
+.promise-card .psig .when{font-size:11.5px;color:var(--color-fg-muted)}
+
+/* Shield state (screen 7) */
+.shield-wrap{display:flex;flex-direction:column;align-items:center;gap:18px;padding:34px 0 26px}
+.state-line{font-size:14px;color:var(--color-fg-secondary)}
+.state-line b{color:var(--color-gold-pale);font-weight:500}
+.state-rows .row .rt{font-size:14px}
+.state-on{margin-left:auto;font-size:12px;color:var(--color-gold);letter-spacing:.04em}
+
+/* Plan (screen 8) */
+.plan-card{padding:22px 20px 18px;text-align:left;width:100%}
+.plan-badge{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--color-gold-ink);background:linear-gradient(180deg,var(--color-cta-top),var(--color-cta-bottom));border-radius:var(--radius-sm);padding:4px 9px;margin-bottom:14px}
+.plan-name{font-size:15px;font-weight:600;color:var(--color-fg)}
+.plan-price{display:flex;align-items:baseline;gap:7px;margin-top:6px}
+.plan-price .pp{font-family:var(--font-serif);font-size:26px;color:var(--color-fg)}
+.plan-price .pper{font-size:13px;color:var(--color-fg-tertiary)}
+.plan-trial{font-size:13px;color:var(--color-gold-pale);margin-top:10px}
+.plan-feats{margin-top:14px;padding-top:14px;border-top:1px solid var(--color-edge);display:flex;flex-direction:column;gap:9px}
+.plan-feats span{display:flex;gap:9px;align-items:center;font-size:13px;color:var(--color-fg-secondary)}
+.plan-feats svg{width:13px;height:13px;color:var(--color-gold);flex:none}
+.legal{font-size:11px;line-height:1.5;color:var(--color-fg-muted);text-align:center}
+
+@media (prefers-reduced-motion:reduce){
+  .screen{transition:none}
+  .screen.active{transition:none}
+}
+@media (max-width:480px){
+  body{padding:0;gap:0}
+  .chrome-head,.chrome-hint{display:none}
+  .chrome-nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:#0c0c0e;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--color-edge);justify-content:space-between}
+  .chrome-label{min-width:0;font-size:12px}
+  .phone{width:100%;height:100dvh;min-height:0;border-radius:0;padding:0;background:none;box-shadow:none}
+  .screen-glass{border-radius:0}
+  .island{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="chrome-head"><b>Unlure · onboarding mockup</b><span>Onyx room · v1 · 10 Dec 2026</span></div>
+
+<div class="phone">
+  <div class="screen-glass">
+    <div class="island"></div>
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="sicons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="4.5" width="3" height="6.5" rx="1"/><rect x="9" y="2" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1" opacity=".35"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3.5" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15" height="8" rx="2" fill="currentColor"/><path d="M23 4v4c1-.3 1.6-1 1.6-2S24 4.3 23 4z" fill="currentColor" opacity=".4"/></svg>
+      </span>
+    </div>
+    <button class="ph-close" id="phClose" aria-label="Close">✕</button>
+
+    <div class="stack" id="stack">
+
+      <!-- 1 · Welcome -->
+      <section class="screen" data-name="Welcome" data-step="0">
+        <div class="ph-head"><button class="ph-back" aria-label="Back">‹</button><div class="progress"></div></div>
+        <div class="grow" style="display:flex;flex-direction:column;justify-content:flex-end;gap:26px">
+          <div>
+            <div class="mark" style="margin-bottom:22px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/></svg>
+            </div>
+            <div class="eyebrow">Unlure</div>
+            <h1 class="title">A quieter phone,<br>on your side</h1>
+          </div>
+          <div class="rows">
+            <div class="row">
+              <span class="ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/></svg></span>
+              <div><div class="rt">Blocks adult sites across the whole phone</div></div>
+            </div>
+            <div class="row">
+              <span class="ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 3h12M6 21h12M8 3c0 5 8 6 8 9s-8 4-8 9"/></svg></span>
+              <div><div class="rt">A short wait before the apps that pull at you</div></div>
+            </div>
+            <div class="row">
+              <span class="ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span>
+              <div><div class="rt">A lock you set while calm, that holds later</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <button class="cta" data-next>Begin</button>
+          <button class="link" data-goto="7">I already use Unlure</button>
+        </div>
+      </section>
+
+      <!-- 2 · Why it is hard 1 -->
+      <section class="screen" data-name="Why it is hard — novelty" data-step="1">
+        <div class="ph-head"><button class="ph-back show" aria-label="Back">‹</button><div class="progress"></div></div>
+        <div class="eyebrow">Why it is hard · 1 of 3</div>
+        <h1 class="title">Built to keep you looking</h1>
+        <p class="lede">Every scroll offers something new, and the reward system leans toward novelty. The pull is designed. It is not a weakness in you.</p>
+        <div class="grow" style="display:flex;align-items:center">
+          <div class="stone" style="width:100%">
+            <div class="feed"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="feed-cap">There is always a next one</div>
+          </div>
+        </div>
+        <div class="foot">
+          <button class="cta" data-next>Continue</button>
+        </div>
+      </section>
+
+      <!-- 3 · Why it is hard 2 -->
+      <section class="screen" data-name="Why it is hard — the loop" data-step="2">
+        <div class="ph-head"><button class="ph-back show" aria-label="Back">‹</button><div class="progress"></div></div>
+        <div class="eyebrow">Why it is hard · 2 of 3</div>
+        <h1 class="title">It becomes a loop</h1>
+        <p class="lede">Boredom, stress, a late hour. With repetition, the loop starts running before a decision is made.</p>
+        <div class="grow" style="display:flex;align-items:center">
+          <div class="stone" style="width:100%">
+            <div class="loop">
+              <span class="loop-node">A cue — boredom, stress</span>
+              <div class="loop-arrow"></div>
+              <span class="loop-node hot">The tap</span>
+              <div class="loop-arrow"></div>
+              <span class="loop-node">Brief relief</span>
+              <div class="loop-return">and the cue returns sooner</div>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <button class="cta" data-next>Continue</button>
+        </div>
+      </section>
+
+      <!-- 4 · Why it is hard 3 -->
+      <section class="screen" data-name="Why it is hard — the cost" data-step="3">
+        <div class="ph-head"><button class="ph-back show" aria-label="Back">‹</button><div class="progress"></div></div>
+        <div class="eyebrow">Why it is hard · 3 of 3</div>
+        <h1 class="title">What it costs</h1>
+        <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:18px">
+          <p class="body-copy">Heavy scrolling is linked with shorter attention and worse sleep. For some people, adult content becomes compulsive — a recognised condition.</p>
+          <p class="body-copy">None of this is a verdict on you. It is a reason the phone should not be designed against you.</p>
+          <p class="footnote">These are links seen across many people in research, not a diagnosis. Unlure never scores you.</p>
+        </div>
+        <div class="foot">
+          <button class="cta" data-next>There is a way out</button>
+        </div>
+      </section>
+
+      <!-- 5 · The way out -->
+      <section class="screen" data-name="The way out" data-step="4">
+        <div class="ph-head"><button class="ph-back show" aria-label="Back">‹</button><div class="progress"></div></div>
+        <div class="eyebrow">The way out</div>
+        <h1 class="title">A habit can be unlearned</h1>
+        <p class="lede">Remove the cue. Add a pause. Keep the rule in place. Unlure does exactly these three things.</p>
+        <div class="grow" style="display:flex;align-items:center">
+          <div class="rows" style="width:100%">
+            <div class="row">
+              <span class="ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/></svg></span>
+              <div><div class="rt">Remove the cue</div><div class="rs">the trigger never arrives</div></div>
+              <div class="rmap">Site filtering, whole phone</div>
+            </div>
+            <div class="row">
+              <span class="ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 3h12M6 21h12M8 3c0 5 8 6 8 9s-8 4-8 9"/></svg></span>
+              <div><div class="rt">Add a pause</div><div class="rs">the moment is short — so is the wait</div></div>
+              <div class="rmap">A short wait before chosen apps</div>
+            </div>
+            <div class="row">
+              <span class="ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span>
+              <div><div class="rt">Keep the rule</div><div class="rs">decided once, while calm</div></div>
+              <div class="rmap">A lock that holds at night</div>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <button class="cta" data-next>Set it up with me</button>
+        </div>
+      </section>
+
+      <!-- 6 · The promise -->
+      <section class="screen" data-name="The promise" data-step="5">
+        <div class="ph-head"><button class="ph-back show" aria-label="Back">‹</button><div class="progress"></div></div>
+        <div class="eyebrow">One promise</div>
+        <h1 class="title">Make it a promise</h1>
+        <p class="lede">Not to us. To yourself, in writing, dated today.</p>
+        <div class="grow" style="display:flex;flex-direction:column;justify-content:center">
+          <div class="name-field">
+            <label for="nameInput">What should we call you?</label>
+            <input id="nameInput" type="text" placeholder="Your name" autocomplete="off" maxlength="20">
+          </div>
+          <div class="stone promise-card">
+            <p class="pline" id="promiseLine">I choose the quieter phone. When the pull comes, <em>I let the wait decide</em>.</p>
+            <div class="psig">
+              <span class="who" id="promiseName">—</span>
+              <span class="when">10 Dec 2026</span>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <button class="cta" data-next id="promiseCta">Keep this promise</button>
+          <button class="link" data-next>Skip for now</button>
+        </div>
+      </section>
+
+      <!-- 7 · Protection on -->
+      <section class="screen" data-name="Protection on" data-step="6">
+        <div class="ph-head"><button class="ph-back show" aria-label="Back">‹</button><div class="progress"></div></div>
+        <div class="shield-wrap">
+          <div class="mark" style="width:92px;height:92px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="width:40px;height:40px"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>
+          </div>
+          <div style="text-align:center">
+            <h1 class="title" style="margin-bottom:6px">The door is closed</h1>
+            <div class="state-line">You are <b>protected</b></div>
+          </div>
+        </div>
+        <div class="stone" style="padding:4px 18px">
+          <div class="rows state-rows">
+            <div class="row"><div class="rt">Site filtering</div><span class="state-on">On · whole phone</span></div>
+            <div class="row"><div class="rt">A short wait</div><span class="state-on">On · 3 apps</span></div>
+            <div class="row"><div class="rt">The lock</div><span class="state-on">Set while calm</span></div>
+          </div>
+        </div>
+        <div class="grow"></div>
+        <div class="foot">
+          <div class="notice">Filtering and the lock are already working. Nothing more to manage today.</div>
+          <button class="cta" data-next>One last thing</button>
+        </div>
+      </section>
+
+      <!-- 8 · Plan -->
+      <section class="screen" data-name="Unlure Plus" data-step="7">
+        <div class="ph-head"><button class="ph-back show" aria-label="Back">‹</button><div class="progress"></div></div>
+        <div style="height:8px"></div>
+        <div class="eyebrow">Unlure Plus</div>
+        <h1 class="title">Keep the whole room lit</h1>
+        <p class="lede">Filtering, the wait and the lock stay free. Plus keeps the list current and the pictures covered.</p>
+        <div class="grow" style="display:flex;align-items:center">
+          <div class="stone picked plan-card">
+            <span class="plan-badge">7 days free</span>
+            <div class="plan-name">Yearly</div>
+            <div class="plan-price"><span class="pp">$39.99</span><span class="pper">/ year · $3.33 a month</span></div>
+            <div class="plan-trial">Free until 17 Dec. Cancel in two taps.</div>
+            <div class="plan-feats">
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>The full blocklist, updated daily</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Image covering in chosen apps</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>The lock, with no override at night</span>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <div class="notice">The purchase appears discreetly on your statement.</div>
+          <button class="cta" data-goto="0">Start the free week</button>
+          <div class="link-row">
+            <button class="link" data-goto="0">Restore</button>
+            <button class="link" data-goto="0">Terms</button>
+            <button class="link" data-goto="0">Continue free</button>
+          </div>
+          <div class="legal">Mockup — prices and dates are placeholders for layout review.</div>
+        </div>
+      </section>
+
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+
+<div class="chrome-nav">
+  <button class="chrome-btn" id="prevBtn" aria-label="Previous screen">‹</button>
+  <div class="chrome-label" id="chromeLabel"></div>
+  <button class="chrome-btn" id="nextBtn" aria-label="Next screen">›</button>
+</div>
+
+<div class="chrome-hint">Walk the flow with ← → or the buttons. To comment, just tell me the screen number and what to change — e.g. “screen 6, make the promise feel more personal”.</div>
+
+<script>
+const screens = [...document.querySelectorAll(".screen")];
+const TOTAL = screens.length;
+let cur = 0;
+
+const label = document.getElementById("chromeLabel");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const phClose = document.getElementById("phClose");
+
+// build the 8-segment progress inside each screen header
+screens.forEach((s, i) => {
+  const bar = s.querySelector(".progress");
+  for (let k = 0; k < TOTAL; k++) {
+    const seg = document.createElement("i");
+    if (k < i) seg.className = "done";
+    else if (k === i) seg.className = "now";
+    bar.appendChild(seg);
+  }
+});
+
+function show(n) {
+  cur = Math.max(0, Math.min(TOTAL - 1, n));
+  screens.forEach((s, i) => s.classList.toggle("active", i === cur));
+  const name = screens[cur].dataset.name;
+  label.innerHTML = `<b>${cur + 1} / ${TOTAL}</b> · ${name}`;
+  prevBtn.disabled = cur === 0;
+  nextBtn.disabled = cur === TOTAL - 1;
+  // iOS close only on the plan screen
+  phClose.classList.toggle("show", cur === TOTAL - 1);
+  // in-phone back jumps one screen
+  screens.forEach((s, i) => {
+    const b = s.querySelector(".ph-back");
+    if (b) b.onclick = () => show(i - 1);
+  });
+}
+
+document.querySelectorAll("[data-next]").forEach(b => b.addEventListener("click", () => show(cur + 1)));
+document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => show(+b.dataset.goto)));
+prevBtn.addEventListener("click", () => show(cur - 1));
+nextBtn.addEventListener("click", () => show(cur + 1));
+phClose.addEventListener("click", () => show(0));
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") show(cur + 1);
+  if (e.key === "ArrowLeft") show(cur - 1);
+});
+
+// promise screen: typed name personalises the card + CTA
+const nameInput = document.getElementById("nameInput");
+const promiseName = document.getElementById("promiseName");
+const promiseCta = document.getElementById("promiseCta");
+nameInput.addEventListener("input", () => {
+  const v = nameInput.value.trim();
+  promiseName.textContent = v || "—";
+  promiseCta.textContent = v ? `${v}, keep this promise` : "Keep this promise";
+});
+
+show(0);
+</script>
+</body>
+</html>

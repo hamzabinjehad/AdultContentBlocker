@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/unlure_unlimited_plum"/>
+    <foreground android:drawable="@drawable/unlure_unlimited_foreground"/>
+    <monochrome android:drawable="@drawable/unlure_unlimited_monochrome"/>
+</adaptive-icon>

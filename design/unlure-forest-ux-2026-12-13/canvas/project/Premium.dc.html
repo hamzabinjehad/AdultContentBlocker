@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forest tab, premium</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;display=swap">
+<style>
+body{margin:0;background:#0b0a09}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:#E7C684;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid #E7C684;outline-offset:3px}
+.hill{background:url('/_blob/7409bc2036b93bbc2d69a7b1c1967cdc') center/100% 100% no-repeat}
+.grain{background-image:url('/_blob/b9bb4b80b059de6759fd38d3a659cfcd');background-size:160px}
+@keyframes growA{0%{transform:scale(0)}70%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes growB{0%{transform:scale(0)}70%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes sway{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+@keyframes breathe{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:.85;transform:scale(1.06)}}
+@keyframes glow{0%,100%{opacity:.55}50%{opacity:.95}}
+@keyframes fly{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-90%) scale(.8)}100%{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+@keyframes ring{from{stroke-dashoffset:238.8}}
+@keyframes fill{from{width:0}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position:relative;width:390px;min-height:1610px;background:#0b0a09;color:#F4EBDD;font-family:'DM Sans',sans-serif;font-size:15px;overflow:hidden">
+  <div class="grain" aria-hidden="true" style="position:absolute;inset:0;opacity:.05;pointer-events:none;z-index:50;mix-blend-mode:overlay"></div>
+
+  <div style="position:relative;height:500px;background:linear-gradient(180deg,#070503 0%,#120c05 24%,#120c05 80%,#0b0a09 100%)">
+    <span aria-hidden="true" style="position:absolute;left:52px;top:96px;width:2px;height:2px;border-radius:1px;background:#f5e6c4;opacity:.6"></span>
+    <span aria-hidden="true" style="position:absolute;left:141px;top:84px;width:1.5px;height:1.5px;border-radius:1px;background:#f5e6c4;opacity:.45"></span>
+    <span aria-hidden="true" style="position:absolute;left:236px;top:100px;width:2px;height:2px;border-radius:1px;background:#f5e6c4;opacity:.55"></span>
+    <span aria-hidden="true" style="position:absolute;left:300px;top:90px;width:1.5px;height:1.5px;border-radius:1px;background:#f5e6c4;opacity:.4"></span>
+    <span aria-hidden="true" style="position:absolute;left:356px;top:104px;width:2px;height:2px;border-radius:1px;background:#f5e6c4;opacity:.5"></span>
+
+    <div style="position:absolute;left:20px;right:12px;top:18px;display:flex;align-items:flex-start;gap:6px;z-index:30">
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+        <h1 style="margin:0;font-family:Fraunces,serif;font-weight:600;font-size:32px;line-height:1.05;color:#F8EEDC">A grove</h1>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="width:96px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden"><div style="width:77%;height:100%;background:#E7C684;border-radius:2px"></div></div>
+          <span style="font-size:12px;color:#B9AE9A">7 to a wood</span>
+        </div>
+      </div>
+      <button aria-label="Share" style="width:44px;height:44px;border:0;background:none;display:grid;place-items:center"><span style="width:38px;height:38px;border-radius:19px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4EBDD" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span></button>
+      <button aria-label="What is this" style="width:44px;height:44px;border:0;background:none;display:grid;place-items:center"><span style="width:38px;height:38px;border-radius:19px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4EBDD" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.8M12 17.2v.1"/></svg></span></button>
+    </div>
+
+    <div class="hill" aria-hidden="true" style="position:absolute;left:0;top:112px;width:390px;height:312px"></div>
+    <div aria-hidden="true" style="position:absolute;left:95px;top:118px;width:200px;height:120px;border-radius:50%;background:radial-gradient(ellipse at 50% 70%,rgba(255,206,120,.42),rgba(255,180,80,0) 68%);animation:glow 6s ease-in-out infinite;pointer-events:none"></div>
+
+    <div style="position:absolute;left:0;top:112px;width:390px;height:312px;z-index:20">
+      <sc-for list="{{ trees }}" as="t" hint-placeholder-count="7">
+        <button onClick="{{ t.pick }}" aria-label="{{ t.aria }}" style="{{ t.style }}">
+          <span aria-hidden="true" style="position:absolute;left:15%;top:80%;width:70%;height:18%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0))"></span>
+          <sc-if value="{{ t.lit }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="{{ t.lightStyle }}"></span></sc-if>
+          <sc-if value="{{ t.sealed }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute;left:12%;top:80%;width:76%;height:20%;border-radius:50%;border:1.5px solid #E7C684;box-shadow:0 0 8px rgba(231,198,132,.7),inset 0 0 6px rgba(231,198,132,.4)"></span></sc-if>
+          <img src="{{ t.src }}" alt="" style="{{ t.imgStyle }}">
+          <sc-if value="{{ t.label }}" hint-placeholder-val="{{ false }}"><span style="{{ t.labelStyle }}">{{ t.label }}</span></sc-if>
+        </button>
+      </sc-for>
+      <sc-if value="{{ bubble.on }}" hint-placeholder-val="{{ false }}">
+        <div style="{{ bubble.style }}">
+          <span style="font-weight:700;font-size:13px;color:#F8EEDC;white-space:nowrap">{{ bubble.date }}</span>
+          <span style="font-size:12px;color:#E7C684;white-space:nowrap">{{ bubble.note }}</span>
+        </div>
+      </sc-if>
+    </div>
+
+    <span aria-hidden="true" style="--dx:18px;--dy:-40px;position:absolute;left:40px;top:300px;width:4px;height:4px;border-radius:2px;background:#ffd98a;box-shadow:0 0 8px 2px rgba(255,210,120,.7);animation:fly 7s 0s ease-in-out infinite;pointer-events:none;z-index:40"></span>
+    <span aria-hidden="true" style="--dx:-22px;--dy:-52px;position:absolute;left:120px;top:250px;width:3px;height:3px;border-radius:2px;background:#ffd98a;box-shadow:0 0 8px 2px rgba(255,210,120,.7);animation:fly 9s 1.5s ease-in-out infinite;pointer-events:none;z-index:40"></span>
+    <span aria-hidden="true" style="--dx:26px;--dy:-34px;position:absolute;left:212px;top:330px;width:3px;height:3px;border-radius:2px;background:#ffd98a;box-shadow:0 0 8px 2px rgba(255,210,120,.7);animation:fly 8s 3s ease-in-out infinite;pointer-events:none;z-index:40"></span>
+    <span aria-hidden="true" style="--dx:-14px;--dy:-46px;position:absolute;left:300px;top:270px;width:4px;height:4px;border-radius:2px;background:#ffd98a;box-shadow:0 0 8px 2px rgba(255,210,120,.7);animation:fly 10s .8s ease-in-out infinite;pointer-events:none;z-index:40"></span>
+    <span aria-hidden="true" style="--dx:16px;--dy:-30px;position:absolute;left:350px;top:340px;width:3px;height:3px;border-radius:2px;background:#ffd98a;box-shadow:0 0 8px 2px rgba(255,210,120,.7);animation:fly 7.5s 4s ease-in-out infinite;pointer-events:none;z-index:40"></span>
+    <span aria-hidden="true" style="--dx:-20px;--dy:-38px;position:absolute;left:176px;top:200px;width:3px;height:3px;border-radius:2px;background:#ffd98a;box-shadow:0 0 8px 2px rgba(255,210,120,.7);animation:fly 9.5s 2.2s ease-in-out infinite;pointer-events:none;z-index:40"></span>
+
+    <div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(180deg,rgba(11,10,9,0),#0b0a09);pointer-events:none;z-index:35"></div>
+
+    <div style="position:absolute;left:50%;top:438px;transform:translateX(-50%);z-index:45;padding:4px;border-radius:24px;background:rgba(28,26,24,.72);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex">
+      <span aria-hidden="true" style="{{ pillStyle }}"></span>
+      <sc-for list="{{ ranges }}" as="r" hint-placeholder-count="3">
+        <button onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="{{ r.style }}">{{ r.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:6px;animation:rise .8s .25s both">
+    <div style="font-family:Fraunces,serif;font-weight:600;font-size:96px;line-height:.92;letter-spacing:-2px;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#FFF3D2 0%,#EBCB86 52%,#B98A2E 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 0 22px rgba(231,198,132,.28))">{{ shown }}</div>
+    <div style="font-size:16px;color:#EDE2CC">clean days</div>
+    <div style="display:flex;align-items:center;gap:14px;margin-top:10px;font-size:14px;color:#B9AE9A">
+      <span><span style="color:#F8EEDC;font-weight:700">8</span> in a row</span>
+      <span aria-hidden="true" style="width:1px;height:14px;background:rgba(255,255,255,.14)"></span>
+      <span style="display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:16px;height:7px;border-radius:50%;border:1.5px solid #E7C684;box-shadow:0 0 6px rgba(231,198,132,.6)"></span><span style="color:#F8EEDC;font-weight:700">2</span> gold</span>
+    </div>
+  </div>
+
+  <a href="Growth.dc.html" style="margin:26px 16px 0;padding:16px 14px 14px;border-radius:24px;background:linear-gradient(180deg,rgba(31,30,34,.95),rgba(20,20,22,.95));border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;color:#F4EBDD;animation:rise .8s .35s both">
+    <span style="display:flex;align-items:baseline;gap:8px;padding:0 4px">
+      <span style="flex:1;font-family:Fraunces,serif;font-size:20px;font-weight:600">Today’s cherry</span>
+      <span style="font-size:13px;color:#E7C684">full at 6 pm</span>
+    </span>
+    <span style="position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:4px 0 0">
+      <span aria-hidden="true" style="position:absolute;left:10%;right:10%;bottom:30px;height:2px;border-radius:1px;background:rgba(255,255,255,.08)"></span>
+      <span aria-hidden="true" style="position:absolute;left:10%;bottom:30px;width:68%;height:2px;border-radius:1px;background:linear-gradient(90deg,#B98A2E,#F1D79C);box-shadow:0 0 6px rgba(231,198,132,.6);animation:fill 1.6s .6s cubic-bezier(.2,.8,.2,1) both"></span>
+      <sc-for list="{{ stages }}" as="s" hint-placeholder-count="5">
+        <span style="position:relative;display:flex;flex-direction:column;align-items:center;gap:6px">
+          <sc-if value="{{ s.now }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute;left:50%;bottom:22px;width:84px;height:84px;margin-left:-42px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,221,150,.45),rgba(255,221,150,0));animation:breathe 3.4s ease-in-out infinite"></span></sc-if>
+          <img src="{{ s.src }}" alt="{{ s.alt }}" style="{{ s.imgStyle }}">
+          <span style="{{ s.labelStyle }}">{{ s.time }}</span>
+        </span>
+      </sc-for>
+    </span>
+  </a>
+
+  <div style="margin:14px 16px 0;padding:16px 14px 14px;border-radius:24px;background:linear-gradient(180deg,rgba(31,30,34,.95),rgba(20,20,22,.95));border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.45);animation:rise .8s .45s both">
+    <div style="display:flex;align-items:baseline;gap:8px;padding:0 4px 10px">
+      <span style="flex:1;font-family:Fraunces,serif;font-size:20px;font-weight:600">{{ calTitle }}</span>
+      <span style="font-size:13px;color:#E7C684">{{ calSub }}</span>
+    </div>
+    <sc-if value="{{ showGrid }}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center">
+        <span style="font-size:11px;color:#8d877d">M</span><span style="font-size:11px;color:#8d877d">T</span><span style="font-size:11px;color:#8d877d">W</span><span style="font-size:11px;color:#8d877d">T</span><span style="font-size:11px;color:#8d877d">F</span><span style="font-size:11px;color:#8d877d">S</span><span style="font-size:11px;color:#8d877d">S</span>
+        <sc-for list="{{ cells }}" as="c" hint-placeholder-count="7">
+          <sc-if value="{{ c.day }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ c.pick }}" aria-label="{{ c.aria }}" style="{{ c.style }}">
+              <span style="font-size:10px;color:#8d877d;line-height:1">{{ c.n }}</span>
+              <img src="{{ c.src }}" alt="" style="width:36px;height:36px;display:block">
+              <sc-if value="{{ c.sealed }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:28px;height:8px;border-radius:50%;border:1.2px solid #E7C684;box-shadow:0 0 5px rgba(231,198,132,.6)"></span></sc-if>
+            </button>
+          </sc-if>
+          <sc-if value="{{ c.blank }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;color:#4d4943;padding-top:6px">{{ c.n }}</span></sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showMonths }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:12px;padding:2px 4px 4px">
+        <sc-for list="{{ months }}" as="m" hint-placeholder-count="2">
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+            <span style="width:74px">{{ m.name }}</span>
+            <div style="flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden"><div style="{{ m.bar }}"></div></div>
+            <span style="width:50px;text-align:right;color:#B9AE9A">{{ m.count }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+
+  <a href="Prizes.dc.html" style="margin:14px 16px 0;padding:16px;border-radius:24px;background:linear-gradient(180deg,rgba(31,30,34,.95),rgba(20,20,22,.95));border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px;color:#F4EBDD;animation:rise .8s .55s both">
+    <span style="display:flex;align-items:center;gap:16px">
+      <span style="position:relative;width:92px;height:92px;flex:none;display:grid;place-items:center">
+        <svg width="92" height="92" viewBox="0 0 84 84" aria-hidden="true" style="position:absolute;inset:0;transform:rotate(-90deg)"><circle cx="42" cy="42" r="38" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3.5"/><circle cx="42" cy="42" r="38" fill="none" stroke="#E7C684" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="102.3" style="animation:ring 1.8s .6s cubic-bezier(.2,.8,.2,1) both;filter:drop-shadow(0 0 4px rgba(231,198,132,.6))"/></svg>
+        <img src="/_blob/07480b7f66d4a5b0dc31b0d82b087ebd" alt="" style="width:62px;height:auto;filter:brightness(.7) saturate(.8);animation:bob 2.6s ease-in-out infinite alternate">
+      </span>
+      <span style="flex:1;display:flex;flex-direction:column;gap:2px">
+        <span style="font-family:Fraunces,serif;font-size:30px;font-weight:600;line-height:1">6 days</span>
+        <span style="font-size:14px;color:#B9AE9A">to 14 in a row</span>
+      </span>
+      <span aria-hidden="true" style="color:#E7C684;font-size:20px">›</span>
+    </span>
+    <span style="height:1px;background:rgba(255,255,255,.07)"></span>
+    <span style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));align-items:center;justify-items:center;gap:2px">
+      <sc-for list="{{ shelf }}" as="p" hint-placeholder-count="9">
+        <img src="{{ p.src }}" alt="{{ p.alt }}" style="{{ p.style }}">
+      </sc-for>
+    </span>
+  </a>
+
+  <div style="margin:14px 16px 0;padding:14px 6px;border-radius:24px;background:linear-gradient(180deg,rgba(31,30,34,.95),rgba(20,20,22,.95));border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.45);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));animation:rise .8s .65s both">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
+      <span style="font-family:Fraunces,serif;font-size:26px;font-weight:600;line-height:1.1">6</span>
+      <span style="font-size:12px;color:#B9AE9A;display:flex;align-items:center;gap:4px">kept out <svg width="10" height="10" viewBox="0 0 24 24" fill="#B9AE9A" aria-label="Private"><path d="M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg></span>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:2px;border-left:1px solid rgba(255,255,255,.07);border-right:1px solid rgba(255,255,255,.07)">
+      <span style="font-family:Fraunces,serif;font-size:26px;font-weight:600;line-height:1.1">1h 25m</span>
+      <span style="font-size:12px;color:#B9AE9A">given back</span>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
+      <span style="font-family:Fraunces,serif;font-size:26px;font-weight:600;line-height:1.1">5/7</span>
+      <span style="font-size:12px;color:#B9AE9A">check-ins</span>
+    </div>
+  </div>
+
+  <div style="margin:22px 16px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;animation:rise .8s .75s both">
+    <button style="border:0;background:none;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="position:relative;display:grid;place-items:center;width:64px;height:58px"><span aria-hidden="true" style="position:absolute;left:8px;right:8px;bottom:0;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(231,198,132,.28),rgba(231,198,132,0))"></span><img src="/_blob/9a5f51787e6c3245b09652923da0e703" alt="" style="position:relative;width:52px;height:52px"></span><span style="font-size:13px;font-weight:500;color:#EDE2CC">Sleep</span></button>
+    <button style="border:0;background:none;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="position:relative;display:grid;place-items:center;width:64px;height:58px"><span aria-hidden="true" style="position:absolute;left:8px;right:8px;bottom:0;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(231,198,132,.28),rgba(231,198,132,0))"></span><img src="/_blob/2fad96d1bd089c5a2e69128428b649ea" alt="" style="position:relative;width:52px;height:52px"></span><span style="font-size:13px;font-weight:500;color:#EDE2CC">Focus</span></button>
+    <button style="border:0;background:none;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="position:relative;display:grid;place-items:center;width:64px;height:58px"><span aria-hidden="true" style="position:absolute;left:8px;right:8px;bottom:0;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(231,198,132,.28),rgba(231,198,132,0))"></span><img src="/_blob/7ae16f138d6b65cefeaa877047e964f2" alt="" style="position:relative;width:52px;height:52px"></span><span style="font-size:13px;font-weight:500;color:#EDE2CC">Calm</span></button>
+  </div>
+
+  <div style="margin:18px 16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;animation:rise .8s .85s both">
+    <a href="Growth.dc.html" style="min-height:58px;padding:0 14px;border-radius:20px;background:linear-gradient(180deg,rgba(31,30,34,.95),rgba(20,20,22,.95));border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:10px;color:#F4EBDD"><img src="/_blob/8ddcd3737d1b7eba6fc9638c3074c863" alt="" style="width:34px;height:34px"><span style="flex:1;font-weight:500">Seed box</span><span aria-hidden="true" style="color:#8d877d">›</span></a>
+    <a href="Deeper.dc.html" style="min-height:58px;padding:0 14px;border-radius:20px;background:linear-gradient(180deg,rgba(31,30,34,.95),rgba(20,20,22,.95));border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:10px;color:#F4EBDD"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E7C684" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span style="flex:1;font-weight:500">Look deeper</span><span aria-hidden="true" style="color:#8d877d">›</span></a>
+  </div>
+
+  <div style="margin:26px 12px 18px;display:flex;gap:10px;align-items:center">
+    <div style="flex:1;height:66px;border-radius:33px;background:rgba(30,29,32,.86);border:1px solid rgba(255,255,255,.08);box-shadow:0 14px 34px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;padding:0 6px">
+      <div style="text-align:center;font-size:11px;color:#A9A399"><img src="/_blob/f4f433e3fba50454e32f3dd604a8b4e6" alt="" style="width:26px;height:26px;display:block;margin:0 auto 2px">Today</div>
+      <div style="text-align:center;font-size:11px;font-weight:700;color:#E7C684;background:rgba(231,198,132,.12);border-radius:26px;padding:6px 0"><img src="/_blob/1c5f8e1f0ae87c1a392b75c2358581b4" alt="" style="width:26px;height:26px;display:block;margin:0 auto 2px">Forest</div>
+      <div style="text-align:center;font-size:11px;color:#A9A399"><img src="/_blob/68744f68f8abfffbd653b7dbdafe1fd9" alt="" style="width:26px;height:26px;display:block;margin:0 auto 2px">Protect</div>
+      <div style="text-align:center;font-size:11px;color:#A9A399"><img src="/_blob/dfba6566f79a89dd40d7ac8bac6a5eed" alt="" style="width:26px;height:26px;display:block;margin:0 auto 2px">You</div>
+    </div>
+    <div style="width:66px;height:66px;border-radius:33px;background:rgba(30,29,32,.86);border:1px solid rgba(255,255,255,.08);box-shadow:0 14px 34px rgba(0,0,0,.5);display:grid;place-items:center"><img src="/_blob/40c82d1cf404595b16847d2f1137574e" alt="Help now" style="width:42px;height:42px"></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1610}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.days = Component.makeDays();
+    this.state = { range: 0, sel: null, gen: 0, shown: this.target(0) };
+  }
+  static makeDays() {
+    // The app's rule (TreeRuns.java): oak, pine and olive open at once, cherry at 3 h given back,
+    // maple at 6 h, lemon at 12 h (not yet open here, 9 h 40 m given back); a willow grows the day after a hard day.
+    const kinds = ['oak', 'pine', 'olive', 'cherry', 'maple'];
+    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const out = [];
+    for (let i = 0; i < 24; i++) {
+      const d = new Date(2026, 10, 20 + i);
+      const dec = d.getMonth() === 11, n = d.getDate();
+      const day = { i, n, dec, kind: kinds[i % 5], dry: false, sealed: false, today: i === 23,
+        date: (i === 23 ? 'Today' : wd[(d.getDay() + 6) % 7] + ' ' + n + (dec ? ' Dec' : ' Nov')), note: 'clean' };
+      if ((dec && n === 5) || (!dec && n === 27)) { day.dry = true; day.note = 'hard day'; }
+      if ((dec && n === 6) || (!dec && n === 28)) { day.kind = 'willow'; day.note = 'came back'; }
+      if (dec && (n === 1 || n === 10)) { day.sealed = true; day.note = 'sealed with gold'; }
+      if (day.today) day.note = 'young cherry, growing';
+      out.push(day);
+    }
+    return out;
+  }
+  shownDays(r) { return r === 0 ? this.days.slice(17) : r === 1 ? this.days.filter((d) => d.dec) : this.days; }
+  target(r) { return this.shownDays(r).filter((d) => !d.dry).length; }
+  count(to) {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || typeof requestAnimationFrame !== 'function') { this.setState({ shown: to }); return; }
+    const t0 = performance.now(), dur = 1100;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur);
+      this.setState({ shown: Math.round(to * (1 - Math.pow(1 - k, 3))) });
+      if (k < 1) this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+  componentDidMount() { this.count(this.target(this.state.range)); }
+  componentWillUnmount() { if (this.raf) cancelAnimationFrame(this.raf); }
+  setRange(i) {
+    if (i === this.state.range) return;
+    this.setState({ range: i, sel: null, gen: this.state.gen + 1 });
+    this.count(this.target(i));
+  }
+  place(n) {
+    // The app's own spots (UnrotWood.kt): oldest at the back, newest in front, the path kept clear.
+    const crest = (x) => 104 + 34 * ((x - 180) / 180) ** 2;
+    const bank = (u) => (u < 0.5 ? 40 + u * 2 * 112 : 228 + (u - 0.5) * 2 * 98);
+    const rows = n <= 4 ? 1 : n <= 10 ? 2 : n <= 18 ? 3 : 4;
+    const offs = { 1: [62], 2: [22, 78], 3: [16, 48, 86], 4: [10, 34, 60, 88] }[rows];
+    const front = { 1: 1.5, 2: 1.38, 3: 1.1, 4: 0.92 }[rows];
+    const per = []; let left = n;
+    for (let r = 0; r < rows; r++) { const c = Math.round(left / (rows - r)); per.push(c); left -= c; }
+    per.sort((a, b) => a - b);
+    const spots = [];
+    per.forEach((cnt, r) => {
+      const stagger = (rows - 1 - r) % 2 === 1;
+      for (let c = 0; c < cnt; c++) {
+        const u = stagger ? (c + 0.62) / (cnt + 0.24) : (c + 0.5) / cnt;
+        const x = n === 1 ? 292 : bank(Math.min(1, Math.max(0, u)));
+        const t = rows === 1 ? 1 : r / (rows - 1);
+        spots.push({ x: x / 360, y: (crest(x) + offs[r]) / 300, scale: front * (0.66 + 0.34 * t) });
+      }
+    });
+    return spots;
+  }
+  renderVals() {
+    const B = '/_blob/';
+    const art = { cherry: '35df639841aec6f4a30391a313f8cf61', dry: '6c9237ed555dfdfc6897664cc2e9a699', lemon: 'b90a7121f71914810fab53ad04d0813f', maple: '02a652704bca252b0ac9abfdbdd8ecbb', oak: '7b1c6aa3cf04e88647dd496e4ccdbeee', olive: '8015b78bd2d9dfc896c4d73b691045b8', pine: '86b6dacfd4891ce995bbcdf2b5d793f3', willow: '1a28ee268d750b2e92765ebf97c209a2' };
+    // Today's cherry, stage by stage (seed, sprout, sapling, young, grown)
+    const cherry = ['170cd1cced57a19edb1ce1a3553c941c', 'fea37086d29856da093d8b6c1df861fc', '670a9a635e46f1e5eff2b73ee47518e3', '51002a6e31cade7c19ac5a33acea7d31', '35df639841aec6f4a30391a313f8cf61'];
+    const nowStage = 3;
+    const pic = (d) => B + (d.dry ? art.dry : d.today ? cherry[nowStage] : art[d.kind]);
+    const r = this.state.range, sel = this.state.sel;
+    const shown = this.shownDays(r);
+    const spots = this.place(shown.length);
+    const W = 390, H = 312, anim = this.state.gen % 2 ? 'growB' : 'growA';
+    let bubble = { on: false };
+    const trees = shown.map((d, k) => {
+      const s = spots[k];
+      const factor = d.dry ? 0.82 : 1;
+      const side = Math.round(W * 0.105 * s.scale * factor * 1.3);
+      const X = s.x * W, Y = s.y * H;
+      const on = sel === d.i;
+      if (on) {
+        const bx = Math.min(W - 80, Math.max(80, X));
+        bubble = { on: true, date: d.date, note: d.note,
+          style: 'position:absolute;left:' + bx.toFixed(1) + 'px;top:' + (Y - side * 0.92 - 6).toFixed(1) + 'px;transform:translate(-50%,-100%);z-index:400;padding:7px 12px;border-radius:14px;background:rgba(24,22,20,.9);border:1px solid rgba(231,198,132,.35);box-shadow:0 10px 24px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;gap:1px;animation:pop .25s ease-out both;pointer-events:none' };
+      }
+      const lit = on || d.today;
+      const label = d.today ? 'today' : '';
+      return {
+        src: pic(d), sealed: d.sealed && !d.dry, lit, label, aria: d.date + ', ' + d.note,
+        pick: () => this.setState({ sel: on ? null : d.i }),
+        style: 'position:absolute;border:0;padding:0;background:none;left:' + (X - side / 2).toFixed(1) + 'px;top:' + (Y - side * 0.9).toFixed(1) + 'px;width:' + side + 'px;height:' + side + 'px;z-index:' + Math.round(Y) + ';transform-origin:50% 90%;animation:' + anim + ' .7s ' + (0.15 + k * 0.05).toFixed(2) + 's cubic-bezier(.3,1.4,.5,1) both',
+        imgStyle: 'position:relative;width:100%;height:100%;display:block;transform-origin:50% 90%;animation:sway ' + (5.5 + (k % 4) * 0.7).toFixed(1) + 's ' + (-k * 0.9).toFixed(1) + 's ease-in-out infinite alternate;' + (on ? 'filter:drop-shadow(0 0 10px rgba(255,215,140,.85))' : ''),
+        lightStyle: 'position:absolute;left:-35%;top:-25%;width:170%;height:150%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,221,150,' + (on ? '.55' : '.4') + '),rgba(255,221,150,0));' + (d.today && !on ? 'animation:breathe 3.4s ease-in-out infinite' : ''),
+        labelStyle: 'position:absolute;left:50%;top:91%;transform:translateX(-50%);font-size:10px;line-height:1;font-weight:700;padding:3px 6px;border-radius:7px;white-space:nowrap;' + (d.today ? 'background:#E7C684;color:#1a1408' : 'background:rgba(16,15,14,.7);color:#F8E8C0')
+      };
+    });
+    const ranges = ['Week', 'Month', 'All'].map((label, i) => ({ label, on: i === r ? 'true' : 'false', pick: () => this.setRange(i),
+      style: 'position:relative;z-index:1;border:0;background:none;width:78px;height:38px;border-radius:19px;font-weight:700;font-size:14px;transition:color .3s;color:' + (i === r ? '#1a1408' : '#B9AE9A') }));
+    const pillStyle = 'position:absolute;top:4px;left:' + (4 + r * 78) + 'px;width:78px;height:38px;border-radius:19px;background:linear-gradient(180deg,#F1D79C,#D9B565);box-shadow:0 4px 14px rgba(231,198,132,.35);transition:left .4s cubic-bezier(.3,1.3,.5,1)';
+    const cell = (d) => ({ day: true, blank: false, n: d.n, src: pic(d), sealed: d.sealed, aria: d.date + ', ' + d.note,
+      pick: () => this.setState({ sel: sel === d.i ? null : d.i }),
+      style: 'position:relative;border:0;padding:6px 0 8px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px;' +
+        (sel === d.i ? 'background:rgba(231,198,132,.16);' : 'background:none;') +
+        (d.today ? 'box-shadow:inset 0 0 0 1.5px #E7C684,0 0 16px rgba(231,198,132,.25);' : '') });
+    const cells = r === 0 ? this.days.slice(17).map(cell)
+      : [{ day: false, blank: true, n: 30 }].concat(this.days.filter((d) => d.dec).map(cell));
+    const times = ['night', '9 am', '11 am', '1 pm', '6 pm'];
+    const names = ['seed', 'sprout', 'sapling', 'young tree', 'grown tree'];
+    const stages = cherry.map((id, i) => ({
+      src: B + id, alt: 'Cherry ' + names[i] + (i === nowStage ? ', now' : ''), time: i === nowStage ? 'now' : times[i], now: i === nowStage,
+      imgStyle: 'position:relative;display:block;width:' + (i === nowStage ? 72 : 54) + 'px;height:' + (i === nowStage ? 72 : 54) + 'px;' + (i > nowStage ? 'filter:grayscale(1);opacity:.32;' : '') + (i === nowStage ? 'animation:bob 2.4s ease-in-out infinite alternate;' : ''),
+      labelStyle: 'position:relative;font-size:10px;line-height:1;' + (i === nowStage ? 'color:#1a1408;background:#E7C684;font-weight:700;padding:3px 7px;border-radius:7px' : 'color:#8d877d;padding:3px 0')
+    }));
+    const P = { first: '8ef0f3a797ad1f476376e2acdfa16c5f', d7: '1b337516fa1ad0ceeac304b33cd084ae', d14: '07480b7f66d4a5b0dc31b0d82b087ebd', d30: 'cb39dcd52432572be89181ea70865cc5', d60: 'eacf8797a2c91744c1e99f06d29138f0', d90: '3522fe4e11cf137b3c997d49c9702f1f', seal: '6ce1fe801970023a8cae9c98597b05f6', great: '3a0021afdd507cc0dbc53390929cc39a', year: '64482eaae464db6b5ea56d43fac76e12' };
+    const shelf = [['first', 'First tree', 1], ['d7', '7 in a row', 1], ['seal', 'Gold seal', 1], ['d14', '14 in a row', 2], ['d30', '30 in a row', 0], ['great', 'Great tree', 0], ['d60', '60 in a row', 0], ['d90', '90 in a row', 0], ['year', 'A year', 0]]
+      .map(([k, name, st]) => ({ src: B + P[k], alt: name + (st === 1 ? ', earned' : st === 2 ? ', next' : ', not yet'),
+        style: 'display:block;width:100%;max-width:32px;height:32px;object-fit:contain;' + (st === 1 ? 'filter:drop-shadow(0 0 6px rgba(231,198,132,.35))' : st === 2 ? 'filter:brightness(.55) saturate(.6)' : 'filter:brightness(0) invert(.3);opacity:.85') }));
+    return {
+      trees, bubble, ranges, pillStyle, cells, stages, shelf, shown: this.state.shown,
+      calTitle: r === 0 ? 'This week' : r === 1 ? 'December' : 'Every month',
+      calSub: r === 0 ? '7 of 7' : r === 1 ? '12 of 13' : '22 of 24',
+      showGrid: r !== 2, showMonths: r === 2,
+      months: [{ name: 'November', count: '10 of 11', bar: 'width:91%;height:100%;border-radius:4px;background:linear-gradient(90deg,#B98A2E,#F1D79C)' },
+        { name: 'December', count: '12 of 13', bar: 'width:92%;height:100%;border-radius:4px;background:linear-gradient(90deg,#B98A2E,#F1D79C)' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unlure · This week, one chart</title>
+<style>
+@font-face{font-family:Disp;src:url(f/unrot_display_semibold.ttf);font-weight:600}
+@font-face{font-family:Disp;src:url(f/unrot_display_bold.ttf);font-weight:700}
+@font-face{font-family:Sans;src:url(f/unrot_sans_regular.ttf);font-weight:400}
+@font-face{font-family:Sans;src:url(f/unrot_sans_medium.ttf);font-weight:500}
+@font-face{font-family:Sans;src:url(f/unrot_sans_bold.ttf);font-weight:700}
+:root{color-scheme:dark;--bg:#0b0a09;--card:#171512;--line:#2e2a24;--ink:#f3ece0;--mut:#a59d90;--gold:#e8c98a;--feed:#3b3631;--warn:#f0a35a;--ok:#9fd39a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Sans,system-ui,sans-serif}
+button{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 18px 60px}
+h1{font:600 30px/1.15 Disp,Georgia,serif;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 22px}
+.row{display:flex;gap:34px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.col{flex:0 1 380px}
+.tag{font:700 12px Sans;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+.before img{width:100%;border-radius:22px;border:1px solid var(--line);display:block}
+.probs{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.probs li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px}
+.probs b{color:var(--warn)}
+.states{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.states button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--mut);cursor:pointer}
+.states button.on{background:var(--gold);color:#1a1408;border-color:var(--gold)}
+.phone{position:relative;overflow:hidden;background:#000;border-radius:44px;border:1px solid #2a2622;padding:22px 18px 24px;box-shadow:0 30px 80px #0009}
+.seg{display:flex;background:#ffffff0d;border-radius:15px;padding:3px}
+.seg button{position:relative;flex:1;border:0;background:none;color:var(--mut);font-weight:700;font-size:15px;min-height:36px;border-radius:12px;cursor:pointer}
+.seg button.on{background:linear-gradient(#f5e1b0,#c9902f);color:#1a1408}
+.seg .key{position:absolute;top:-8px;right:6px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7e3b3,#a8782a);box-shadow:0 2px 6px #0008;display:none}
+.seg .key::after{content:"";position:absolute;left:6px;top:5px;width:6px;height:6px;border:2px solid #2a1d08;border-radius:50%}
+.basic .seg .key{display:block}
+.nav{display:flex;align-items:center;justify-content:space-between;margin:14px 0 4px}
+.nav button{width:40px;height:40px;border-radius:50%;border:0;background:#ffffff0d;cursor:pointer;font-size:20px;line-height:1}
+.nav button:disabled{opacity:.25;cursor:default}
+.nav span{font-weight:700;font-size:14px;color:var(--mut)}
+.hero{text-align:center;padding:6px 0 0}
+.hero .n{font:700 52px/1 Disp,Georgia,serif;letter-spacing:-.01em;background:linear-gradient(#f7e3b3,#d49b3c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .l{font-size:14px;color:var(--mut);margin-top:4px}
+.pill{display:inline-flex;gap:6px;align-items:center;margin-top:10px;padding:5px 12px;border-radius:99px;font-weight:700;font-size:13px;background:#9fd39a1a;color:var(--ok)}
+.pill.plain{background:#ffffff0d;color:var(--mut)}
+.chart{position:relative;height:190px;margin:30px 0 0;display:flex;align-items:flex-end;gap:var(--gap);padding:0 2px}
+.line{position:absolute;left:0;right:0;border-top:1.5px dashed #ffffffa0;pointer-events:none;z-index:2}
+.line span{position:absolute;left:0;top:-19px;font:700 11px Sans;color:var(--mut)}
+.bar{flex:1;position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer;border-radius:14px}
+.bar>div{width:100%;max-width:28px;transition:height .7s cubic-bezier(.2,.85,.25,1)}
+.bar .g{background:linear-gradient(#fbeac2,#e2ad4f);border-radius:var(--r);margin-bottom:3px;box-shadow:0 0 18px #e8b45a40,inset 0 1px 0 #fff8}
+.bar .f{background:linear-gradient(#ffffff26,#ffffff0e);border-radius:var(--r)}
+.bar .o{background:linear-gradient(#f8c08a,#d4763a);border-radius:var(--r);margin-bottom:3px;box-shadow:0 0 18px #f0a35a40}
+.bar.today .f{background:repeating-linear-gradient(135deg,#ffffff24 0 4px,#ffffff0c 4px 8px)}
+.bar.today .g{background:linear-gradient(#e8c98a33,#e8c98a10);border:1.5px dashed #e8c98acc;box-shadow:none;animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{background:linear-gradient(#e8c98a66,#e8c98a1a)}}
+.bar.empty::after{content:"";width:100%;max-width:28px;height:100%;border:1.5px dashed #ffffff22;border-radius:var(--r)}.bar.empty{cursor:default}
+.bar.pick{background:#ffffff0d}.bar.pick>.g,.bar.pick>.o{box-shadow:0 0 0 2px #fff,0 0 22px #e8b45a80}
+.ghost{position:absolute;left:50%;transform:translateX(-50%);width:min(100%,38px);height:0;border-top:2.5px solid #fff;box-shadow:0 0 0 1px #000a;border-radius:2px;z-index:3}
+.star{position:absolute;left:50%;transform:translate(-50%,-6px);width:16px;height:16px;z-index:3}
+.days{display:flex;gap:var(--gap);padding:8px 2px 0}
+.days span{flex:1;text-align:center;font:700 13px Sans;color:#8d867b}
+.days span.t{color:var(--gold)}
+.pickline{display:flex;align-items:center;gap:12px;min-height:52px;margin:14px 0 12px;padding:8px 10px 8px 14px;background:#ffffff08;border-radius:16px;font-size:14px;cursor:pointer}
+.pickline .d{font-weight:700;margin-right:auto}
+.pickline i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.pickline .go{width:30px;height:30px;border-radius:50%;background:#ffffff10;display:grid;place-items:center;color:var(--mut)}
+.gentle{font-size:13px;color:var(--mut);text-align:center;margin:-4px 0 12px;display:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);background:#ffffff0a;border-radius:16px;padding:10px 4px}
+.stats div{text-align:center}
+.stats b{display:block;font:700 18px Sans}
+.stats b.tap{color:var(--gold);cursor:pointer}
+.stats small{font-size:12px;color:var(--mut)}
+.ghostkey{font-size:12px;color:var(--mut);margin:10px 4px 0;display:flex;align-items:center;gap:7px}
+.ghostkey i{width:14px;border-top:2px solid #fff;opacity:.55}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1a1815;border-radius:28px 28px 0 0;padding:10px 20px 26px;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.85,.25,1);z-index:9;box-shadow:0 -20px 50px #000c}
+.sheet.open{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:#ffffff30;margin:0 auto 14px}
+.sheet h3{font:600 22px Disp,Georgia,serif;margin:0 0 14px}
+.sheet .big2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.sheet .big2 div{background:#ffffff0a;border-radius:16px;padding:12px}
+.sheet .big2 b{display:block;font:700 24px Disp,Georgia,serif}
+.sheet small{color:var(--mut);font-size:12px}
+.hours{display:flex;align-items:flex-end;gap:2px;height:56px;margin:6px 0 4px}
+.hours span{flex:1;background:var(--feed);border-radius:2px}
+.hours span.hot{background:var(--warn)}
+.hlab{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+.sheet .close{margin-top:16px;width:100%;min-height:46px;border:0;border-radius:14px;background:#ffffff10;font-weight:700;cursor:pointer}
+.notes{max-width:780px;margin:34px auto 0;display:grid;gap:10px}
+.notes div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:15px}
+.notes b{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.bar>div,.sheet{transition:none}.bar.today .g{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>This week, one chart</h1>
+  <p class="lead">Look deeper → Week. Today it shows the same week twice, in two gold charts that mean opposite things.</p>
+
+  <div class="row">
+    <div class="col before">
+      <p class="tag">Now</p>
+      <img src="before.png" alt="The week page as it is now: a gold chart of time given back above a second gold chart of time in feeds">
+      <ul class="probs">
+        <li><b>Twice.</b> Two charts and two range switches show the same seven days.</li>
+        <li><b>Opposite.</b> Tall gold on top is good, tall gold below is bad.</li>
+        <li><b>10 h 20 twice.</b> The total sits at the top and again in the stats row.</li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <p class="tag">New · v2</p>
+      <div class="states" id="states">
+        <button class="on" data-s="good">Good week</button><button data-s="heavy">Heavy day</button><button data-s="first">First week</button><button data-s="basic">Basic</button>
+      </div>
+      <div class="phone" id="phone">
+        <div class="seg" id="seg">
+          <button class="on" data-r="week">Week</button><button data-r="month">Month<span class="key"></span></button><button data-r="all">All<span class="key"></span></button>
+        </div>
+        <div class="nav"><button id="prev" aria-label="Earlier">‹</button><span id="when">8 – 14 Dec</span><button id="next" aria-label="Later">›</button></div>
+        <div class="hero">
+          <div class="n" id="tot">10 h 20</div>
+          <div class="l" id="totl">given back this week</div>
+          <div class="pill" id="trend">↘ 35% less than last week</div>
+        </div>
+        <div class="chart" id="chart"></div>
+        <div class="days" id="days"></div>
+        <div class="pickline" id="pick"></div>
+        <div class="gentle" id="gentle">A heavy day is not a lost one.</div>
+        <div class="stats">
+          <div><b id="avg"></b><small>a day in feeds</small></div>
+          <div><b id="under"></b><small>under before</small></div>
+          <div><b class="tap" id="light"></b><small>lightest day</small></div>
+        </div>
+        <div class="ghostkey" id="gk"><i></i><span id="gkt">last week</span></div>
+
+        <div class="sheet" id="sheet">
+          <div class="grab"></div>
+          <h3 id="sh">Sun 13 Dec</h3>
+          <div class="big2">
+            <div><b id="shg"></b><small id="shgl">given back</small></div>
+            <div><b id="shf"></b><small>in feeds</small></div>
+          </div>
+          <small>When the pull came</small>
+          <div class="hours" id="hours"></div>
+          <div class="hlab"><span>6 AM</span><span>noon</span><span>6 PM</span><span>midnight</span></div>
+          <button class="close" id="shc">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><b>One bar, both numbers.</b> Each day reaches up to your before line. Grey is time in feeds and gold is what you kept.</div>
+    <div><b>Last week on each bar.</b> A thin white mark shows the same day last week, so you can see the 35% for yourself.</div>
+    <div><b>Big number first.</b> What you kept leads the page. The change from last week sits under it as a pill.</div>
+    <div><b>Earlier weeks.</b> ‹ and › go back through the weeks, and the bars grow again each time.</div>
+    <div><b>Lightest day</b> gets a small gold star above its bar. Tap "lightest day" to jump to it.</div>
+    <div><b>Tap a bar, then the line under it.</b> A sheet shows that day and its hard hours. Dragging across the bars still works.</div>
+    <div><b>Today</b> is striped, and its gold part breathes until the day ends.</div>
+    <div><b>Heavy day:</b> amber above the line, no gold, and one kind line under it. <b>First week:</b> days before Unlure are empty outlines. <b>Basic:</b> Month and All carry the key, as now.</div>
+  </div>
+</div>
+
+<script>
+const BEFORE=225;
+const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h} h ${String(r).padStart(2,'0')}`:`${r} min`};
+const D=off=>new Date(2026,11,14+off);
+const lab=d=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const nar=d=>d.toLocaleDateString('en-GB',{weekday:'narrow'});
+function weekOf(feeds,endOff,ghost){return feeds.map((f,i)=>{const d=D(endOff-6+i),t=endOff===0&&i===6;return{f,g:ghost?ghost[i]:null,label:t?'Today':lab(d),short:nar(d),today:t}})}
+const W={
+  good:[[150,140,120,130,100,90,48],[205,195,175,190,150,140,160],[250,245,260,230,240,220,235]],
+  heavy:[[150,140,120,130,260,90,48],[205,195,175,190,150,140,160],[250,245,260,230,240,220,235]],
+  first:[[null,null,null,null,170,140,48]],
+};
+function series(n){const out=[];for(let i=0;i<n;i++){let f=Math.round(260-150*(i/n)+28*Math.sin(i*1.7));if(i===Math.round(n*.35))f=250;
+  const d=D(-(n-1-i));out.push({f,g:null,today:i===n-1,label:i===n-1?'Today':lab(d),short:d.getDate()});}out[n-1].f=48;return out;}
+let state='good',range='week',wk=0,pick=5,grow=true;
+const $=id=>document.getElementById(id);
+function data(){
+  if(range!=='week')return series(range==='month'?30:48);
+  const w=W[state==='basic'?'good':state];
+  return weekOf(w[wk],-7*wk,w[wk+1]||null);
+}
+const STAR='<svg class="star" viewBox="0 0 24 24" style="bottom:@@%"><path fill="#f2d391" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/></svg>';
+function draw(){
+  const ds=data(),n=ds.length,meas=ds.filter(x=>x.f!=null&&!x.today);
+  const top=Math.max(BEFORE,...ds.map(d=>Math.max(d.f||0,d.g||0)))*1.16;
+  const gap=n>10?'3px':'10px',r=n>10?'3px':'9px';
+  for(const el of [$('chart'),$('days')]){el.style.setProperty('--gap',gap);el.style.setProperty('--r',r)}
+  const light=meas.reduce((a,x)=>!a||x.f<a.f?x:a,null);
+  let html=`<div class="line" style="bottom:${BEFORE/top*100}%"><span>before ${fmt(BEFORE)}</span></div>`;
+  ds.forEach((d,i)=>{
+    if(d.f==null){html+=`<div class="bar empty"></div>`;return}
+    const feedH=Math.min(d.f,BEFORE)/top*100,over=Math.max(0,d.f-BEFORE)/top*100,gold=Math.max(0,BEFORE-d.f)/top*100,z=grow?0:1;
+    const inner=over>0?`<div class="o" data-h="${over}" style="height:${over*z}%"></div><div class="f" data-h="${feedH}" style="height:${feedH*z}%"></div>`
+      :`<div class="g" data-h="${gold}" style="height:${gold*z}%"></div><div class="f" data-h="${feedH}" style="height:${feedH*z}%"></div>`;
+    const ghost=d.g!=null?`<div class="ghost" style="bottom:${d.g/top*100}%"></div>`:'';
+    const star=light===d&&range==='week'?STAR.replace('@@',Math.max(BEFORE,d.f)/top*100+2.5):'';
+    html+=`<div class="bar${d.today?' today':''}${i===pick?' pick':''}" data-i="${i}">${inner}${ghost}${star}</div>`;
+  });
+  $('chart').innerHTML=html;
+  if(grow){requestAnimationFrame(()=>requestAnimationFrame(()=>$('chart').querySelectorAll('[data-h]').forEach(e=>e.style.height=e.dataset.h+'%')));grow=false}
+  $('chart').querySelectorAll('.bar[data-i]').forEach(b=>{const i=+b.dataset.i;
+    b.onclick=()=>{pick=i;draw()};b.onpointerenter=e=>{if(e.buttons){pick=i;draw()}}});
+  $('days').innerHTML=ds.map((d,i)=>n>10?`<span class="${d.today?'t':''}">${d.today?'•':(i%7===(n-1)%7?d.short:'')}</span>`:`<span class="${d.today?'t':''}">${d.short}</span>`).join('');
+  const given=meas.reduce((s,x)=>s+Math.max(0,BEFORE-x.f),0);
+  $('tot').textContent=fmt(given);
+  $('totl').textContent={week:wk?'given back that week':'given back this week',month:'given back this month',all:'given back since day 1'}[range];
+  const t=$('trend');t.className='pill';
+  if(state==='first'&&range==='week'){t.className='pill plain';t.textContent='Day 3 · your first week is filling in'}
+  else if(range!=='week')t.textContent=range==='month'?'↘ 22% less than last month':'↘ 48% less than your first week';
+  else if(wk===1)t.textContent='↘ 14% less than the week before';
+  else t.textContent=state==='heavy'?'↘ 26% less than last week':'↘ 35% less than last week';
+  $('when').textContent=range==='week'?(wk?'1 – 7 Dec':'8 – 14 Dec'):range==='month'?'15 Nov – 14 Dec':'Since 28 Oct';
+  $('prev').disabled=range!=='week'||wk===1||state==='first';$('next').disabled=range!=='week'||wk===0;
+  const d=ds[pick]&&ds[pick].f!=null?ds[pick]:ds[n-2];
+  const dot=(c,s)=>`<span><i style="background:${c}"></i>${s}</span>`;
+  $('pick').innerHTML=d.today?`<span class="d">Today</span>${dot('#ffffff40',fmt(d.f)+' so far')}<span class="go">›</span>`
+    :d.f>BEFORE?`<span class="d">${d.label}</span>${dot('#e08a45',fmt(d.f-BEFORE)+' over')}${dot('#ffffff40',fmt(d.f))}<span class="go">›</span>`
+    :`<span class="d">${d.label}</span>${dot('#e3b867',fmt(BEFORE-d.f))}${dot('#ffffff40',fmt(d.f))}<span class="go">›</span>`;
+  $('gentle').style.display=d.f>BEFORE?'block':'none';
+  $('avg').textContent=meas.length?fmt(meas.reduce((s,x)=>s+x.f,0)/meas.length):'—';
+  $('under').textContent=`${meas.filter(x=>x.f<BEFORE).length} of ${meas.length}`;
+  $('light').textContent=light?(range==='week'?light.label.slice(0,3):light.label.split(' ').slice(1).join(' ')):'—';
+  $('light').onclick=()=>{if(light){pick=ds.indexOf(light);draw()}};
+  $('gk').style.display=ds.some(x=>x.g!=null)?'flex':'none';
+  $('gkt').textContent=wk?'the week before':'last week';
+  $('sh').textContent=d.today?'Today':d.label;
+  $('shg').textContent=d.f>BEFORE?fmt(d.f-BEFORE):fmt(Math.max(0,BEFORE-d.f));
+  $('shg').style.color=d.f>BEFORE?'var(--warn)':'var(--gold)';
+  $('shgl').textContent=d.f>BEFORE?'over your before':d.today?'kept so far':'given back';
+  $('shf').textContent=fmt(d.f);
+  const hrs=[];for(let h=6;h<24;h++){const v=Math.max(.06,.25+.2*Math.sin(h*.9+d.f*.01)+(h>=21?.55:0)+(h===13?.25:0));hrs.push(`<span class="${v>.7?'hot':''}" style="height:${Math.min(100,v*90)}%"></span>`)}
+  $('hours').innerHTML=hrs.join('');
+}
+$('pick').onclick=()=>$('sheet').classList.add('open');
+$('shc').onclick=()=>$('sheet').classList.remove('open');
+$('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=b.dataset.r;
+  if(state==='basic'&&r!=='week'){b.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:260});return}
+  range=r;wk=0;pick=data().length-2;grow=true;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x.dataset.r===r));draw()};
+$('prev').onclick=()=>{wk=1;pick=6;grow=true;draw()};
+$('next').onclick=()=>{wk=0;pick=5;grow=true;draw()};
+$('states').onclick=e=>{const s=e.target.dataset.s;if(!s)return;state=s;range='week';wk=0;grow=true;
+  pick=s==='heavy'?4:5;$('phone').classList.toggle('basic',s==='basic');
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x.dataset.s===s));
+  [...$('seg').children].forEach(x=>x.classList.toggle('on',x.dataset.r==='week'));$('sheet').classList.remove('open');draw()};
+draw();
+</script>
+</body>
+</html>

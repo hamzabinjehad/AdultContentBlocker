@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forest tab, new</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;display=swap">
+<style>
+body{margin:0;background:#0c0c0d}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#E7C684;text-decoration:none}a:hover{color:#ffdf96}
+button:focus-visible,a:focus-visible{outline:2px solid #E7C684;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;min-height:1580px;box-sizing:border-box;background:#0c0c0d;color:#F4EBDD;font-family:'DM Sans',sans-serif;font-size:15px;display:flex;flex-direction:column;gap:14px;padding:18px 0 0">
+
+  <div style="padding:0 18px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <h1 style="margin:0;flex:1;font-family:Fraunces,serif;font-weight:700;font-size:34px;line-height:1.05">A grove</h1>
+      <button aria-label="Share" style="width:44px;height:44px;border:0;background:none;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4EBDD" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+      <button aria-label="What is this" style="width:44px;height:44px;border:0;background:none;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4EBDD" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.8M12 17.2v.1"/></svg></button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1;height:6px;border-radius:3px;background:#2a2926;overflow:hidden"><div style="width:77%;height:100%;background:#E7C684;border-radius:3px"></div></div>
+      <span style="font-size:13px;color:#B9AE9A">7 trees to a wood</span>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:center;gap:4px;margin:0 auto;padding:4px;border-radius:24px;background:#1a1a1c">
+    <sc-for list="{{ ranges }}" as="r" hint-placeholder-count="3">
+      <button onClick="{{ r.pick }}" style="{{ r.style }}">{{ r.label }}</button>
+    </sc-for>
+  </div>
+
+  <div style="position:relative;width:390px;height:312px;background:#0c0c0d url('/_blob/7409bc2036b93bbc2d69a7b1c1967cdc') center/cover no-repeat">
+    <sc-for list="{{ trees }}" as="t" hint-placeholder-count="7">
+      <button onClick="{{ t.pick }}" aria-label="{{ t.aria }}" style="{{ t.style }}">
+        <img src="{{ t.src }}" alt="" style="width:100%;display:block">
+        <sc-if value="{{ t.today }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);font-size:11px;font-weight:700;color:#1a1408;background:#E7C684;border-radius:8px;padding:1px 7px">today</span></sc-if>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="margin:0 18px;padding:12px 14px;border-radius:16px;background:#17171a;display:flex;align-items:center;gap:12px">
+    <img src="{{ sel.src }}" alt="" style="width:40px;height:40px">
+    <div style="flex:1">
+      <div style="font-weight:700">{{ sel.date }}</div>
+      <div style="font-size:13px;color:#B9AE9A">{{ sel.note }}</div>
+    </div>
+    <a href="#" style="font-size:13px;font-weight:700">Day ›</a>
+  </div>
+
+  <div style="margin:0 18px;padding:18px;border-radius:20px;background:#17171a;display:flex;align-items:center;gap:16px">
+    <div style="flex:1">
+      <div style="font-family:Fraunces,serif;font-weight:700;font-size:64px;line-height:1;color:#E7C684">{{ big }}</div>
+      <div style="font-size:15px;color:#F4EBDD;margin-top:4px">{{ bigLabel }}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;padding-left:16px;border-left:1px solid #2a2926">
+      <div><div style="font-family:Fraunces,serif;font-size:26px;font-weight:700;line-height:1">8</div><div style="font-size:13px;color:#B9AE9A">in a row</div></div>
+      <div><div style="font-family:Fraunces,serif;font-size:26px;font-weight:700;line-height:1">2</div><div style="font-size:13px;color:#B9AE9A">sealed with gold</div></div>
+    </div>
+  </div>
+
+  <div style="margin:0 18px;padding:14px;border-radius:20px;background:#17171a;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:Fraunces,serif;font-size:20px;font-weight:700">{{ calTitle }}</span><span style="font-size:13px;color:#B9AE9A">{{ calSub }}</span></div>
+    <sc-if value="{{ showGrid }}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:11px;color:#8d877d">
+        <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+        <sc-for list="{{ cells }}" as="c" hint-placeholder-count="7">
+          <div style="{{ c.style }}"><span>{{ c.n }}</span><sc-if value="{{ c.src }}" hint-placeholder-val="{{ true }}"><img src="{{ c.src }}" alt="" style="width:30px;height:30px;display:block;margin:0 auto"></sc-if></div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showMonths }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{ months }}" as="m" hint-placeholder-count="2">
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="width:70px">{{ m.name }}</span><div style="flex:1;height:10px;border-radius:5px;background:#2a2926;overflow:hidden"><div style="{{ m.bar }}"></div></div><span style="width:56px;text-align:right;color:#B9AE9A">{{ m.count }}</span></div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="margin:0 18px;padding:14px;border-radius:20px;background:#17171a;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <img src="/_blob/9ca5e719c29dd72c881f1ac479516503" alt="" style="width:48px;height:48px">
+      <div style="flex:1"><div style="font-weight:700">Next: 14 in a row</div><div style="font-size:13px;color:#B9AE9A">6 days to go</div></div>
+    </div>
+    <div style="height:8px;border-radius:4px;background:#2a2926;overflow:hidden"><div style="width:57%;height:100%;background:#E7C684"></div></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <img src="/_blob/211419bd4eb9d8e4421135096bc32f09" alt="First tree" style="width:34px;height:34px">
+      <img src="/_blob/cefb04fb22f64cc092fbb8047acd3c35" alt="7 in a row" style="width:34px;height:34px">
+      <img src="/_blob/83ceb68e3d57d4383472f4322e1542db" alt="First gold seal" style="width:34px;height:34px">
+      <span style="flex:1;font-size:13px;color:#B9AE9A">3 of 6 earned</span>
+      <a href="#" style="font-size:13px;font-weight:700">All ›</a>
+    </div>
+  </div>
+
+  <div style="margin:0 18px;padding:14px;border-radius:20px;background:#17171a;display:flex;flex-direction:column;gap:12px">
+    <div style="font-family:Fraunces,serif;font-size:20px;font-weight:700">This week</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+      <div style="padding:10px;border-radius:14px;background:#1f1f22"><div style="font-family:Fraunces,serif;font-size:24px;font-weight:700">6</div><div style="font-size:12px;color:#B9AE9A;display:flex;align-items:center;gap:4px">kept out <svg width="11" height="11" viewBox="0 0 24 24" fill="#B9AE9A" aria-label="Private"><path d="M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg></div></div>
+      <div style="padding:10px;border-radius:14px;background:#1f1f22"><div style="font-family:Fraunces,serif;font-size:24px;font-weight:700">1h 25m</div><div style="font-size:12px;color:#B9AE9A">given back</div></div>
+      <div style="padding:10px;border-radius:14px;background:#1f1f22"><div style="font-family:Fraunces,serif;font-size:24px;font-weight:700">5 / 7</div><div style="font-size:12px;color:#B9AE9A">check-ins</div></div>
+    </div>
+  </div>
+
+  <div style="margin:0 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <button style="border:0;border-radius:18px;background:#17171a;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:4px"><img src="/_blob/9a5f51787e6c3245b09652923da0e703" alt="" style="width:36px;height:36px"><span style="font-weight:700">Sleep</span></button>
+    <button style="border:0;border-radius:18px;background:#17171a;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:4px"><img src="/_blob/2fad96d1bd089c5a2e69128428b649ea" alt="" style="width:36px;height:36px"><span style="font-weight:700">Focus</span></button>
+    <button style="border:0;border-radius:18px;background:#17171a;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:4px"><img src="/_blob/7ae16f138d6b65cefeaa877047e964f2" alt="" style="width:36px;height:36px"><span style="font-weight:700">Calm</span></button>
+  </div>
+
+  <a href="#" style="margin:0 18px;padding:12px 14px;border-radius:18px;background:#17171a;display:flex;align-items:center;gap:12px;color:#F4EBDD">
+    <img src="/_blob/6669bd1f3ad98caa1123168160637c50" alt="" style="width:36px;height:36px">
+    <span style="flex:1;font-weight:700">Seed box</span>
+    <span style="color:#E7C684">›</span>
+  </a>
+
+  <a href="Deeper.dc.html" style="margin:0 18px;min-height:56px;padding:0 14px;border-radius:18px;background:#17171a;display:flex;align-items:center;gap:12px;color:#F4EBDD">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E7C684" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+    <span style="flex:1;font-weight:700">Look deeper</span>
+    <span style="color:#E7C684">›</span>
+  </a>
+
+  <div style="margin:6px 12px 16px;display:flex;gap:10px;align-items:center">
+    <div style="flex:1;height:68px;border-radius:34px;background:#1f1f22;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;padding:0 6px">
+      <div style="text-align:center;font-size:12px"><img src="/_blob/f4f433e3fba50454e32f3dd604a8b4e6" alt="" style="width:26px;height:26px;display:block;margin:0 auto">Today</div>
+      <div style="text-align:center;font-size:12px;color:#E7C684;background:#2c2b27;border-radius:26px;padding:6px 0"><img src="/_blob/1c5f8e1f0ae87c1a392b75c2358581b4" alt="" style="width:26px;height:26px;display:block;margin:0 auto">Forest</div>
+      <div style="text-align:center;font-size:12px"><img src="/_blob/68744f68f8abfffbd653b7dbdafe1fd9" alt="" style="width:26px;height:26px;display:block;margin:0 auto">Protect</div>
+      <div style="text-align:center;font-size:12px"><img src="/_blob/dfba6566f79a89dd40d7ac8bac6a5eed" alt="" style="width:26px;height:26px;display:block;margin:0 auto">You</div>
+    </div>
+    <div style="width:68px;height:68px;border-radius:34px;background:#1f1f22;display:grid;place-items:center"><img src="/_blob/40c82d1cf404595b16847d2f1137574e" alt="Help now" style="width:44px;height:44px"></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1580}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { range: 0, sel: 23 }; }
+  renderVals() {
+    const B = '/_blob/';
+    const art = { cherry:'35df639841aec6f4a30391a313f8cf61', dry:'6c9237ed555dfdfc6897664cc2e9a699', gold:'83ceb68e3d57d4383472f4322e1542db', lemon:'b90a7121f71914810fab53ad04d0813f', maple:'02a652704bca252b0ac9abfdbdd8ecbb', oak:'7b1c6aa3cf04e88647dd496e4ccdbeee', olive:'8015b78bd2d9dfc896c4d73b691045b8', pine:'86b6dacfd4891ce995bbcdf2b5d793f3', sapling:'78cf8a667dc515c4aa04e795e8327a85', willow:'1a28ee268d750b2e92765ebf97c209a2' };
+    const kinds = ['lemon','olive','cherry','pine','willow','maple','oak'];
+    const wd = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const days = [];
+    for (let i = 0; i < 24; i++) {
+      const d = new Date(2026, 10, 20 + i);
+      const dec = d.getMonth() === 11, n = d.getDate();
+      let kind = kinds[i % 7], note = 'Clean · ' + kind + ' tree';
+      if (dec && n === 5) { kind = 'dry'; note = 'A hard day · it came back'; }
+      if (dec && (n === 1 || n === 10)) { kind = 'gold'; note = 'Clean · sealed with gold'; }
+      if (i === 23) { kind = 'sapling'; note = 'Today · still growing'; }
+      days.push({ i, n, dec, kind, note, date: (i === 23 ? 'Today, ' : wd[(d.getDay() + 6) % 7] + ' ') + n + (dec ? ' Dec' : ' Nov') });
+    }
+    const r = this.state.range;
+    const shown = r === 0 ? days.slice(17) : r === 1 ? days.filter(d => d.dec) : days;
+    const rows = r === 0 ? [3, 4] : r === 1 ? [3, 4, 6] : [5, 6, 6, 7];
+    const trees = []; let k = 0;
+    rows.forEach((cnt, ri) => {
+      const t = rows.length === 1 ? 1 : ri / (rows.length - 1);
+      const top = 40 + t * 44, span = 60 + t * 32, size = (r === 0 ? 60 : r === 1 ? 50 : 40) + t * (r === 0 ? 26 : 18);
+      for (let c = 0; c < cnt && k < shown.length; c++, k++) {
+        const d = shown[k];
+        // Keep the path clear: half the row on each side of it, nothing in the middle.
+        const gap = 9 + t * 5, nl = Math.ceil(cnt / 2), nr = cnt - nl, side = span / 2 - gap;
+        const left = c < nl
+          ? 50 - span / 2 + (nl === 1 ? side / 2 : (c * side) / (nl - 1))
+          : 50 + gap + (nr === 1 ? side / 2 : ((c - nl) * side) / (nr - 1));
+        const on = this.state.sel === d.i;
+        trees.push({ src: B + art[d.kind], today: d.i === 23, aria: d.date,
+          pick: () => this.setState({ sel: d.i }),
+          style: 'position:absolute;border:0;padding:0;background:none;left:' + left + '%;top:' + top + '%;width:' + size + 'px;transform:translate(-50%,-70%);' + (on ? 'filter:drop-shadow(0 0 10px rgba(231,198,132,.9))' : '') });
+      }
+    });
+    const s = days[this.state.sel];
+    const ranges = ['Week', 'Month', 'All'].map((label, i) => ({ label, pick: () => this.setState({ range: i }),
+      style: 'border:0;min-width:76px;height:36px;border-radius:18px;font-weight:700;' + (i === r ? 'background:#E7C684;color:#1a1408' : 'background:none;color:#B9AE9A') }));
+    const cell = (d, faded) => ({ n: d ? d.n : '', src: d ? B + art[d.kind] : '', style: 'padding:4px 0;border-radius:10px;' + (d && d.i === 23 ? 'outline:1.5px solid #E7C684;' : '') + (faded ? 'opacity:.35' : '') });
+    const cells = r === 0 ? days.slice(17).map(d => cell(d)) : days.slice(10).map(d => cell(d, !d.dec));
+    const clean = shown.filter(d => d.kind !== 'dry').length;
+    return {
+      ranges, trees, cells,
+      sel: { src: B + art[s.kind], date: s.date, note: s.note },
+      big: clean, bigLabel: r === 0 ? 'clean days this week' : r === 1 ? 'clean days in December' : 'clean days in all',
+      calTitle: r === 2 ? 'Every month' : r === 0 ? 'This week' : 'December',
+      calSub: r === 0 ? '7 of 7 clean' : r === 1 ? '12 of 13 clean' : '23 of 24 clean',
+      showGrid: r !== 2, showMonths: r === 2,
+      months: [{ name: 'November', count: '11 of 11', bar: 'width:100%;height:100%;background:#E7C684' }, { name: 'December', count: '12 of 13', bar: 'width:92%;height:100%;background:#E7C684' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure trailer, cut 5</title>
+<style>
+@font-face { font-family: "UL Display"; src: url(a/display-semibold.ttf) format("truetype"); font-weight: 600; }
+@font-face { font-family: "UL Sans"; src: url(a/sans-medium.ttf) format("truetype"); font-weight: 500; }
+html, body { margin: 0; background: #070605; color: #f3ead8; font: 500 15px/1.5 "UL Sans", system-ui, sans-serif; }
+main { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
+canvas { height: min(84vh, 880px); aspect-ratio: 9 / 16; border-radius: 22px; background: #0b0a08; box-shadow: 0 0 0 1px #2a251c; cursor: pointer; }
+.bar { display: flex; gap: 12px; align-items: center; width: min(92vw, 500px); }
+input { flex: 1; accent-color: #e2b85c; } button { font: inherit; background: #e2b85c; border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <div class="bar"><button id="play">Play</button><input id="seek" type="range" min="0" max="33.5" step="0.01" value="0"><span id="time">0.0 s</span></div>
+</main>
+<script>
+{
+const W = 1080, H = 1920, END = 33.5, FPS = 30;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+g.imageSmoothingQuality = 'high';
+const GOLD = '#e2b85c', INK = '#f3ead8', QUIET = '#a89b84', EMBER = '#ff8a6b';
+const DISPLAY = '"UL Display", Georgia, serif', SANS = '"UL Sans", system-ui, sans-serif';
+// scene starts
+const T = { hook: 0, promise: 2.7, nights: 4.3, year: 7.3, notyou: 10.9, fix: 13.4, adult: 15.0, feeds: 18.0, lock: 20.8, tree: 23.6, forest: 26.9, end: 28.9 };
+const FIX = T.fix;
+
+const IMG = {};
+const names = ['block.png', 'breathe.png', 'forest.png', 'shield.png', 'oak_seed.webp', 'oak_sprout.webp', 'oak_seedling.webp', 'oak_sapling.webp', 'oak_tree.webp'];
+const load = n => new Promise(r => { const i = new Image(); i.onload = () => { IMG[n.split('.')[0]] = i; r(); }; i.onerror = r; i.src = 'a/' + n; });
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const out = x => 1 - Math.pow(1 - clamp(x), 3);
+const io = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const win = (t, a, b, fi = .35, fo = .35) => clamp(Math.min((t - a) / fi, (b - t) / fo));
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const mix = (a, b, k) => a + (b - a) * k;
+function rrect(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+// one line of text, centred, shrunk to fit
+function text(s, x, y, size, color, alpha, font = DISPLAY, weight = 600, rise = 0, glow = 0) {
+  if (alpha <= 0) return;
+  g.save(); g.globalAlpha = clamp(alpha); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = `${weight} ${size}px ${font}`;
+  const mw = g.measureText(s).width; if (mw > 930) g.font = `${weight} ${size * 930 / mw}px ${font}`;
+  g.shadowColor = glow ? `rgba(226,184,92,${glow})` : 'rgba(0,0,0,.6)'; g.shadowBlur = glow ? 60 : 24;
+  g.fillText(s, x, y + (1 - out(alpha)) * rise);
+  g.restore();
+}
+// a headline that arrives word by word
+function words(s, y, lt, a, color = INK, size = 84, step = .075) {
+  if (a <= 0 || lt < 0) return;
+  g.save(); g.font = `600 ${size}px ${DISPLAY}`;
+  let full = g.measureText(s).width, k = full > 930 ? 930 / full : 1; size *= k;
+  g.font = `600 ${size}px ${DISPLAY}`; full = g.measureText(s).width;
+  const parts = s.split(' '), space = g.measureText(' ').width; let x = 540 - full / 2;
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = color; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 24;
+  parts.forEach((w, i) => {
+    const p = out((lt - i * step) / .34);
+    if (p > 0) { g.globalAlpha = a * p; g.fillText(w, x, y + (1 - p) * 34); }
+    x += g.measureText(w).width + space;
+  });
+  g.restore();
+}
+const sub = (s, y, a, c = QUIET, size = 50) => text(s, 540, y, size, c, a, SANS, 500, 16);
+
+function phone(img, cx, cy, h, alpha, scale = 1, sweep = -1) {
+  if (alpha <= 0 || !img) return;
+  const w = h * img.width / img.height, x = cx - w / 2, y = cy - h / 2;
+  g.save(); g.globalAlpha = clamp(alpha);
+  g.translate(cx, cy); g.scale(scale, scale); g.translate(-cx, -cy);
+  g.shadowColor = 'rgba(226,184,92,.26)'; g.shadowBlur = 110;
+  rrect(x - 14, y - 14, w + 28, h + 28, 70); g.fillStyle = '#17140f'; g.fill();
+  g.shadowBlur = 0;
+  const edge = g.createLinearGradient(x, y, x + w, y + h);
+  edge.addColorStop(0, 'rgba(255,226,160,.75)'); edge.addColorStop(.4, 'rgba(226,184,92,.25)'); edge.addColorStop(1, 'rgba(120,90,40,.5)');
+  g.lineWidth = 2.5; g.strokeStyle = edge; g.stroke();
+  rrect(x, y, w, h, 56); g.clip(); g.drawImage(img, x, y, w, h);
+  if (sweep >= 0 && sweep <= 1) { // a band of light crossing the glass once
+    const sx = x - w + sweep * (w * 3), gr = g.createLinearGradient(sx, y, sx + w * .7, y + h * .5);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,240,205,.13)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(x, y, w, h);
+  }
+  g.restore();
+  return { x, y, w, h };
+}
+function coin(cx, cy, r, alpha, red = 0) {
+  if (alpha <= 0) return;
+  g.save(); g.globalAlpha = clamp(alpha);
+  const gr = g.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r);
+  gr.addColorStop(0, red ? '#ffc2a8' : '#fbe3a0'); gr.addColorStop(.55, red ? '#e0573c' : '#d9a845'); gr.addColorStop(1, red ? '#7a2414' : '#8a6420');
+  g.shadowColor = red ? 'rgba(255,100,70,.55)' : 'rgba(226,184,92,.5)'; g.shadowBlur = r * .9;
+  g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+  g.shadowBlur = 0; g.lineWidth = r * .07; g.strokeStyle = red ? 'rgba(90,20,10,.55)' : 'rgba(90,62,16,.55)';
+  g.beginPath(); g.arc(cx, cy, r * .82, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = red ? '#3a0c04' : '#3d2a08'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `600 ${r * .78}px ${DISPLAY}`; g.fillText('18+', cx, cy + r * .04);
+  g.restore();
+}
+
+// red while it is the problem, gold once the fix starts
+function background(t) {
+  const k = clamp((t - FIX + .2) / 1.2);
+  g.fillStyle = '#0b0a08'; g.fillRect(0, 0, W, H);
+  const gy = 980 + Math.sin(t * .35) * 60, gr = g.createRadialGradient(540, gy, 40, 540, gy, 1080);
+  const r = Math.round(mix(220, 226, k)), gg = Math.round(mix(80, 184, k)), b = Math.round(mix(60, 92, k));
+  gr.addColorStop(0, `rgba(${r},${gg},${b},${mix(.14, .17, k)})`); gr.addColorStop(.45, `rgba(${r},${gg},${b},.05)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // soft out-of-focus lights drifting far behind
+  for (let i = 0; i < 7; i++) {
+    const x = 540 + Math.sin(t * (.05 + rnd(i) * .05) + i * 2.1) * 460, y = 960 + Math.cos(t * (.04 + rnd(i + 4) * .05) + i * 1.3) * 820, rr = 150 + rnd(i + 2) * 190;
+    const lg = g.createRadialGradient(x, y, 0, x, y, rr);
+    lg.addColorStop(0, `rgba(${r},${gg},${b},${.05 + rnd(i + 6) * .035})`); lg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = lg; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  }
+  for (let i = 0; i < 90; i++) {
+    const sp = 18 + rnd(i) * 40, x = (rnd(i + 9) * W + Math.sin(t * .6 + i) * 18 + W) % W;
+    const dir = k < .5 ? -1 : 1; // ash falls, gold dust rises
+    const y = ((rnd(i + 3) * (H + 200) + dir * -t * sp) % (H + 200) + H + 200) % (H + 200) - 100;
+    const a = (.1 + rnd(i + 5) * .35) * (.6 + .4 * Math.sin(t * 2 + i * 1.7));
+    g.fillStyle = k < .5 ? `rgba(170,150,140,${a * .7})` : `rgba(240,200,110,${a})`;
+    g.beginPath(); g.arc(x, y, .8 + rnd(i + 7) * 2.2, 0, Math.PI * 2); g.fill();
+  }
+  const sw = t - FIX; if (sw > 0 && sw < 1.5) { // the moment the light turns
+    const a = Math.sin(sw / 1.5 * Math.PI) * .42, gr2 = g.createRadialGradient(540, 960, 0, 540, 960, 300 + sw * 950);
+    gr2.addColorStop(0, `rgba(255,214,130,${a})`); gr2.addColorStop(1, 'rgba(255,214,130,0)');
+    g.fillStyle = gr2; g.fillRect(0, 0, W, H);
+  }
+}
+// film grain: three fixed tiles, shifted every frame
+const GRAIN = [0, 1, 2].map(n => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), d = x.createImageData(256, 256);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.floor(rnd(i * .37 + n * 91.7) * 255); d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); return c; });
+function finish(t) {
+  const gr = g.createRadialGradient(540, 960, 600, 540, 960, 1260);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.58)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const f = Math.floor(t * FPS); g.save(); g.globalAlpha = .045; g.globalCompositeOperation = 'overlay';
+  const tile = GRAIN[f % 3], ox = Math.floor(rnd(f) * 256), oy = Math.floor(rnd(f + 5) * 256);
+  for (let y = -oy; y < H; y += 256) for (let x = -ox; x < W; x += 256) g.drawImage(tile, x, y);
+  g.restore();
+  const fi = clamp(t / .35), fo = clamp((END - t) / .5); // open and close on black
+  if (fi < 1 || fo < 1) { g.fillStyle = `rgba(5,4,3,${1 - Math.min(fi, fo)})`; g.fillRect(0, 0, W, H); }
+}
+
+// ---------- act 1: the problem ----------
+// a feed: bright, endless, never brands. h = phone height; t drives the scroll
+const HUES = [[255,94,120],[255,170,60],[120,140,255],[60,210,190],[230,90,220],[255,120,70],[90,200,255],[250,210,80]];
+function card(k, x, y, w, ch, t) {
+  const [r, gg, b] = HUES[Math.floor(rnd(k * 1.7) * HUES.length)], [r2, g2, b2] = HUES[Math.floor(rnd(k * 2.9 + 4) * HUES.length)];
+  const cg = g.createLinearGradient(x, y, x + w, y + ch);
+  cg.addColorStop(0, `rgba(${r},${gg},${b},.85)`); cg.addColorStop(1, `rgba(${r2},${g2},${b2},.55)`);
+  rrect(x, y, w, ch, 26); g.fillStyle = cg; g.fill();
+  g.save(); rrect(x, y, w, ch, 26); g.clip();
+  for (let j = 0; j < 3; j++) { // soft shapes moving inside the clip, like a video playing
+    const bx = x + w * (.2 + rnd(k * 5 + j) * .6) + Math.sin(t * 2 + j + k) * 30, by = y + ch * (.25 + rnd(k * 7 + j) * .5) + Math.cos(t * 1.6 + j) * 24, br = 60 + rnd(k + j * 3) * 110;
+    const sg = g.createRadialGradient(bx, by, 0, bx, by, br); sg.addColorStop(0, 'rgba(255,255,255,.42)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sg; g.fillRect(bx - br, by - br, br * 2, br * 2);
+  }
+  const sh = g.createLinearGradient(x, y + ch * .55, x, y + ch); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.55)');
+  g.fillStyle = sh; g.fillRect(x, y, w, ch);
+  g.restore();
+  // caption bars, a heart and a count that keeps climbing
+  g.fillStyle = 'rgba(255,255,255,.85)'; rrect(x + 26, y + ch - 76, w * (.35 + rnd(k + 2) * .3), 15, 8); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.5)'; rrect(x + 26, y + ch - 48, w * (.2 + rnd(k + 8) * .25), 12, 6); g.fill();
+  const hx = x + w - 56, hy = y + ch - 120; g.fillStyle = '#ff5a78';
+  g.beginPath(); g.moveTo(hx, hy + 12); g.bezierCurveTo(hx - 26, hy - 8, hx - 12, hy - 30, hx, hy - 16); g.bezierCurveTo(hx + 12, hy - 30, hx + 26, hy - 8, hx, hy + 12); g.fill();
+  const n = Math.floor(1200 + rnd(k) * 90000 + t * 900 * (1 + rnd(k + 1)));
+  g.font = `500 24px ${SANS}`; g.textAlign = 'center'; g.fillStyle = '#fff';
+  g.fillText(n > 9999 ? (n / 1000).toFixed(1) + 'k' : String(n), hx, hy + 46);
+}
+function feedPhone(t, a, cx, cy, h, blur = 0) {
+  const w = h * .47, x = cx - w / 2, y = cy - h / 2;
+  g.save(); g.globalAlpha = clamp(a);
+  // the screen lights the dark room
+  const glow = g.createRadialGradient(cx, cy, h * .2, cx, cy, h * .95);
+  glow.addColorStop(0, 'rgba(255,120,140,.16)'); glow.addColorStop(1, 'rgba(255,120,140,0)');
+  g.fillStyle = glow; g.fillRect(cx - h, cy - h, h * 2, h * 2);
+  rrect(x - 14, y - 14, w + 28, h + 28, 70); g.fillStyle = '#121009'; g.fill();
+  g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,138,107,.3)'; g.stroke();
+  rrect(x, y, w, h, 56); g.fillStyle = '#0a0908'; g.fill(); g.clip();
+  if (blur) g.filter = `blur(${blur}px)`;
+  // thumb flicks: each flick jumps one card with a fast ease, faster as the night goes on
+  const ch = h * .62, gap = 20, flick = .62 - Math.min(.3, t * .07);
+  const fl = t / flick, i = Math.floor(fl), off = (i + io(clamp((fl - i) / .55))) * (ch + gap);
+  const base = Math.floor(off / (ch + gap));
+  for (let k = base - 1; k < base + 3; k++) card(k, x + 16, y + 70 + k * (ch + gap) - off, w - 32, ch, t);
+  g.filter = 'none';
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `500 22px ${SANS}`; g.textAlign = 'left'; g.fillText('For you', x + 40, y + 46);
+  g.restore();
+  if (!blur && a > .5) { // the thumb that keeps flicking
+    const ph = (t / flick) % 1, ta = ph < .45 ? Math.sin(ph / .45 * Math.PI) : 0;
+    if (ta > 0) { g.save(); g.globalAlpha = a * ta * .55; g.fillStyle = INK;
+      g.beginPath(); g.arc(cx + w * .22, cy + h * .28 - ph * 260, 30, 0, Math.PI * 2); g.fill(); g.restore(); }
+  }
+}
+function sHook(t) {
+  const a = win(t, 0, T.promise, .25, .25); if (a <= 0) return;
+  feedPhone(t, a, 540, 1200, 1060);
+  // the clock runs from 11:48 pm to 3:04 am
+  const k = io((t - .9) / .9), mins = Math.round(mix(23 * 60 + 48, 27 * 60 + 4, k)), hh = Math.floor(mins / 60) % 24, mm = mins % 60;
+  const h12 = hh % 12 === 0 ? 12 : hh % 12, label = `${h12}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'pm' : 'am'}`;
+  text(label, 540, 214, 46, EMBER, a, SANS, 500, 0);
+  const first = win(t, .1, 1.75, .01, .22), second = win(t, 1.75, T.promise, .01, .25);
+  words('You meant to watch', 318, t - .15, first); words('one video.', 412, t - .5, first);
+  words('It’s 3 am.', 372, t - 1.8, second, INK, 108);
+}
+function sPromise(t) {
+  const t0 = T.promise, t1 = T.nights, a = win(t, t0, t1, .05, .3); if (a <= 0) return;
+  const lt = t - t0, hit = .18; // the shield lands at t0 + hit
+  // the feed stops dead and goes grey under the shield
+  const shake = lt > hit && lt < hit + .3 ? Math.sin((lt - hit) * 70) * 14 * (1 - (lt - hit) / .3) : 0;
+  g.save(); g.translate(shake, 0);
+  g.save(); g.filter = `saturate(${mix(1, .15, clamp((lt - hit) / .3))}) brightness(${mix(1, .55, clamp((lt - hit) / .3))})`;
+  feedPhone(T.promise, a, 540, 1200, 1060); g.restore();
+  const p = clamp((lt - .02) / (hit - .02)), land = lt < hit ? 2.2 - 1.2 * p * p : 1 + .06 * Math.sin((lt - hit) * 18) * Math.exp(-(lt - hit) * 7);
+  shield(540, 1150, 520, a * clamp(lt / .08), land);
+  if (lt > hit && lt < hit + .7) { // shock ring + flash
+    const d = (lt - hit) / .7;
+    g.save(); g.globalAlpha = a * (1 - d) * .8; g.lineWidth = 10 * (1 - d) + 2; g.strokeStyle = GOLD;
+    g.beginPath(); g.arc(540, 1150, 200 + d * 620, 0, Math.PI * 2); g.stroke(); g.restore();
+    g.save(); g.globalAlpha = a * Math.max(0, .35 - d * .9); g.fillStyle = '#ffe7b0'; g.fillRect(0, 0, W, H); g.restore();
+  }
+  g.restore();
+  text('Unlure stops this.', 540, 252, 98, GOLD, a * clamp((lt - hit) / .25), DISPLAY, 600, 30, .35);
+}
+function sNights(t) {
+  const t0 = T.nights, t1 = T.year, a = win(t, t0, t1, .3, .4); if (a <= 0) return;
+  const lt = t - t0;
+  words('Some nights,', 232, lt - .05, a); words('it’s worse.', 326, lt - .3, a);
+  sub('The one thing you wanted to quit.', 414, a * clamp((lt - 1.0) / .4));
+  feedPhone(t * .4, a, 540, 1230, 1000, 18);
+  const p = .5 + .5 * Math.sin(lt * 3.2);
+  coin(540, 1230, 112 + p * 8, a * out((lt - .5) / .6), 1);
+}
+function sYear(t) {
+  const t0 = T.year, t1 = T.notyou, a = win(t, t0, t1); if (a <= 0) return;
+  const lt = t - t0, n = Math.round(45 * out((lt - .5) / 1.3));
+  sub('At 3 hours a day, that’s', 250, a * clamp(lt / .4), QUIET);
+  text(String(n), 540, 520, 250, EMBER, a * clamp((lt - .3) / .4), DISPLAY, 600, 0);
+  sub('days of your year', 610, a * clamp((lt - .5) / .4), INK);
+  const cols = 21, sp = 42, x0 = 540 - (cols - 1) * sp / 2, y0 = 760;
+  const lost = new Set(); for (let i = 0; lost.size < 45; i++) lost.add(Math.floor(rnd(i * 3.3 + 1) * 365));
+  const order = [...lost];
+  for (let d = 0; d < 365; d++) {
+    const cx = x0 + (d % cols) * sp, cy = y0 + Math.floor(d / cols) * sp;
+    const idx = order.indexOf(d), on = idx >= 0 && idx < n;
+    const ap = a * clamp((lt - .2 - d * .0025) / .3);
+    g.fillStyle = on ? `rgba(255,120,90,${ap})` : `rgba(243,234,216,${ap * .16})`;
+    if (on) { g.save(); g.shadowColor = 'rgba(255,100,70,.8)'; g.shadowBlur = 14; }
+    g.beginPath(); g.arc(cx, cy, on ? 12 : 9, 0, Math.PI * 2); g.fill();
+    if (on) g.restore();
+  }
+  words('Gone.', 1650, lt - 2.1, a, INK, 100);
+}
+function sNotYou(t) {
+  const t0 = T.notyou, t1 = FIX + .2, a = win(t, t0, t1, .3, .45); if (a <= 0) return;
+  const lt = t - t0;
+  words('It isn’t you.', 700, lt - .05, a, INK, 104);
+  sub('Feeds are built to keep you.', 802, a * clamp((lt - .45) / .4), INK);
+  const chips = [['Endless scroll', 300, 1000], ['Autoplay', 780, 1000], ['Rewards', 300, 1110], ['Alerts', 780, 1110]];
+  chips.forEach(([s, x, y], i) => {
+    const p = out((lt - .75 - i * .14) / .3), ca = a * p;
+    if (ca <= 0) return;
+    g.save(); g.globalAlpha = ca; g.translate(0, (1 - p) * 22); g.font = `500 42px ${SANS}`;
+    const w = g.measureText(s).width + 64;
+    rrect(x - w / 2, y - 42, w, 84, 42); g.fillStyle = 'rgba(255,138,107,.1)'; g.fill();
+    g.lineWidth = 2; g.strokeStyle = 'rgba(255,138,107,.6)'; g.stroke();
+    g.fillStyle = INK; g.textAlign = 'center'; g.fillText(s, x, y + 15); g.restore();
+  });
+}
+
+// ---------- act 2: the way out ----------
+function shield(cx, cy, h, alpha, scale = 1) {
+  const img = IMG.shield; if (alpha <= 0 || !img) return;
+  const w = h * img.width / img.height;
+  g.save(); g.globalAlpha = clamp(alpha); g.translate(cx, cy); g.scale(scale, scale);
+  const gl = g.createRadialGradient(0, 0, h * .1, 0, 0, h * .95);
+  gl.addColorStop(0, 'rgba(226,184,92,.30)'); gl.addColorStop(1, 'rgba(226,184,92,0)');
+  g.fillStyle = gl; g.fillRect(-h, -h, h * 2, h * 2);
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 50; g.shadowOffsetY = 24;
+  g.drawImage(img, -w / 2, -h / 2, w, h);
+  g.restore();
+}
+function sMeet(t) {
+  const t0 = FIX, t1 = T.adult, a = win(t, t0, t1, .3, .3); if (a <= 0) return;
+  const lt = t - t0;
+  words('There’s a way back.', 900, lt - .05, a * clamp((.85 - lt) / .2), INK, 94);
+  const p = out((lt - .8) / .5);
+  shield(540, 790, 470, a * p, .86 + .14 * p);
+  text('Unlure', 540, 1210, 150, GOLD, a * clamp((lt - .95) / .3), DISPLAY, 600, 26, .3);
+}
+function sAdult(t) {
+  const t0 = T.adult, t1 = T.feeds, a = win(t, t0, t1); if (a <= 0) return;
+  const lt = t - t0;
+  words('First, adult content.', 232, lt - .05, a);
+  sub('The page closes. Every time.', 316, a * clamp((lt - .45) / .4));
+  const up = out((lt - .35) / .8);
+  phone(IMG.block, 540, 1210 + (1 - up) * 260, 1060, a * up, 1 + lt * .008, (lt - 1.0) / 1.0);
+  coin(866, 560, 58 * (.6 + .4 * out((lt - .7) / .5)), a * out((lt - .7) / .5));
+}
+function sFeeds(t) {
+  const t0 = T.feeds, t1 = T.lock, a = win(t, t0, t1); if (a <= 0) return;
+  const lt = t - t0;
+  words('Then, your time.', 232, lt - .05, a);
+  sub('A breath before the feeds you pick.', 316, a * clamp((lt - .45) / .4));
+  const up = out((lt - .25) / .8), p = phone(IMG.breathe, 540, 1210 + (1 - up) * 200, 1060, a * up, 1 + lt * .008, (lt - .9) / 1.0);
+  if (p) {
+    const fx = p.x + p.w * .5, fy = p.y + p.h * .30, br = .5 + .5 * Math.sin(lt * 1.6 - 1.2);
+    g.save(); g.globalAlpha = a * up * .5; g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(fx, fy, 10, fx, fy, 150 + br * 90);
+    gr.addColorStop(0, 'rgba(240,195,90,.5)'); gr.addColorStop(1, 'rgba(240,195,90,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(fx, fy, 260, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+}
+// the lock: pressed three times, it shakes and stays shut
+function sLock(t) {
+  const t0 = T.lock, t1 = T.tree, a = win(t, t0, t1); if (a <= 0) return;
+  const lt = t - t0, cx = 540, cy = 1080;
+  words('It holds when', 232, lt - .05, a); words('you’re weak.', 326, lt - .3, a);
+  sub('A lock for the nights you’d switch it off.', 414, a * clamp((lt - .9) / .4), QUIET, 42);
+  text('1:07 am', cx, 640, 44, QUIET, a * clamp((lt - .4) / .4), SANS, 500, 0);
+  const taps = [1.0, 1.45, 1.9]; let shake = 0;
+  taps.forEach(tp => { const d = lt - tp; if (d > 0 && d < .4) shake += Math.sin(d * 46) * 16 * (1 - d / .4); });
+  const p = out((lt - .2) / .6), s = .8 + .2 * p;
+  g.save(); g.globalAlpha = a * p; g.translate(cx + shake, cy); g.scale(s, s);
+  const gl = g.createRadialGradient(0, 0, 40, 0, 0, 520);
+  gl.addColorStop(0, 'rgba(226,184,92,.22)'); gl.addColorStop(1, 'rgba(226,184,92,0)'); g.fillStyle = gl; g.fillRect(-520, -520, 1040, 1040);
+  const metal = g.createLinearGradient(-190, -260, 190, 240);
+  metal.addColorStop(0, '#fbe6ad'); metal.addColorStop(.45, '#d9a845'); metal.addColorStop(1, '#8a6420');
+  g.lineWidth = 46; g.lineCap = 'round'; g.strokeStyle = metal; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 40; g.shadowOffsetY = 18;
+  g.beginPath(); g.moveTo(-108, -40); g.lineTo(-108, -150); g.arc(0, -150, 108, Math.PI, 0); g.lineTo(108, -40); g.stroke();
+  rrect(-190, -50, 380, 300, 56); g.fillStyle = metal; g.fill();
+  g.shadowColor = 'transparent';
+  rrect(-166, -26, 332, 252, 40); g.lineWidth = 3; g.strokeStyle = 'rgba(90,62,16,.5)'; g.stroke();
+  g.fillStyle = '#3d2a08'; g.beginPath(); g.arc(0, 78, 34, 0, Math.PI * 2); g.fill(); rrect(-13, 86, 26, 78, 13); g.fill();
+  g.restore();
+  taps.forEach(tp => { const d = lt - tp; if (d > 0 && d < .55) { // a fingertip's ripple
+    g.save(); g.globalAlpha = a * (1 - d / .55) * .7; g.lineWidth = 5; g.strokeStyle = INK;
+    g.beginPath(); g.arc(cx + 90, cy + 150, 34 + d * 190, 0, Math.PI * 2); g.stroke(); g.restore(); } });
+  text('Still locked.', cx, 1520, 60, GOLD, a * clamp((lt - 2.0) / .3), DISPLAY, 600, 18, .3);
+}
+function sTree(t) {
+  const t0 = T.tree, t1 = T.forest, a = win(t, t0, t1); if (a <= 0) return;
+  const lt = t - t0, base = 1420;
+  words('A tree for every', 222, lt - .05, a); words('clean day.', 318, lt - .3, a);
+  const st = [['oak_seed', 330, 'Morning'], ['oak_sprout', 370, ''], ['oak_seedling', 500, 'Afternoon'], ['oak_sapling', 700, ''], ['oak_tree', 900, 'Evening']];
+  const step = .55, pos = clamp((lt - .45) / step, 0, st.length - 1), i0 = Math.floor(pos), k = io(pos - i0);
+  const gl = g.createRadialGradient(540, base - 200, 20, 540, base - 200, 620);
+  gl.addColorStop(0, `rgba(226,184,92,${.2 * a})`); gl.addColorStop(1, 'rgba(226,184,92,0)'); g.fillStyle = gl; g.fillRect(0, 500, W, 1300);
+  g.save(); g.globalAlpha = a * .5; g.fillStyle = 'rgba(0,0,0,.55)'; g.filter = 'blur(26px)'; g.beginPath(); g.ellipse(540, base + 6, 250, 34, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  const drawStage = (i, al, grow) => { const [n, hgt] = st[i], img = IMG[n]; if (!img || al <= 0) return;
+    const h = hgt * grow * (1 + lt * .01), w = h * img.width / img.height;
+    g.save(); g.globalAlpha = clamp(a * al); g.drawImage(img, 540 - w / 2, base - h, w, h); g.restore(); };
+  drawStage(i0, 1 - k, 1 + k * .06);
+  if (i0 + 1 < st.length) drawStage(i0 + 1, k, .94 + k * .06);
+  const lab = pos < 1.5 ? 'Morning' : pos < 3.5 ? 'Afternoon' : 'Evening';
+  text(lab, 540, 1570, 46, GOLD, a * clamp((lt - .4) / .3), SANS, 500, 0);
+}
+function sForest(t) {
+  const t0 = T.forest, t1 = T.end, a = win(t, t0, t1, .35, .35); if (a <= 0) return;
+  const lt = t - t0;
+  words('Your forest', 222, lt - .05, a); words('only grows.', 318, lt - .3, a);
+  phone(IMG.forest, 540, 1210, 1060, a * out(lt / .5), 1 + lt * .012, (lt - .5) / .9);
+}
+function sEnd(t) {
+  const t0 = T.end, lt = t - t0; if (lt < 0) return;
+  const p = out(lt / .8);
+  shield(540, 600, 500, p, .88 + .12 * p + lt * .004);
+  text('Unlure', 540, 1080, 196, INK, clamp((lt - .35) / .6), DISPLAY, 600, 28);
+  text('Block porn. Win back your time.', 540, 1188, 54, INK, clamp((lt - .8) / .6), SANS, 500, 16);
+  const al = clamp((lt - 1.3) / .5); if (al > 0) { g.save(); g.globalAlpha = al * .7; g.fillStyle = GOLD; g.fillRect(540 - 60 * al, 1258, 120 * al, 3); g.restore(); }
+  text('1 January 2027', 540, 1350, 50, GOLD, clamp((lt - 1.5) / .6), SANS, 500, 14, .25);
+  text('unlure.app', 540, 1436, 62, INK, clamp((lt - 1.9) / .6), SANS, 500, 14);
+}
+
+function render(t) {
+  g.save(); // a very slow push in, the whole way through
+  const z = 1 + .012 * Math.sin(t * .25); g.translate(540, 960); g.scale(z, z); g.translate(-540, -960);
+  background(t);
+  sHook(t); sPromise(t); sNights(t); sYear(t); sNotYou(t);
+  sMeet(t); sAdult(t); sFeeds(t); sLock(t); sTree(t); sForest(t); sEnd(t);
+  g.restore();
+  finish(t);
+}
+
+// ---------- player ----------
+let t = 0, playing = false, startAt = 0, startT = 0;
+const seek = document.getElementById('seek'), time = document.getElementById('time'), btn = document.getElementById('play');
+function draw() { render(t); seek.value = t; time.textContent = t.toFixed(1) + ' s'; }
+function tick() { if (!playing) return; t = startT + (performance.now() - startAt) / 1000; if (t >= END) { t = END; draw(); playing = false; btn.textContent = 'Play'; return; } draw(); requestAnimationFrame(tick); }
+function play() { if (t >= END - .05) t = 0; playing = true; startAt = performance.now(); startT = t; btn.textContent = 'Pause'; requestAnimationFrame(tick); }
+btn.onclick = cv.onclick = () => { if (playing) { playing = false; btn.textContent = 'Play'; } else play(); };
+seek.oninput = () => { playing = false; btn.textContent = 'Play'; t = +seek.value; draw(); };
+
+// frame export: every frame drawn from its own time, sent to the local server
+window.trailer = { END, FPS, total: Math.round(END * FPS), done: 0, error: null, ready: false,
+  show: x => { t = x; draw(); },
+  async frames(from = 0, to = Math.round(END * FPS)) {
+    try { for (let i = from; i < to; i++) {
+      render(i / FPS);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .93));
+      const res = await fetch('/frame/' + String(i).padStart(5, '0'), { method: 'POST', body: blob });
+      if (!res.ok) throw new Error('save ' + res.status);
+      window.trailer.done = i + 1;
+    } } catch (e) { window.trailer.error = String(e); }
+  } };
+Promise.all([...names.map(load), document.fonts.load('600 80px "UL Display"'), document.fonts.load('500 40px "UL Sans"')])
+  .then(() => { window.trailer.ready = true; t = 1.0; draw(); });
+}
+</script>
+</body>
+</html>

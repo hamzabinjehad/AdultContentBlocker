@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unlure: what to fix next</title>
+<meta name="claude:search" content="A clickable phone mockup of the Unlure app showing fourteen design fixes across the Today, Forest, Protect and You screens and the website’s AI coach section. Each screen can be flipped between the current app and the proposed version, and the proposed screens respond to taps. Dark velvet and brass look, with a short list of blocking fixes that do not show on screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Disp;src:url(f/unrot_display_bold.ttf);font-weight:700}
+@font-face{font-family:Disp;src:url(f/unrot_display_semibold.ttf);font-weight:600}
+:root{color-scheme:dark;--bg:#0b0a09;--card:#191714;--line:#2e2a24;--ink:#f3ece0;--mut:#a59d90;--gold:#e8c98a;--gold2:#c9a35a;--warn:#f0a35a;--ok:#9fd39a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.d{font-family:Disp,Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 18px 60px}
+header h1{font-size:clamp(32px,6vw,50px)}
+header p{color:var(--mut);margin:10px 0 0;max-width:62ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:26px 0 18px}
+.tabs button{padding:10px 18px;border-radius:99px;background:var(--card);border:1px solid var(--line);min-height:44px;font-weight:500}
+.tabs button[aria-pressed=true]{background:linear-gradient(#f0d9a6,#d8b673);color:#1b1408;border-color:transparent}
+.stage{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:40px;align-items:start}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+.side h2{font-size:30px;margin-bottom:6px}
+.flip{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px;margin:0 auto 14px}
+.flip button{padding:8px 18px;border-radius:99px;min-height:40px;font-weight:500;color:var(--mut)}
+.flip button[aria-pressed=true]{background:#2c2822;color:var(--gold)}
+.phonecol{display:flex;flex-direction:column;align-items:center}
+.phone{width:min(360px,88vw);aspect-ratio:390/844;border-radius:46px;background:#000;padding:10px;box-shadow:0 0 0 1px #3a342b,0 30px 80px #000c,0 0 120px #c9a35a1a;position:relative}
+.scr{position:absolute;inset:10px;border-radius:37px;overflow:hidden;background:#0a0908}
+.scr>img{width:100%;height:100%;object-fit:cover;object-position:top}
+.app{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0}
+.hint{color:var(--mut);font-size:13px;margin-top:10px;text-align:center}
+ol.fx{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+ol.fx li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+ol.fx b{display:block}
+ol.fx span.n{width:30px;height:30px;border-radius:50%;background:#2a241b;color:var(--gold);display:grid;place-items:center;font-weight:700;font-size:14px}
+ol.fx small{color:var(--mut);font-size:14px}
+.deep{margin-top:56px;border-top:1px solid var(--line);padding-top:30px}
+.deep h2{font-size:30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.grid div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.grid b{color:var(--gold)}
+.grid p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.foot{color:var(--mut);font-size:13px;margin-top:26px}
+
+/* ---------- app screens (390 x 844) ---------- */
+.app{font-family:"DM Sans",sans-serif;color:var(--ink);background:radial-gradient(120% 60% at 50% 30%,#1d1810,#0a0908 70%)}
+.sb{height:46px;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0;font-size:15px;font-weight:600}
+.pg{position:absolute;top:46px;left:0;right:0;bottom:0;overflow-y:auto;padding:4px 20px 130px;scrollbar-width:none}
+.pg::-webkit-scrollbar{display:none}
+.row{display:flex;align-items:center;gap:10px}
+.chip{padding:5px 12px;border-radius:99px;background:#1f1c17;border:1px solid #352f26;font-size:13px;font-weight:600;color:var(--gold)}
+.chip.w{color:var(--warn);border-color:#5a3c1e;background:#24180d}
+.chip.ok{color:var(--ok);border-color:#2f4a2c;background:#132011}
+.big{font-size:44px;text-align:center;margin-top:10px}
+.sub{color:var(--mut);text-align:center;font-size:15px;margin-top:4px}
+.jarbox{position:relative;width:290px;height:290px;margin:12px auto 0}
+.jarbox img{position:absolute;inset:26px;width:238px;height:238px;object-fit:contain;transition:filter .5s}
+.jarbox svg{position:absolute;inset:0}
+.off .jarbox img{filter:saturate(.35) brightness(.7)}
+.btn{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:54px;border-radius:99px;background:linear-gradient(#f0d9a6,#d4b06b);color:#1b1408;font-weight:700;font-size:17px;box-shadow:0 8px 30px #c9a35a33}
+.card{background:#171512;border:1px solid #2c2822;border-radius:22px;padding:14px 16px;margin-top:12px}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:16px;text-align:center}
+.tools img{width:54px;height:54px;object-fit:contain;display:block;margin:0 auto 4px}
+.tools span{font-size:13px;color:var(--mut);font-weight:500}
+.bar{height:5px;border-radius:9px;background:#2a2620;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--gold)}
+.dock{position:absolute;left:12px;right:12px;bottom:22px;display:flex;gap:8px}
+.dock .tb{flex:1;display:flex;background:#16140fe8;border:1px solid #2e2a24;border-radius:30px;padding:5px;backdrop-filter:blur(10px)}
+.dock .tb button{flex:1;border-radius:24px;padding:6px 0 5px;font-size:12px;font-weight:700;color:#cfc6b8;display:flex;flex-direction:column;align-items:center}
+.dock .tb button img{width:30px;height:30px;object-fit:contain;filter:grayscale(1) brightness(.8)}
+.dock .tb button.on{background:#2a2620;color:var(--gold)}
+.dock .tb button.on img{filter:none}
+.dock .lb{width:64px;border-radius:50%;background:#16140fe8;border:1px solid #2e2a24;display:grid;place-items:center}
+.dock .lb img{width:38px}
+.dot{position:absolute;top:2px;right:16px;width:9px;height:9px;border-radius:50%;background:var(--warn)}
+.ttl{font-size:36px;margin:8px 0 2px}
+.sw{width:50px;height:30px;border-radius:99px;background:#2e2a24;position:relative;flex:none;transition:.25s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#8b8377;transition:.25s}
+.sw.on{background:var(--gold2)}
+.sw.on::after{left:23px;background:#fff6e2}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #26221d}
+.li:first-child{border-top:0}
+.li img{width:40px;height:40px;object-fit:contain}
+.li .t{flex:1;text-align:left}
+.li .t b{display:block;font-size:16px}
+.li .t small{font-size:13px;color:var(--mut)}
+.li .t small.w{color:var(--warn)}
+.sec{font-size:13px;color:var(--mut);font-weight:700;margin:20px 0 4px}
+.hill{position:relative;margin:10px -20px 0;height:300px;background:url(a/unrot_wood_hill.webp) center/cover;mask-image:linear-gradient(#000 70%,transparent)}
+.hill img{position:absolute;width:86px}
+.seg{display:flex;background:#16140f;border:1px solid #2c2822;border-radius:99px;padding:4px;margin:6px auto 0;width:230px}
+.seg span{flex:1;text-align:center;padding:7px 0;border-radius:99px;font-weight:700;font-size:14px;color:var(--mut)}
+.seg span.on{background:linear-gradient(#f0d9a6,#d4b06b);color:#1b1408}
+.num{font-family:Disp,serif;font-size:96px;text-align:center;color:var(--gold);line-height:1;margin-top:14px}
+.sheet{position:absolute;inset:0;background:#000a;display:none;align-items:flex-end}
+.sheet.open{display:flex}
+.sheet>div{width:100%;background:#171512;border-radius:28px 28px 0 0;padding:22px 20px 40px;border-top:1px solid #3a342b}
+.grab{width:40px;height:5px;border-radius:9px;background:#3a342b;margin:0 auto 14px}
+.toast{position:absolute;left:50%;top:60px;transform:translate(-50%,-20px);opacity:0;background:#20311d;color:var(--ok);padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;transition:.35s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.mark{outline:2px dashed #f0a35a99;outline-offset:3px;border-radius:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Protection should lead every screen</h1>
+  <p>11 fixes, checked against the app as it runs today. The biggest: Today says “Growing” while adult blocking is fully off. The website never mentions Lumen, the AI coach. Pick a screen, flip between the app now and the fix, and tap the new screens.</p>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="stage">
+  <div class="phonecol">
+    <div class="flip" id="flip"><button data-v="before">App now</button><button data-v="after">Fixed</button></div>
+    <div class="phone"><div class="scr" id="scr"></div></div>
+    <div class="hint" id="hint"></div>
+  </div>
+  <div class="side">
+    <h2 id="sideT"></h2>
+    <ol class="fx" id="fx"></ol>
+  </div>
+</div>
+
+<section class="deep">
+  <h2>Blocking fixes you can’t see on screen (not built yet)</h2>
+  <div class="grid" id="deep"></div>
+  <p class="foot">“App now” pictures are the real Android app on 14 Dec. Forest and You already look right, so they are left as they are. Names and numbers in the fixed screens are samples.</p>
+</section>
+</div>
+
+<script>
+{
+const FIX={
+ today:{t:'Today',hint:'Tap “Close 3 doors”, then the lifebuoy',items:[
+  ['Protection leads','With 0 of 3 switches on, Today said “Growing”. Now the title says “Not protected”, the glass dims, and the day arc stays.'],
+  ['One gold button','“Close 3 doors” replaces the small amber Fix line. It goes to the same steps.'],
+  ['Help now in the dock','The big Help now bar covered the tool names (Check in, Focus, Note, More). The lifebuoy joins the dock like on every other tab, so the names show.'],
+  ['Hard moment kept','“Had a hard moment” moves into the More sheet and stays one tap from the lifebuoy.']]},
+ protect:{t:'Protect',hint:'Tap the switches',items:[
+  ['No tick while open (not built)','The shield painting has the tick drawn in. It needs a second painting without the tick, so this one waits for new art.'],
+  ['Said once','“See which app is open is off: Android needs your OK…” repeated the row above it. Only “Fix it now” stays.']]},
+ web:{t:'Website',hint:'Scroll the page',items:[
+  ['Lumen on the site','unlure.app never says Lumen exists. Add one section: an AI coach that helps you understand your own patterns.'],
+  ['Honest “Coming”','Say “coming to Plus” and not a date. Nobody pays for it before it works.'],
+  ['Private first','Say what it never does: nothing you say goes on share cards, and one tap makes it forget.'],
+  ['No fake sign-up','The site has no list yet, so the button goes to the app, where the “On the list” tap already counts.'],
+  ['Same words in AI answers','Add Lumen to llms.txt so ChatGPT and other AI answers describe it the same way.']]}
+};
+const DEEP=[
+ ['iPhone: system DNS','Use the encrypted DNS setting (NEDNSSettingsManager). It filters every app and browser without supervision. This is the biggest iPhone gain.'],
+ ['iPhone: more Screen Time rules','The iPhone has one rule, but the paywall says “Every rule you need”.'],
+ ['Paywall dead end','When the store fails, Continue turns grey and does nothing. Show “Try again” and say why.'],
+ ['Hard to delete','Pair the phone with the Mac (14 Dec plan), so removal needs the Mac’s key and a wait.']];
+
+let screen=location.hash.slice(1); if(!FIX[screen]) screen='today';
+let view='after', on=0, wk=false;
+const $=s=>document.querySelector(s);
+const scr=$('#scr');
+
+$('#deep').innerHTML=DEEP.map(d=>`<div><b>${d[0]}</b><p>${d[1]}</p></div>`).join('');
+
+function tabs(){
+ $('#tabs').innerHTML=Object.keys(FIX).map(k=>`<button data-k="${k}" aria-pressed="${k==screen}">${FIX[k].t}</button>`).join('');
+ [...document.querySelectorAll('#flip button')].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==view));
+}
+function side(){
+ const f=FIX[screen]; let n=Object.keys(FIX).slice(0,Object.keys(FIX).indexOf(screen)).reduce((a,k)=>a+FIX[k].items.length,0);
+ $('#sideT').textContent=f.t+': '+f.items.length+' fixes';
+ $('#fx').innerHTML=f.items.map(i=>`<li><span class="n">${++n}</span><div><b>${i[0]}</b><small>${i[1]}</small></div></li>`).join('');
+ $('#hint').textContent=view=='after'?f.hint:'The app as it is today';
+}
+const dockTabs=[['today','unlure_jar3_sapling','Today'],['forest','unrot_tree_olive','Forest'],['protect','unlure_obj_shield','Protect'],['you','unlure_obj_people','You']];
+const live=k=>!!FIX[k];
+const dock=()=>`<div class="dock"><div class="tb">${dockTabs.map(d=>`<button data-k="${d[0]}" class="${d[0]==screen?'on':''}" style="position:relative"><img src="a/${d[1]}.webp" alt="">${d[2]}${d[0]=='protect'&&on<3?'<i class="dot"></i>':''}</button>`).join('')}</div><button class="lb" data-a="help" aria-label="Help now"><img src="a/unlure_obj_lifebuoy.webp" alt=""></button></div>`;
+const sb=`<div class="sb"><span>11:58</span><span>●●● ▮</span></div>`;
+const help=`<div class="sheet" id="help" data-a="close"><div onclick="event.stopPropagation()"><div class="grab"></div><h2 class="d" style="font-size:28px">Help now</h2><p style="color:var(--mut);margin:4px 0 14px">Breathe first. The urge passes.</p><button class="btn">Breathe for one minute</button><div class="card" style="text-align:center;font-weight:600">Had a hard moment</div></div></div>`;
+const toast=`<div class="toast" id="toast">All 3 closed. You’re protected.</div>`;
+
+function ring(){
+ const r=135,c=2*Math.PI*r,seg=c/3,gap=10;
+ let s='';
+ for(let i=0;i<3;i++){
+  const col=i<on?'#e8c98a':'#3a332a';
+  s+=`<circle cx="145" cy="145" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${seg-gap} ${c-seg+gap}" stroke-dashoffset="${-i*seg+c/4}" style="transition:stroke .4s"/>`;
+ }
+ return `<svg viewBox="0 0 290 290">${s}</svg>`;
+}
+
+const S={
+ today:()=>`<div class="pg ${on<3?'off':''}">
+  <div class="row" style="justify-content:space-between;margin-top:8px"><span style="color:var(--mut);font-size:15px">Mon 14 Dec</span><span class="chip">3 days</span></div>
+  ${on<3?`<div class="big d" style="color:var(--warn)">Not protected</div><div class="sub">Adult sites can open · ${on} of 3 closed</div>`
+        :`<div class="big d">Growing</div><div class="sub">Young oak tree · full tree at 6 pm</div>`}
+  <div class="jarbox"><svg viewBox="0 0 290 290"><path d="M62 228A118 118 0 1 1 228 228" fill="none" stroke="#3a332a" stroke-width="4" stroke-linecap="round"/><path d="M62 228A118 118 0 0 1 145 27" fill="none" stroke="${on<3?'#8a7a5c':'#e8c98a'}" stroke-width="4" stroke-linecap="round"/><circle cx="145" cy="27" r="6" fill="#fff6e2"/></svg><img src="a/unlure_jar3_sapling.webp" alt="Sapling under glass"></div>
+  <div style="text-align:center;margin-top:-6px">${on<3?'<span class="chip w">Glass open</span>':'<span class="chip ok">Protected · 3 of 3</span>'}</div>
+  ${on<3?`<div style="margin-top:16px"><button class="btn" data-a="closeall">Close 3 doors</button></div>`:''}
+  <div class="card row"><img src="a/unrot_tree_oak.webp" style="width:46px" alt=""><div style="flex:1"><div class="row" style="justify-content:space-between"><b>Great tree</b><span style="color:var(--gold);font-weight:700;font-size:14px">27 days to go</span></div><div class="bar"><i style="width:7%"></i></div></div></div>
+  <div class="tools">${[['tick','Check in'],['target','Focus'],['notebook','Note'],['dial','More']].map(t=>`<button><img src="a/unlure_obj_${t[0]}.webp" alt=""><span>${t[1]}</span></button>`).join('')}</div>
+ </div>`,
+ forest:()=>`<div class="pg">
+  <div class="row" style="justify-content:space-between;margin-top:8px"><h2 class="ttl d">Your wood</h2><span class="chip">44 / 100</span></div>
+  <div class="bar" style="height:7px"><i style="width:44%"></i></div>
+  <div class="hill">
+   <img src="a/unrot_tree_olive.webp" style="left:20px;top:110px"><img src="a/unrot_tree_oak.webp" style="left:96px;top:96px;width:96px">
+   <img src="a/unrot_tree_pine.webp" style="right:100px;top:86px"><img src="a/unrot_tree_olive.webp" style="right:22px;top:118px">
+  </div>
+  <div class="seg"><span class="on">Week</span><span>Month</span><span>All</span></div>
+  <div class="num">6</div>
+  <div class="sub" style="color:var(--ink);font-size:18px">clean days in a row</div>
+  <div style="text-align:center;margin-top:8px"><span class="chip">+ today growing</span> <span class="chip">2 sealed with gold</span></div>
+  <div class="card"><b class="d" style="font-size:22px">Today’s olive</b><div class="row" style="justify-content:space-between;margin-top:10px;color:var(--mut);font-size:13px"><span>midnight</span><span>9 am</span><span>11 am</span><span style="color:var(--gold);font-weight:700">now</span></div><div class="bar"><i style="width:62%"></i></div></div>
+  <div class="card row"><img src="a/unlure_obj_star.webp" style="width:40px" alt=""><div style="flex:1"><b>Prizes</b><br><small style="color:var(--mut)">Next: 14 days</small></div><span style="color:var(--gold)">›</span></div>
+ </div>`,
+ protect:()=>{const sw=[['eye','See which app is open','Closes feeds and apps you chose'],['globe','Filter websites','Private DNS, every browser'],['book','Adult words in apps','Search bars and captions']];
+ return `<div class="pg">
+  <h2 class="ttl d" style="margin-top:8px">Protect</h2>
+  <div class="jarbox" style="width:220px;height:220px">${ring().replace('viewBox="0 0 290 290"','viewBox="0 0 290 290" width="220" height="220"')}<img src="a/unlure_obj_shield.webp" alt="" style="inset:50px;width:120px;height:120px;${on<3?'filter:grayscale(1) brightness(.6)':''}">${on==3?'<svg viewBox="0 0 220 220" style="inset:0"><path d="M88 112l16 16 30-34" stroke="#fff6e2" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</div>
+  <div class="sub" style="color:var(--warn);font-weight:700">${on} of 3 switches closed</div><div class="big d" style="font-size:30px;margin-top:2px">${on<3?'Adult sites can open':'Fully closed'}</div>
+  <div style="margin-top:14px"><button class="btn">Lock everything</button></div>
+  <div class="sec">Adult content</div>
+  <div class="card" style="padding:4px 16px">${sw.map((s,i)=>`<button class="li" style="width:100%" data-a="sw" data-i="${i}"><img src="a/unlure_obj_${s[0]}.webp" alt=""><span class="t"><b>${s[1]}</b><small class="${i<on?'':'w'}">${i<on?'On':'Off'} · ${s[2]}</small></span><span class="sw ${i<on?'on':''}"></span></button>`).join('')}</div>
+  
+ </div>`},
+ you:()=>`<div class="pg">
+  <h2 class="ttl d" style="margin-top:8px">You</h2>
+  ${wk?'':`<div class="card row" style="border-color:#5a3c1e;background:#21170d"><img src="a/unlure_obj_bolt.webp" style="width:40px" alt=""><div style="flex:1"><b>Keep Unlure running</b><br><small style="color:var(--warn)">3 to check · or the phone may stop it</small></div><button class="chip w" data-a="wk" style="min-height:36px">Fix</button></div>`}
+  <div style="text-align:center;margin-top:18px"><img src="a/unlure_jar3_sapling.webp" style="width:110px" alt=""><div class="d" style="font-size:26px;margin-top:4px">Sam</div><div style="color:var(--mut);font-size:14px">“For my mornings.”</div></div>
+  <div class="card row"><img src="a/unrot_tree_olive.webp" style="width:40px" alt=""><div style="flex:1"><b>Your week starts today</b><br><small style="color:var(--mut)">Trees, notes and help count here</small></div></div>
+  <div class="card row"><img src="a/unlure_obj_chat.webp" style="width:36px" alt=""><div style="flex:1"><b>Lumen</b> <small style="color:var(--mut)">· AI coach, coming</small></div><span class="chip">On the list</span></div>
+  <div class="sec">Your day</div>
+  <div class="card" style="padding:4px 16px">${[['moon','Day ends','midnight'],['moon','Evening question','Off'],['notebook','My notes','0']].map(r=>`<div class="li"><img src="a/unlure_obj_${r[0]}.webp" alt=""><span class="t"><b>${r[1]}</b></span><small style="color:var(--mut)">${r[2]} ›</small></div>`).join('')}</div>
+  <div class="sec">More</div>
+  <div class="card" style="padding:4px 16px"><div class="li"><img src="a/unlure_obj_star.webp" alt=""><span class="t"><b>Unlure Plus</b></span><small style="color:var(--gold)">Unlimited ›</small></div></div>
+ </div>`
+};
+
+function fit(){const a=scr.querySelector('.app'); if(a) a.style.transform=`scale(${scr.clientWidth/390})`;}
+const webBefore=`<div style="padding:80px 26px;color:var(--mut);text-align:center"><img src="a/unlure_obj_chat.webp" style="width:80px;opacity:.4" alt=""><h2 class="d" style="color:var(--ink);font-size:26px;margin:14px 0 8px">No Lumen today</h2><p>I checked the home page, the 5 guides and llms.txt. None of them mention the AI coach.</p></div>`;
+S.web=()=>`<div class="pg" style="top:46px;padding-bottom:40px">
+  <div class="row" style="background:#1d1a16;border-radius:12px;padding:8px 12px;font-size:13px;color:var(--mut);justify-content:center">unlure.app</div>
+  <div class="sec" style="text-align:center;margin-top:22px">Coming to Unlure Plus</div>
+  <h2 class="d" style="font-size:38px;text-align:center">Meet Lumen</h2>
+  <div class="sub" style="font-size:16px">An AI coach that helps you understand yourself</div>
+  <div style="position:relative;width:150px;height:150px;margin:20px auto 6px;border-radius:50%;background:radial-gradient(#3a2f1c,#120f0b 70%);box-shadow:0 0 60px #e8c98a33;display:grid;place-items:center"><img src="a/unlure_obj_chat.webp" style="width:80px" alt=""></div>
+  <div class="card" style="border-radius:18px 18px 18px 4px;max-width:290px">It’s 11 pm, and you said nights are hard. Walk for ten minutes first?</div>
+  <div class="card" style="border-radius:18px 18px 4px 18px;max-width:230px;margin-left:auto;background:#2a2417">I keep slipping on Sundays.</div>
+  <div class="card" style="border-radius:18px 18px 18px 4px;max-width:300px">Then Sunday gets a plan. Shall I close feeds after 9 pm?</div>
+  <div class="sec">What Lumen will do</div>
+  <div class="card" style="padding:4px 16px">${[['moon','Finds your hard hours'],['leaf','Suggests one small step'],['lock','Private, never shared'],['key','Forgets with one tap']].map(r=>`<div class="li"><img src="a/unlure_obj_${r[0]}.webp" alt=""><span class="t"><b>${r[1]}</b></span></div>`).join('')}</div>
+  <div style="margin-top:16px"><a class="btn" style="text-decoration:none">Get Unlure</a><p style="color:var(--mut);font-size:13px;text-align:center;margin:8px 0 0">Plus members get Lumen first.</p></div>
+  <p style="color:var(--mut);font-size:13px;text-align:center;margin-top:10px">Lumen is an AI, not a therapist.</p>
+ </div>`;
+let wl=false;
+function draw(){
+ tabs(); side();
+ if(view=='before'&&screen=='web'){scr.innerHTML=webBefore;return;}
+ if(view=='before'){scr.innerHTML=`<img src="before/${screen}.jpg" alt="${FIX[screen].t} screen in the app now">`;return;}
+ scr.innerHTML=`<div class="app">${sb}${S[screen]()}${screen=='web'?'':dock()}${help}${toast}</div>`; fit();
+}
+function flash(){const t=$('#toast'); if(t){t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800);}}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,[data-a]'); if(!b) return;
+ if(b.closest('#tabs')||b.closest('.dock .tb')){if(!live(b.dataset.k))return;screen=b.dataset.k; history.replaceState(null,'','#'+screen); draw(); return;}
+ if(b.closest('#flip')){view=b.dataset.v; draw(); return;}
+ const a=b.dataset.a;
+ if(a=='help'){$('#help').classList.add('open');}
+ else if(a=='close'){$('#help').classList.remove('open');}
+ else if(a=='closeall'){
+  if(screen!='protect'){screen='protect'; draw();}
+  
+ }
+ else if(a=='sw'){const i=+b.dataset.i; on=i<on?i:i+1; draw(); if(on==3) flash();}
+ else if(a=='wk'){wk=true; draw();}
+ else if(a=='wl'){wl=true; draw();}
+});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1); if(FIX[h]&&h!=screen){screen=h; draw();}});
+new ResizeObserver(fit).observe(scr);
+draw();
+}
+</script>
+</body>
+</html>

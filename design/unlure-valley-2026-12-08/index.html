@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure Valley Concept</title>
+<meta name="claude:search" content="A design study of the habit app Not Boring Habits and a proposed answer for Unlure: a grey valley that comes back to life one tree per clean day. A working phone mockup lets you hold a button to plant today's tree, scrub through 66 days, and see chapters, a slip without reset, stats and seasons. Dark green and gold, like a premium habit app concept board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a product concept board for the owner to approve
+   IDEA a valley the lure left grey; every clean day plants one tree and colour comes back
+   PICTURE the live phone: valley scene + hold-to-plant button, then the other screens in a row
+   COLOUR deep forest green ground, warm gold accent, the trees' own greens; night palette fixed
+   TYPE Fraunces for titles (the app's serif feel) + Inter
+   LAYOUT laptop: title left, live phone right; below, study, screens row, table, plan. Phone: stacked */
+:root{color-scheme:dark;--bg:#0b1511;--bg2:#10201a;--card:#14271f;--line:#24392f;--ink:#eef2ea;--mut:#a6b5ab;--gold:#e8c574;--gold2:#b98f3c;--red:#e27a6a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:10px}
+h3{font-size:20px}
+p{margin:.4em 0}
+.mut{color:var(--mut)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--bg2)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,4vw,64px);align-items:center}
+.lead{font-size:18px;max-width:34em}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px;color:var(--mut)}
+.pill b{color:var(--gold);font-weight:600}
+/* phone */
+.phone{width:320px;height:660px;border-radius:44px;background:#000;padding:10px;box-shadow:0 0 0 1px #2c3d34,0 30px 60px -30px #000}
+.scr{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:#07100c;display:flex;flex-direction:column}
+.sb{display:flex;justify-content:space-between;padding:12px 22px 0;font-size:13px;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;padding:10px 18px 0;font-size:13px}
+.fire{display:flex;gap:4px;align-items:center;font-weight:600;color:#ffb35c}
+.shield{display:flex;gap:5px;align-items:center;color:var(--mut)}
+.dots{display:flex;gap:3px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--gold)}.dots i.off{background:#3b4a42}
+.ttl{text-align:center;padding:10px 16px 0}
+.ttl h3{font-size:24px}
+.ttl small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.scene{position:relative;flex:1}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.count{text-align:center;font-size:13px;color:var(--mut);padding-bottom:4px}
+.bar{height:4px;margin:6px 40px 0;border-radius:4px;background:#22342b;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.dock{display:flex;flex-direction:column;align-items:center;padding:12px 0 16px;gap:8px}
+.hold{position:relative;width:96px;height:96px;border-radius:50%;border:0;background:conic-gradient(var(--gold) calc(var(--p,0)*1turn),#26382f 0);cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+.hold:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.hold span{position:absolute;inset:7px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2b4a3b,#10201a 70%);display:grid;place-items:center;color:var(--gold);font-weight:600;font-size:13px;transition:transform .15s}
+.hold.down span{transform:scale(.94)}
+.hold.done{background:var(--gold)}
+.hold.done span{background:radial-gradient(circle at 40% 35%,#f6dc95,#c79a43);color:#1b1408}
+.tick{position:absolute;left:50%;top:50%;width:2px;height:7px;background:#5b6d62;border-radius:2px;transform-origin:1px 0}
+.hint{font-size:12px;color:var(--mut);height:16px}
+.tabs{display:flex;justify-content:space-around;border-top:1px solid #1d2c25;padding:8px 0 14px;font-size:11px;color:#6f8077}
+.tabs b{color:var(--gold);font-weight:600}
+.sheet{position:absolute;inset:0;background:rgba(5,10,8,.86);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:10px;z-index:3}
+.sheet.on{display:flex;animation:rise .5s ease-out}
+.sheet .n{font-size:14px;color:var(--gold)}
+.sheet h3{font-size:30px}
+.btn{border:0;border-radius:99px;background:var(--gold);color:#1b1408;font:600 15px Inter,sans-serif;padding:12px 22px;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.ctl{display:flex;flex-direction:column;gap:12px;margin-top:22px;max-width:420px}
+.ctl label{font-size:14px;color:var(--mut);display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--gold);height:44px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.new{transform-box:fill-box;transform-origin:50% 100%;animation:pop .6s ease-out}
+/* study */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.list{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:12px}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.list li b{display:block}
+.mark{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;background:#1f3a2c;color:#8fd6a5}
+.mark.x{background:#3a2420;color:var(--red)}
+.frames{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 10px;margin-top:20px}
+.frames figure{flex:none;width:150px;margin:0;scroll-snap-align:start}
+.frames img{width:150px;border-radius:14px;display:block;border:1px solid var(--line)}
+.frames figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+/* screens */
+.shots{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 2px 18px}
+.shot{flex:none;scroll-snap-align:start;width:250px}
+.shot .phone{width:250px;height:520px;border-radius:36px;padding:8px}
+.shot .scr{border-radius:29px}
+.shot p{font-size:14px;color:var(--mut);margin-top:12px}
+.shot h3{margin-top:14px;font-size:18px}
+.nav{display:flex;gap:8px;margin-top:4px}
+.mini{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.tile{background:#11211a;border:1px solid #1d3127;border-radius:16px;padding:12px}
+.tile b{font:700 26px Fraunces,serif;display:block}
+.tile small{color:var(--mut);font-size:12px}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.land{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:#11211a;font-size:13px}
+.land img{width:34px;height:34px}
+.land.dim{opacity:.45}
+.land.now{outline:1px solid var(--gold)}
+.land em{margin-left:auto;font-style:normal;color:var(--mut)}
+.skin{border-radius:16px;height:80px;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600}
+.beat{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:26px;gap:14px}
+.beat h3{font-size:24px}
+.big66{font:700 96px/1 Fraunces,serif;color:var(--gold)}
+/* table */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+td:first-child{font-weight:600;white-space:nowrap}
+.steps{counter-reset:s;display:grid;gap:12px;padding:0;list-style:none;margin:14px 0 0}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.steps li b{color:var(--gold)}
+.src a{color:var(--gold)}
+.src li{margin:4px 0}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.hero .phone{margin:0 auto}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:400px){.phone{width:300px;height:630px}}
+@media(prefers-reduced-motion:reduce){.sheet.on,.new{animation:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:500}}
+</style>
+</head>
+<body>
+
+<section class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>Not Boring Habits, studied. Unlure's answer: the Valley.</h1>
+   <p class="lead mut" style="margin-top:16px">They turn a checkbox into a quest: hold to check, 60 steps, a 3D world that turns from grey to gold. We can do it better for our goal: every clean day plants one tree in a grey valley, and the valley comes back to life. Blocking guards it, and a slip never takes it away.</p>
+   <div class="pills">
+    <span class="pill"><b>4.8★</b> 6.5K ratings (US)</span>
+    <span class="pill"><b>2×</b> Apple Design Award</span>
+    <span class="pill">Plus <b>€17.99</b>/yr · <b>€69.99</b> lifetime</span>
+    <span class="pill">Size <b>324 MB</b></span>
+   </div>
+   <div class="ctl">
+    <label for="day">Scrub the valley <span id="dayv">Day 12</span></label>
+    <input id="day" type="range" min="0" max="80" value="12">
+    <div class="row">
+     <button class="btn ghost" id="slip">Had a slip</button>
+     <button class="btn ghost" id="layer">Turn a layer off</button>
+    </div>
+    <p class="mut" style="font-size:14px">Hold the gold button on the phone to plant tonight's tree. Sample data.</p>
+   </div>
+  </div>
+  <div class="phone" aria-label="Unlure Today mockup">
+   <div class="scr">
+    <div class="sb"><span>21:40</span><span>●●● 82%</span></div>
+    <div class="top">
+     <span class="fire" id="fire"><svg width="12" height="15" viewBox="0 0 12 15" aria-hidden="true"><path d="M6 0C7 4 12 6 12 10a6 5 0 0 1-12 0C0 7 3 6 4 3c1 2 2 2 2-3Z" fill="#ff9a3c"/><path d="M6 7c1 2 3 3 3 5a3 2.5 0 0 1-6 0c0-1.5 2-2.5 3-5Z" fill="#ffd36a"/></svg> <span id="firen">12</span></span>
+     <span class="shield"><span class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i></span> <span id="shieldt">Guarded</span></span>
+    </div>
+    <div class="ttl"><h3 id="chap">First green</h3><small id="chapsub">A field wakes up.</small></div>
+    <div class="scene" id="scene"></div>
+    <div class="count"><span id="cnt">12 of 66 trees</span></div>
+    <div class="bar"><i id="barf"></i></div>
+    <div class="dock">
+     <button class="hold" id="hold" aria-label="Hold to plant tonight's tree"><span id="holdt">Hold to plant</span></button>
+     <div class="hint" id="hint">Stayed clean today? Hold.</div>
+    </div>
+    <div class="tabs"><b>Today</b><span>Valley</span><span>Protect</span><span>You</span></div>
+    <div class="sheet" id="sheet">
+     <div class="n" id="shn">Day 14</div>
+     <h3 id="sht">Birds return</h3>
+     <p class="mut" id="shp">Something new lives here.</p>
+     <button class="btn" id="shok">Keep going</button>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap">
+  <h2>What they get right, and where they slip</h2>
+  <p class="mut">From your 5-minute recording (107 frames) and the store pages.</p>
+  <div class="grid2">
+   <ul class="list">
+    <li><span class="mark">✓</span><div><b>One object, one action.</b> A huge 3D button per habit. You must hold it longer than feels natural; sound, haptics and particles reward it.</div></li>
+    <li><span class="mark">✓</span><div><b>A finish line.</b> "60 repetitions" gives a clear goal, and missed days don't reset it. That matches the habit research (Lally 2010).</div></li>
+    <li><span class="mark">✓</span><div><b>A world that builds.</b> A grey mountain turns gold piece by piece, in named chapters with one story line each.</div></li>
+    <li><span class="mark">✓</span><div><b>One sentence per screen.</b> The intro is cinematic: tap, one line, one 3D object.</div></li>
+    <li><span class="mark">✓</span><div><b>Skins that sell.</b> Graphite, Andy, Opal, Karat… change the whole app and its icon. Skins are most of what Plus sells.</div></li>
+    <li><span class="mark">✓</span><div><b>Stats in tiles.</b> Week, month, year, total, current and top streak, all in big numbers.</div></li>
+   </ul>
+   <ul class="list">
+    <li><span class="mark x">✕</span><div><b>Rating ask on the paywall</b>, before a single check. It shows up over the price list.</div></li>
+    <li><span class="mark x">✕</span><div><b>Vague story.</b> "Light scatters across a forgotten form" means nothing to you.</div></li>
+    <li><span class="mark x">✕</span><div><b>After 60, little.</b> "Mastered habit" is a button, not a new world.</div></li>
+    <li><span class="mark x">✕</span><div><b>It only tracks.</b> Nothing protects the habit. For porn, a tracker alone isn't enough.</div></li>
+    <li><span class="mark x">✕</span><div><b>Settings dump.</b> Plus, habits, achievements, sounds, skins, shop and other apps in one long sheet.</div></li>
+    <li><span class="mark x">✕</span><div><b>Reviewers ask for</b> custom frequency, sync, longer names, swipe between habits and a one-time price.</div></li>
+   </ul>
+  </div>
+  <div class="frames" tabindex="0" aria-label="Frames from the recording">
+   <figure><img src="c/intro60.jpg" alt="Intro screen about 60 repetitions"><figcaption>Intro beat: 60</figcaption></figure>
+   <figure><img src="c/mountain.jpg" alt="3D mountain reward"><figcaption>The goal as an object</figcaption></figure>
+   <figure><img src="c/loader.jpg" alt="Plotting your journey loader"><figcaption>"Plotting your journey"</figcaption></figure>
+   <figure><img src="c/rate.jpg" alt="Rating prompt over the paywall"><figcaption>Rating ask on paywall</figcaption></figure>
+   <figure><img src="c/check.jpg" alt="Big hold-to-check button"><figcaption>Hold to check</figcaption></figure>
+   <figure><img src="c/base.jpg" alt="First chapter The Base"><figcaption>Chapter 1: The Base</figcaption></figure>
+   <figure><img src="c/chapter.jpg" alt="Chapter The Final Battle"><figcaption>Vague story lines</figcaption></figure>
+   <figure><img src="c/stats.jpg" alt="Stats tiles"><figcaption>Stats in tiles</figcaption></figure>
+   <figure><img src="c/skins.jpg" alt="Skins in settings"><figcaption>Skins = Plus</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>The Valley, screen by screen</h2>
+  <p class="mut">Built on the app's own tree pictures. Today's clock growth stays: the tree grows during the day, and in the evening you plant it.</p>
+  <div class="shots" id="shots">
+   <div class="shot"><div class="phone"><div class="scr"><div class="beat"><h3>Your brain learned this.</h3><p class="mut">It can learn something else.</p><small class="mut" style="margin-top:40px">Tap</small></div></div></div><h3>1 · Intro, one line a screen</h3><p>Four beats, then setup. No scare words, no numbers we can't back up.</p></div>
+   <div class="shot"><div class="phone"><div class="scr"><div class="beat"><div class="big66">66</div><h3>days, on average, for a new habit to feel automatic.</h3><p class="mut" style="font-size:12px">Lally et al., 2010</p></div></div></div><h3>2 · The honest number</h3><p>66 is the study's average, so we say "on average". A missed day doesn't undo it.</p></div>
+   <div class="shot"><div class="phone"><div class="scr" id="s3"></div></div><h3>3 · Chapter moment</h3><p>Day 7: a stream runs again. Each chapter adds one thing to the valley, with a clear line.</p></div>
+   <div class="shot"><div class="phone"><div class="scr"><div class="mini"><h3 style="font-size:22px">Your valley</h3>
+    <div class="land"><img src="a/soil.webp" alt="">Bare ground<em>Day 1</em></div>
+    <div class="land"><img src="a/sapling.webp" alt="">First green<em>3</em></div>
+    <div class="land"><img src="a/willow.webp" alt="">Spring water<em>7</em></div>
+    <div class="land now"><img src="a/oak.webp" alt="">Birds return<em>14</em></div>
+    <div class="land dim"><img src="a/cherry.webp" alt="">The orchard<em>30</em></div>
+    <div class="land dim"><img src="a/olive.webp" alt="">Lights on the path<em>45</em></div>
+    <div class="land dim"><img src="a/gold.webp" alt="">The valley lives<em>66</em></div>
+    <div class="land dim"><img src="a/pine.webp" alt="">Next: the river lands<em>67+</em></div>
+   </div></div></div><h3>4 · The path</h3><p>Seven chapters to 66, then a new land every 100 trees. No end.</p></div>
+   <div class="shot"><div class="phone"><div class="scr" id="s5"></div></div><h3>5 · A slip</h3><p>The fire goes out. The valley stays: 52 trees keep standing. Plant again tonight.</p></div>
+   <div class="shot"><div class="phone"><div class="scr"><div class="mini"><h3 style="font-size:22px">Your numbers</h3><div class="tg">
+    <div class="tile"><b>52</b><small>Trees planted</small></div><div class="tile"><b>6/7</b><small>This week</small></div>
+    <div class="tile"><b>21</b><small>Best run</small></div><div class="tile"><b>38 h</b><small>Given back</small></div>
+    <div class="tile"><b>14</b><small>Pages blocked</small></div><div class="tile"><b>9</b><small>Urges passed</small></div></div>
+    <div class="tile"><small>Next</small><br><span style="font-weight:600">The orchard in 3 trees</span></div>
+   </div></div></div><h3>6 · Numbers in tiles</h3><p>Total first, run second. Only numbers, never what was blocked.</p></div>
+   <div class="shot"><div class="phone"><div class="scr"><div class="mini"><h3 style="font-size:22px">Seasons</h3><div class="tg">
+    <div class="skin" style="background:linear-gradient(160deg,#cfe6a8,#5f9a4c);color:#10200f">Spring</div>
+    <div class="skin" style="background:linear-gradient(160deg,#f2b45f,#8c3f1c);color:#2a1205">Autumn</div>
+    <div class="skin" style="background:linear-gradient(160deg,#e9f1f6,#90a9bb);color:#1a2833">Winter</div>
+    <div class="skin" style="background:linear-gradient(160deg,#2b3a6b,#0b1020);color:#e8edff">Night</div></div>
+    <p class="mut" style="font-size:13px">The app icon follows the season.</p><button class="btn" style="margin-top:auto">Unlock with Plus</button>
+   </div></div></div><h3>7 · Seasons (Plus)</h3><p>Their best seller, in our world: a season changes the whole valley and the icon.</p></div>
+   <div class="shot"><div class="phone"><div class="scr"><div class="mini"><h3 style="font-size:22px">Your week</h3>
+    <div class="tile" style="display:flex;gap:6px;justify-content:space-between">
+     <img src="a/oak.webp" alt="" width="28"><img src="a/oak.webp" alt="" width="28"><img src="a/pine.webp" alt="" width="28"><img src="a/soil.webp" alt="" width="28"><img src="a/cherry.webp" alt="" width="28"><img src="a/oak.webp" alt="" width="28"><img src="a/olive.webp" alt="" width="28"></div>
+    <div class="tile"><b>6 trees</b><small>One more than last week</small></div>
+    <div class="tile"><b>Thursday</b><small>Your hardest evening. Guard it.</small></div>
+    <button class="btn ghost">Set a quiet hour</button>
+   </div></div></div><h3>8 · Sunday recap</h3><p>One push a week, not every day. Ends with one useful action.</p></div>
+  </div>
+  <div class="nav"><button class="btn ghost" id="prev" aria-label="Previous screens">‹</button><button class="btn ghost" id="next" aria-label="Next screens">›</button></div>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap">
+  <h2>Why this is stronger than !Habits</h2>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Part</th><th>!Habits</th><th>Unlure Valley</th></tr></thead>
+   <tbody>
+    <tr><td data-l="Part">Daily action</td><td data-l="!Habits">Hold a 3D checkbox</td><td data-l="Unlure Valley">Hold to plant tonight's tree; it lands in its own spot in the valley</td></tr>
+    <tr><td data-l="Part">Goal</td><td data-l="!Habits">60 reps, then "mastered"</td><td data-l="Unlure Valley">66 trees (research average), then new lands forever</td></tr>
+    <tr><td data-l="Part">Story</td><td data-l="!Habits">Vague fantasy lines</td><td data-l="Unlure Valley">One plain line per chapter, and the change is visible (stream, birds, orchard, lights)</td></tr>
+    <tr><td data-l="Part">Missed day</td><td data-l="!Habits">Nothing happens</td><td data-l="Unlure Valley">Fire goes out, trees stay; the empty spot can be filled later by a rest day</td></tr>
+    <tr><td data-l="Part">Protection</td><td data-l="!Habits">None</td><td data-l="Unlure Valley">Five lights on the ridge = five blocking layers; a paused one goes dark</td></tr>
+    <tr><td data-l="Part">Two counts</td><td data-l="!Habits">Total and streak mixed in tiles</td><td data-l="Unlure Valley">Trees = total (kind), fire = in a row (urgency); already built</td></tr>
+    <tr><td data-l="Part">Rating ask</td><td data-l="!Habits">On the paywall, day 0</td><td data-l="Unlure Valley">After the day 7 chapter, once</td></tr>
+    <tr><td data-l="Part">Plus</td><td data-l="!Habits">Skins + widgets</td><td data-l="Unlure Valley">Seasons + unlimited rules and focus (already in Plus)</td></tr>
+    <tr><td data-l="Part">Privacy</td><td data-l="!Habits">No data collected</td><td data-l="Unlure Valley">Same; share cards show trees only, never the reason</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap grid2">
+  <div>
+   <h2>If you approve, the build order</h2>
+   <ol class="steps">
+    <li><b>Hold to plant.</b> The button, ticks, haptics, one recorded sound picked from 8 variants (their trick against repetition).</li>
+    <li><b>The valley scene.</b> Replaces the single tree on Today, with grey turning to colour, 66 spots, Android and iPhone.</li>
+    <li><b>Chapters.</b> Seven moments with one line each; a new land every 100 trees after 66.</li>
+    <li><b>Ridge lights.</b> Show protection inside the picture, not as a small pill.</li>
+    <li><b>Seasons in Plus</b>, with alternate app icons.</li>
+    <li><b>Sunday recap</b>, tiles, and the rating ask after day 7.</li>
+   </ol>
+  </div>
+  <div>
+   <h2>Your decisions</h2>
+   <ol class="steps">
+    <li><b>Valley or single tree?</b> The valley keeps the tree art and the "ground" choice from today, but puts many trees in one world.</li>
+    <li><b>Hold every evening?</b> Or keep the automatic day count and make the hold optional.</li>
+    <li><b>66 or 90?</b> 66 has research behind it; many recovery groups use 90.</li>
+    <li><b>Art.</b> The valley hills here are drawn shapes. The real one should be painted in the same soft hand as the trees.</li>
+   </ol>
+   <h3 style="margin-top:24px">Sources</h3>
+   <ul class="src mut" style="font-size:14px;padding-left:18px">
+    <li><a href="https://apps.apple.com/de/app/not-boring-habits/id1593891243">App Store listing</a></li>
+    <li><a href="https://developer.apple.com/news/?id=9ab1g4r3">Apple: Behind the Design</a></li>
+    <li><a href="https://www.revenuecat.com/blog/growth/andy-allen-not-boring-software-launched-podcast-2026.md">RevenueCat: Andy Allen interview</a></li>
+    <li><a href="https://daringfireball.net/linked/2022/06/15/worlds-most-satisfying-checkbox">Daring Fireball: the checkbox</a></li>
+    <li><a href="https://www.ucl.ac.uk/news/2009/aug/how-long-does-it-take-form-habit">UCL: 66 days (Lally)</a></li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const KINDS=['oak','pine','oak','cherry','olive','oak','maple','pine','lemon','willow','oak'];
+const CH=[[0,'Bare ground','The lure left it grey.'],[3,'First green','A field wakes up.'],[7,'Spring water','A stream runs again.'],[14,'Birds return','Something new lives here.'],[30,'The orchard','Fruit trees take root.'],[45,'Lights on the path','You can walk here at night.'],[66,'The valley lives','All of it, green again.'],[167,'The river lands','A new land opens.']];
+let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+const SPOTS=[];for(let r=0;r<6;r++){const y=160+r*19,n=11;for(let i=0;i<n;i++)SPOTS.push({x:16+(i+.25+rnd()*.5)*(268/n),y:y+rnd()*7,sc:.6+r*.13})}
+SPOTS.sort((a,b)=>(Math.abs(a.x-150)+(240-a.y)*2.2)-(Math.abs(b.x-150)+(240-b.y)*2.2));
+const plots=SPOTS.slice(0,66);
+const st={day:12,fire:12,layers:5,slipped:false};
+const chap=d=>CH.filter(c=>d>=c[0]).pop();
+function valley(d,o={}){
+ const p=Math.min(1,d/66),sat=(0.08+0.92*p).toFixed(2),night=o.night;
+ const list=plots.map((pt,i)=>({...pt,i})).sort((a,b)=>a.y-b.y);
+ let trees='';for(const pt of list){const i=pt.i;if(i<d){const k=d>=66&&i%9==0?'gold':(o.slipDay===i?'soil':KINDS[i%KINDS.length]);const w=38*pt.sc;trees+=`<image ${o.fresh===i?'class="new"':''} href="a/${k}.webp" x="${pt.x-w/2}" y="${pt.y-w*.92}" width="${w}" height="${w}"/>`}else trees+=`<ellipse cx="${pt.x}" cy="${pt.y-1}" rx="${3*pt.sc}" ry="${1.3*pt.sc}" fill="#000" opacity=".25"/>`}
+ const lights=[0,1,2,3,4].map(j=>`<circle cx="${70+j*40}" cy="${92-Math.sin(j*1.2)*6}" r="2.6" fill="${j<o.layers?'#f3d27e':'#2a3630'}"/>`+(j<o.layers?`<circle cx="${70+j*40}" cy="${92-Math.sin(j*1.2)*6}" r="7" fill="#f3d27e" opacity=".18"/>`:'')).join('');
+ const stream=d>=7?`<path d="M300 150 C240 160 200 150 160 172 S90 210 40 240 L60 240 C100 214 130 196 168 180 S250 166 300 160Z" fill="#5fb6d6" opacity=".7"/>`:'';
+ const birds=d>=14?`<path d="M110 52q5-5 10 0q5-5 10 0M180 40q4-4 8 0q4-4 8 0M150 64q3-3 6 0q3-3 6 0" stroke="#22302a" stroke-width="1.5" fill="none"/>`:'';
+ const lamps=d>=45?[0,1,2,3].map(j=>`<circle cx="${120+j*22}" cy="${238-j*16}" r="2" fill="#ffd98a"/><circle cx="${120+j*22}" cy="${238-j*16}" r="6" fill="#ffd98a" opacity=".2"/>`).join(''):'';
+ const sun=d>=66?'#ffd25a':'#e8e2c8';
+ return `<svg viewBox="0 0 300 260" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sky${o.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${night?'#0b1430':'#8fc3d8'}"/><stop offset="1" stop-color="${night?'#26355c':'#f3e3b8'}"/></linearGradient></defs>
+ <g style="filter:saturate(${sat})"><rect width="300" height="260" fill="url(#sky${o.id})"/><circle cx="222" cy="58" r="18" fill="${sun}" opacity=".9"/>${birds}
+ <path d="M0 110 C60 70 110 96 160 80 S260 74 300 96 V260 H0Z" fill="#7fa58f"/>${lights}
+ <path d="M0 140 C70 112 130 138 190 120 S270 118 300 132 V260 H0Z" fill="#5d8f55"/>
+ <path d="M0 168 C80 150 150 170 220 156 S280 152 300 160 V260 H0Z" fill="#4e7d3e"/>${stream}${lamps}${trees}</g></svg>`;
+}
+const $=id=>document.getElementById(id);
+function render(fresh){
+ const d=st.day,c=chap(d);
+ $('scene').innerHTML=valley(d,{id:'m',layers:st.layers,fresh,slipDay:st.slipped?d-1:-1});
+ $('chap').textContent=c[1];$('chapsub').textContent=c[2];
+ $('cnt').textContent=d>=66?`${d} trees · next land at 167`:`${d} of 66 trees`;
+ $('barf').style.width=Math.min(100,d/66*100)+'%';
+ $('firen').textContent=st.fire;$('fire').style.opacity=st.fire?1:.45;
+ $('dots').innerHTML=[0,1,2,3,4].map(j=>`<i class="${j<st.layers?'':'off'}"></i>`).join('');
+ $('shieldt').textContent=st.layers==5?'Guarded':`${st.layers} of 5 on`;
+ $('day').value=Math.min(80,d);$('dayv').textContent='Day '+d;
+}
+const hb=$('hold');
+for(let i=0;i<7;i++){const t=document.createElement('i');t.className='tick';t.style.transform=`rotate(${i*51.4}deg) translateY(-60px)`;hb.appendChild(t)}
+let t0=0,raf=0,planted=false;const DUR=1300;
+function step(now){const p=Math.min(1,(now-t0)/DUR);hb.style.setProperty('--p',p);if(p<1)raf=requestAnimationFrame(step);else done()}
+function start(e){if(planted)return;e.preventDefault();hb.classList.add('down');t0=performance.now();$('hint').textContent='Keep holding…';raf=requestAnimationFrame(step)}
+function stop(){if(planted)return;cancelAnimationFrame(raf);hb.classList.remove('down');hb.style.setProperty('--p',0);$('hint').textContent='Stayed clean today? Hold.'}
+function done(){planted=true;hb.classList.remove('down');hb.classList.add('done');$('holdt').textContent='Planted';$('hint').textContent='See you tomorrow evening.';
+ const before=chap(st.day);st.day++;st.fire++;st.slipped=false;render(st.day-1);const c=chap(st.day);
+ if(c!==before){$('shn').textContent='Day '+st.day;$('sht').textContent=c[1];$('shp').textContent=c[2];$('sheet').classList.add('on')}}
+function reset(){planted=false;hb.classList.remove('done');hb.style.setProperty('--p',0);$('holdt').textContent='Hold to plant';$('hint').textContent='Stayed clean today? Hold.'}
+hb.addEventListener('pointerdown',start);['pointerup','pointerleave','pointercancel'].forEach(ev=>hb.addEventListener(ev,stop));
+hb.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)start(e)});hb.addEventListener('keyup',stop);
+$('shok').onclick=()=>$('sheet').classList.remove('on');
+$('day').oninput=e=>{st.day=+e.target.value;st.fire=st.day;st.slipped=false;reset();render()};
+$('slip').onclick=()=>{st.fire=0;st.slipped=true;reset();render();$('hint').textContent='The fire went out. Your trees stay.'};
+$('layer').onclick=()=>{st.layers=st.layers==5?4:5;$('layer').textContent=st.layers==5?'Turn a layer off':'Turn it back on';render()};
+render();
+$('s3').innerHTML=`<div class="scene" style="flex:1">${valley(7,{id:'c',layers:5,fresh:6})}</div><div class="beat" style="flex:none;padding:18px 18px 26px;gap:6px"><small style="color:var(--gold)">Day 7</small><h3>Spring water</h3><p class="mut" style="font-size:14px">A stream runs again.</p><button class="btn" style="margin-top:8px">Keep going</button></div>`;
+$('s5').innerHTML=`<div class="top" style="padding-top:18px"><span class="fire" style="opacity:.45"><svg width="12" height="15" viewBox="0 0 12 15" aria-hidden="true"><path d="M6 0C7 4 12 6 12 10a6 5 0 0 1-12 0C0 7 3 6 4 3c1 2 2 2 2-3Z" fill="#ff9a3c"/><path d="M6 7c1 2 3 3 3 5a3 2.5 0 0 1-6 0c0-1.5 2-2.5 3-5Z" fill="#ffd36a"/></svg> 0</span><span class="shield">Best run 21</span></div><div class="scene" style="flex:1">${valley(52,{id:'s',layers:5,slipDay:51})}</div><div class="beat" style="flex:none;padding:16px 18px 24px;gap:6px"><h3 style="font-size:21px">Your 52 trees stay.</h3><p class="mut" style="font-size:14px">Plant again tonight.</p><button class="btn ghost" style="margin-top:6px">Breathe first</button></div>`;
+const sh=$('shots');$('prev').onclick=()=>sh.scrollBy({left:-272,behavior:'smooth'});$('next').onclick=()=>sh.scrollBy({left:272,behavior:'smooth'});
+sh.tabIndex=0;sh.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+}
+</script>
+</body>
+</html>

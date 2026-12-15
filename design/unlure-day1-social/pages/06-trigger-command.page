@@ -1,0 +1,51 @@
+pageType: content
+background: {type: solid, color: "$ink"}
+elements:
+  - elementId: photo
+    elementType: image
+    bounds: [0, 0, 1080, 1080]
+    src: media/phone-bed.jpg
+    fit: {mode: cover}
+    crop: {left: 0.12, right: 0.02}
+  - elementId: shade
+    elementType: shape
+    bounds: [0, 0, 1080, 1080]
+    shapeName: rect
+    fill: {type: solid, color: "#070A09D9"}
+  - elementId: logo
+    elementType: image
+    bounds: [64, 52, 50, 50]
+    src: media/unlure-logo.png
+    fit: {mode: contain}
+  - elementId: brand
+    elementType: text
+    bounds: [130, 62, 220, 32]
+    content: {style: "$brand", text: UNLURE, wrap: false}
+  - elementId: label
+    elementType: text
+    bounds: [90, 188, 900, 32]
+    content: {style: "$label", align: [center, middle], text: A PAUSE CREATES ROOM, wrap: false}
+  - elementId: quote
+    elementType: text
+    bounds: [80, 278, 920, 390]
+    content:
+      style: "$display"
+      fontSize: 94
+      align: [center, middle]
+      text: |
+        <p>A TRIGGER</p>
+        <p>IS NOT A</p>
+        <p><span style="color:$gold">COMMAND.</span></p>
+  - elementId: rule
+    elementType: shape
+    bounds: [480, 730, 120, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$gold"}
+  - elementId: subtitle
+    elementType: text
+    bounds: [90, 788, 900, 48]
+    content: {style: "$body", fontSize: 29, align: [center, middle], text: Notice it. Pause. Choose your next action., wrap: false}
+  - elementId: credit
+    elementType: text
+    bounds: [830, 1024, 204, 22]
+    content: {fontFamily: Liter, fontSize: 15, color: "#FFFFFF80", align: [right, middle], text: "Photo: Unsplash", wrap: false}

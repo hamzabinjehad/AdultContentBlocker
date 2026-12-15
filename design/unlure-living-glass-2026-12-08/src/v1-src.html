@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unlure Living Glass</title>
+<meta name="claude:search" content="A design mockup for the Unlure app: the bell jar, the trees and the planting, shown as a working phone prototype. You plant a seed by hand, move the time of day to watch the tree grow, crack and mend the glass with gold, and end the day by moving the tree to the wood. Dark warm page with gold accents and a painted glass jar.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<style>
+:root{--bg:#0a0908;--card:#151310;--line:#2c261c;--ink:#f3ead8;--dim:#a39a88;--gold:#e3c27a;--goldp:#f5e3b3;--on:#1b1508;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;margin:0}
+.wrap{max-width:1060px;margin:0 auto;padding:36px 18px 80px}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,6vw,54px);line-height:1.05}
+h1 em,h2 em{font-style:normal;color:var(--goldp)}
+h2{font-size:clamp(24px,4vw,32px);margin-top:72px}
+p{color:var(--dim);max-width:60ch;margin:10px 0 0}
+p b{color:var(--ink);font-weight:500}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+button{font-family:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--goldp);outline-offset:3px}
+
+.stage{display:grid;grid-template-columns:minmax(0,392px) minmax(0,1fr);gap:40px;align-items:start;margin-top:32px}
+@media(max-width:820px){.stage{grid-template-columns:1fr;gap:26px}}
+
+/* phone */
+.phone{position:relative;width:100%;max-width:392px;margin:0 auto;aspect-ratio:392/800;border-radius:46px;background:#050304;border:1px solid #3a3226;box-shadow:0 0 0 7px #0d0b09,0 0 0 8px #2a241b,0 40px 80px -30px #000;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.top{position:absolute;left:0;right:0;top:0;padding:26px 22px 0;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.top b{font:600 21px Fraunces,Georgia,serif}
+.top small{display:block;font-size:12px;color:var(--dim);letter-spacing:.04em}
+.chip{display:flex;align-items:center;gap:7px;border:1px solid rgba(227,194,122,.35);border-radius:999px;padding:6px 12px 6px 9px;font-size:12.5px;color:var(--goldp);background:rgba(227,194,122,.07)}
+.chip svg{width:13px;height:15px}
+.jar{position:absolute;left:0;top:8.5%;width:100%;aspect-ratio:1;--tx:0;--ty:0}
+.jar>*{position:absolute;pointer-events:none}
+.base{inset:0;width:100%;height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);filter:brightness(var(--br,1))}
+.halo{left:50%;top:44%;width:120%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,var(--halo,rgba(227,194,122,.12)),transparent 62%);animation:breathe 9s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.65}50%{opacity:1}}
+.shade{left:50%;top:66.5%;width:20%;height:5%;translate:-50% -30%;border-radius:50%;background:radial-gradient(closest-side,rgba(8,5,2,.6),transparent);transition:width 1s ease,opacity .5s}
+.plant{max-width:none;opacity:0;filter:sepia(.2) saturate(1.3) brightness(1.03);transition:opacity .6s ease,transform 1.3s cubic-bezier(.2,.9,.25,1.15),rotate .9s cubic-bezier(.3,1.4,.5,1),filter .9s;will-change:transform,opacity;translate:calc(var(--tx)*-1.2px) 0}
+.plant.on{opacity:1}
+.plant.on.live{animation:sway 7s ease-in-out infinite}
+.plant.on.droop{animation:none;rotate:9deg;filter:sepia(.5) saturate(.55) brightness(.72)}
+@keyframes sway{0%,100%{rotate:-.9deg}50%{rotate:.9deg}}
+.nut{left:50%;top:40%;width:9%;translate:-50% -50%;opacity:0;transition:opacity .4s,top .7s cubic-bezier(.3,1.5,.5,1),scale .7s,rotate .7s;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))}
+.nut.hover{opacity:1;animation:bob 2.6s ease-in-out infinite}
+.nut.sink{opacity:0;top:65%;scale:.45;rotate:40deg;animation:none;transition:opacity .5s .35s,top .6s cubic-bezier(.5,0,.8,.4),scale .6s,rotate .6s}
+@keyframes bob{0%,100%{translate:-50% -50%}50%{translate:-50% -62%}}
+.ring{left:50%;top:40%;width:26%;aspect-ratio:1;translate:-50% -50%;opacity:0;transition:opacity .25s}
+.ring.on{opacity:1}
+.ring circle{fill:none;stroke-width:3}
+.ring .tr{stroke:rgba(245,227,179,.16)}
+.ring .pr{stroke:var(--goldp);stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:289;transform:rotate(-90deg);transform-origin:50% 50%;filter:drop-shadow(0 0 4px rgba(245,227,179,.7))}
+.glass{inset:0;transition:translate 1.1s cubic-bezier(.3,.1,.2,1),opacity 1.1s;translate:calc(var(--tx)*.6px) 0}
+.glass.up{translate:0 -34%;opacity:.32}
+.glass.thump{animation:thump .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes thump{0%{translate:0 -2.5%}55%{translate:0 .5%}100%{translate:0 0}}
+.glass.shake{animation:shake .45s linear}
+@keyframes shake{0%,100%{translate:0 0}20%{translate:-1.2% 0}40%{translate:1% .3%}60%{translate:-.7% 0}80%{translate:.4% 0}}
+.glass>*{position:absolute;inset:0;width:100%;height:100%}
+.dome{opacity:.66}
+.m{-webkit-mask:url(a/jarO_dome.webp) center/100% 100% no-repeat;mask:url(a/jarO_dome.webp) center/100% 100% no-repeat}
+.spec{background:linear-gradient(100deg,transparent 30%,var(--sp,rgba(255,244,214,.20)) 43%,rgba(255,255,255,.03) 50%,transparent 58%) no-repeat;background-size:260% 100%;background-position:calc(50% + var(--tx)*2.2%) 0;mix-blend-mode:screen;transition:background-position .5s ease-out}
+.spec2{background:radial-gradient(18% 26% at calc(36% + var(--tx)*.9%) calc(26% + var(--ty)*.6%),var(--sp2,rgba(255,250,235,.26)),transparent 70%);mix-blend-mode:screen;transition:background .4s}
+.fog{background:radial-gradient(22% 22% at var(--fx,50%) var(--fy,45%),rgba(235,240,245,.34),rgba(235,240,245,.10) 60%,transparent 100%);opacity:0;transition:opacity 3.2s ease;filter:blur(3px)}
+.fog.on{opacity:1;transition:opacity .9s ease}
+.drop{position:absolute;width:1.7%;aspect-ratio:.8;border-radius:50% 50% 50% 50%/42% 42% 58% 58%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(255,236,190,.28) 38%,rgba(255,255,255,.05) 70%);box-shadow:inset 0 -1px 1px rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.4);opacity:0;scale:.3;transition:opacity .7s,scale .7s cubic-bezier(.3,1.6,.5,1)}
+.drop.on{opacity:1;scale:1}
+.cr{overflow:visible}
+.cr path{fill:none;stroke:rgba(255,255,255,.9);stroke-width:.34;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;filter:drop-shadow(0 0 .6px #fff);transition:stroke 1.4s,filter 1.4s,stroke-width 1.4s}
+.cr path.on{stroke-dashoffset:0;transition:stroke-dashoffset .28s ease-out,stroke 1.4s,filter 1.4s,stroke-width 1.4s}
+.cr path.gold{stroke:#f2d48a;stroke-width:.5;filter:drop-shadow(0 0 1.2px rgba(255,214,120,.95))}
+.wash,.nightv{-webkit-mask-image:radial-gradient(closest-side,#000 60%,transparent 100%);mask-image:radial-gradient(closest-side,#000 60%,transparent 100%)}
+.wash{inset:0;background:var(--wash,transparent);mix-blend-mode:soft-light;transition:background .5s}
+.nightv{inset:0;background:radial-gradient(circle at 50% 42%,rgba(20,30,80,0),rgba(4,8,30,.78));opacity:var(--nt,0)}
+.fly{width:1.3%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff3c4,#e3c27a 50%,transparent 72%);opacity:0;animation:drift var(--d) ease-in-out infinite alternate,tw 3.2s ease-in-out infinite}
+.jar.night .fly{visibility:visible}.fly{visibility:hidden}
+@keyframes drift{to{translate:var(--dx) var(--dy)}}
+@keyframes tw{0%,100%{opacity:.1}50%{opacity:.95}}
+.fx{inset:0;overflow:hidden}
+.fx i{position:absolute}
+.leaf{width:1.8%;aspect-ratio:1.5;border-radius:70% 0 70% 0;background:var(--c);opacity:0;animation:fall var(--t) ease-in forwards}
+@keyframes fall{0%{opacity:0;translate:0 0;rotate:0deg}12%{opacity:.95}85%{opacity:.9}100%{opacity:0;translate:var(--x) var(--y);rotate:var(--r)}}
+.wd{width:.9%;aspect-ratio:.55;border-radius:50% 50% 50% 50%/30% 30% 70% 70%;background:linear-gradient(rgba(255,255,255,.2),rgba(200,230,255,.95));animation:rain .55s ease-in forwards}
+@keyframes rain{0%{opacity:0;translate:0 0}15%{opacity:1}100%{opacity:.9;translate:0 var(--y)}}
+.puff{width:1.6%;aspect-ratio:1;border-radius:50%;background:#5a3d22;animation:puff .7s ease-out forwards}
+@keyframes puff{0%{opacity:.9;translate:0 0;scale:1}100%{opacity:0;translate:var(--x) var(--y);scale:.4}}
+.spark{width:1.8%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff6d6,#e3c27a 55%,transparent 70%);left:50%;top:46%;opacity:0;animation:fly 1.4s ease-out forwards}
+@keyframes fly{0%{opacity:0;translate:0 0;scale:.4}15%{opacity:1}100%{opacity:0;translate:var(--x) var(--y);scale:1.2}}
+.seal{left:50%;top:71%;width:50%;height:5%;translate:-50% -50%;border-radius:50%;box-shadow:0 0 0 0 rgba(255,220,140,0);opacity:0}
+.seal.go{animation:seal 1.3s ease-out}
+@keyframes seal{0%{opacity:1;box-shadow:0 0 14px 3px rgba(255,226,150,.95),inset 0 0 10px 2px rgba(255,226,150,.8)}100%{opacity:0;box-shadow:0 0 60px 26px rgba(255,226,150,0),inset 0 0 0 0 rgba(255,226,150,0)}}
+
+.say{position:absolute;left:0;right:0;top:59.5%;text-align:center;padding:0 24px}
+.say b{display:block;font:600 27px/1.15 Fraunces,Georgia,serif;transition:opacity .35s}
+.say span{display:block;color:var(--dim);font-size:14.5px;margin-top:4px;min-height:22px;transition:opacity .35s}
+.zone{position:absolute;left:0;right:0;top:69.5%;height:17%;display:grid;place-items:center;padding:0 18px}
+.zone>*{grid-area:1/1;transition:opacity .4s,translate .4s;width:100%}
+.zone>.off{opacity:0;pointer-events:none;translate:0 10px}
+.tray{display:flex;gap:8px;justify-content:center}
+.tray button{flex:1;max-width:66px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:18px;padding:9px 2px 7px;color:var(--dim);font-size:11.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:translate .2s,border-color .2s}
+.tray button img{height:34px;width:34px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+.tray button:active{translate:0 2px}
+.tray button[disabled]{opacity:.42;cursor:default}
+.tray button[disabled] img{filter:grayscale(1) brightness(.6)}
+.cta{display:block;margin:0 auto;width:min(100%,290px);position:relative;overflow:hidden;background:linear-gradient(#f3d99b,#d0aa5c);color:var(--on);border:0;border-radius:999px;font:700 17px "DM Sans",sans-serif;padding:16px 26px;cursor:pointer;min-height:54px;box-shadow:0 10px 30px -10px rgba(227,194,122,.55),inset 0 1px 0 rgba(255,255,255,.5);transition:scale .15s}
+.cta:active{scale:.97}
+.cta i{position:absolute;inset:0;background:rgba(27,21,8,.2);transform-origin:left;scale:0 1}
+.cta span{position:relative}
+.stats{display:flex;justify-content:center;gap:26px;font-size:13px;color:var(--dim)}
+.stats b{display:block;font:600 21px Fraunces,Georgia,serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.stats div{text-align:center}
+.week{position:absolute;left:14px;right:14px;bottom:20px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:10px 6px 8px;border-radius:24px;background:linear-gradient(rgba(255,255,255,.035),rgba(255,255,255,.012));border:1px solid rgba(255,255,255,.06)}
+.week div{text-align:center;font-size:10.5px;color:var(--dim);letter-spacing:.04em}
+.week span{display:grid;place-items:end center;height:40px;margin-bottom:3px;position:relative}
+.week img{max-height:38px;max-width:100%;object-fit:contain;filter:sepia(.2) saturate(1.2)}
+.week .g span::after{content:"";position:absolute;bottom:1px;left:50%;width:22px;height:5px;translate:-50% 0;border-radius:50%;border:1.5px solid #f2d48a;box-shadow:0 0 6px rgba(255,214,120,.8)}
+.week .now{color:var(--goldp)}
+.week .now span::before{content:"";position:absolute;bottom:2px;left:50%;width:20px;height:6px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,rgba(227,194,122,.6),transparent);animation:breathe 2.4s ease-in-out infinite}
+.week .now.kept span::before{display:none}
+.flyer{position:absolute;z-index:9;pointer-events:none;transition:all 1.25s cubic-bezier(.5,0,.2,1);filter:sepia(.2) saturate(1.2)}
+
+/* panel */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:480px){.tabs{grid-template-columns:repeat(2,1fr)}}
+.tabs button{background:var(--card);border:1px solid var(--line);border-radius:16px;color:var(--dim);font-size:14px;font-weight:500;padding:12px 10px;text-align:left;cursor:pointer;min-height:64px}
+.tabs button small{display:block;font-size:11px;letter-spacing:.12em;color:var(--gold);margin-bottom:2px}
+.tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--ink);background:#1b1711}
+.sc{margin-top:22px;min-height:230px}
+.sc h3{font-size:26px}
+.sc p{margin-top:8px}
+.ctl{margin-top:20px;display:none}
+.ctl.on{display:block}
+.lab{display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}
+.lab b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold);margin:8px 0 0;height:28px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pills button{background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--dim);font-size:14px;font-weight:500;padding:9px 14px;min-height:40px;cursor:pointer;display:flex;align-items:center;gap:7px}
+.pills button img{height:20px;width:20px;object-fit:contain}
+.pills button:hover{color:var(--ink)}
+.pills button[aria-pressed=true]{border-color:var(--gold);color:var(--goldp)}
+.pills button.go{background:linear-gradient(#f0d595,#d3ae62);color:var(--on);border:0;font-weight:700}
+.sub{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:22px 0 0}
+.hint{font-size:13.5px;margin-top:14px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;color:var(--dim);font-size:15px}
+.card b{display:block;color:var(--ink);font:600 19px Fraunces,Georgia,serif;margin-bottom:6px}
+.card small{display:block;margin-top:10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+table{border-collapse:collapse;width:100%;margin-top:22px;font-size:15px}
+th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--dim)}
+th{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:500}
+td:first-child{color:var(--ink);font-weight:500;white-space:nowrap}
+td:last-child{color:var(--ink)}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){.plant.on.live,.halo,.fly,.nut.hover{animation:none}.plant,.glass{transition-duration:.2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Unlure · picture for approval · not in the app yet</div>
+  <h1>The glass is <em>alive</em>. You plant by hand.</h1>
+  <p>Your own jar picture, untouched. What is new is everything around it: a planting you do with your thumb, glass that catches the light, a tree that grows while you are away. <b>Try it on the phone.</b></p>
+
+  <div class="stage">
+    <div class="phone" id="phone">
+      <div class="top"><div><b id="dayn">Day 12</b><small>Tuesday</small></div><div class="chip"><svg viewBox="0 0 13 15" fill="none" stroke="#f5e3b3" stroke-width="1.3"><path d="M1.5 13.5V6a5 5 0 0 1 10 0v7.5z"/><circle cx="6.5" cy=".9" r=".5" fill="#f5e3b3"/></svg>Adult content closed</div></div>
+      <div class="jar" id="jar">
+        <div class="halo"></div>
+        <img class="base" src="a/jarO_base.webp" alt="">
+        <div class="shade" id="shade"></div>
+        <img class="plant" id="pa" alt=""><img class="plant" id="pb" alt="">
+        <img class="nut" id="nut" alt="">
+        <svg class="ring" id="ring" viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pr" id="pr" cx="50" cy="50" r="46"/></svg>
+        <div class="fx" id="fx"></div>
+        <div class="glass" id="glass">
+          <img class="dome" src="a/jarO_dome.webp" alt="">
+          <div class="spec m"></div><div class="spec2 m"></div>
+          <div class="fog m" id="fog"></div>
+          <div id="dew"></div>
+          <svg class="cr" viewBox="0 0 100 100" id="cr">
+            <g data-c="0"><path d="M66 36l-3.2 3.6 2 3.1-4.4 4.2 1.6 3.8-2.6 3.3"/><path d="M64.8 42.7l3.4 1.9"/><path d="M60.4 46.9l-3.6-.6"/></g>
+            <g data-c="1"><path d="M35 30l2.8 4.4-1.9 3 3.9 3.6-1.1 4.1"/><path d="M36 37.4l-3.4 1.2"/><path d="M39.8 41l3.1-.9"/></g>
+            <g data-c="2"><path d="M58 20l-2.6 3.8 2.4 2.6-3.2 3.9"/><path d="M57.8 26.4l3.4.8"/></g>
+          </svg>
+        </div>
+        <div class="wash"></div><div class="nightv"></div>
+        <i class="fly" style="left:26%;top:38%;--d:7s;--dx:18px;--dy:-22px"></i><i class="fly" style="left:74%;top:30%;--d:9s;--dx:-20px;--dy:16px;animation-delay:-2s,-1s"></i><i class="fly" style="left:66%;top:54%;--d:8s;--dx:14px;--dy:-18px;animation-delay:-4s,-2s"></i><i class="fly" style="left:22%;top:58%;--d:10s;--dx:22px;--dy:-10px;animation-delay:-1s,-.5s"></i><i class="fly" style="left:50%;top:16%;--d:8s;--dx:-12px;--dy:14px;animation-delay:-3s,-1.6s"></i>
+        <div class="seal" id="seal"></div>
+        <div class="fx" id="sparks"></div>
+      </div>
+      <div class="say" aria-live="polite"><b id="l1"></b><span id="l2"></span></div>
+      <div class="zone">
+        <div class="tray off" id="tray" role="group" aria-label="Today's seed"></div>
+        <button class="cta off" id="cta"><i id="ctaf"></i><span id="ctat"></span></button>
+        <div class="stats off" id="stats"><div><b id="s1">1 h 52</b>given back</div><div><b id="s2">3</b>pauses</div><div><b id="s3">0</b>gold seams</div></div>
+      </div>
+      <div class="week" id="week"></div>
+    </div>
+
+    <div>
+      <div class="tabs" id="tabs" role="group" aria-label="Scene">
+        <button data-s="plant"><small>1</small>Plant</button>
+        <button data-s="day"><small>2</small>The day</button>
+        <button data-s="hard"><small>3</small>A hard moment</button>
+        <button data-s="night"><small>4</small>Evening</button>
+      </div>
+      <div class="sc">
+        <h3 id="sh"></h3><p id="sp"></p>
+        <div class="ctl" data-for="plant"><p class="hint">On the phone: tap a seed, hold the gold button, then tap it once to water.</p><div class="pills"><button id="again">Start again</button></div></div>
+        <div class="ctl" data-for="day">
+          <div class="lab"><label for="t">Time of day</label><b id="clock"></b></div>
+          <input id="t" type="range" min="360" max="1380" step="5" value="840">
+          <div class="pills"><button class="go" id="open">Open the app</button><button id="playday">Play the whole day</button></div>
+          <div class="sub">Tree</div><div class="pills" id="kinds" role="group" aria-label="Tree kind"></div>
+          <div class="sub">Pauses today</div><div class="pills" id="pz" role="group" aria-label="Pauses today"><button data-n="0">0</button><button data-n="3">3</button><button data-n="7">7</button></div>
+          <p class="hint">Move over the jar and the light slides on the glass. Press and hold the jar to fog it.</p>
+        </div>
+        <div class="ctl" data-for="hard"><div class="pills"><button class="go" id="try">Adult content tried</button><button id="clear">Clear the seams</button></div><p class="hint">Then press Breathe on the phone.</p></div>
+        <div class="ctl" data-for="night"><div class="pills"><button class="go" id="end">End the day</button></div></div>
+      </div>
+      <div class="pills" style="margin-top:8px"><button id="snd" aria-pressed="true">Sound on</button></div>
+    </div>
+  </div>
+
+  <h2>The idea, <em>in six lines</em></h2>
+  <div class="cards">
+    <div class="card"><b>You plant it</b>Pick the seed, hold to press it into the moss, water once. The glass closes with a ring. About eight seconds, every morning.<small>Now: a button</small></div>
+    <div class="card"><b>The glass is glass</b>Light slides across it as the phone tilts. It fogs under a finger. Morning is rose, noon is clear, evening is amber, night is blue with fireflies.<small>Now: a still picture</small></div>
+    <div class="card"><b>It grew while you were away</b>Open the app and the tree grows from where you last saw it to now. Every open pays you back.<small>Now: it is just bigger</small></div>
+    <div class="card"><b>Each tree is itself</b>An acorn becomes an oak, a stone becomes a cherry. Petals fall from the cherry, leaves from the maple.<small>Now: one sapling for all</small></div>
+    <div class="card"><b>Gold stays</b>A crack mended by breathing becomes a gold seam, and the seam stays on the glass all day. The mended glass is the proud one.<small>Now: gone at once</small></div>
+    <div class="card"><b>The tree leaves the jar</b>At night the glass lifts and the tree moves to your wood. Tomorrow the moss is bare and waits for a seed.<small>Now: it swaps at midnight</small></div>
+  </div>
+
+  <h2>What stays <em>exactly as it is</em></h2>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Kept</th></tr>
+    <tr><td>Your jar</td><td>The same picture file. Not repainted. Light, fog and seams are drawn over it by the app.</td></tr>
+    <tr><td>The rules</td><td>One tree a clean day. Sprout at 9, seedling at 11, sapling at 1, tree at 6. Nothing resets.</td></tr>
+    <tr><td>Adult content</td><td>Tried and stopped cracks the glass; Breathe mends it with gold. Getting through still breaks it.</td></tr>
+    <tr><td>The trees</td><td>The lifelike set from 4 December, all seven kinds, five ages each.</td></tr>
+  </table></div>
+
+  <h2>Two things <em>I could not do</em></h2>
+  <div class="cards">
+    <div class="card"><b>A sharper jar</b>Your jar is 512 pixels wide. Only an edit of the real picture can sharpen it without changing it, and Higgsfield has 0.25 credits.</div>
+    <div class="card"><b>Tilt</b>Here the light follows your pointer or finger. On the phone it will follow the real tilt.</div>
+  </div>
+</div>
+<script>
+const P=/*P*/;
+const KINDS=[["oak","Oak"],["pine","Pine"],["olive","Olive"],["cherry","Cherry"],["maple","Maple"],["lemon","Lemon"],["willow","Willow"]];
+const ST=["seed","sprout","seedling","sapling","tree"],HOURS=[0,9,11,13,18];
+const NEXT=["sprouts at 9","seedling at 11","sapling at 1","full tree at 6","full grown"];
+const LEAF={cherry:["#f6b8cc","#fbd3df"],maple:["#d9742c","#e8a13a"],lemon:["#8fae4a"],oak:["#7f9a45"],olive:["#8a9a6a"],willow:["#9fb85a"],pine:[]};
+const SC={plant:["Plant","Three touches: choose, press, water. Then the glass closes over it."],day:["The day","The tree grows with the clock, and the glass takes the light of the hour."],hard:["A hard moment","The glass cracks and the tree droops. Breathe, and the crack fills with gold."],night:["Evening","The glass lifts, the tree goes to your wood, and the jar waits for tomorrow."]};
+const MAXW=.40,ROOT_Y=.665,PLANT=1/1024,$=id=>document.getElementById(id);
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let kind="oak",shown="",front=$("pa"),back=$("pb"),scene="",step=0,last=360,raf=0,seams=0,cracked=-1,kept=false,pauses=3,sound=true,AC=null;
+const jar=$("jar"),glass=$("glass");
+
+/* sound */
+function ac(){if(!sound)return null;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}catch(e){return null}}
+function tone(f,f2,d,v,type,delay){const a=ac();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
+function noise(d,v,hp){const a=ac();if(!a)return;const n=a.sampleRate*d,b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();f.type="highpass";f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(a.destination);s.start()}
+const S={ting(){tone(1568,0,1.4,.12);tone(2349,0,1.1,.06);tone(3136,0,.7,.03)},thud(){tone(120,55,.22,.3);noise(.12,.08,300)},drip(){for(let i=0;i<5;i++)tone(900+Math.random()*500,1700,.07,.07,"sine",i*.11+Math.random()*.04)},crack(){noise(.16,.35,2600);tone(2100,900,.09,.05,"square")},lift(){tone(620,930,.5,.05)},grow(){tone(784,0,.5,.05);tone(1175,0,.6,.04,"sine",.09)},pick(){tone(660,0,.12,.06)}};
+const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+
+/* plant placing */
+function place(img,name,grow){const[w,h,,cx,yc]=P[name],Sz=jar.clientWidth,k=Math.min(PLANT*Sz,MAXW*Sz/w);
+  img.style.width=w*k+"px";img.style.left=(Sz/2-cx*k)+"px";img.style.top=(ROOT_Y*Sz-yc*k)+"px";img.style.transformOrigin=`${cx/w*100}% ${yc/h*100}%`;img.style.transform=`scale(${grow})`;
+  $("shade").style.width=Math.max(10,w*k/Sz*100*.8)+"%"}
+function show(name,grow,celebrate){
+  if(name!==shown){[front,back]=[back,front];front.classList.remove("live","droop");front.src=`a/p_${name}.webp`;place(front,name,reduce?grow:grow*.8);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{front.classList.add("on","live");back.classList.remove("on","live","droop");place(front,name,grow)}));
+    if(celebrate){burst(8);S.grow()}shown=name}else place(front,name,grow)}
+function hidePlant(){front.classList.remove("on","live");back.classList.remove("on","live");shown=""}
+function burst(n){if(reduce)return;const b=$("sparks");b.innerHTML="";for(let i=0;i<n;i++){const a=i/n*6.283,r=40+Math.random()*60,e=document.createElement("i");e.className="spark";e.style.setProperty("--x",Math.cos(a)*r+"px");e.style.setProperty("--y",(Math.sin(a)*r-30)+"px");e.style.animationDelay=Math.random()*.18+"s";b.appendChild(e)}}
+function fx(cls,style,life){const e=document.createElement("i");e.className=cls;e.style.cssText=style;$("fx").appendChild(e);setTimeout(()=>e.remove(),life)}
+
+/* light of the hour */
+const KEY=[[360,[255,150,130],.34,0],[540,[255,214,170],.16,0],[780,[255,244,220],.08,0],[1020,[255,176,90],.26,0],[1170,[255,120,60],.36,.25],[1290,[70,100,210],.42,.85],[1440,[60,90,200],.44,.9]];
+function light(min){let a=KEY[0],b=KEY[KEY.length-1];for(let i=0;i<KEY.length-1;i++)if(min>=KEY[i][0]&&min<=KEY[i+1][0]){a=KEY[i];b=KEY[i+1]}
+  const f=b[0]===a[0]?0:(Math.min(Math.max(min,a[0]),b[0])-a[0])/(b[0]-a[0]),L=(x,y)=>x+(y-x)*f,c=a[1].map((v,i)=>Math.round(L(v,b[1][i]))),s=L(a[2],b[2]),n=L(a[3],b[3]);
+  jar.style.setProperty("--wash",`radial-gradient(circle at 50% 30%,rgba(${c},${s*1.6}),rgba(${c},${s*.5}) 70%)`);jar.style.setProperty("--nt",n);jar.style.setProperty("--br",1-n*.38);
+  jar.style.setProperty("--halo",`rgba(${c},${.1+s*.2})`);jar.style.setProperty("--sp",n>.5?"rgba(190,210,255,.22)":`rgba(${c},.2)`);jar.style.setProperty("--sp2",n>.5?"rgba(200,220,255,.3)":"rgba(255,250,235,.26)");
+  jar.classList.toggle("night",n>.5)}
+const stageAt=min=>{let s=0;HOURS.forEach((h,i)=>{if(min>=h*60)s=i});return s};
+const clock=min=>{const h=Math.floor(min/60),m=Math.round(min%60);return `${h%12||12}:${String(m).padStart(2,"0")} ${h<12?"am":"pm"}`};
+function say(a,b){$("l1").textContent=a;$("l2").textContent=b||""}
+function zone(id){["tray","cta","stats"].forEach(z=>$(z).classList.toggle("off",z!==id))}
+function drawDay(min,quiet){const s=stageAt(min),K=KINDS.find(k=>k[0]===kind)[1],from=Math.max(HOURS[s]*60,360),to=s<4?HOURS[s+1]*60:1380;
+  const grow=.8+.2*Math.min(1,(min-from)/(to-from)),name=`${kind}_${ST[s]}`,was=shown;
+  light(min);$("clock").textContent=clock(min);say(`${K} ${ST[s]}`,NEXT[s]);
+  show(name,grow,!quiet&&was.startsWith(kind+"_")&&ST.indexOf(was.split("_")[1])<s);return s}
+
+/* dew = pauses */
+const DEW=[[62,52],[38,58],[57,61],[44,40],[66,44],[35,47],[52,30]];
+function dew(n){const d=$("dew");d.innerHTML="";DEW.slice(0,n).forEach(([x,y],i)=>{const e=document.createElement("i");e.className="drop";e.style.cssText=`left:${x}%;top:${y}%;transition-delay:${i*.12}s`;d.appendChild(e);requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add("on")))});$("s2").textContent=n}
+
+/* week */
+const WK=[["W","oak"],["T","pine"],["F","oak","g"],["S","cherry"],["S","olive"],["M","maple"]];
+function week(){$("week").innerHTML=WK.map(([d,k,g])=>`<div class="${g||""}"><span><img src="a/p_${k}_tree.webp" alt="${k}"></span>${d}</div>`).join("")+`<div class="now${kept?" kept":""}" id="slot"><span>${kept?`<img src="a/p_${kind}_tree.webp" alt="">`:""}</span>Today</div>`}
+
+/* falling leaves */
+setInterval(()=>{if(reduce||scene==="plant"||kept||cracked>=0||document.hidden)return;const s=stageAt(+$("t").value),c=LEAF[kind];if(s<3||!c.length)return;
+  if(Math.random()>(kind==="cherry"||kind==="maple"?.75:.22))return;
+  fx("leaf",`left:${40+Math.random()*20}%;top:${36+Math.random()*14}%;--c:${c[Math.random()*c.length|0]};--x:${(Math.random()*40-20)}px;--y:${50+Math.random()*30}px;--r:${Math.random()*500-250}deg;--t:${2.6+Math.random()*1.6}s`,4400)},700);
+
+/* scene 1: planting */
+function startPlant(){step=0;kept=false;week();cancelAnimationFrame(raf);light(400);hidePlant();show("x_soil",1);glass.classList.remove("up");$("nut").className="nut";$("ring").classList.remove("on");dew(0);
+  say("Pick today's seed","");zone("tray");$("dayn").textContent="Day 12"}
+function chooseSeed(k){if(scene!=="plant"||step>1)return;kind=k;press();step=1;S.pick();S.lift();buzz(8);$("nut").src=`a/${k}_nut.webp`;glass.classList.add("up");
+  setTimeout(()=>{$("nut").className="nut hover";$("ring").classList.add("on")},350);say("Hold to plant",KINDS.find(x=>x[0]===k)[1]);
+  $("ctat").textContent="Hold to plant";$("ctaf").style.scale="0 1";setTimeout(()=>zone("cta"),250)}
+let h0=0,hr=0;
+function holdStart(e){if(scene!=="plant"||step!==1)return;e.preventDefault();ac();h0=performance.now();const tick=()=>{const p=Math.min(1,(performance.now()-h0)/1100);$("pr").style.strokeDashoffset=289*(1-p);$("ctaf").style.scale=p+" 1";$("nut").style.top=(40+p*6)+"%";
+  if(p>=1){h0=0;planted();return}hr=requestAnimationFrame(tick)};hr=requestAnimationFrame(tick)}
+function holdEnd(){if(!h0)return;h0=0;cancelAnimationFrame(hr);$("pr").style.strokeDashoffset=289;$("ctaf").style.scale="0 1";$("nut").style.top=""}
+function planted(){step=2;buzz([12,40,18]);S.thud();$("nut").style.top="";$("nut").className="nut sink";$("ring").classList.remove("on");$("pr").style.strokeDashoffset=289;
+  for(let i=0;i<9;i++)fx("puff",`left:${47+Math.random()*6}%;top:65%;--x:${Math.random()*46-23}px;--y:${-8-Math.random()*22}px`,800);
+  setTimeout(()=>show(`${kind}_seed`,1),450);say("Water it","");$("ctat").textContent="Water";$("ctaf").style.scale="0 1"}
+function water(){step=3;S.drip();buzz(6);zone("");for(let i=0;i<12;i++)setTimeout(()=>fx("wd",`left:${44+Math.random()*12}%;top:${30+Math.random()*8}%;--y:${jar.clientWidth*.3}px`,600),i*70);
+  setTimeout(()=>{glass.classList.remove("up");S.lift()},1000);
+  setTimeout(()=>{glass.classList.add("thump");$("seal").classList.remove("go");void $("seal").offsetWidth;$("seal").classList.add("go");S.ting();buzz(20);burst(10);say("Planted","See you at 9");setTimeout(()=>glass.classList.remove("thump"),600)},2050);
+  setTimeout(()=>{$("ctat").textContent="See it grow";zone("cta");step=4},3000)}
+
+/* scene 2: day */
+function startDay(){kept=false;week();glass.classList.remove("up");$("nut").className="nut";zone("stats");dew(pauses);drawDay(+$("t").value,true);last=+$("t").value}
+function animTo(from,to,ms){cancelAnimationFrame(raf);const t0=performance.now();shown="";drawDay(from,true);const f=()=>{const p=Math.min(1,(performance.now()-t0)/ms),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,m=from+(to-from)*e;$("t").value=m;drawDay(m);if(p<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+
+/* scene 3: hard moment */
+function startHard(){kept=false;week();glass.classList.remove("up");$("nut").className="nut";$("t").value=840;drawDay(840,true);dew(0);zone("stats")}
+function tryIt(){if(cracked>=0)return;cracked=seams%3;const g=$("cr").querySelector(`[data-c="${cracked}"]`);g.querySelectorAll("path").forEach((p,i)=>{p.classList.remove("gold");setTimeout(()=>p.classList.add("on"),i*120)});
+  S.crack();buzz([30,30,30]);glass.classList.add("shake");setTimeout(()=>glass.classList.remove("shake"),500);front.classList.add("droop");jar.style.setProperty("--br",.7);
+  say("The glass cracked","Stopped in time");$("ctat").textContent="Breathe";$("ctaf").style.scale="0 1";zone("cta")}
+function mend(){const g=$("cr").querySelector(`[data-c="${cracked}"]`);g.querySelectorAll("path").forEach(p=>p.classList.add("gold"));front.classList.remove("droop");front.classList.add("live");jar.style.setProperty("--br",1);
+  S.ting();buzz(15);burst(8);seams++;cracked=-1;$("s3").textContent=seams;say("Mended with gold","The seam stays today");setTimeout(()=>{zone("stats")},600)}
+function clearSeams(){seams=0;cracked=-1;$("s3").textContent=0;$("cr").querySelectorAll("path").forEach(p=>p.classList.remove("on","gold"));front.classList.remove("droop");if(scene==="hard")startHard()}
+
+/* scene 4: evening */
+function startNight(){kept=false;week();glass.classList.remove("up");$("nut").className="nut";dew(0);$("t").value=1290;drawDay(1290,true);zone("stats")}
+function endDay(){if(kept)return;S.lift();glass.classList.add("up");say("Kept","Day 12 is in your wood");
+  setTimeout(()=>{const r=front.getBoundingClientRect(),pr=$("phone").getBoundingClientRect(),sl=$("slot").querySelector("span").getBoundingClientRect(),f=front.cloneNode();f.removeAttribute("id");f.className="flyer";
+    f.style.cssText=`left:${r.left-pr.left}px;top:${r.top-pr.top}px;width:${r.width}px;height:${r.height}px`;$("phone").appendChild(f);hidePlant();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{const h=38,w=r.width/r.height*h;f.style.left=(sl.left-pr.left+sl.width/2-w/2)+"px";f.style.top=(sl.bottom-pr.top-h)+"px";f.style.width=w+"px";f.style.height=h+"px"}));
+    setTimeout(()=>{kept=true;week();f.remove();S.ting();burst(6);show("x_soil",1)},1300)},900);
+  setTimeout(()=>{glass.classList.remove("up")},2700);setTimeout(()=>{glass.classList.add("thump");say("Rest now","A new seed in the morning");setTimeout(()=>glass.classList.remove("thump"),600)},3750)}
+
+function press(){[...$("kinds").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===kind));[...$("pz").children].forEach(b=>b.setAttribute("aria-pressed",+b.dataset.n===pauses));[...$("tabs").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===scene))}
+function go(s){scene=s;cancelAnimationFrame(raf);cracked=-1;$("cr").querySelectorAll("path:not(.gold)").forEach(p=>p.classList.remove("on"));jar.style.setProperty("--br",1);
+  $("sh").textContent=SC[s][0];$("sp").textContent=SC[s][1];document.querySelectorAll(".ctl").forEach(c=>c.classList.toggle("on",c.dataset.for===s));press();
+  ({plant:startPlant,day:startDay,hard:startHard,night:startNight})[s]()}
+
+/* wiring */
+$("tray").innerHTML=KINDS.slice(0,5).map(([k,n],i)=>`<button data-k="${k}"${i>2?" disabled":""} aria-label="${n}${i>2?", still to earn":""}"><img src="a/${k}_nut.webp" alt="">${n}</button>`).join("");
+$("kinds").innerHTML=KINDS.map(([k,n])=>`<button data-k="${k}"><img src="a/${k}_nut.webp" alt="">${n}</button>`).join("");
+$("tray").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled)chooseSeed(b.dataset.k)});
+$("kinds").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;kind=b.dataset.k;press();shown="";drawDay(+$("t").value,true);week()});
+$("pz").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;pauses=+b.dataset.n;press();dew(pauses)});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){ac();go(b.dataset.s)}});
+const cta=$("cta");
+cta.addEventListener("pointerdown",holdStart);["pointerup","pointerleave","pointercancel"].forEach(ev=>cta.addEventListener(ev,holdEnd));
+cta.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&scene==="plant"&&step===1){e.preventDefault();planted()}});
+cta.addEventListener("click",()=>{if(scene==="plant"){if(step===2)water();else if(step===4){$("t").value=840;go("day");animTo(400,840,2600)}}else if(scene==="hard"&&cracked>=0)mend()});
+$("again").onclick=()=>go("plant");$("try").onclick=tryIt;$("clear").onclick=clearSeams;$("end").onclick=endDay;
+$("t").addEventListener("input",()=>{cancelAnimationFrame(raf);drawDay(+$("t").value)});
+$("open").onclick=()=>{const now=+$("t").value,from=last<now?last:360;animTo(from,now,Math.max(900,Math.min(2600,(now-from)*4)));last=now};
+$("playday").onclick=()=>{animTo(360,1380,9000);last=1380};
+$("snd").onclick=()=>{sound=!sound;$("snd").setAttribute("aria-pressed",sound);$("snd").textContent=sound?"Sound on":"Sound off"};
+/* light follows the pointer; fog under a held finger */
+let ft=0;
+$("phone").addEventListener("pointermove",e=>{const r=jar.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;jar.style.setProperty("--tx",((x-.5)*16).toFixed(2));jar.style.setProperty("--ty",((y-.5)*16).toFixed(2));
+  if(ft){$("fog").style.setProperty("--fx",x*100+"%");$("fog").style.setProperty("--fy",y*100+"%")}});
+jar.style.pointerEvents="auto";
+jar.addEventListener("pointerdown",e=>{if(scene==="plant")return;const r=jar.getBoundingClientRect();$("fog").style.setProperty("--fx",(e.clientX-r.left)/r.width*100+"%");$("fog").style.setProperty("--fy",(e.clientY-r.top)/r.height*100+"%");ft=1;$("fog").classList.add("on")});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>jar.addEventListener(ev,()=>{ft=0;$("fog").classList.remove("on")}));
+if(!reduce){let t=0;setInterval(()=>{if($("phone").matches(":hover"))return;t+=.05;jar.style.setProperty("--tx",(Math.sin(t)*5).toFixed(2));jar.style.setProperty("--ty",(Math.cos(t*.7)*3).toFixed(2))},500)}
+addEventListener("resize",()=>{if(shown)place(front,shown,1)});
+go("plant");
+</script>
+</body>
+</html>

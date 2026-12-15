@@ -1,0 +1,54 @@
+version: v2
+title: Unlure — Day 1 Social Posts
+size: [1080, 1080]
+customFonts:
+  - family: Oranienbaum
+    src: "https://statics.kimi.ai/neo-design-static/p-font/Oranienbaum.ttf"
+  - family: Liter
+    src: "https://statics.kimi.ai/neo-design-static/p-font/Liter.ttf"
+theme:
+  colors:
+    ink: "#0B0D0C"
+    forest: "#123226"
+    paper: "#F2EEE4"
+    gold: "#D8B878"
+    cream: "#F8F4EA"
+    muted: "#A7ADA7"
+    line: "#D8B87866"
+  textStyles:
+    display:
+      fontFamily: Oranienbaum
+      fontSize: 84
+      color: "$cream"
+      lineHeight: 0.98
+    headline:
+      fontFamily: Oranienbaum
+      fontSize: 62
+      color: "$cream"
+      lineHeight: 1.02
+    body:
+      fontFamily: Liter
+      fontSize: 28
+      color: "$cream"
+      lineHeight: 1.35
+    label:
+      fontFamily: Liter
+      fontSize: 20
+      color: "$gold"
+      bold: true
+      letterSpacing: 3
+    brand:
+      fontFamily: Liter
+      fontSize: 25
+      color: "$cream"
+      bold: true
+      letterSpacing: 4
+pages:
+  - pages/01-series.page
+  - pages/02-pattern.page
+  - pages/03-trigger-urge.page
+  - pages/04-book.page
+  - pages/05-shame-plan.page
+  - pages/06-trigger-command.page
+  - pages/07-unlure.page
+  - pages/08-question.page

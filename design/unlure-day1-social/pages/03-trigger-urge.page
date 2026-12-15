@@ -1,0 +1,87 @@
+pageType: content
+background: {type: solid, color: "$ink"}
+elements:
+  - elementId: photo
+    elementType: image
+    bounds: [0, 0, 1080, 1080]
+    src: media/phone-bed.jpg
+    fit: {mode: cover}
+  - elementId: shade
+    elementType: shape
+    bounds: [0, 0, 1080, 1080]
+    shapeName: rect
+    fill: {type: solid, color: "#06100CE8"}
+  - elementId: logo
+    elementType: image
+    bounds: [64, 52, 50, 50]
+    src: media/unlure-logo.png
+    fit: {mode: contain}
+  - elementId: brand
+    elementType: text
+    bounds: [130, 62, 220, 32]
+    content: {style: "$brand", text: UNLURE, wrap: false}
+  - elementId: label
+    elementType: text
+    bounds: [64, 160, 500, 32]
+    content: {style: "$label", text: TWO DIFFERENT MOMENTS, wrap: false}
+  - elementId: title
+    elementType: text
+    bounds: [60, 226, 960, 105]
+    content:
+      style: "$headline"
+      fontSize: 74
+      align: [center, middle]
+      text: TRIGGER  →  URGE
+  - elementId: divider
+    elementType: shape
+    bounds: [539, 390, 2, 300]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: trigger-label
+    elementType: text
+    bounds: [82, 394, 380, 34]
+    content: {style: "$label", fontSize: 22, text: WHAT PRECEDES IT, wrap: false}
+  - elementId: trigger-body
+    elementType: text
+    bounds: [82, 458, 400, 220]
+    content:
+      style: "$body"
+      fontSize: 30
+      lineHeight: 1.4
+      text: |
+        Stress
+        Loneliness
+        Boredom
+        Exhaustion
+  - elementId: urge-label
+    elementType: text
+    bounds: [612, 394, 390, 34]
+    content: {style: "$label", fontSize: 22, text: THE PULL TOWARD IT, wrap: false}
+  - elementId: urge-body
+    elementType: text
+    bounds: [612, 458, 390, 190]
+    content:
+      style: "$body"
+      fontSize: 30
+      lineHeight: 1.4
+      text: |
+        A feeling.
+        A pull.
+        Not an order.
+  - elementId: bottom-rule
+    elementType: shape
+    bounds: [82, 758, 916, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: takeaway
+    elementType: text
+    bounds: [80, 812, 920, 70]
+    content:
+      style: "$headline"
+      fontSize: 42
+      align: [center, middle]
+      text: Notice both. Gain time to choose.
+  - elementId: credit
+    elementType: text
+    bounds: [830, 1024, 204, 22]
+    content: {fontFamily: Liter, fontSize: 15, color: "#FFFFFF80", align: [right, middle], text: "Photo: Unsplash", wrap: false}

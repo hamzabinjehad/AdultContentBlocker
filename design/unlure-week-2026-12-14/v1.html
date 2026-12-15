@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unlure · This week, one chart</title>
+<style>
+@font-face{font-family:Disp;src:url(f/unrot_display_semibold.ttf);font-weight:600}
+@font-face{font-family:Disp;src:url(f/unrot_display_bold.ttf);font-weight:700}
+@font-face{font-family:Sans;src:url(f/unrot_sans_regular.ttf);font-weight:400}
+@font-face{font-family:Sans;src:url(f/unrot_sans_medium.ttf);font-weight:500}
+@font-face{font-family:Sans;src:url(f/unrot_sans_bold.ttf);font-weight:700}
+:root{color-scheme:dark;--bg:#0b0a09;--card:#171512;--line:#2e2a24;--ink:#f3ece0;--mut:#a59d90;--gold:#e8c98a;--gold2:#c9902f;--feed:#3b3631;--warn:#f0a35a;--ok:#9fd39a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Sans,system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 18px 60px}
+h1{font:600 30px/1.15 Disp,Georgia,serif;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 26px}
+.row{display:flex;gap:34px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.col{flex:0 1 380px}
+.tag{font:700 12px Sans;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+.before img{width:100%;border-radius:22px;border:1px solid var(--line);display:block}
+.probs{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.probs li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px}
+.probs b{color:var(--warn)}
+/* phone */
+.phone{background:#000;border-radius:44px;border:1px solid #2a2622;padding:22px 18px 26px;box-shadow:0 30px 80px #0009}
+.seg{display:flex;background:#ffffff0d;border-radius:15px;padding:3px;margin-bottom:18px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);font:600 15px Sans;min-height:36px;border-radius:12px;cursor:pointer}
+.seg button.on{background:linear-gradient(#f5e1b0,#c9902f);color:#1a1408}
+.head{display:flex;justify-content:space-between;align-items:flex-end;padding:0 4px}
+.title{font:600 24px Disp,Georgia,serif}
+.big{text-align:right}
+.big .n{font:700 34px/1 Disp,Georgia,serif;color:var(--gold);letter-spacing:-.01em}
+.big .l{font-size:13px;color:var(--mut)}
+.trend{color:var(--ok);font-weight:700;font-size:14px;padding:6px 4px 0}
+.trend.up{color:var(--warn)}
+.chart{position:relative;height:200px;margin:22px 0 6px;display:flex;align-items:flex-end;gap:var(--gap,10px);padding:0 2px}
+.line{position:absolute;left:0;right:0;border-top:1.5px dashed #ffffffa8;pointer-events:none}
+.line span{position:absolute;right:0;top:-20px;font:700 11px Sans;color:var(--mut);background:#000;padding:0 0 0 6px}
+.bar{flex:1;position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;border-radius:var(--r,9px);transition:opacity .2s}
+.bar .g,.bar .f,.bar .o{width:100%;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.bar .g{background:linear-gradient(#f7e3b3,#d9a548);border-radius:var(--r,9px) var(--r,9px) 0 0}
+.bar .f{background:var(--feed);border-radius:0 0 var(--r,9px) var(--r,9px)}
+.bar .o{background:linear-gradient(#f6b980,#c76a2a);border-radius:var(--r,9px) var(--r,9px) 0 0}
+.bar.only .f{border-radius:var(--r,9px)}
+.bar.today .f{background:repeating-linear-gradient(135deg,#4a443c 0 5px,#36312b 5px 10px)}
+.bar.today .g{background:none;border:1.5px dashed #e8c98acc;border-bottom:0}
+.dim .bar{opacity:.82}.dim .bar.pick{opacity:1}
+.bar.pick{outline:2px solid #ffffffc0;outline-offset:3px}
+.days{display:flex;gap:var(--gap,10px);padding:6px 2px 0}
+.days span{flex:1;text-align:center;font:700 13px Sans;color:#8d867b}
+.days span.t{color:var(--gold)}
+.pickline{min-height:44px;margin:12px 0 4px;padding:10px 12px;background:#ffffff08;border-radius:14px;font-size:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pickline .d{font-weight:700}
+.pickline .gv{color:var(--gold);font-weight:700}
+.pickline .fd{color:var(--mut)}
+.key{display:flex;gap:14px;font-size:12px;color:var(--mut);padding:0 4px;margin-bottom:14px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);background:#ffffff0a;border-radius:16px;padding:10px 4px}
+.stats div{text-align:center}
+.stats b{display:block;font:700 18px Sans}
+.stats b.tap{color:var(--gold)}
+.stats small{font-size:12px;color:var(--mut)}
+.notes{max-width:780px;margin:34px auto 0;display:grid;gap:10px}
+.notes div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:15px}
+.notes b{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>This week, one chart</h1>
+  <p class="lead">Look deeper → Week. Today it shows the same week twice, in two gold charts that mean opposite things.</p>
+
+  <div class="row">
+    <div class="col before">
+      <p class="tag">Now</p>
+      <img src="before.png" alt="The week page as it is now: a gold chart of time given back above a second gold chart of time in feeds">
+      <ul class="probs">
+        <li><b>Twice.</b> Two charts and two range switches show the same seven days.</li>
+        <li><b>Opposite.</b> Tall gold on top is good, tall gold below is bad.</li>
+        <li><b>10 h 20 twice.</b> The total sits at the top and again in the stats row.</li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <p class="tag">New</p>
+      <div class="phone">
+        <div class="seg" id="seg">
+          <button class="on" data-r="week">Week</button><button data-r="month">Month</button><button data-r="all">All</button>
+        </div>
+        <div class="head">
+          <div class="title" id="ttl">This week</div>
+          <div class="big"><div class="n" id="tot">10 h 20</div><div class="l">given back</div></div>
+        </div>
+        <div class="trend" id="trend">↘ 35% less than last week</div>
+        <div class="chart" id="chart"></div>
+        <div class="days" id="days"></div>
+        <div class="pickline" id="pick"></div>
+        <div class="key"><span><i style="background:linear-gradient(#f7e3b3,#d9a548)"></i>given back</span><span><i style="background:var(--feed)"></i>in feeds</span></div>
+        <div class="stats">
+          <div><b id="avg">2 h 01</b><small>a day in feeds</small></div>
+          <div><b id="under">6 of 6</b><small>under before</small></div>
+          <div><b class="tap" id="light">Sun</b><small>lightest day</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><b>One bar, both numbers.</b> Each day reaches up to your before line. Grey is time in feeds, gold is what you kept.</div>
+    <div><b>Today</b> is striped and still filling. Its gold stays open until the day ends.</div>
+    <div><b>Over your before?</b> The bar runs past the line in amber, with no gold. Nothing is taken from other days.</div>
+    <div><b>One switch</b> for Week, Month and All. Month and All keep their key for Basic.</div>
+    <div><b>Tap or drag</b> across the bars. The line below the chart shows that day, and a second tap opens it.</div>
+  </div>
+</div>
+
+<script>
+const BEFORE=225;
+const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h} h ${String(r).padStart(2,'0')}`:`${r} min`};
+const wk=['T','W','T','F','S','S','M'], wkLong=['Tue 8 Dec','Wed 9 Dec','Thu 10 Dec','Fri 11 Dec','Sat 12 Dec','Sun 13 Dec','Today'];
+const week=[150,140,120,130,100,90,48].map((f,i)=>({f,label:wkLong[i],short:wk[i],today:i===6}));
+function series(n){ // a month or all-time run that eases down, with one heavy day
+  const out=[];for(let i=0;i<n;i++){let f=Math.round(260-150*(i/n)+28*Math.sin(i*1.7));if(i===Math.round(n*.35))f=250;
+  const d=new Date(2026,11,14-(n-1-i));out.push({f,today:i===n-1,label:i===n-1?'Today':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),short:d.getDate()});}
+  out[n-1].f=48;return out;}
+const sets={week,month:series(30),all:series(48)};
+let range='week',pick=5;
+const chart=document.getElementById('chart'),days=document.getElementById('days');
+function draw(){
+  const data=sets[range],n=data.length,top=Math.max(BEFORE,...data.map(d=>d.f))*1.13;
+  chart.style.setProperty('--gap',n>10?'3px':'10px');chart.style.setProperty('--r',n>10?'3px':'9px');
+  days.style.setProperty('--gap',n>10?'3px':'10px');
+  chart.innerHTML=`<div class="line" style="bottom:${BEFORE/top*100}%"><span>before ${fmt(BEFORE)}</span></div>`;
+  data.forEach((d,i)=>{
+    const b=document.createElement('div');b.className='bar'+(d.today?' today':'')+(i===pick?' pick':'');
+    const feedH=Math.min(d.f,BEFORE)/top*100, over=Math.max(0,d.f-BEFORE)/top*100, gold=d.today?(BEFORE-d.f)/top*100:Math.max(0,BEFORE-d.f)/top*100;
+    if(over>0){b.innerHTML=`<div class="o" style="height:${over}%"></div><div class="f" style="height:${feedH}%;border-radius:0"></div>`}
+    else{b.innerHTML=`<div class="g" style="height:${gold}%"></div><div class="f" style="height:${feedH}%"></div>`}
+    b.onclick=()=>{pick=i;draw()};b.onpointerenter=e=>{if(e.buttons){pick=i;draw()}};
+    chart.appendChild(b);
+  });
+  chart.classList.add('dim');
+  days.innerHTML=data.map((d,i)=>n>10?`<span class="${d.today?'t':''}">${i%7===n%7-1||d.today?(d.today?'•':d.short):''}</span>`:`<span class="${d.today?'t':''}">${d.short}</span>`).join('');
+  const d=data[pick],done=data.filter(x=>!x.today);
+  const given=done.reduce((s,x)=>s+Math.max(0,BEFORE-x.f),0);
+  document.getElementById('tot').textContent=fmt(given);
+  document.getElementById('ttl').textContent={week:'This week',month:'This month',all:'Since day 1'}[range];
+  document.getElementById('avg').textContent=fmt(done.reduce((s,x)=>s+x.f,0)/done.length);
+  document.getElementById('under').textContent=`${done.filter(x=>x.f<BEFORE).length} of ${done.length}`;
+  const li=done.reduce((a,x)=>x.f<a.f?x:a,done[0]);document.getElementById('light').textContent=range==='week'?li.label.slice(0,3):li.label.split(' ').slice(1).join(' ');
+  document.getElementById('trend').textContent={week:'↘ 35% less than last week',month:'↘ 22% less than last month',all:'↘ 48% less than your first week'}[range];
+  const p=document.getElementById('pick');
+  p.innerHTML=d.today?`<span class="d">Today</span><span class="fd">${fmt(d.f)} in feeds so far</span>`
+    :d.f>BEFORE?`<span class="d">${d.label}</span><span class="fd">${fmt(d.f)} in feeds</span><span style="color:var(--warn);font-weight:700">${fmt(d.f-BEFORE)} over</span>`
+    :`<span class="d">${d.label}</span><span class="gv">${fmt(BEFORE-d.f)} given back</span><span class="fd">${fmt(d.f)} in feeds</span>`;
+}
+document.getElementById('seg').onclick=e=>{const r=e.target.dataset.r;if(!r)return;range=r;pick=sets[r].length-2;
+  [...e.currentTarget.children].forEach(b=>b.classList.toggle('on',b.dataset.r===r));draw()};
+draw();
+</script>
+</body>
+</html>

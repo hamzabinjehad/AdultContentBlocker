@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unlure: Porn Blocker and Focus App</title>
+<meta name="description" content="{{meta}}">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Unlure">
+<meta name="application-name" content="Unlure">
+<meta name="theme-color" content="#0b0a08">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Unlure">
+<meta property="og:title" content="Unlure · {{title_flat}}">
+<meta property="og:description" content="{{share_meta}}">
+<meta property="og:image" content="https://unlure.app/assets/unlure-share.png?v={{v}}">
+<meta property="og:image:secure_url" content="https://unlure.app/assets/unlure-share.png?v={{v}}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{share_alt}}">
+<meta property="og:url" content="https://unlure.app/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Unlure · {{title_flat}}">
+<meta name="twitter:description" content="{{share_meta}}">
+<meta name="twitter:image" content="https://unlure.app/assets/unlure-share.png?v={{v}}">
+<meta name="twitter:image:alt" content="{{share_alt}}">
+<link rel="alternate" type="text/plain" href="https://unlure.app/llms.txt" title="AI-readable Unlure product facts">
+<link rel="alternate" hreflang="en" href="https://unlure.app/">
+<link rel="alternate" hreflang="x-default" href="https://unlure.app/">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/touch-icon.png">
+<link rel="preload" href="fonts/display-semibold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css?v={{v}}">
+<link rel="stylesheet" href="home.css?v={{v}}">
+<script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.__unlure)document.documentElement.classList.remove("js")},2500);</script>
+<script type="application/ld+json">{{jsonld}}</script>
+<link rel="canonical" href="https://unlure.app/">
+</head>
+<body class="home o">
+<!-- Written by build.py from content.json and index.template.html. Edit those, not this file. -->
+<a class="skip" href="#main">Skip to the page</a>
+<header class="bar">
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <div class="bar-in">
+    <a class="brand" href="#top" aria-label="Unlure, back to top"><img src="assets/logo.webp" alt="" width="28" height="28">Unlure</a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#block">Protection</a>
+      <a href="#time">Focus</a>
+      <a href="/guides">Guides</a>
+      <a href="#unlimited">Unlimited</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <a class="bar-cta" href="#join">Join the waitlist</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="hero-sky" aria-hidden="true"></div>
+    <div class="wrap hero-in">
+      <p class="pill"><span class="dot" aria-hidden="true"></span>{{hero_eyebrow}}</p>
+      <h1>{{hero_title}}</h1>
+      <p class="hero-lede">{{hero_line}}</p>
+      <div class="wl" id="join">
+        <p class="wl-note" id="wl-confirmed" role="status" hidden></p>
+        <p class="sr" id="wl-live" role="status" aria-live="polite"></p>
+        <p class="wl-invite" id="wl-invite" hidden><img src="assets/leaf.webp" alt="" width="22" height="22">A friend invited you. When you join, they move up the line.</p>
+
+        <form class="wl-pane" id="wl-1" novalidate>
+          <div class="wl-head"><b>Get launch updates</b></div>
+          <div class="wl-row">
+            <label class="sr" for="wl-email">Email address</label>
+            <input id="wl-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Your email address" aria-describedby="wl-msg" required>
+            <button class="wl-join" type="submit"><span>Join waitlist</span><svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+          <p class="wl-typo" id="wl-typo" hidden>Did you mean <button type="button" id="wl-typo-fix"></button>?</p>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p class="msg" id="wl-msg" role="status" aria-live="polite"></p>
+          <p class="fine">Your invite and launch updates. Nothing else. <a href="/privacy">Privacy</a></p>
+          <p class="wl-count" id="wl-count" hidden><span class="wl-dots" aria-hidden="true"><i></i><i></i><i></i></span><span><b id="wl-count-n"></b> people have joined</span></p>
+        </form>
+
+        <form class="wl-pane" id="wl-2" novalidate hidden>
+          <p class="wl-ok"><span aria-hidden="true">✓</span>You’re on the list. Your place: <b class="wl-place-n"></b></p>
+          <p class="wl-h">Personalize your invite <small>optional</small></p>
+          <p class="wl-small">{{availability}}</p>
+          <fieldset class="wl-plat" id="wl-platforms">
+            <legend>Which devices do you use? Choose all that apply.</legend>
+            <label><input type="checkbox" name="platforms" value="android"><span>Android</span></label>
+            <label><input type="checkbox" name="platforms" value="ios"><span>iPhone</span></label>
+            <label><input type="checkbox" name="platforms" value="mac"><span>Mac</span></label>
+            <label><input type="checkbox" name="platforms" value="windows"><span>Windows</span></label>
+            <label><input type="checkbox" name="platforms" value="browser"><span>Browser</span></label>
+          </fieldset>
+          <fieldset class="wl-chips" id="wl-brand"><legend>Which phone? We test Unlure on phones like yours.</legend>
+            <label><input type="radio" name="phone_brand" value="samsung"><span>Samsung</span></label>
+            <label><input type="radio" name="phone_brand" value="xiaomi"><span>Xiaomi</span></label>
+            <label><input type="radio" name="phone_brand" value="pixel"><span>Pixel</span></label>
+            <label><input type="radio" name="phone_brand" value="oneplus"><span>OnePlus</span></label>
+            <label><input type="radio" name="phone_brand" value="motorola"><span>Motorola</span></label>
+            <label><input type="radio" name="phone_brand" value="other"><span>Other</span></label>
+          </fieldset>
+          <fieldset class="wl-chips"><legend>Where did you hear about Unlure?</legend>
+            <label><input type="radio" name="heard" value="tiktok"><span>TikTok</span></label>
+            <label><input type="radio" name="heard" value="instagram"><span>Instagram</span></label>
+            <label><input type="radio" name="heard" value="youtube"><span>YouTube</span></label>
+            <label><input type="radio" name="heard" value="reddit"><span>Reddit</span></label>
+            <label><input type="radio" name="heard" value="x"><span>X</span></label>
+            <label><input type="radio" name="heard" value="friend"><span>A friend</span></label>
+            <label><input type="radio" name="heard" value="search"><span>Search</span></label>
+            <label><input type="radio" name="heard" value="other"><span>Other</span></label>
+          </fieldset>
+          <div class="wl-actions"><button type="submit">Save and continue</button><button type="button" class="wl-skip" id="wl-skip">Skip</button></div>
+        </form>
+
+        <div class="wl-pane" id="wl-3" hidden>
+          <p class="wl-place"><span id="wl-place-label">Your place in line</span><b class="wl-place-n"></b></p>
+          <p class="wl-again" id="wl-again" hidden>You were already on the list. Here is your place.</p>
+          <p class="wl-check" id="wl-check" hidden>Check your inbox: tap the link we just sent to confirm your place. No email? Look in spam.</p>
+          <p class="wl-h">Move up the line</p>
+          <p class="wl-p">Every friend who joins through your link moves you up 10 places. Early test invites go out in this order.</p>
+          <div class="wl-link"><label class="sr" for="wl-link">Your invite link</label><input id="wl-link" readonly><button type="button" id="wl-copy">Copy link</button></div>
+          <div class="wl-share">
+            <a id="wl-wa" href="https://wa.me/?text=Have%20a%20look%20at%20Unlure%3A%20https%3A%2F%2Funlure.app" target="_blank" rel="noopener">WhatsApp</a>
+            <a id="wl-tg" href="https://t.me/share/url?url=https%3A%2F%2Funlure.app&amp;text=Have%20a%20look%20at%20Unlure" target="_blank" rel="noopener">Telegram</a>
+            <a id="wl-x" href="https://x.com/intent/post?text=Have%20a%20look%20at%20Unlure%3A%20https%3A%2F%2Funlure.app" target="_blank" rel="noopener">X</a>
+          </div>
+          <p class="wl-small">Joined through your link: <b id="wl-invited">0</b> · the message says nothing about you</p>
+          <ol class="wl-next">
+            <li class="on">You’re on the waitlist</li>
+            <li id="wl-next-2">December: Android testers get an early invite, in line order</li>
+            <li id="wl-next-3">{{availability}}</li>
+          </ol>
+          <button type="button" class="wl-reset" id="wl-reset">Not you? Use another email</button>
+        </div>
+      </div>
+      <ul class="platforms" aria-label="Platforms">
+        <li>Android only at launch</li><li class="soon">Mac coming soon</li>
+        <li class="soon">iPhone, Windows and browser extensions coming soon</li>
+      </ul>
+    </div>
+    <div class="hero-phones">
+{{hero_phones}}
+    </div>
+  </section>
+
+  <section class="manifesto statement" aria-labelledby="statement-h">
+    <div class="wrap">
+      <p class="tag">{{statement_kicker}}</p>
+      <h2 id="statement-h" data-word-reveal>{{statement_title}}</h2>
+      <p>{{statement_line}}</p>
+    </div>
+  </section>
+
+  <section class="bento" aria-labelledby="intro-h">
+    <div class="wrap">
+      <header class="sec-head rv">
+        <p class="tag">{{intro_kicker}}</p>
+        <h2 id="intro-h">{{intro_title}}</h2>
+      </header>
+      <div class="bento-grid">
+{{features}}
+      </div>
+    </div>
+  </section>
+
+  <section class="devices" aria-labelledby="dev-h">
+    <div class="wrap">
+      <header class="sec-head rv">
+        <p class="tag">{{devices_kicker}}</p>
+        <h2 id="dev-h">{{devices_title}}</h2>
+      </header>
+      <div class="device-row">
+{{devices}}
+      </div>
+    </div>
+  </section>
+
+  <section class="stats" aria-labelledby="priv-h">
+    <div class="wrap">
+      <div class="stats-card rv">
+        <h2 id="priv-h">{{private_title}}</h2>
+        <p class="stats-line">{{private_line}}</p>
+        <div class="stats-row">
+{{proof}}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec unlimited" id="unlimited" aria-labelledby="plans-h">
+    <div class="wrap">
+      <div class="unlimited-shell rv">
+        <div class="unlimited-copy">
+          <p class="tag">{{plans_kicker}}</p>
+          <h2 id="plans-h">{{plans_title}}</h2>
+          <p class="unlimited-line">{{plans_line}}</p>
+          <ul class="unlimited-benefits" aria-label="Included in Unlimited">
+{{plans_benefits}}
+          </ul>
+          <p class="unlimited-note">{{plans_note}}</p>
+          <p class="unlimited-availability">{{plans_availability}}</p>
+        </div>
+        <div class="unlimited-action">
+          <div class="unlimited-key">{{plans_key}}</div>
+          <a class="btn unlimited-cta" href="#join">{{plans_cta}}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec faq" id="faq" aria-labelledby="faq-h">
+    <div class="wrap narrow">
+      <h2 class="sec-h" id="faq-h">Questions</h2>
+      <p class="brief">{{brand_definition}}</p>
+{{faq}}
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <section class="end footer-cta" id="end" aria-labelledby="end-h">
+    <div class="end-glow" aria-hidden="true"></div>
+    <div class="wrap">
+      <img src="assets/logo.webp" alt="" width="72" height="72" loading="lazy">
+      <h2 id="end-h">{{final_title}}</h2>
+      <p>{{final_line}}</p>
+      <a class="btn" href="#join">Join the waitlist</a>
+    </div>
+  </section>
+  <div class="wrap footer-in">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="Unlure, back to top"><img src="assets/logo.webp" alt="" width="34" height="34">Unlure</a>
+        <p class="footer-copy">© 2026 Unlure. All rights reserved.</p>
+        <a class="footer-mail" href="mailto:info@unlure.app">info@unlure.app <span aria-hidden="true">↗</span></a>
+        <div class="footer-seal" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <defs><path id="footer-orbit" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"></path></defs>
+            <text><textPath href="#footer-orbit">UNLURE • LESS NOISE • MORE TIME • </textPath></text>
+          </svg>
+          <img src="assets/logo.webp" alt="" width="38" height="38" loading="lazy">
+        </div>
+      </div>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <div class="footer-group">
+          <p class="footer-label">Product</p>
+          <a href="#block">Protection</a>
+          <a href="#lock">Hard to bypass</a>
+          <a href="#time">Pause the feed</a>
+          <a href="#unlimited">Unlimited</a>
+        </div>
+        <div class="footer-group">
+          <p class="footer-label">Focus</p>
+          <a href="#focus">Focus timer</a>
+          <a href="#help">Urge support</a>
+          <a href="#tree">Progress tree</a>
+        </div>
+        <div class="footer-group">
+          <p class="footer-label">Guides</p>
+{{guide_links}}
+        </div>
+        <div class="footer-group">
+          <p class="footer-label">Support</p>
+          <a href="/about">About Unlure</a>
+          <a href="#faq">Questions</a>
+          <a href="#join">Join the waitlist</a>
+          <a href="mailto:info@unlure.app">Contact us</a>
+        </div>
+        <div class="footer-group">
+          <p class="footer-label">Legal</p>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+        </div>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-launch"><i aria-hidden="true"></i>Android · {{launch}}</span>
+      <a class="footer-top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+  </div>
+</footer>
+<p class="countdown" id="countdown" aria-hidden="true"><span class="dot"></span><span id="countdown-t">Android · {{launch}}</span></p>
+<script src="site.js?v={{v}}" defer></script>
+</body>
+</html>

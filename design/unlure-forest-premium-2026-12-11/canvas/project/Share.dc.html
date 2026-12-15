@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Share card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+</style>
+</helmet>
+<div style="width:360px;height:640px;position:relative;overflow:hidden;color:#F3EEE4;font-family:Inter,sans-serif;border-radius:28px;background:radial-gradient(70% 40% at 50% 38%,#2A2414 0%,#000 72%)">
+  <div style="position:absolute;left:24px;top:28px;display:flex;align-items:center;gap:8px">
+    <img src="/_blob/c466cc673d5e468ac9120945833dfa72" alt="" style="width:26px;height:26px;border-radius:7px">
+    <span style="font:600 15px Inter;letter-spacing:.02em">Unlure</span>
+  </div>
+  <div style="position:absolute;left:20px;top:150px;width:320px;height:320px">
+    <img src="/_blob/3c97824cd56394e6220f8c9fcae6b697" alt="" style="width:320px;height:320px;display:block">
+    <sc-for list="{{trees}}" as="t" hint-placeholder-count="16">
+      <img src="{{t.src}}" alt="" style="position:absolute;left:{{t.x}}px;top:{{t.y}}px;width:{{t.w}}px;transform:translate(-50%,-94%)">
+    </sc-for>
+  </div>
+  <div style="position:absolute;left:24px;right:24px;bottom:32px">
+    <div style="font:600 40px/1 Fraunces,serif">A grove</div>
+    <div style="margin-top:14px;display:flex;gap:22px">
+      <div><div style="font:600 26px/1 Fraunces,serif;color:#E9CB86">23</div><div style="font-size:12px;color:#CFC8BA;margin-top:4px">trees</div></div>
+      <div><div style="font:600 26px/1 Fraunces,serif;color:#E9CB86">8</div><div style="font-size:12px;color:#CFC8BA;margin-top:4px">days in a row</div></div>
+      <div><div style="font:600 26px/1 Fraunces,serif;color:#E9CB86">41 h</div><div style="font-size:12px;color:#CFC8BA;margin-top:4px">given back</div></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const B = '/_blob/';
+    const ids = ['09b5517cc5f924aa99be9c10d9a86b94','b7b04b01f95225c0e18d581e829dcd90','71dffee9501d47fcb173ebd92589f9f2','1ef675c33b32c285f8b57c10a9b62889','5e9c97f56f1b01c2311815dfb74e316f'];
+    const S = 320, top = [.501*S, .107*S], l = [.059*S, .313*S], r = [.9375*S, .313*S], N = 4;
+    const cw = (r[0] - l[0]) / N, trees = [];
+    for (let c = 0; c < N * N; c++) {
+      const u = (c % N + .5) / N, v = (Math.floor(c / N) + .5) / N;
+      trees.push({ x: Math.round(top[0] + u*(r[0]-top[0]) + v*(l[0]-top[0])), y: Math.round(top[1] + u*(r[1]-top[1]) + v*(l[1]-top[1])), w: Math.round(cw * .92), src: B + ids[(c * 3) % 5] });
+    }
+    trees.sort((a, b) => a.y - b.y);
+    return { trees };
+  }
+}
+</script>
+</body>
+</html>

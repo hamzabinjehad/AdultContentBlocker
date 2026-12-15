@@ -1,0 +1,68 @@
+pageType: content
+background:
+  type: gradient
+  gradientType: linear
+  angle: 135
+  stops:
+    - {position: 0, color: "#07100C"}
+    - {position: 1, color: "#15130E"}
+elements:
+  - elementId: logo
+    elementType: image
+    bounds: [64, 50, 62, 62]
+    src: media/unlure-logo.png
+    fit: {mode: contain}
+  - elementId: brand
+    elementType: text
+    bounds: [146, 63, 250, 38]
+    content: {style: "$brand", fontSize: 30, text: UNLURE, wrap: false}
+  - elementId: label
+    elementType: text
+    bounds: [64, 172, 450, 32]
+    content: {style: "$label", text: BUILT FOR THE DIFFICULT MINUTE, wrap: false}
+  - elementId: title
+    elementType: text
+    bounds: [60, 236, 570, 250]
+    content:
+      style: "$headline"
+      fontSize: 61
+      text: |
+        MORE SPACE
+        BETWEEN URGE
+        AND ACTION.
+  - elementId: benefits
+    elementType: text
+    bounds: [64, 538, 540, 160]
+    content:
+      style: "$body"
+      fontSize: 28
+      lineHeight: 1.5
+      text: |
+        Block adult content
+        Pause before endless feeds
+        Keep your browsing private
+  - elementId: launch
+    elementType: text
+    bounds: [64, 772, 480, 38]
+    content: {style: "$label", fontSize: 23, text: LAUNCHING JANUARY 1, wrap: false}
+  - elementId: rule
+    elementType: shape
+    bounds: [64, 852, 520, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer
+    elementType: text
+    bounds: [64, 892, 550, 44]
+    content: {style: "$body", fontSize: 26, color: "$muted", text: No shame. No ads. No trackers., wrap: false}
+  - elementId: product
+    elementType: image
+    bounds: [704, 160, 270, 600]
+    src: media/protect-feeds.png
+    fit: {mode: cover}
+    cropShape: {shapeName: roundRect, adjustments: [9000]}
+    border: {style: solid, width: 2, color: "#D8B87888"}
+    shadow: {blur: 24, color: "#00000099", offset: [0, 14]}
+  - elementId: product-caption
+    elementType: text
+    bounds: [662, 806, 354, 62]
+    content: {style: "$label", fontSize: 17, color: "$muted", align: [center, middle], text: A BREATH BEFORE THE FEED}

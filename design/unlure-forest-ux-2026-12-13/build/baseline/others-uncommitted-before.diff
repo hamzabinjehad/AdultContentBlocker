@@ -1,0 +1,2130 @@
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotProgress.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotProgress.kt
+index 2087cead..ebb25e84 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotProgress.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotProgress.kt
+@@ -86,11 +86,11 @@ import kotlinx.coroutines.withContext
+ private val Good = Color(0xFF3F8A5A)
+ private val Bad = Color(0xFFD2543A)
+ 
+-/** The language the app is really showing: Arabic or English, never the phone's third language. */
++/** The language the app is really showing: Arabic, German (Unlure) or English, never a language it has no words for. */
+ @Composable
+ internal fun appLocale(): Locale {
+     val system = androidx.core.os.ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
+-    return if (system?.language == "ar") system else Locale.ENGLISH
++    return shownLocale(system)
+ }
+ 
+ private fun dur(ms: Long): String = Usage.formatDuration(kotlin.math.abs(ms))
+@@ -173,6 +173,8 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
+     // The forest: every tree that left the glass, and every clean day (UnrotTrees.kt, TreeRuns).
+     val forest = remember(resumes, GlassUi.version.intValue, state.personal.day) { UnrotTrees.read(context, state.personal.day) }
+     var range by rememberSaveable { mutableIntStateOf(0) }
++    var keyFor by remember { mutableStateOf<app.hisn.core.PlusGate.Feature?>(null) }
++    PlusKeySheet(keyFor) { keyFor = null }
+     var help by rememberSaveable { mutableStateOf(false) }
+     if (help) ProgressExplainerSheet(onDismiss = { help = false })
+     LazyColumn(
+@@ -204,7 +206,12 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
+         item(key = "earned") { UnrotTreeEarned(forest) }
+         // The week and the gauge, unfolded right under the counts (BEST-OF-BOTH 10).
+         wins?.let { w ->
+-            item(key = "range") { Box(Modifier.padding(top = 4.dp)) { ProgressRangeSwitch(range) { range = it } } }
++            item(key = "range") {
++                val historyLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.LONG_HISTORY) }
++                Box(Modifier.padding(top = 4.dp)) {
++                    ProgressRangeSwitch(range, lockedFrom = if (historyLocked) 1 else Int.MAX_VALUE) { if (it > 0 && historyLocked) keyFor = app.hisn.core.PlusGate.Feature.LONG_HISTORY else range = it }
++                }
++            }
+             item(key = "week-card") {
+                 when (range) {
+                     0 -> UnrotWeekCard(w)
+@@ -219,7 +226,7 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
+         item(key = "seedbox") {
+             UnrotSeedBoxRow(wins?.givenBackMs ?: app.hisn.android.GlassMoments.lastGiven(context)) { onOpen("seedbox") }
+         }
+-        if (state.permissions["usage"] == true) item(key = "your-day") { UnrotYourDayRow { onOpen("yourday") } }
++        if (state.permissions["usage"] == true) item(key = "your-day") { UnrotYourDayRow { if (PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.YOUR_DAY)) keyFor = app.hisn.core.PlusGate.Feature.YOUR_DAY else onOpen("yourday") } }
+         // Where the time went, once a few days have been given a purpose on Today.
+         item(key = "went-to") { UnrotWentToCard() }
+         wins?.let { w ->
+@@ -268,12 +275,17 @@ private fun WeekQuestion(history: FeedHistory?, onDay: (LocalDate) -> Unit) {
+     val haptics = rememberHisnHaptics()
+     var four by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+     val resources = LocalResources.current
++    // Four weeks is history past this week: it opens with the key on Free (PlusGate.LONG_HISTORY).
++    val context = LocalContext.current
++    val historyLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.LONG_HISTORY) }
++    var historyKey by remember { androidx.compose.runtime.mutableStateOf(false) }
++    PlusKeySheet(if (historyKey) app.hisn.core.PlusGate.Feature.LONG_HISTORY else null) { historyKey = false }
+     ProgressCard {
+         ConnectedChoice(
+             options = listOf(false, true),
+             selected = four,
+             label = { stringResource(if (it) R.string.pw_four else R.string.pw_this_week) },
+-            onSelect = { four = it }
++            onSelect = { if (it && historyLocked) historyKey = true else four = it }
+         )
+         Spacer(Modifier.height(8.dp))
+         if (history == null) {
+@@ -715,7 +727,7 @@ internal fun UnrotDayScreen(state: HisnState, epochDay: Long, onBack: () -> Unit
+     val title = when (day) {
+         today -> stringResource(R.string.pd_today)
+         today.minusDays(1) -> stringResource(R.string.pd_yesterday)
+-        else -> day.format(DateTimeFormatter.ofPattern("EEEE d MMM", locale))
++        else -> day.format(DateTimeFormatter.ofPattern(datePattern("EEEE d MMM"), locale))
+     }
+     val h0 = history
+     val index0 = h0?.index(day) ?: -1
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotShell.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotShell.kt
+index e5344809..bb56b9d1 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotShell.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotShell.kt
+@@ -1,8 +1,12 @@
+ package app.hisn.android.nativeshell
+ 
++import androidx.compose.foundation.selection.selectable
++import androidx.compose.foundation.selection.selectableGroup
++import androidx.compose.ui.draw.shadow
+ import androidx.compose.animation.AnimatedContent
+ import androidx.compose.animation.AnimatedVisibility
+ import androidx.compose.animation.core.FastOutSlowInEasing
++import androidx.compose.animation.core.snap
+ import androidx.compose.animation.core.tween
+ import androidx.compose.animation.fadeIn
+ import androidx.compose.animation.fadeOut
+@@ -97,7 +101,7 @@ import app.hisn.android.R
+  * one app's look cannot move the other's.
+  */
+ 
+-private data class UnrotNavItem(val label: String, val selected: ImageVector, val unselected: ImageVector)
++private data class UnrotNavItem(val label: String, val selected: ImageVector, val unselected: ImageVector, val art: Int)
+ 
+ @OptIn(ExperimentalMaterial3Api::class)
+ @Composable
+@@ -116,10 +120,10 @@ internal fun UnrotScaffold(
+         stringResource(R.string.tab_you)
+     )
+     val navItems = listOf(
+-        UnrotNavItem(titles[0], UnrotGlyphs.today, UnrotGlyphs.today),
+-        UnrotNavItem(titles[1], UnrotGlyphs.progress, UnrotGlyphs.progress),
+-        UnrotNavItem(titles[2], UnrotGlyphs.shield, UnrotGlyphs.shield),
+-        UnrotNavItem(titles[3], UnrotGlyphs.you, UnrotGlyphs.you)
++        UnrotNavItem(titles[0], UnrotGlyphs.today, UnrotGlyphs.today, R.drawable.unlure_obj_sun),
++        UnrotNavItem(titles[1], UnrotGlyphs.progress, UnrotGlyphs.progress, R.drawable.unlure_obj_sprout),
++        UnrotNavItem(titles[2], UnrotGlyphs.shield, UnrotGlyphs.shield, R.drawable.unlure_obj_shield),
++        UnrotNavItem(titles[3], UnrotGlyphs.you, UnrotGlyphs.you, R.drawable.unlure_obj_people)
+     )
+     val tagline = todayLine()
+     // The prototype's living colour belongs to a screen: Today and Forest grow green, while Protect
+@@ -134,10 +138,8 @@ internal fun UnrotScaffold(
+     if (addSheet) UnrotNewRuleSheet(state, onDismiss = { addSheet = false }, onOpen = onOpen)
+     var helpSheet by rememberSaveable { mutableStateOf(false) }
+     if (helpSheet) ProgressExplainerSheet(onDismiss = { helpSheet = false })
+-    // "More tools" on You asks for another tab (a tool that lives on Protect or Forest).
+-    YouTabRequest.value?.let { tab ->
+-        androidx.compose.runtime.LaunchedEffect(tab) { YouTabRequest.value = null; onSelect(tab) }
+-    }
++    // The Add action belongs to Feeds, never to the adult-protection area.
++    var protectFeeds by rememberSaveable { mutableStateOf(false) }
+     // "This tree has dried": the hard-moment sheet sets it when adult content got through (UnrotTrees.kt).
+     UnrotTrees.slip.value?.let { slip ->
+         UnrotSlipMoment(slip, onBreathe = state::openPause, onNote = { onOpen("notes") }, onShield = { onSelect(UNROT_TAB_PROTECT) },
+@@ -159,7 +161,7 @@ internal fun UnrotScaffold(
+             scrollBehavior = scrollBehavior,
+             state = state,
+             // "+" once a rule exists; before it, the written rule on Protect leads (BEST-OF-BOTH 5).
+-            onAdd = if (selectedTab == UNROT_TAB_PROTECT && hasRule) ({ addSheet = true }) else null,
++            onAdd = if (selectedTab == UNROT_TAB_PROTECT && protectFeeds && hasRule) ({ addSheet = true }) else null,
+             onHelp = if (selectedTab == UNROT_TAB_FOREST) ({ helpSheet = true }) else null
+         )
+     }
+@@ -197,7 +199,8 @@ internal fun UnrotScaffold(
+                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                     Column(Modifier.widthIn(max = 840.dp).fillMaxHeight()) {
+                         topBar()
+-                        UnrotTabContent(PaddingValues(0.dp), selectedTab, copy, state, onOpen, scrollBehavior, onSelect) { addSheet = true }
++                        UnrotTabContent(PaddingValues(0.dp), selectedTab, copy, state, onOpen, scrollBehavior, onSelect,
++                            onProtectAreaChange = { protectFeeds = it }) { addSheet = true }
+                     }
+                 }
+             }
+@@ -208,46 +211,78 @@ internal fun UnrotScaffold(
+                 contentColor = MaterialTheme.colorScheme.onBackground,
+                 topBar = topBar,
+                 bottomBar = {
+-                    // Android's own navigation bar, in the bar colour of the moment, with a gold pill.
+-                    val scheme = MaterialTheme.colorScheme
+-                    NavigationBar(
+-                        modifier = Modifier.dockLight(selectedTab, navItems.size, scheme.primary, trailing = if (selectedTab != 0) 64.dp else 0.dp),
+-                        containerColor = scheme.surfaceContainerLow,
+-                        tonalElevation = 0.dp
+-                    ) {
+-                        navItems.forEachIndexed { index, item ->
+-                            NavigationBarItem(
+-                                selected = selectedTab == index,
+-                                onClick = { onSelect(index) },
+-                                modifier = if (index == UNROT_TAB_PROTECT) Modifier.coachTarget("tab-protect") else Modifier,
+-                                icon = { UnrotNavIcon(selectedTab == index, item) },
+-                                label = {
+-                                    Text(item.label, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium)
+-                                },
+-                                colors = NavigationBarItemDefaults.colors(
+-                                    selectedIconColor = scheme.primary,
+-                                    selectedTextColor = scheme.primary,
+-                                    indicatorColor = Color.Transparent,
+-                                    unselectedIconColor = scheme.onSurface.copy(alpha = .42f),
+-                                    unselectedTextColor = scheme.onSurface.copy(alpha = .46f)
+-                                )
+-                            )
+-                        }
+-                        // Help now from every other tab: a painted lifebuoy in a gold ring. On Today
+-                        // the gold Help now button is already under the thumb.
+-                        if (selectedTab != 0) Box(
+-                            Modifier.align(Alignment.CenterVertically).padding(start = 2.dp, end = 10.dp)
+-                        ) { HelpNowRing(onClick = state::openPause) }
+-                    }
++                    // The same dock as the iPhone: a floating capsule with the four places as painted
++                    // objects, and Help now as its own circle on every tab but Today.
++                    UnrotDock(navItems, selectedTab, onSelect, onHelp = if (selectedTab != 0) state::openPause else null)
+                 }
+             ) { innerPadding ->
+-                UnrotTabContent(innerPadding, selectedTab, copy, state, onOpen, scrollBehavior, onSelect) { addSheet = true }
++                UnrotTabContent(innerPadding, selectedTab, copy, state, onOpen, scrollBehavior, onSelect,
++                    onProtectAreaChange = { protectFeeds = it }) { addSheet = true }
+             }
+         }
+     }
+ }
+ }
+ 
++/**
++ * The phone's tab bar, as the iPhone draws it: a floating stone capsule, each place a painted object
++ * (full colour when chosen, nearly grey when not) over its name, the chosen one on a lighter pill.
++ * Help now sits beside it as its own circle with the lifebuoy.
++ */
++@Composable
++private fun UnrotDock(items: List<UnrotNavItem>, selected: Int, onSelect: (Int) -> Unit, onHelp: (() -> Unit)?) {
++    val gold = MaterialTheme.colorScheme.primary
++    val stone = Brush.verticalGradient(listOf(Color(0xFF2B2B2E), Color(0xFF1E1E20)))
++    val edge = Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f), Color.White.copy(alpha = .06f)))
++    val grey = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(.15f) }) }
++    Row(
++        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 8.dp),
++        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
++    ) {
++        Row(
++            Modifier.weight(1f).height(64.dp).shadow(14.dp, CircleShape, clip = false).clip(CircleShape).background(stone)
++                .border(1.dp, edge, CircleShape).padding(4.dp).selectableGroup()
++        ) {
++            items.forEachIndexed { index, item ->
++                val on = selected == index
++                val lift = tabLift(on)
++                Column(
++                    Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
++                        .then(if (on) Modifier.background(Color.White.copy(alpha = .11f)) else Modifier)
++                        .selectable(selected = on, role = androidx.compose.ui.semantics.Role.Tab) { onSelect(index) }
++                        // The tour's third stop lights the real Protect tab (UnrotIdeasTour.kt).
++                        .then(if (index == UNROT_TAB_PROTECT) Modifier.coachTarget("tab-protect") else Modifier),
++                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
++                ) {
++                    androidx.compose.foundation.Image(
++                        androidx.compose.ui.res.painterResource(item.art), contentDescription = null,
++                        colorFilter = if (on) null else grey, alpha = if (on) 1f else .7f,
++                        modifier = Modifier.size(28.dp).graphicsLayer {
++                            val s = 1f + 0.12f * lift.value
++                            scaleX = s; scaleY = s
++                            translationY = -1.dp.toPx() * lift.value
++                        }
++                    )
++                    Text(item.label, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold,
++                        color = if (on) gold else Color(0xFFDDDDDD), maxLines = 1, softWrap = false)
++                }
++            }
++        }
++        if (onHelp != null) {
++            val label = stringResource(R.string.ut_help_now)
++            Box(
++                Modifier.size(64.dp).shadow(14.dp, CircleShape, clip = false).clip(CircleShape).background(stone).border(1.dp, edge, CircleShape)
++                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label, onClick = onHelp)
++                    .semantics { contentDescription = label },
++                contentAlignment = Alignment.Center
++            ) {
++                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.unlure_obj_lifebuoy), contentDescription = null,
++                    modifier = Modifier.size(38.dp))
++            }
++        }
++    }
++}
++
+ @Composable
+ private fun UnrotNavIcon(selected: Boolean, item: UnrotNavItem) {
+     val lift = tabLift(selected)
+@@ -273,6 +308,7 @@ private fun UnrotTopBar(
+     onHelp: (() -> Unit)?
+ ) {
+     val bg = MaterialTheme.colorScheme.background
++    val reduceMotion = LocalReduceMotion.current
+     TopAppBar(
+         actions = {
+             if (onHelp != null) {
+@@ -299,8 +335,12 @@ private fun UnrotTopBar(
+                     AnimatedContent(
+                         targetState = selectedTab,
+                         transitionSpec = {
+-                            (fadeIn(tween(200)) + slideInHorizontally(tween(240)) { it / 8 }) togetherWith
+-                                (fadeOut(tween(90)) + slideOutHorizontally(tween(140)) { -it / 10 })
++                            if (reduceMotion) {
++                                fadeIn(snap()) togetherWith fadeOut(snap())
++                            } else {
++                                (fadeIn(tween(180)) + slideInHorizontally(tween(220)) { it / 10 }) togetherWith
++                                    (fadeOut(tween(80)) + slideOutHorizontally(tween(120)) { -it / 12 })
++                            }
+                         },
+                         label = "unrot top bar title"
+                     ) { tab ->
+@@ -343,9 +383,11 @@ private fun UnrotTabContent(
+     onOpen: (String) -> Unit,
+     scrollBehavior: TopAppBarScrollBehavior,
+     onSelectTab: (Int) -> Unit,
++    onProtectAreaChange: (Boolean) -> Unit,
+     onNewRule: () -> Unit
+ ) {
+     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
++    val reduceMotion = LocalReduceMotion.current
+     Box(
+         modifier = Modifier
+             .padding(innerPadding)
+@@ -356,16 +398,19 @@ private fun UnrotTabContent(
+         AnimatedContent(
+             targetState = selectedTab,
+             transitionSpec = {
+-                // Tab order is start -> end; in RTL the slide mirrors.
+-                val direction = if (isRtl) -1 else 1
+-                val sign = if (targetState > initialState) direction else -direction
+-                // the new page glides in on a spring and settles; the old one leaves quickly
+-                (slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 320f,
+-                    visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1))) { sign * it / 5 } +
+-                    scaleIn(tween(260, easing = FastOutSlowInEasing), initialScale = 0.985f) +
+-                    fadeIn(tween(180))) togetherWith
+-                    (slideOutHorizontally(tween(HisnMotion.MediumMs, easing = FastOutSlowInEasing)) { -sign * it / 8 } +
+-                        fadeOut(tween(110)))
++                if (reduceMotion) {
++                    fadeIn(snap()) togetherWith fadeOut(snap())
++                } else {
++                    // Tab order is start -> end; in RTL the slide mirrors.
++                    val direction = if (isRtl) -1 else 1
++                    val sign = if (targetState > initialState) direction else -direction
++                    // A short, quiet move preserves context without delaying the next task.
++                    (slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { sign * it / 8 } +
++                        scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.99f) +
++                        fadeIn(tween(160))) togetherWith
++                        (slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) { -sign * it / 12 } +
++                            fadeOut(tween(90)))
++                }
+             },
+             modifier = Modifier.fillMaxSize(),
+             label = "unrot tab content"
+@@ -373,10 +418,11 @@ private fun UnrotTabContent(
+             when (tab) {
+                 0 -> UnrotTodayScreen(state = state, onOpen = onOpen, onSelectTab = onSelectTab, innerPadding = PaddingValues(0.dp))
+                 UNROT_TAB_FOREST -> ProgressContent(state = state, onOpen = onOpen)
+-                // Protect: the adult protection first, then the feeds rules (UnrotProtect.kt).
++                // Protect switches between adult layers and feed rules (UnrotProtect.kt).
+                 UNROT_TAB_PROTECT -> UnrotProtectScreen(state = state, onOpen = onOpen,
+-                    onFocus = { FocusRequest.open.value = true }, onNewRule = onNewRule)
+-                else -> SettingsScreen(state = state, onOpen = onOpen)
++                    onFocus = { FocusRequest.open.value = true }, onNewRule = onNewRule,
++                    onAreaChange = onProtectAreaChange)
++                else -> SettingsScreen(state = state, onOpen = onOpen, onForest = { onSelectTab(UNROT_TAB_FOREST) })
+             }
+         }
+         // "Yes, I did": five seconds to undo before today's tree dries (UnrotTrees.brokeSoon).
+@@ -458,7 +504,7 @@ private fun RoundBarButton(onClick: () -> Unit, label: String, gold: Boolean, ic
+ /** Every colour of the scheme eases to its new value, so a tab change never flashes. */
+ @Composable
+ private fun animateUnrotScheme(target: androidx.compose.material3.ColorScheme): androidx.compose.material3.ColorScheme {
+-    val spec = androidx.compose.animation.core.tween<Color>(450)
++    val spec = if (LocalReduceMotion.current) snap() else tween<Color>(280)
+     @Composable fun a(c: Color) = androidx.compose.animation.animateColorAsState(c, spec, label = "scheme").value
+     return target.copy(
+         primary = a(target.primary), onPrimary = a(target.onPrimary),
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTodayScreen.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTodayScreen.kt
+index 4f13ffd9..cd92c639 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTodayScreen.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTodayScreen.kt
+@@ -261,7 +261,7 @@ internal fun UnrotTodayScreen(
+     val fireDue = remember(fire, UnrotFire.version.intValue) { UnrotFire.due(context, fire) }
+     var fireOpen by rememberSaveable { mutableStateOf(false) }
+     LaunchedEffect(fire.today, hardOpen, resumes, fireDue) {
+-        if (hardOpen || fireOpen || morningOpen || !fireDue) return@LaunchedEffect
++        if (hardOpen || fireOpen || morningOpen || !fireDue || FireMotion.stillForTests) return@LaunchedEffect
+         if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return@LaunchedEffect
+         UnrotFire.markSeen(context, fire.today)
+         fireOpen = true
+@@ -294,7 +294,7 @@ internal fun UnrotTodayScreen(
+             item(key = "top") { EnterRise(0) {
+                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                     Text(
+-                        LocalDate.now(zone).format(DateTimeFormatter.ofPattern("EEE d MMM", locale)),
++                        LocalDate.now(zone).format(DateTimeFormatter.ofPattern(datePattern("EEE d MMM"), locale)),
+                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                         color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                         modifier = Modifier.weight(1f).semantics { heading() }
+@@ -302,8 +302,8 @@ internal fun UnrotTodayScreen(
+                     val word = when {
+                         cracked -> stringResource(R.string.ut_chip_cracked)
+                         protectedNow -> stringResource(R.string.ut2_protected)
+-                        !sitesClosed -> stringResource(R.string.ut2_sites_open)
+-                        else -> stringResource(R.string.ut2_almost)
++                        // The premium pass: the count itself, "1 of 3 on", beside its little ring.
++                        else -> stringResource(R.string.lc_pill_on, closed, panes.size)
+                     }
+                     FirePill(fire, Modifier.padding(end = 6.dp)) { haptics.tap(); fireLook = true }
+                     StatusWord(word, ok = protectedNow && !cracked, on = closed, of = panes.size, modifier = Modifier.tourTarget("shield")) {
+@@ -424,8 +424,10 @@ internal fun UnrotTodayScreen(
+                                 val sc = if (reduceMotion) 0f else when (at) { 0 -> off.toFloat(); 1 -> headerPx + off; else -> 4000f }
+                                 translationY = sc * .46f
+                                 alpha = ((1f - sc / (520.dp.toPx())).coerceIn(.16f, 1f)) * lampOn.value
+-                                val k = (1f - sc / (1700.dp.toPx())).coerceAtLeast(.8f); scaleX = k; scaleY = k
+-                                transformOrigin = TransformOrigin(.5f, .9f)
++                                // the jar sits a little inside the day arc that wraps it (premium pass, 9 Dec)
++                                val k = (1f - sc / (1700.dp.toPx())).coerceAtLeast(.8f) * (if (cracked) 1f else ARC_JAR)
++                                scaleX = k; scaleY = k
++                                transformOrigin = TransformOrigin(.5f, .62f)
+                             }
+                             .roomLedge(((cfg.screenWidthDp.dp - jarSize) / 2).coerceAtLeast(0.dp), night)
+                             .jarSway(jarPlay, enabled = !cracked)
+@@ -481,7 +483,15 @@ internal fun UnrotTodayScreen(
+                             }
+                         }
+                     }
+-                    if (!cracked) TreeDayLine(treeMinute, dayEnd, dry = forest.todayDry, modifier = Modifier.align(Alignment.TopCenter).offset(y = ledgeY - 5.dp))
++                    // The day as an arc around the jar: 6 am to the day's end, the light at now (premium pass, 9 Dec).
++                    if (!cracked) TreeDayArc(treeMinute, dayEnd, dry = forest.todayDry,
++                        modifier = Modifier.align(Alignment.TopCenter).offset(y = jarTop).requiredSize(jarSize)
++                            .graphicsLayer {
++                                val at = listState.firstVisibleItemIndex; val off = listState.firstVisibleItemScrollOffset
++                                val sc = if (reduceMotion) 0f else when (at) { 0 -> off.toFloat(); 1 -> headerPx + off; else -> 4000f }
++                                translationY = sc * .46f
++                                alpha = ((1f - sc / (520.dp.toPx())).coerceIn(.16f, 1f)) * lampOn.value
++                            })
+                     // Cracked: the moment on a small plaque along the ledge, where the day line was.
+                     else if (crackedClock.isNotEmpty()) CrackPlaque(stringResource(R.string.up3_cracked_at, crackedClock),
+                         Modifier.align(Alignment.TopCenter).offset(y = ledgeY - 2.dp))
+@@ -508,6 +518,8 @@ internal fun UnrotTodayScreen(
+             if (giftCard) item(key = "plus-gift") { EnterRise(2) {
+                 PlusGiftCard(Modifier.padding(top = 10.dp)) { haptics.nav(); onOpen(PlusMoments.ROUTE_GIFT) }
+             } }
++            // On Free, the weekly card: at most once in seven days, never beside a crack or the gift (UnrotPlusKey.kt).
++            if (!giftCard && !cracked) item(key = "plus-week") { PlusWeekCard(Modifier.padding(top = 10.dp)) { onOpen("plus") } }
+             if (canChange) item(key = "seed") { EnterRise(2) {
+                 SeedPill(forest.todayKind, Modifier.padding(top = 4.dp)) { haptics.tap(); seedSheet = true }
+             } }
+@@ -571,11 +583,12 @@ internal fun UnrotTodayScreen(
+                 }
+             } }
+ 
+-            // Three painted tools: Breathe, Focus, Note. Everything else is on You.
++            // Four distinct jobs: a daily check-in, Focus, a note, and secondary tools.
++            // Breathe remains on Help now and on its real goal ring below.
+             item(key = "tools") { EnterRise(3) {
+                 val focusLeft = remember(now) { (FocusSession.until(context) - now).coerceAtLeast(0L) }
+-                ToolShelf(Modifier.padding(top = 18.dp).tourTarget("pause").coachTarget("today-tools")) {
+-                    ShelfTool(R.drawable.unrot_3d_pause, stringResource(R.string.ut_breathe)) { haptics.nav(); state.openPause() }
++                ToolShelf(Modifier.padding(top = 18.dp).coachTarget("today-tools")) {
++                    ShelfTool(R.drawable.unrot_3d_tick, stringResource(R.string.ut_more_checkin)) { haptics.tap(); checkIn = true }
+                     ShelfTool(
+                         R.drawable.unrot_3d_target,
+                         if (focusLeft > 0L && app.hisn.core.FocusPlan.countsUp(FocusSession.kind(context), FocusSession.strength(context)))
+@@ -635,14 +648,14 @@ internal fun UnrotTodayScreen(
+                     }
+                     // What today's time is for, once chosen; tapping it asks again.
+                     if (purposeToday != null && purposeToday != Ahead.SKIP) TodaySlab(Ahead.purposeIcon(purposeToday),
+-                        stringResource(R.string.ah_for_set, stringResource(UnrotAnswers.insteadTitle(purposeToday)).lowercase(locale)), stringResource(R.string.ah_for_set_body),
++                        stringResource(R.string.ah_for_set, stringResource(UnrotAnswers.insteadTitle(purposeToday)).lowerInSentence(locale)), stringResource(R.string.ah_for_set_body),
+                         Modifier.padding(top = 10.dp)) { haptics.tap(); Ahead.setPurpose(context, null); aheadTick++ }
+                 }
+             } }
+ 
+             // A line from a book, one a day: short, the book's own words, and who wrote them.
+             if (!cracked) item(key = "book-line") { EnterRise(4) {
+-                val line = remember(personToday) { UnrotLines.load(context)?.daily(personToday, 0) }
++                val line = remember(personToday, UnrotLines.version.intValue) { UnrotLines.load(context)?.daily(personToday, 0, UnrotLines.hidden(context)) }
+                 if (line != null) TodayBookLine(line, Modifier.padding(top = 10.dp)) { haptics.nav(); onOpen("lines") }
+             } }
+         }
+@@ -665,7 +678,7 @@ internal fun UnrotTodayScreen(
+ private fun todaySubline(context: Context, forest: app.hisn.core.TreeRuns.Forest, stage: Int, minute: Int, dayEnd: Int,
+     night: Boolean, broken: Boolean, gold: Boolean): String {
+     val locale = appLocale()
+-    fun lower(s: String) = s.replaceFirstChar { it.lowercase(locale) }
++    fun lower(s: String) = s.lowerFirstInSentence(locale)
+     val plaque = treePlaqueWords(stage, forest.todayKind, forest.todayDry)
+     val last = app.hisn.core.TreeRuns.LAST_STAGE
+     return when {
+@@ -782,56 +795,55 @@ private fun UnrotSeedSheet(current: String, givenMinutes: Long, onDismiss: () ->
+                 }
+             }
+             UnrotGoldButton(
+-                stringResource(R.string.ut2_seed_plant, stringResource(treeKindName(picked)).lowercase(appLocale())),
++                stringResource(R.string.ut2_seed_plant, stringResource(treeKindName(picked)).lowerInSentence(appLocale())),
+                 Modifier.fillMaxWidth().padding(top = 6.dp)
+             ) { onPlant(picked) }
+         }
+     }
+ }
+ 
+-/** "Your first day": three small steps, each ticked from what the phone records. */
++/**
++ * "Your first day" as one card (premium pass, 9 Dec): a ring for how many of the three steps are
++ * done, "First day · 1 of 3", and the next step as the one line; a tap does that step.
++ */
+ @Composable
+ private fun FirstDayCard(protection: Boolean, breathed: Boolean, wrote: Boolean, modifier: Modifier = Modifier,
+     onProtection: () -> Unit, onBreathe: () -> Unit, onWhy: () -> Unit) {
+-    val shape = RoundedCornerShape(22.dp)
+-    Column(
+-        modifier.fillMaxWidth().unrotFrame(shape).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+-            .padding(horizontal = 10.dp, vertical = 10.dp)
+-    ) {
+-        Text(stringResource(R.string.ut2_first_title), style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 18.sp),
+-            modifier = Modifier.padding(start = 6.dp, top = 2.dp, bottom = 2.dp).semantics { heading() })
+-        FirstDayStep(stringResource(R.string.ut2_first_protect), protection, onProtection)
+-        FirstDayStep(stringResource(R.string.ut2_first_breathe), breathed, onBreathe)
+-        FirstDayStep(stringResource(R.string.ut2_first_why), wrote, onWhy)
+-    }
+-}
+-
+-@Composable
+-private fun FirstDayStep(text: String, done: Boolean, onClick: () -> Unit) {
++    val steps = listOf(
++        Triple(protection, R.string.ut2_first_protect, onProtection),
++        Triple(breathed, R.string.ut2_first_breathe, onBreathe),
++        Triple(wrote, R.string.ut2_first_why, onWhy)
++    )
++    val done = steps.count { it.first }
++    val next = steps.firstOrNull { !it.first } ?: return
+     val gold = MaterialTheme.colorScheme.primary
+-    val doneWords = stringResource(R.string.ut2_first_done)
++    val shape = RoundedCornerShape(22.dp)
++    val shown = grow(done / 3f, 250)
++    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+     Row(
+-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+-            .clickable(role = Role.Button, onClick = onClick)
+-            .semantics { if (done) stateDescription = doneWords }
+-            .padding(horizontal = 6.dp),
+-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
++        modifier.fillMaxWidth().touchLift(interaction, .975f, shape).unrotFrame(shape).clip(shape)
++            .background(MaterialTheme.colorScheme.surfaceContainer)
++            .border(1.dp, gold.copy(alpha = .28f), shape)
++            .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClick = next.third)
++            .padding(horizontal = 14.dp, vertical = 12.dp),
++        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+     ) {
+-        Box(
+-            Modifier.size(22.dp).then(if (done) Modifier.background(gold, CircleShape) else Modifier.border(1.5.dp, Color.White.copy(alpha = .35f), CircleShape)),
+-            contentAlignment = Alignment.Center
+-        ) {
+-            if (done) androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+-                val p = androidx.compose.ui.graphics.Path().apply {
+-                    moveTo(size.width * .08f, size.height * .55f); lineTo(size.width * .38f, size.height * .85f); lineTo(size.width * .94f, size.height * .18f)
+-                }
+-                drawPath(p, Color(0xFF1C1404), style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+-            }
++        Box(Modifier.size(46.dp).drawBehind {
++            val w = 4.dp.toPx(); val inset = w / 2
++            val box = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
++            drawArc(Color.White.copy(alpha = .12f), 0f, 360f, false, androidx.compose.ui.geometry.Offset(inset, inset), box,
++                style = androidx.compose.ui.graphics.drawscope.Stroke(w))
++            if (shown > 0f) drawArc(gold, -90f, 360f * shown, false, androidx.compose.ui.geometry.Offset(inset, inset), box,
++                style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
++        }, contentAlignment = Alignment.Center) {
++            Text("$done", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = gold)
++        }
++        Column(Modifier.weight(1f)) {
++            Text(stringResource(R.string.lc_first_day, done, steps.size), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
++                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
++            Text(stringResource(next.second), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium))
+         }
+-        Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp),
+-            color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+-            modifier = Modifier.weight(1f))
+-        if (!done) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
++        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = gold)
+     }
+ }
+ 
+@@ -1065,54 +1077,76 @@ private fun TreeDayCount(title: String) {
+     )
+ }
+ 
++/** How large the jar draws inside its day arc. */
++private const val ARC_JAR = .84f
++
+ /**
+- * The day itself along the jar's ledge: seed at the start, dots where it sprouts (9 am), grows young
+- * (1 pm) and full (6 pm), and where the person's day ends; a bright mark for now.
++ * The day as an arc around the jar (premium pass, 9 Dec): open at the bottom, from 6 am at the left
++ * over the top to the person's day end at the right, by the real clock. Hour ticks, a larger one every
++ * six hours, gold dots where the tree sprouts, grows young and is full, and a soft pulsing light at now.
+  */
+ @Composable
+-private fun TreeDayLine(minute: Int, dayEnd: Int, dry: Boolean, modifier: Modifier = Modifier) {
++private fun TreeDayArc(minute: Int, dayEnd: Int, dry: Boolean, modifier: Modifier = Modifier) {
+     val context = LocalContext.current
+     val reduce = LocalReduceMotion.current
+-    val full = app.hisn.core.TreeRuns.stageHour(app.hisn.core.TreeRuns.LAST_STAGE) * 60
+-    val endAt = 24 * 60 + dayEnd * 60
+-    // Seed to full tree takes the first four fifths of the line; full tree to the day's end the rest.
+-    fun at(m: Int): Float = if (m <= full) m / full.toFloat() * .8f else .8f + .2f * ((m - full).toFloat() / (endAt - full)).coerceIn(0f, 1f)
+-    val nowAt = at(if (minute < dayEnd * 60) minute + 24 * 60 else minute)
+-    val marks = listOf(
+-        at(app.hisn.core.TreeRuns.stageHour(1) * 60) to treeHourWords(context, app.hisn.core.TreeRuns.stageHour(1)),
+-        at(app.hisn.core.TreeRuns.stageHour(3) * 60) to treeHourWords(context, app.hisn.core.TreeRuns.stageHour(3)),
+-        .8f to treeHourWords(context, app.hisn.core.TreeRuns.stageHour(app.hisn.core.TreeRuns.LAST_STAGE)),
+-        1f to treeHourWords(context, dayEnd)
+-    )
+-    val shown = grow(nowAt, 500)
+-    val t = rememberInfiniteTransition(label = "dayline")
++    val startM = 6 * 60
++    val endM = 24 * 60 + dayEnd * 60
++    // after midnight but before the day ends, the clock still belongs to yesterday's day
++    val m = if (minute < dayEnd * 60) minute + 24 * 60 else minute
++    fun at(x: Int): Float = ((x - startM).toFloat() / (endM - startM)).coerceIn(0f, 1f)
++    val shown = grow(at(m), 500)
++    val stages = listOf(1, 3, app.hisn.core.TreeRuns.LAST_STAGE).map { at(app.hisn.core.TreeRuns.stageHour(it) * 60) }
++    val t = rememberInfiniteTransition(label = "dayarc")
+     val beat by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2400), RepeatMode.Reverse), label = "b")
+     val desc = stringResource(R.string.tr_dayline_desc, (app.hisn.core.TreeRuns.dayPart(minute, dayEnd) * 100).toInt())
+     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 22.dp).clearAndSetSemantics { contentDescription = desc }) {
+-        val w = maxWidth
+-        Box(Modifier.fillMaxWidth().height(12.dp).drawBehind {
+-            val h = 3.dp.toPx(); val cy = size.height / 2f
+-            drawRoundRect(Color.White.copy(alpha = .12f), androidx.compose.ui.geometry.Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(size.width, h), androidx.compose.ui.geometry.CornerRadius(h))
+-            val x = (size.width * shown).coerceAtLeast(4.dp.toPx())
++    Box(modifier.clearAndSetSemantics { contentDescription = desc }) {
++        Box(Modifier.fillMaxSize().drawBehind {
++            val w = 2.2.dp.toPx()
++            // a little inside the jar's box and centred on the glass (which sits low), clear of the title
++            val r = size.minDimension / 2f - 24.dp.toPx()
++            val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * .55f)
++            val tl = androidx.compose.ui.geometry.Offset(c.x - r, c.y - r)
++            val box = androidx.compose.ui.geometry.Size(r * 2, r * 2)
++            val from = 135f; val sweep = 270f
++            fun pt(f: Float, rr: Float = r): androidx.compose.ui.geometry.Offset {
++                val a = Math.toRadians((from + sweep * f).toDouble())
++                return androidx.compose.ui.geometry.Offset(c.x + rr * kotlin.math.cos(a).toFloat(), c.y + rr * kotlin.math.sin(a).toFloat())
++            }
+             val lo = if (dry) Color(0xFF6E6658) else Color(0xFFA57F3E); val hi = if (dry) Color(0xFFB9AE9A) else Color(0xFFF8E8C0)
+-            drawRoundRect(Brush.horizontalGradient(listOf(lo, hi), endX = x), androidx.compose.ui.geometry.Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(x, h), androidx.compose.ui.geometry.CornerRadius(h))
+-            marks.forEach { (f, _) ->
+-                val c = androidx.compose.ui.geometry.Offset(size.width * f, cy)
+-                val reached = f <= shown
+-                drawCircle(Color(0xFF141415), 4.5.dp.toPx(), c)
+-                drawCircle(if (reached) hi else Color.White.copy(alpha = .35f), 3.dp.toPx(), c)
++            drawArc(Color.White.copy(alpha = .12f), from, sweep, false, tl, box, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
++            // hour ticks outside the line, every sixth one longer
++            val hours = (endM - startM) / 60
++            for (h in 0..hours) {
++                val f = h / hours.toFloat()
++                val big = (6 + h) % 6 == 0
++                val len = (if (big) 7f else 3.5f).dp.toPx()
++                drawLine(Color.White.copy(alpha = if (big) .32f else .16f), pt(f, r + 5.dp.toPx()), pt(f, r + 5.dp.toPx() + len), strokeWidth = 1.2.dp.toPx(),
++                    cap = androidx.compose.ui.graphics.StrokeCap.Round)
++            }
++            if (shown > 0f) drawArc(Brush.sweepGradient(listOf(lo, hi, lo), center = c), from, sweep * shown, false, tl, box,
++                style = androidx.compose.ui.graphics.drawscope.Stroke(w + .6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
++            stages.forEach { f ->
++                val p = pt(f)
++                drawCircle(Color(0xFF141415), 4.5.dp.toPx(), p)
++                drawCircle(if (f <= shown) hi else Color.White.copy(alpha = .35f), 2.8.dp.toPx(), p)
+             }
+             val b = if (reduce) .5f else beat
+-            val r = (8f + 5f * b).dp.toPx()
+-            val c = androidx.compose.ui.geometry.Offset(x, cy)
+-            drawCircle(Brush.radialGradient(listOf(hi.copy(alpha = .6f - .25f * b), Color.Transparent), center = c, radius = r), r, c)
+-            drawCircle(Color.White, 4.5.dp.toPx(), c)
++            val now = pt(shown)
++            val glow = (9f + 6f * b).dp.toPx()
++            drawCircle(Brush.radialGradient(listOf(hi.copy(alpha = .65f - .3f * b), Color.Transparent), center = now, radius = glow), glow, now)
++            drawCircle(Color.White, 4.5.dp.toPx(), now)
+         })
+-        marks.forEach { (f, label) ->
+-            Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp), color = muted, maxLines = 1,
+-                textAlign = TextAlign.Center,
+-                modifier = Modifier.width(60.dp).offset(x = (w * f - 30.dp).coerceIn(-8.dp, w - 52.dp), y = 13.dp))
++        // the two ends' times, just under the ends of the arc
++        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
++            val r = minOf(maxWidth, maxHeight) / 2 - 24.dp
++            val dx = r * .7071f
++            val y = maxHeight * .55f + r * .7071f + 6.dp
++            listOf(-1 to treeHourWords(context, 6), 1 to treeHourWords(context, dayEnd)).forEach { (side, label) ->
++                Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = muted, maxLines = 1,
++                    textAlign = TextAlign.Center,
++                    modifier = Modifier.width(64.dp).offset(x = maxWidth / 2 + dx * side - 32.dp, y = y))
++            }
+         }
+     }
+ }
+@@ -1145,27 +1179,14 @@ private fun NextCard(warn: Boolean, onClick: () -> Unit, content: @Composable an
+     }
+ }
+ 
+-/** A well in the colour of the moment, lit gold from above, so the black-and-gold object stands out. */
++/**
++ * A brass object for a row or a tool, shown whole and free-standing with a soft gold floor light
++ * (owner, 29 Nov: no tiles or wells; objects never pressed into a shape). [shape] is kept for old callers.
++ */
+ @Composable
++@Suppress("UNUSED_PARAMETER")
+ internal fun ObjectWell(res: Int, size: Dp, art: Dp, shape: androidx.compose.ui.graphics.Shape = CircleShape) {
+-    val scheme = MaterialTheme.colorScheme
+-    val raised = scheme.surfaceContainerHigh
+-    val gold = scheme.primary
+-    Box(
+-        Modifier.size(size).clip(shape)
+-            .background(
+-                // a plate lit from above: no outline, a faint warm light where the object stands
+-                Brush.radialGradient(
+-                    0f to gold.copy(alpha = .20f).compositeOver(raised),
+-                    .7f to gold.copy(alpha = .05f).compositeOver(raised),
+-                    1f to raised,
+-                    center = androidx.compose.ui.geometry.Offset.Unspecified
+-                )
+-            ),
+-        contentAlignment = Alignment.Center
+-    ) {
+-        Image(painterResource(res), contentDescription = null, modifier = Modifier.size(art))
+-    }
++    S3Obj(brass(res), size)
+ }
+ 
+ /** A row as on the Mac: an object, a bold line, a quiet line, and a chevron. */
+@@ -1240,7 +1261,7 @@ private fun HelpBar(sealing: Boolean, onHelp: () -> Unit, onHard: () -> Unit, mo
+ internal fun UnrotHardMomentSheet(state: HisnState, forest: app.hisn.core.TreeRuns.Forest, onDismiss: () -> Unit) {
+     val context = LocalContext.current
+     val haptics = rememberHisnHaptics()
+-    val kind = stringResource(treeKindName(forest.todayKind)).lowercase(appLocale())
++    val kind = stringResource(treeKindName(forest.todayKind)).lowerInSentence(appLocale())
+     // Help now from here is an urge ridden out: finishing it seals today's tree with gold (BreatheActivity).
+     fun helpNow() { onDismiss(); context.startActivity(app.hisn.android.PauseEntry.intent(context).putExtra(app.hisn.android.BreatheActivity.EXTRA_URGE, true)) }
+     GlassSheet(onDismiss = onDismiss) {
+@@ -1298,8 +1319,8 @@ internal fun UnrotTodayMoreSheet(
+         ) {
+             Text(stringResource(R.string.ut_more_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+-                FirstTile(R.drawable.unrot_3d_wave, stringResource(R.string.ut_help_now), stringResource(R.string.ut_more_help_body), gold = true, then(onBreathe))
+-                FirstTile(R.drawable.unrot_3d_bulb, stringResource(R.string.ut_more_hard), stringResource(R.string.ut_more_hard_body), gold = false, then(onHard))
++                FirstTile(R.drawable.unlure_obj_lifebuoy, stringResource(R.string.ut_help_now), stringResource(R.string.ut_more_help_body), gold = true, then(onBreathe))
++                FirstTile(R.drawable.unlure_obj_heart, stringResource(R.string.ut_more_hard), stringResource(R.string.ut_more_hard_body), gold = false, then(onHard))
+             }
+             MoreGroup(stringResource(R.string.ut_more_keep_out)) {
+                 MoreItem(R.drawable.unrot_3d_shield, stringResource(R.string.tab_protect), then { onTab(UNROT_TAB_PROTECT) })
+@@ -1328,19 +1349,19 @@ internal fun UnrotTodayMoreSheet(
+ 
+ @Composable
+ private fun androidx.compose.foundation.layout.RowScope.FirstTile(icon: Int, title: String, body: String, gold: Boolean, onClick: () -> Unit) {
+-    val scheme = MaterialTheme.colorScheme
++    // As the iPhone's More: a champagne-gold Help now and a lit stone Hard moment, each with its brass object whole.
++    val shape = RoundedCornerShape(18.dp)
+     Row(
+-        Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
+-            .background(if (gold) Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f).compositeOver(scheme.primary), scheme.primary))
+-                else Brush.verticalGradient(listOf(scheme.surfaceContainer, scheme.surfaceContainer)))
+-            .clickable(role = Role.Button, onClick = onClick).padding(12.dp),
++        Modifier.weight(1f).heightIn(min = 64.dp)
++            .then(if (gold) Modifier.clip(shape).background(Brush.verticalGradient(listOf(Color(0xFFF3DFA8), Color(0xFFD9B46A)))) else Modifier.s3Lit(18.dp))
++            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+         verticalAlignment = Alignment.CenterVertically,
+         horizontalArrangement = Arrangement.spacedBy(10.dp)
+     ) {
+-        Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(32.dp))
++        S3Obj(icon, 38.dp)
+         Column {
+-            Text(title, style = MaterialTheme.typography.titleSmall, color = if (gold) scheme.onPrimary else scheme.onSurface)
+-            Text(body, style = MaterialTheme.typography.bodySmall, color = if (gold) scheme.onPrimary.copy(alpha = .75f) else scheme.onSurfaceVariant)
++            Text(title, style = MaterialTheme.typography.titleSmall, color = if (gold) Color(0xFF2A2112) else S3Ink)
++            Text(body, style = MaterialTheme.typography.bodySmall, color = if (gold) Color(0xFF2A2112).copy(alpha = .7f) else S3Ink3)
+         }
+     }
+ }
+@@ -1348,8 +1369,7 @@ private fun androidx.compose.foundation.layout.RowScope.FirstTile(icon: Int, tit
+ @Composable
+ private fun MoreGroup(title: String, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+-        Text(title, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp).semantics { heading() })
++        S3Label(title, Modifier.padding(top = 8.dp).semantics { heading() }, color = S3Ink3)
+         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, content = content)
+     }
+ }
+@@ -1361,7 +1381,7 @@ private fun MoreItem(icon: Int, label: String, onClick: () -> Unit) {
+         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+     ) {
+         ObjectWell(icon, 52.dp, 34.dp)
+-        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurface,
++        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium), color = S3Ink,
+             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+     }
+ }
+@@ -1386,22 +1406,22 @@ private fun TodaysThreeRow(checkedIn: Boolean, paused: Boolean, under: Boolean,
+                 color = if (done == 3) Color(0xFFE7C684) else MaterialTheme.colorScheme.onSurfaceVariant)
+         }
+         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+-            SmallThreeRing(R.drawable.unrot_3d_tick, checkedIn, stringResource(R.string.bo_three_checkin), onCheckIn)
+-            SmallThreeRing(R.drawable.unrot_3d_pause, paused, stringResource(R.string.bo_three_pause), onPause)
+-            SmallThreeRing(R.drawable.unrot_3d_hourglass, under, stringResource(R.string.bo_three_under), onUnder)
++            SmallThreeRing(R.drawable.unrot_3d_tick, checkedIn, stringResource(R.string.bo_three_checkin), onClick = onCheckIn)
++            SmallThreeRing(R.drawable.unrot_3d_pause, paused, stringResource(R.string.bo_three_pause), Modifier.tourTarget("pause"), onClick = onPause)
++            SmallThreeRing(R.drawable.unrot_3d_hourglass, under, stringResource(R.string.bo_three_under), onClick = onUnder)
+         }
+     }
+ }
+ 
+ @Composable
+-private fun androidx.compose.foundation.layout.RowScope.SmallThreeRing(icon: Int, done: Boolean, label: String, onClick: () -> Unit) {
++private fun androidx.compose.foundation.layout.RowScope.SmallThreeRing(icon: Int, done: Boolean, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+     val scheme = MaterialTheme.colorScheme
+     val brass = Color(0xFFE7C684)
+     val part = grow(if (done) 1f else 0f, 200)
+     val grey = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(.1f) }) }
+     val doneState = stringResource(if (done) R.string.setup_done_label else R.string.bo_earned_not_yet)
+     Column(
+-        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
++        modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
+             .semantics { stateDescription = doneState }.padding(vertical = 4.dp, horizontal = 2.dp),
+         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
+     ) {
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTreePages.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTreePages.kt
+index 3bd6e8e6..124c92db 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTreePages.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTreePages.kt
+@@ -101,7 +101,7 @@ internal fun RecordRings(closed: Boolean) {
+ /** "3 h", "2 h 10", "45 m": time given back, short. */
+ internal fun givenShort(minutes: Long): String {
+     val m = minutes.coerceAtLeast(0L)
+-    return if (m >= 60 && m % 60 == 0L) "${m / 60} h" else Wins.short(m * 60_000L)
++    return if (m >= 60 && m % 60 == 0L) "${m / 60} ${lang("h", "Std.")}" else Wins.short(m * 60_000L)
+ }
+ 
+ // ───────────────────────── A tree's page ─────────────────────────
+@@ -140,22 +140,29 @@ internal fun currentTreeView(forest: TreeRuns.Forest, stage: Int): TreeView = Tr
+  * is still a seed and may change its kind.
+  */
+ @Composable
+-internal fun UnrotTreeSheet(tree: TreeView, onSeedBox: (() -> Unit)?, onDismiss: () -> Unit) {
++internal fun UnrotTreeSheet(tree: TreeView, onSeedBox: (() -> Unit)?, onDismiss: () -> Unit, onNote: (() -> Unit)? = null) {
+     val context = LocalContext.current
+     val locale = appLocale()
+-    val dates = remember(locale) { DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale) }
++    val dates = remember(locale) { DateTimeFormatter.ofPattern(datePattern("EEEE, d MMMM"), locale) }
+     val notes = remember(tree.day) { Notes.day(context, LocalDate.ofEpochDay(tree.day)).sortedByDescending { it.at } }
+     val ring = remember(tree.day, UnrotRings.version.intValue) { UnrotRings.on(context, tree.day) }
+     GlassSheet(onDismiss = onDismiss) {
+         Column(
+             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
+-                .padding(horizontal = 24.dp).padding(bottom = 26.dp),
++                .padding(horizontal = 22.dp).padding(bottom = 26.dp),
+             horizontalAlignment = Alignment.CenterHorizontally
+         ) {
+-            Image(painterResource(tree.art), contentDescription = null, modifier = Modifier.size(if (tree.great) 190.dp else 170.dp))
+-            Text(treePlaqueWords(tree.stage, tree.kind, tree.dry), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 27.sp),
+-                color = PInk, modifier = Modifier.semantics { heading() })
+-            Text(LocalDate.ofEpochDay(tree.day).format(dates), style = MaterialTheme.typography.bodyMedium, color = PMuted,
++            // The day's tree, large and whole, on a soft floor light (28 Nov "a day in the forest").
++            Box(Modifier.drawBehind {
++                val c = Offset(size.width / 2f, size.height * .9f)
++                drawOval(Brush.radialGradient(listOf(PGold.copy(alpha = .22f), Color.Transparent), c, size.width * .42f),
++                    topLeft = Offset(c.x - size.width * .42f, c.y - size.width * .1f), size = androidx.compose.ui.geometry.Size(size.width * .84f, size.width * .2f))
++            }) {
++                Image(painterResource(tree.art), contentDescription = null, modifier = Modifier.size(if (tree.great) 196.dp else 180.dp))
++            }
++            Text(LocalDate.ofEpochDay(tree.day).format(dates), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 27.sp, lineHeight = 32.sp),
++                color = PInk, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp).semantics { heading() })
++            Text(treePlaqueWords(tree.stage, tree.kind, tree.dry), style = MaterialTheme.typography.bodyMedium, color = PMuted,
+                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+             // What the day was, in a few chips: no score, no shame.
+             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+@@ -173,17 +180,24 @@ internal fun UnrotTreeSheet(tree: TreeView, onSeedBox: (() -> Unit)?, onDismiss:
+             }
+             if (onSeedBox != null) UnrotStoneButton(stringResource(R.string.tr_tp_choose_seed), Modifier.padding(top = 16.dp)) { onDismiss(); onSeedBox() }
+ 
+-            Text(stringResource(R.string.tr_tp_notes), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+-                color = PInk, modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 6.dp).semantics { heading() })
++            // The day's notes: each on a lit card with the small brass notebook, in the serif.
+             if (notes.isEmpty()) Text(stringResource(R.string.tr_tp_no_notes), style = MaterialTheme.typography.bodyMedium,
+-                color = PMuted, modifier = Modifier.fillMaxWidth())
+-            notes.forEach { note ->
+-                val shape = RoundedCornerShape(16.dp)
+-                Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(shape).background(Color.White.copy(alpha = .05f)).padding(horizontal = 14.dp, vertical = 11.dp)) {
+-                    Text(java.time.Instant.ofEpochMilli(note.at).atZone(ZoneId.systemDefault()).toLocalTime().let { clockWords(context, it.hour * 60 + it.minute) }, style = MaterialTheme.typography.labelMedium, color = PGold)
+-                    Text(note.text, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp), color = PInk, modifier = Modifier.padding(top = 3.dp))
++                color = PMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 20.dp))
++            notes.forEachIndexed { i, note ->
++                Column(Modifier.fillMaxWidth().padding(top = if (i == 0) 18.dp else 8.dp).s3Lit(20.dp).padding(horizontal = 16.dp, vertical = 13.dp)) {
++                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                        S3Obj(R.drawable.unlure_obj_notebook, 30.dp)
++                        Text(stringResource(R.string.tr_tp_notes), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
++                            color = PInk, modifier = Modifier.weight(1f).semantics { heading() })
++                        Text(java.time.Instant.ofEpochMilli(note.at).atZone(ZoneId.systemDefault()).toLocalTime().let { clockWords(context, it.hour * 60 + it.minute) },
++                            style = MaterialTheme.typography.labelMedium, color = PMuted)
++                    }
++                    Text(note.text, style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 16.5.sp, lineHeight = 23.sp, fontWeight = FontWeight.Normal),
++                        color = PInk, modifier = Modifier.padding(top = 8.dp))
+                 }
+             }
++            if (onNote != null && tree.today) UnrotStoneButton(stringResource(if (notes.isEmpty()) R.string.bp_day_write else R.string.bp_day_add),
++                Modifier.padding(top = 12.dp)) { onDismiss(); onNote() }
+         }
+     }
+ }
+@@ -216,7 +230,7 @@ internal fun GoodDayNote(modifier: Modifier = Modifier) {
+         }.getOrNull()
+     } ?: return
+     var open by remember { mutableStateOf(false) }
+-    val date = LocalDate.ofEpochDay(found.first).format(DateTimeFormatter.ofPattern("d MMM", locale))
++    val date = LocalDate.ofEpochDay(found.first).format(DateTimeFormatter.ofPattern(datePattern("d MMM"), locale))
+     val shape = RoundedCornerShape(18.dp)
+     Column(
+         modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = .06f))
+@@ -307,38 +321,34 @@ internal fun TreeSeedBoxBody(state: HisnState, onBack: () -> Unit) {
+                 )
+             }
+         }
+-        all.chunked(3).forEachIndexed { r, row ->
+-            item(key = "seeds-$r") {
+-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+-                    row.forEachIndexed { i, kind ->
+-                        val open = TreeRuns.seedOpen(kind, given)
+-                        val chosen = kind == next
+-                        val shape = RoundedCornerShape(22.dp)
+-                        val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+-                        Column(
+-                            Modifier.weight(1f).riseIn(r * 3 + i).touchLift(interaction, .96f)
+-                                .then(if (chosen) Modifier.border(1.4.dp, PGold.copy(alpha = .7f), shape) else Modifier.unrotFrame(shape))
+-                                .clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+-                                .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current,
+-                                    role = Role.Button) { haptics.tap(); picked = kind }
+-                                .padding(horizontal = 6.dp, vertical = 12.dp),
+-                            horizontalAlignment = Alignment.CenterHorizontally
+-                        ) {
+-                            Image(painterResource(treeKindArt(kind)), contentDescription = null, colorFilter = if (open) null else grey,
+-                                modifier = Modifier.size(74.dp).alpha(if (open) 1f else .45f))
+-                            Text(stringResource(treeKindName(kind)), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+-                                color = if (open) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+-                            Text(
+-                                seedStateWords(kind, given),
+-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), textAlign = TextAlign.Center,
+-                                color = if (!open && kind == nextClosed) PGold else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
+-                            )
+-                            if (chosen) Text(stringResource(R.string.tr_sb_next_tag), style = MaterialTheme.typography.labelSmall,
+-                                color = PGold, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+-                        }
++        // One seed a row, as the 28 Nov seed box: the tree large and whole beside its name and one line.
++        all.forEachIndexed { i, kind ->
++            item(key = "seed-$kind") {
++                val open = TreeRuns.seedOpen(kind, given)
++                val chosen = kind == next
++                val shape = RoundedCornerShape(22.dp)
++                val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
++                Row(
++                    Modifier.fillMaxWidth().padding(top = 10.dp).riseIn(i).touchLift(interaction, .98f)
++                        .then(if (chosen) Modifier.border(1.4.dp, PGold.copy(alpha = .75f), shape) else Modifier.unrotFrame(shape))
++                        .clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
++                        .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current,
++                            role = Role.Button) { haptics.tap(); picked = kind }
++                        .padding(start = 10.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
++                    verticalAlignment = Alignment.CenterVertically,
++                    horizontalArrangement = Arrangement.spacedBy(12.dp)
++                ) {
++                    Image(painterResource(treeKindArt(kind)), contentDescription = null, colorFilter = if (open) null else grey,
++                        modifier = Modifier.size(78.dp).alpha(if (open) 1f else .45f))
++                    Column(Modifier.weight(1f)) {
++                        Text(stringResource(treeKindName(kind)), style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 20.sp),
++                            color = if (open) PInk else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                        Text(
++                            seedStateWords(kind, given) + if (chosen) " · " + stringResource(R.string.tr_sb_next_tag) else "",
++                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
++                            color = if ((!open && kind == nextClosed) || chosen) PGold else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
++                        )
+                     }
+-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                 }
+             }
+         }
+@@ -411,7 +421,7 @@ internal fun EveningQuestionCard(kind: String, dayEnd: String, onYes: () -> Unit
+             Column(Modifier.weight(1f)) {
+                 Text(stringResource(R.string.tr_eq_title), style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 18.sp),
+                     modifier = Modifier.semantics { heading() })
+-                Text(stringResource(R.string.tr_eq_body, stringResource(treeKindName(kind)).lowercase(appLocale()), dayEnd), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
++                Text(stringResource(R.string.tr_eq_body, stringResource(treeKindName(kind)).lowerInSentence(appLocale()), dayEnd), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+             }
+         }
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTrees.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTrees.kt
+index 6f099991..13b21780 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTrees.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotTrees.kt
+@@ -390,7 +390,7 @@ internal fun treeLiveSize(stage: Int, minute: Int, dayEndHour: Int, dry: Boolean
+ @Composable
+ internal fun treePlaqueWords(stage: Int, kind: String, dry: Boolean): String {
+     val locale = appLocale()
+-    val name = stringResource(treeKindName(kind)).lowercase(locale)
++    val name = stringResource(treeKindName(kind)).lowerInSentence(locale)
+     val words = when {
+         dry -> stringResource(R.string.tr_plaque_dry, name)
+         else -> when (stage.coerceIn(0, TreeRuns.LAST_STAGE)) {
+@@ -410,6 +410,8 @@ internal fun treeHourWords(context: Context, hour: Int): String {
+     if (h == 0) return context.getString(R.string.tr_midnight)
+     val locale = androidx.core.os.ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: java.util.Locale.ENGLISH
+     val time = java.time.LocalTime.of(h, 0)
++    // German reads the hour as "21 Uhr" in every sentence it lands in ("um 21 Uhr").
++    if (isGermanUi()) return time.format(java.time.format.DateTimeFormatter.ofPattern("H 'Uhr'", java.util.Locale.GERMAN))
+     return if (android.text.format.DateFormat.is24HourFormat(context)) time.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", locale))
+         else time.format(java.time.format.DateTimeFormatter.ofPattern("h a", locale)).lowercase(locale)
+ }
+diff --git a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotWood.kt b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotWood.kt
+index 3263bdef..ecb64180 100644
+--- a/android/app/src/main/java/app/hisn/android/nativeshell/UnrotWood.kt
++++ b/android/app/src/main/java/app/hisn/android/nativeshell/UnrotWood.kt
+@@ -154,7 +154,7 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
+     val wind = rememberInfiniteTransition(label = "wood-wind")
+     val phase by wind.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart), label = "p")
+     val locale = appLocale()
+-    val fmt = remember(locale) { DateTimeFormatter.ofPattern("EEE d MMM", locale) }
++    val fmt = remember(locale) { DateTimeFormatter.ofPattern(datePattern("EEE d MMM"), locale) }
+     val names = TreeKind.entries.associateWith { stringResource(it.label) }
+     val woodDesc = stringResource(R.string.wood_desc, treeCount, Wins.short(givenBackMs))
+     val art = rememberTreeArt()
+@@ -227,12 +227,12 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
+         ) {
+             Column(Modifier.weight(1f)) {
+                 if (givenBackMs > 0) {
+-                    val since = remember(day, locale) { java.time.LocalDate.now().minusDays((day - 1).coerceAtLeast(0).toLong()).format(DateTimeFormatter.ofPattern("d MMM", locale)) }
++                    val since = remember(day, locale) { java.time.LocalDate.now().minusDays((day - 1).coerceAtLeast(0).toLong()).format(DateTimeFormatter.ofPattern(datePattern("d MMM"), locale)) }
+                     Text(Wins.short(givenBackMs), style = MaterialTheme.typography.displayLarge.storySerif().copy(
+                         fontSize = 54.sp, lineHeight = 58.sp, fontWeight = FontWeight.Light,
+                         brush = Brush.verticalGradient(listOf(Color(0xFFFFF6DC), Color(0xFFF8E8C0), Color(0xFFE7C684)))),
+                         maxLines = 1, modifier = Modifier.semantics { heading() })
+-                    Text(stringResource(R.string.wins_given_since, since).replaceFirstChar { it.lowercase(locale) },
++                    Text(stringResource(R.string.wins_given_since, since).lowerFirstInSentence(locale),
+                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), color = Color.White, maxLines = 1)
+                 } else if (day <= 1) {
+                     // Day one: no total yet, so the page says what tonight brings.
+@@ -260,7 +260,7 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
+             }
+             // What that day's time was for, when the person said so on Today.
+             val purpose = Ahead.purpose(LocalContext.current, t.date)?.takeIf { it != Ahead.SKIP }
+-            val line = if (purpose != null) label + " " + stringResource(R.string.ah_tree_for, stringResource(UnrotAnswers.insteadTitle(purpose)).lowercase(locale)) else label
++            val line = if (purpose != null) label + " " + stringResource(R.string.ah_tree_for, stringResource(UnrotAnswers.insteadTitle(purpose)).lowerInSentence(locale)) else label
+             Text(line, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium,
+                 modifier = Modifier.padding(horizontal = 18.dp))
+         }
+@@ -634,7 +634,7 @@ internal fun ForestLevelTitle(planted: Int, onShare: (() -> Unit)? = null, onHel
+ 
+ /** "Lemon tree", "Dry cherry", "Young olive tree": a day's tree in words, outside composition. */
+ private fun treeLine(res: android.content.res.Resources, view: TreeView, locale: java.util.Locale): String {
+-    val name = res.getString(treeKindName(view.kind)).lowercase(locale)
++    val name = res.getString(treeKindName(view.kind)).lowerInSentence(locale)
+     val words = when {
+         view.dry -> res.getString(R.string.tr_plaque_dry, name)
+         else -> when (view.stage) {
+@@ -690,7 +690,7 @@ private fun ForestCalendar(forest: app.hisn.core.TreeRuns.Forest, stage: Int, mo
+         }
+         val lead = month.atDay(1).dayOfWeek.value - 1
+         val cells = lead + month.lengthOfMonth()
+-        val dates = DateTimeFormatter.ofPattern("EEEE d MMMM", locale)
++        val dates = DateTimeFormatter.ofPattern(datePattern("EEEE d MMMM"), locale)
+         val res = LocalContext.current.resources
+         for (row in 0 until (cells + 6) / 7) {
+             Row(Modifier.fillMaxWidth()) {
+diff --git a/ios/Unrot/UnrotCore.swift b/ios/Unrot/UnrotCore.swift
+index d3684a96..27e05282 100644
+--- a/ios/Unrot/UnrotCore.swift
++++ b/ios/Unrot/UnrotCore.swift
+@@ -477,7 +477,7 @@ enum UnrotFormat {
+     /// "1 h 06", "45 m".
+     static func short(minutes: Int) -> String {
+         let m = max(0, minutes)
+-        return m >= 60 ? String(format: "%d h %02d", m / 60, m % 60) : "\(m) m"
++        return m >= 60 ? String(format: lang("%d h %02d", de: "%d:%02d Std."), m / 60, m % 60) : lang("\(m) m", de: "\(m) Min.")
+     }
+ 
+     /// "6:49" for a countdown.
+@@ -570,6 +570,20 @@ enum NotesCalendar {
+     }
+ }
+ 
++/// Private, on-device journal search. Every word must occur somewhere in the note;
++/// matching ignores case and accents so an older thought is easy to find again.
++enum NotesSearch {
++    static func terms(_ query: String) -> [String] {
++        query.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).map(String.init)
++    }
++
++    static func matches(_ text: String, query: String) -> Bool {
++        terms(query).allSatisfy { term in
++            text.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil
++        }
++    }
++}
++
+ /// The week's check-ins in one line: the most common pull, if any day named one.
+ enum MoodWeek {
+     static func topPull(_ pulls: [String]) -> String? {
+@@ -581,7 +595,7 @@ enum MoodWeek {
+ 
+ /// Unrot's own links (widgets, Shortcuts): unrot://breathe, unrot://notes, unrot://home.
+ enum UnrotLink: String, CaseIterable {
+-    case home, breathe, notes, checkin, focus, help, closed
++    case home, breathe, notes, checkin, focus, help, closed, lines
+     static let scheme = "unrot"
+     var url: URL { URL(string: "\(Self.scheme)://\(rawValue)")! }
+     init?(url: URL) {
+@@ -921,7 +935,7 @@ struct FocusPlan: Codable, Equatable {
+ 
+     var lengthText: String {
+         switch kind {
+-        case .minutes: return "\(minutes) m"
++        case .minutes: return lang("\(minutes) m", de: "\(minutes) Min.")
+         case .open: return "∞"
+         case .rounds: return "\(Self.roundCount) × 25"
+         }
+@@ -929,17 +943,17 @@ struct FocusPlan: Codable, Equatable {
+ 
+     var strengthText: String {
+         switch strength {
+-        case .gentle: return "Gentle"
+-        case .firm: return "Firm"
+-        case .locked: return "Locked"
++        case .gentle: return lang("Gentle", de: "Sanft")
++        case .firm: return lang("Firm", de: "Fest")
++        case .locked: return lang("Locked", de: "Gesperrt")
+         }
+     }
+ 
+     var closesText: String {
+         switch closes {
+         case .feeds: return "Feeds"
+-        case .all: return "All but basics"
+-        case .list: return "My list"
++        case .all: return lang("All but basics", de: "Alles außer Basics")
++        case .list: return lang("My list", de: "Meine Liste")
+         }
+     }
+ 
+@@ -1160,7 +1174,7 @@ struct FocusWeek: Equatable {
+             let key = UnrotFormat.dayKey(date, calendar: calendar)
+             keys.insert(key)
+             let seconds = log.filter { $0.day == key }.reduce(0) { $0 + $1.focused }
+-            let symbols = ["S", "M", "T", "W", "T", "F", "S"]
++            let symbols = AppLanguage.german ? ["S", "M", "D", "M", "D", "F", "S"] : ["S", "M", "T", "W", "T", "F", "S"]
+             let letter = symbols[(calendar.component(.weekday, from: date) - 1) % 7]
+             days.append(Day(key: key, letter: letter, seconds: seconds, today: key == todayKey))
+         }
+@@ -1179,7 +1193,7 @@ struct FocusPreset: Codable, Equatable, Identifiable {
+ enum FocusPresets {
+     static let most = 6
+ 
+-    static func name(for plan: FocusPlan) -> String { plan.intention ?? "Focus" }
++    static func name(for plan: FocusPlan) -> String { plan.intention ?? lang("Focus", de: "Fokus") }
+ 
+     /// Adds one unless a preset of that name is there already (then nothing changes).
+     static func saving(_ plan: FocusPlan, into list: [FocusPreset]) -> (list: [FocusPreset], added: Bool) {
+@@ -1197,9 +1211,9 @@ enum FocusPresets {
+ enum FocusText {
+     static func short(seconds: Int) -> String {
+         let s = max(0, seconds)
+-        if s < 60 { return "<1 m" }
++        if s < 60 { return lang("<1 m", de: "<1 Min.") }
+         let h = s / 3600, m = (s % 3600) / 60
+-        return h > 0 ? "\(h) h \(m) m" : "\(m) m"
++        return h > 0 ? lang("\(h) h \(m) m", de: "\(h) Std. \(m) Min.") : lang("\(m) m", de: "\(m) Min.")
+     }
+ 
+     /// "1:12" for the End card's focused stat.
+@@ -1333,29 +1347,108 @@ enum UnrotMood: String, Equatable {
+ // MARK: - Unrot Plus
+ 
+ /// What Unrot Plus sells, and what it never does. One table, so the line between
+-/// free and paid is decided in one place. Same numbers as Android's `PlusGate`.
++/// free and paid is decided in one place. Same numbers as Android's `PlusGate`
++/// (design/unlure-plus-unlimited-2026-12-08/BUILD.md, "The free part").
+ ///
+-/// Never sold: blocking adult content (every pane), Breathe and Help now, the
+-/// glass, the lock, quiet hours, and the clean wood with its earned trees.
++/// Never sold: blocking adult content (every pane), Help now, Breathe, the hard moment, the
++/// glass and today's tree, the streak, seeds, notes, the lock, guardian, quiet hours, and every
++/// way of leaving Focus (Gentle, Firm and Locked: safety is never sold).
++///
++/// `plus` here means "nothing is locked": callers pass true while Plus is on AND whenever the
++/// build has no shop (iPhone while `UnrotPlusStore.selling` is false), so such a build locks nothing.
+ enum PlusGate {
+-    /// Time rules a free account can keep (the adult filter is not counted).
+-    static let freeRules = 3
+-    /// Woods a free account can keep: the clean wood and one more.
+-    static let freeWoods = 2
+-    /// Days of history a free account can look back over.
+-    static let freeHistoryDays = 14
+-
+-    enum Feature { case moreRules, moreWoods, treeKinds, seasons, woodWidget, longHistory }
+-
+-    /// Whether `feature` is open. `have` is how many the person already keeps
+-    /// (rules or woods); it is ignored for features that are simply on or off.
++    /// Timed app rules a free account can keep (the adult filter is not counted). Android only:
++    /// iPhone keeps one rule for the whole group of picked apps, so it has no count to limit.
++    static let freeRules = 1
++    /// Focus starts a free account gets each day.
++    static let freeFocusStarts = 1
++    /// The longest free Focus, in minutes (any exact length from 5 up to this).
++    static let freeFocusMinutes = 60
++    /// Saved focuses a free account can add (Plus: `FocusPresets.most`).
++    static let freeSavedFocuses = 0
++
++    enum Feature { case moreRules, longHistory, weeklyRecap }
++
++    /// Whether `feature` is open. `have` is how many the person already keeps (rules); it is
++    /// ignored for features that are simply on or off.
+     static func open(_ feature: Feature, plus: Bool, have: Int = 0) -> Bool {
+         if plus { return true }
+         switch feature {
+         case .moreRules: return have < freeRules
+-        case .moreWoods: return have < freeWoods
+-        default: return false
++        case .longHistory, .weeklyRecap: return false
++        }
++    }
++
++    /// Why something is behind the key: each one has its own sheet title and line.
++    enum Lock: String, Identifiable, CaseIterable {
++        /// The day's free Focus was already started.
++        case focusAgain
++        /// A timed Focus longer than `freeFocusMinutes`.
++        case focusLonger
++        /// ∞ Open, or rounds.
++        case focusOpen
++        /// Closing all apps or My list (free closes the feeds).
++        case focusCloses
++        /// Saving a focus for one tap.
++        case focusSave
++        /// Forest's Month and All.
++        case history
++        /// Last week's recap, the Sunday report.
++        case recap
++        var id: String { rawValue }
++    }
++
++    /// A timed length is free up to `freeFocusMinutes`.
++    static func lengthOpen(minutes: Int, plus: Bool) -> Bool { plus || minutes <= freeFocusMinutes }
++
++    /// What the plan itself needs (length, ∞ / rounds, what closes), or nil when it is free.
++    static func planLock(_ plan: FocusPlan, plus: Bool) -> Lock? {
++        if plus { return nil }
++        switch plan.kind {
++        case .open, .rounds: return .focusOpen
++        case .minutes: if !lengthOpen(minutes: plan.minutes, plus: false) { return .focusLonger }
+         }
++        return plan.closes == .feeds ? nil : .focusCloses
++    }
++
++    /// Why Start cannot start now, or nil. A saved focus (made while Plus was on) keeps working
++    /// as it was saved: only the day's start count still applies to it.
++    static func focusLock(_ plan: FocusPlan, startsToday: Int, plus: Bool, saved: Bool = false) -> Lock? {
++        if plus { return nil }
++        if startsToday >= freeFocusStarts { return .focusAgain }
++        return saved ? nil : planLock(plan, plus: false)
++    }
++
++    /// Whether one more focus may be saved; `have` saved already. With Plus there is always room
++    /// (`FocusPresets.saving` lets the oldest of `FocusPresets.most` go).
++    static func saveOpen(have: Int, plus: Bool) -> Bool { plus || have < freeSavedFocuses }
++
++    /// Forest's range switch: 0 week (free), 1 month, 2 all.
++    static func rangeOpen(_ range: Int, plus: Bool) -> Bool { range == 0 || open(.longHistory, plus: plus) }
++
++    // MARK: The free week reminder on Today
++
++    /// First shown this long after "Continue with Free".
++    static let reminderFirst: TimeInterval = 3 * 86_400
++    /// At most once in this long; closing it (or opening it) also hides it this long.
++    static let reminderEvery: TimeInterval = 7 * 86_400
++    /// Once it appears it stays for the rest of a day.
++    static let reminderStays: TimeInterval = 86_400
++
++    /// Whether Today shows "Your free week". `freeChosen` is when Free was picked (0: never),
++    /// `shownAt` when the card last appeared, `closedAt` when it was last closed or opened.
++    /// Never while the glass is cracked, never with Plus on (or no shop).
++    static func reminderShows(now: TimeInterval, freeChosen: TimeInterval, shownAt: TimeInterval,
++                              closedAt: TimeInterval, cracked: Bool, plus: Bool) -> Bool {
++        guard !plus, !cracked, freeChosen > 0, now >= freeChosen + reminderFirst else { return false }
++        if closedAt > 0 && now < closedAt + reminderEvery { return false }
++        if shownAt > 0 && now >= shownAt + reminderStays && now < shownAt + reminderEvery { return false }
++        return true
++    }
++
++    /// The new "appeared at" once the card shows at `now`: kept while it is the same showing.
++    static func reminderShownAt(now: TimeInterval, shownAt: TimeInterval) -> TimeInterval {
++        shownAt > 0 && now < shownAt + reminderStays ? shownAt : now
+     }
+ 
+     /// Plus is on while a subscription runs, for good after a one-time purchase, or while a
+@@ -1369,8 +1462,10 @@ enum PlusGate {
+ /// fixed for good the first time the app needs them, the same keys and values as Android's.
+ /// Nothing about blocking is ever part of it.
+ struct PaywallPlacement: Equatable {
+-    /// The paywall's look: A table, B list, C journey (two pages), D try it first.
+-    enum Design: String, CaseIterable { case a = "A", b = "B", c = "C", d = "D" }
++    /// The paywall's look: A table, B list, C journey (two pages), D try it first —
++    /// E the hybrid (owner, 10 Dec 2026): A's own number, D's trial timeline, B's short list.
++    /// F the hero (owner, 11 Dec): the tree as the picture, cards to swipe, two plans side by side.
++    enum Design: String, CaseIterable { case a = "A", b = "B", c = "C", d = "D", e = "E", f = "F" }
+     /// Which two plans, the first one picked: yearly + monthly, week first, month first, yearly + weekly.
+     enum Plans: String, CaseIterable { case ym, wy, my, yw }
+     /// What happens hours after "Continue with Free": nothing, a month free through the store, or a month of Plus with no card.
+@@ -1380,11 +1475,11 @@ struct PaywallPlacement: Equatable {
+     var plans: Plans
+     var gift: Gift
+ 
+-    /// The local split (round 1), from an anonymous number made once per install and never sent
+-    /// anywhere: the design and the gift evenly and independently, plans always yearly + monthly.
++    /// The local default, from an anonymous number made once per install and never sent anywhere:
++    /// everyone sees F with yearly + weekly (owner, 11 Dec: the old designs were "real bad"); the
++    /// gift is split evenly. Remote metadata can still pick any design for an A/B test.
+     static func local(roll: UInt32) -> PaywallPlacement {
+-        PaywallPlacement(design: Design.allCases[Int(roll % 4)], plans: .ym,
+-                         gift: Gift.allCases[Int((roll / 4) % 3)])
++        PaywallPlacement(design: .f, plans: .yw, gift: Gift.allCases[Int(roll % UInt32(Gift.allCases.count))])
+     }
+ 
+     /// RevenueCat's offering metadata (`design`, `plans`, `gift`) where it has a valid value,
+@@ -1413,15 +1508,19 @@ enum PlusPrices {
+     }
+ }
+ 
+-/// When the gift after "Continue with Free" comes, and when a trial's one reminder is sent.
++/// When the gift after "Continue with Basic" comes, and when a trial's one reminder is sent.
+ enum PlusGiftClock {
+-    /// The gift is due this long after Free was picked.
++    /// The gift is due this long after Basic was picked.
+     static let delay: TimeInterval = 3 * 3600
+     /// A gift month, and the store gift's free month, in days.
+     static let monthDays = 30
+-    /// A trial's reminder goes out this many days before it ends.
++    /// A long trial's reminder goes out this many days before it ends.
+     static let remindBefore = 2
+ 
++    /// How many days before its end a trial of `days` is reminded: one day for a
++    /// short trial (the 3-day introductory offer), `remindBefore` for longer ones.
++    static func remindBeforeFor(_ days: Int) -> Int { days <= 3 ? 1 : remindBefore }
++
+     /// `date`, unless it falls in the night (22:00–06:00): then 09:00 that morning.
+     static func awake(_ date: Date, calendar: Calendar = .current) -> Date {
+         let hour = calendar.component(.hour, from: date)
+@@ -1430,15 +1529,16 @@ enum PlusGiftClock {
+         return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: morning) ?? date
+     }
+ 
+-    /// When the gift is due after Free was picked at `chosen`.
++    /// When the gift is due after Basic was picked at `chosen`.
+     static func due(chosen: Date, calendar: Calendar = .current) -> Date {
+         awake(chosen.addingTimeInterval(delay), calendar: calendar)
+     }
+ 
+-    /// The reminder before a trial of `days` started at `start` ends (day 5 of 7, day 28 of 30);
+-    /// nil when the trial is too short to remind before it.
++    /// The reminder before a trial of `days` started at `start` ends (day 2 of 3,
++    /// day 5 of 7, day 28 of 30); nil when the trial is too short to remind before it.
+     static func trialReminder(start: Date, days: Int, calendar: Calendar = .current) -> Date? {
+-        guard days > remindBefore + 1, let at = calendar.date(byAdding: .day, value: days - remindBefore - 1, to: start) else { return nil }
++        let before = remindBeforeFor(days)
++        guard days > before + 1, let at = calendar.date(byAdding: .day, value: days - before - 1, to: start) else { return nil }
+         return awake(at, calendar: calendar)
+     }
+ }
+@@ -1535,9 +1635,9 @@ enum StreakFire {
+         static func < (a: Tier, b: Tier) -> Bool { a.rawValue < b.rawValue }
+         /// The first day of the run that reaches this tier.
+         var startDay: Int { [0, 1, 7, 30, 100, 200, 365][rawValue] }
+-        var name: String { ["Not lit", "Spark", "Flame", "Gold fire", "Blue fire", "Violet fire", "Crown"][rawValue] }
++        var name: String { [lang("Not lit", de: "Nicht entfacht"), lang("Spark", de: "Funke"), lang("Flame", de: "Flamme"), lang("Gold fire", de: "Goldfeuer"), lang("Blue fire", de: "Blaues Feuer"), lang("Violet fire", de: "Violettes Feuer"), lang("Crown", de: "Krone")][rawValue] }
+         /// The colour alone, for short lines ("Flame · Gold in 7 days").
+-        var shortName: String { ["Not lit", "Spark", "Flame", "Gold", "Blue", "Violet", "Crown"][rawValue] }
++        var shortName: String { [lang("Not lit", de: "Nicht entfacht"), lang("Spark", de: "Funke"), lang("Flame", de: "Flamme"), lang("Gold", de: "Gold"), lang("Blue", de: "Blau"), lang("Violet", de: "Violett"), lang("Crown", de: "Krone")][rawValue] }
+     }
+ 
+     static func tier(_ run: Int) -> Tier {
+@@ -1649,29 +1749,29 @@ extension StreakFire {
+     static func timeLeft(from now: Date, to end: Date) -> String {
+         let minutes = max(0, Int((end.timeIntervalSince(now) / 60).rounded(.up)))
+         let h = minutes / 60, m = minutes % 60
+-        if h >= 3 { return "\(h) h" }
+-        if h == 0 { return "\(m) m" }
+-        return m == 0 ? "\(h) h" : "\(h) h \(m) m"
++        if h >= 3 { return lang("\(h) h", de: "\(h) Std.") }
++        if h == 0 { return lang("\(m) m", de: "\(m) Min.") }
++        return m == 0 ? lang("\(h) h", de: "\(h) Std.") : lang("\(h) h \(m) m", de: "\(h) Std. \(m) Min.")
+     }
+ 
+     /// "Today counts at midnight" (or at the hour the person's day ends).
+     static func countsAt(dayEndHour: Int) -> String {
+-        dayEndHour <= 0 ? "Today counts at midnight" : "Today counts at \(String(format: "%02d:00", min(TreeRuns.maxDayEndHour, dayEndHour)))"
++        dayEndHour <= 0 ? lang("Today counts at midnight", de: "Heute zählt um Mitternacht") : lang("Today counts at \(String(format: "%02d:00", min(TreeRuns.maxDayEndHour, dayEndHour)))", de: "Heute zählt um \(String(format: "%02d:00", min(TreeRuns.maxDayEndHour, dayEndHour))) Uhr")
+     }
+ 
+     /// The quick look's line under the number: "Flame · Gold in 7 days"; once crowned, the next ring.
+     static func tierLine(run: Int) -> String {
+-        guard run > 0 else { return "Light your fire" }
++        guard run > 0 else { return lang("Light your fire", de: "Entfache dein Feuer") }
+         let t = tier(run)
+-        if let n = next(after: run) { return "\(t.name) · \(n.tier.shortName) in \(n.days) \(n.days == 1 ? "day" : "days")" }
++        if let n = next(after: run) { return lang("\(t.name) · \(n.tier.shortName) in \(n.days) \(n.days == 1 ? "day" : "days")", de: "\(t.name) · \(n.tier.shortName) in \(n.days) \(n.days == 1 ? "Tag" : "Tagen")") }
+         let left = daysToRing(run)
+-        return "\(t.name) · next ring in \(left) \(left == 1 ? "day" : "days")"
++        return lang("\(t.name) · next ring in \(left) \(left == 1 ? "day" : "days")", de: "\(t.name) · nächster Ring in \(left) \(left == 1 ? "Tag" : "Tagen")")
+     }
+ 
+     /// "23 days strong" (1: "1 day strong"). Only the number: never what is blocked.
+-    static func daysStrong(_ run: Int) -> String { run == 1 ? "1 day strong" : "\(run) days strong" }
++    static func daysStrong(_ run: Int) -> String { run == 1 ? lang("1 day strong", de: "1 Tag durchgehalten") : lang("\(run) days strong", de: "\(run) Tage durchgehalten") }
+     /// The words under the story card's number.
+-    static func storyWords(_ run: Int) -> String { run == 1 ? "day strong" : "days strong" }
++    static func storyWords(_ run: Int) -> String { run == 1 ? lang("day strong", de: "Tag durchgehalten") : lang("days strong", de: "Tage durchgehalten") }
+     /// The plain text shared with the story card.
+     static func shareText(_ run: Int) -> String { "\(daysStrong(run)). unlure.app" }
+ 
+@@ -1700,9 +1800,9 @@ extension StreakFire {
+ 
+     /// Tonight's line with the number; later nights' lines without it (the app rewrites them each open).
+     static func eveningBody(run: Int?) -> String {
+-        guard let run else { return "Keep your fire burning tonight." }
+-        if run <= 0 { return "Light your fire tonight." }
+-        return "\(run) \(run == 1 ? "day" : "days")! Keep your fire burning tonight."
++        guard let run else { return lang("Keep your fire burning tonight.", de: "Halte dein Feuer heute Abend am Brennen.") }
++        if run <= 0 { return lang("Light your fire tonight.", de: "Entfache heute Abend dein Feuer.") }
++        return lang("\(run) \(run == 1 ? "day" : "days")! Keep your fire burning tonight.", de: "\(run) \(run == 1 ? "Tag" : "Tage")! Halte dein Feuer heute Abend am Brennen.")
+     }
+ 
+     /// One line a night at 21:30 for the next `days` nights. Not tonight once the app was opened
+@@ -1737,9 +1837,9 @@ extension StreakFire {
+     /// "Day 24 counts in": the day that ends at midnight is the run's next one.
+     static func countsInLine(run: Int, today: Today) -> String {
+         switch today {
+-        case .clean: return "Day \(run + 1) counts in"
+-        case .rest: return "Rest day in"
+-        case .out: return "Goes out in"
++        case .clean: return lang("Day \(run + 1) counts in", de: "Tag \(run + 1) zählt in")
++        case .rest: return lang("Rest day in", de: "Ruhetag in")
++        case .out: return lang("Goes out in", de: "Erlischt in")
+         }
+     }
+ }
+diff --git a/ios/Unrot/UnrotMoments.swift b/ios/Unrot/UnrotMoments.swift
+index 6bc83ebe..2ae2afef 100644
+--- a/ios/Unrot/UnrotMoments.swift
++++ b/ios/Unrot/UnrotMoments.swift
+@@ -419,6 +419,10 @@ struct UnrotMorningCeremony: View {
+     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+     @State private var phase = 0
+     @State private var runner: Task<Void, Never>?
++    /// Before the ceremony: "Last night's tree is waiting." under a soft lamp, until the person
++    /// holds the Lift ring (the 2 Dec morning ritual). Tapping elsewhere does nothing yet.
++    @State private var waiting = true
++    @State private var lifting = false
+ 
+     /// 0 still, 1 the glass lifts, 2 the tree rises, 3 it lands on the hill, 4 the hill fades,
+     /// 5 the seed drops in, 6 the glass closes, 7 today's seed and Start today.
+@@ -436,12 +440,29 @@ struct UnrotMorningCeremony: View {
+                 UPalette.base.ignoresSafeArea()
+                 RadialGradient(colors: [UPalette.gold.opacity(0.2), .clear], center: UnitPoint(x: 0.5, y: 0.55),
+                                startRadius: 0, endRadius: 340).ignoresSafeArea()
++                // The lamp over the jar while it waits.
++                LinearGradient(colors: [UPalette.goldLight.opacity(0.10), .clear], startPoint: .top, endPoint: .bottom)
++                    .mask(Trapezoid().frame(width: geo.size.width * 0.9))
++                    .ignoresSafeArea()
++                    .opacity(waiting ? 1 : 0)
++                    .accessibilityHidden(true)
+                 VStack(spacing: 0) {
+-                    hill.frame(height: min(150, geo.size.height * 0.2)).padding(.horizontal, 18).padding(.top, 10)
++                    ZStack(alignment: .top) {
++                        hill.frame(height: min(150, geo.size.height * 0.2)).padding(.horizontal, 18).padding(.top, 10)
++                        waitingWords.padding(.top, 24).opacity(waiting ? 1 : 0).accessibilityHidden(!waiting)
++                    }
+                     Spacer(minLength: 6)
+                     headline.frame(minHeight: 92, alignment: .bottom).padding(.horizontal, 24)
+                     jar(side).frame(width: side, height: side)
+-                    under.frame(minHeight: 64, alignment: .top).padding(.horizontal, 24)
++                        .background {
++                            Circle().fill(RadialGradient(colors: [UPalette.gold.opacity(waiting ? 0.30 : 0), .clear],
++                                                         center: .center, startRadius: 0, endRadius: side * 0.55))
++                                .frame(width: side * 1.2, height: side * 1.2)
++                        }
++                    ZStack {
++                        under.frame(minHeight: 64, alignment: .top).padding(.horizontal, 24)
++                        liftRing.opacity(waiting ? 1 : 0).allowsHitTesting(waiting).accessibilityHidden(!waiting)
++                    }
+                     Spacer(minLength: 6)
+                     UGoldButton(title: "u.tree.willow.start", wide: true, action: onClose)
+                         .opacity(phase >= Self.last ? 1 : 0)
+@@ -451,10 +472,10 @@ struct UnrotMorningCeremony: View {
+                 }
+             }
+             .contentShape(Rectangle())
+-            .onTapGesture { skip() }
++            .onTapGesture { if !waiting { skip() } }
+         }
+         .preferredColorScheme(.dark)
+-        .onAppear(perform: run)
++        .onAppear(perform: arrive)
+         .onDisappear { runner?.cancel() }
+         .accessibilityAction(named: Text("u.cer.skip")) { skip() }
+     }
+@@ -595,6 +616,61 @@ struct UnrotMorningCeremony: View {
+ 
+     private struct Tree { let kind: String; let dry: Bool }
+ 
++    // MARK: Waiting for the lift
++
++    private var waitingWords: some View {
++        VStack(spacing: 10) {
++            Text(verbatim: BVT.morningEyebrow.uppercased()).font(.caption.weight(.medium)).tracking(3.2)
++                .foregroundStyle(UPalette.dim)
++            (Text(verbatim: BVT.morningTitleA) + Text(verbatim: BVT.morningTitleB).foregroundColor(UPalette.goldLight))
++                .font(.uDisplay(32, weight: .regular)).foregroundStyle(UPalette.ink)
++                .multilineTextAlignment(.center)
++                .accessibilityAddTraits(.isHeader)
++        }
++        .padding(.horizontal, 28)
++        .frame(maxWidth: .infinity)
++    }
++
++    /// Hold the ring for a moment: it fills gold, then the glass lifts.
++    private var liftRing: some View {
++        ZStack {
++            Circle().fill(Color.white.opacity(0.04))
++            Circle().strokeBorder(UPalette.gold.opacity(0.55), lineWidth: 1.2)
++            Circle().trim(from: 0, to: lifting ? 1 : 0)
++                .stroke(UPalette.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
++                .rotationEffect(.degrees(-90)).padding(1.5)
++            Text(verbatim: BVT.morningLift).font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
++        }
++        .frame(width: 92, height: 92)
++        .scaleEffect(lifting ? 1.06 : 1)
++        .contentShape(Circle())
++        .onLongPressGesture(minimumDuration: 0.9, maximumDistance: 40) {
++            lift()
++        } onPressingChanged: { pressing in
++            withAnimation(pressing ? .linear(duration: 0.9) : .easeOut(duration: 0.25)) { lifting = pressing }
++            if pressing { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
++        }
++        .accessibilityElement(children: .ignore)
++        .accessibilityLabel(Text(verbatim: BVT.morningLift))
++        .accessibilityAddTraits(.isButton)
++        .accessibilityAction { lift() }
++    }
++
++    private func lift() {
++        guard waiting else { return }
++        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
++        withAnimation(.easeOut(duration: 0.5)) { waiting = false; lifting = false }
++        run()
++    }
++
++    private func arrive() {
++        if UIAccessibility.isVoiceOverRunning { waiting = false; phase = Self.last; return }
++        #if DEBUG
++        // Screenshots: `-unrot-ceremony-hold N` runs straight to a phase, past the lift.
++        if ProcessInfo.processInfo.arguments.contains("-unrot-ceremony-hold") { waiting = false; run() }
++        #endif
++    }
++
+     // MARK: Running it
+ 
+     private func run() {
+@@ -641,6 +717,19 @@ struct UnrotMorningCeremony: View {
+     }
+ }
+ 
++/// The lamp's beam: narrow at the top, wide at the bottom.
++private struct Trapezoid: Shape {
++    func path(in r: CGRect) -> Path {
++        Path { p in
++            p.move(to: CGPoint(x: r.midX - r.width * 0.16, y: r.minY))
++            p.addLine(to: CGPoint(x: r.midX + r.width * 0.16, y: r.minY))
++            p.addLine(to: CGPoint(x: r.maxX, y: r.minY + r.height * 0.62))
++            p.addLine(to: CGPoint(x: r.minX, y: r.minY + r.height * 0.62))
++            p.closeSubpath()
++        }
++    }
++}
++
+ /// A small rounded label: "13 trees", "5 days in a row", "Sealed with gold".
+ struct TreeChip: View {
+     let text: Text
+@@ -1017,9 +1106,11 @@ struct UnrotSeedBoxSheet: View {
+         let sprout = sproutHour
+         USheet(title: changing ? "u.seed.titleToday" : "u.seed.titleNext",
+                subtitle: changing ? "u.seed.subToday \(sprout)" : "u.seed.subNext") {
+-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+-                ForEach(TreeRuns.seedKinds, id: \.self) { kind in
+-                    seedTile(kind, given: given, chosen: choice == kind)
++            // One row per seed: the tree large and whole with no tile behind it, its name and one
++            // line (the 28 Nov seed box). What opens the next closed seed sits in its own row.
++            VStack(spacing: 10) {
++                ForEach(Self.order(given: given, current: current), id: \.self) { kind in
++                    seedRow(kind, given: given, chosen: choice == kind, today: kind == current)
+                 }
+             }
+             UGoldButton(title: changing ? "u.seed.plant \(choiceName)" : "u.seed.plantNext \(choiceName)", wide: true) {
+@@ -1027,54 +1118,49 @@ struct UnrotSeedBoxSheet: View {
+                 UINotificationFeedbackGenerator().notificationOccurred(.success)
+                 dismiss()
+             }
+-            if let next = TreeRuns.nextSeed(givenBack: given), let need = TreeRuns.seedMinutes(next) {
+-                let nextName = Text(uKey("u.wood.kind.", next))
+-                let have = UnrotFormat.short(minutes: given), needText = UnrotFormat.short(minutes: need)
+-                VStack(alignment: .leading, spacing: 6) {
+-                    Text("u.seed.next \(nextName)").font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.ink)
+-                    Text("u.seed.progress \(have) \(needText)").font(.footnote).foregroundStyle(UPalette.dim)
+-                    GeometryReader { geo in
+-                        ZStack(alignment: .leading) {
+-                            Capsule().fill(Color.white.opacity(0.1))
+-                            Capsule().fill(UPalette.goldFill).frame(width: geo.size.width * min(1, Double(given) / Double(max(1, need))))
+-                        }
+-                    }
+-                    .frame(height: 4)
+-                }
+-                .padding(14)
+-                .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+-            }
+-            Text("u.seed.note").font(.footnote).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+         }
+     }
+ 
+-    private func seedTile(_ kind: String, given: Int, chosen: Bool) -> some View {
++    /// Today's seed first, then the open ones (most recently opened first), then the closed ones.
++    private static func order(given: Int, current: String) -> [String] {
++        let kinds = TreeRuns.seedKinds
++        let open = kinds.filter { TreeRuns.seedOpen($0, givenBack: given) && $0 != current }.reversed()
++        return kinds.filter { $0 == current } + open + kinds.filter { !TreeRuns.seedOpen($0, givenBack: given) && $0 != current }
++    }
++
++    private func seedRow(_ kind: String, given: Int, chosen: Bool, today: Bool) -> some View {
+         let isOpen = TreeRuns.seedOpen(kind, givenBack: given)
+-        // Whole hours as "3 h", never "3 h 00".
+         let minutes = TreeRuns.seedMinutes(kind) ?? 0
+-        let need = minutes % 60 == 0 && minutes > 0 ? "\(minutes / 60) h" : UnrotFormat.short(minutes: minutes)
++        // Whole hours as "3 h", never "3 h 00".
++        func hours(_ m: Int) -> String { m % 60 == 0 && m > 0 ? lang("\(m / 60) h", de: "\(m / 60) Std.") : UnrotFormat.short(minutes: m) }
++        var line: String
++        if !isOpen {
++            line = BVT.seedOpensAt(hours(minutes), left: hours(max(0, minutes - given)))
++        } else if minutes == 0 {
++            line = BVT.seedFree
++        } else {
++            line = BVT.seedOpened(hours(minutes))
++        }
++        if today && isOpen { line += BVT.seedToday }
+         return Button { picked = kind; UISelectionFeedbackGenerator().selectionChanged() } label: {
+-            VStack(spacing: 6) {
+-                Image("tree_\(kind)").resizable().scaledToFit().frame(height: 56)
+-                    .brightness(isOpen ? 0 : -0.7).saturation(isOpen ? 1 : 0)
++            HStack(spacing: 16) {
++                Image("tree_\(kind)").resizable().scaledToFit().frame(width: 78, height: 78)
++                    .brightness(isOpen ? 0 : -0.55).saturation(isOpen ? 1 : 0)
++                    .shadow(color: .black.opacity(0.5), radius: 6, y: 4)
+                     .accessibilityHidden(true)
+-                Text(uKey("u.wood.kind.", kind)).font(.footnote.weight(.bold))
+-                    .foregroundStyle(isOpen ? UPalette.ink : UPalette.dim)
+-                if !isOpen {
+-                    HStack(spacing: 4) {
+-                        Image("obj_lock").resizable().scaledToFit().frame(width: 13, height: 13).accessibilityHidden(true)
+-                        Text("u.seed.opensAtBack \(need)")
+-                    }
+-                    .font(.caption2).foregroundStyle(UPalette.dim)
+-                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
++                VStack(alignment: .leading, spacing: 3) {
++                    Text(uKey("u.wood.kind.", kind)).font(.uDisplay(19, weight: .regular))
++                        .foregroundStyle(isOpen ? UPalette.ink : UPalette.dim)
++                    Text(verbatim: line).font(.subheadline).foregroundStyle(UPalette.dim)
++                        .fixedSize(horizontal: false, vertical: true)
+                 }
++                .frame(maxWidth: .infinity, alignment: .leading)
+             }
+-            .padding(.vertical, 12).padding(.horizontal, 4)
+-            .frame(maxWidth: .infinity, minHeight: 118)
+-            .background(chosen ? UPalette.gold.opacity(0.12) : UPalette.card,
+-                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
++            .padding(.vertical, 10).padding(.horizontal, 14)
++            .background(chosen ? UPalette.gold.opacity(0.10) : UPalette.card,
++                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+             .overlay {
+-                RoundedRectangle(cornerRadius: 18, style: .continuous)
++                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                     .strokeBorder(chosen ? UPalette.gold : UPalette.cardLine, lineWidth: chosen ? 1.5 : 1)
+             }
+         }
+diff --git a/ios/Unrot/UnrotProgressView.swift b/ios/Unrot/UnrotProgressView.swift
+index 379b0a3b..50eed58c 100644
+--- a/ios/Unrot/UnrotProgressView.swift
++++ b/ios/Unrot/UnrotProgressView.swift
+@@ -22,6 +22,9 @@ struct UnrotProgressView: View {
+     /// The range switch in Your time: 0 week, 1 month, 2 all.
+     @State private var woodRange = 0
+     @State private var seedBox = false
++    /// Plus locks: Month and All carry the key (PlusGate.rangeOpen).
++    @ObservedObject private var plus = UnrotPlusStore.shared
++    @State private var keyLock: PlusGate.Lock?
+     @State private var quietNights = 0
+     /// Your time is folded until opened.
+     @State private var timeOpen = false
+@@ -52,7 +55,9 @@ struct UnrotProgressView: View {
+                 UnrotForestCard(store: store, now: now, onOpenDay: { day in openDay = DayRef(date: day) },
+                                 titleTrailing: AnyView(titleButtons), belowCounts: AnyView(earned))
+                 // The week and the gauge, unfolded: only the deeper charts stay in Your time.
+-                ProgressRangeSwitch(range: $woodRange)
++                ProgressRangeSwitch(range: $woodRange, keyed: { !PlusGate.rangeOpen($0, plus: plus.unlocked) },
++                                    onKey: { _ in keyLock = .history })
++                    .id("range-switch")
+                 switch woodRange {
+                 case 0: UnrotWeekCard(store: store, now: now)
+                 case 1: UnrotRangeCard(store: store, now: now, days: 30, feedWatched: facts.feedWatched)
+@@ -69,6 +74,7 @@ struct UnrotProgressView: View {
+         }
+         .scrollIndicators(.hidden)
+         .sheet(isPresented: $explain) { explainer }
++        .plusKey($keyLock, minutesADay: store.answers.beforeMinutes)
+         .sheet(isPresented: $seedBox) {
+             UnrotSeedBoxSheet(store: store, now: now)
+         }
+@@ -87,6 +93,12 @@ struct UnrotProgressView: View {
+             if openDay == nil, let i = args.firstIndex(of: "-unrot-forest-day"), args.indices.contains(i + 1), let back = Int(args[i + 1]) {
+                 openDay = DayRef(date: TreeRuns.date(ofDay: store.forest(now: now).today - back))
+             }
++            // `-unrot-seedbox` opens the seed box.
++            if args.contains("-unrot-seedbox") { seedBox = true }
++            // `-unrot-scroll-range` scrolls to Week / Month / All.
++            if args.contains("-unrot-scroll-range") {
++                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { scroller.scrollTo("range-switch", anchor: .center) }
++            }
+             if args.contains("-unrot-time-open") {
+                 timeOpen = true
+                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { scroller.scrollTo("your-time", anchor: .top) }
+@@ -149,7 +161,7 @@ struct UnrotProgressView: View {
+ 
+     @ViewBuilder private var yourTime: some View {
+         Button {
+-            withAnimation(.easeInOut(duration: 0.25)) { timeOpen.toggle() }
++            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { timeOpen.toggle() }
+         } label: {
+             HStack(spacing: 12) {
+                 Image("obj_hourglass").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+@@ -461,7 +473,9 @@ struct UnrotProgressView: View {
+                 if !typeSize.isAccessibilitySize { Spacer() }
+                 HStack(spacing: 2) {
+                     ForEach(ChartRange.allCases, id: \.self) { value in
++                        let keyed = value == .month && !PlusGate.rangeOpen(1, plus: plus.unlocked)
+                         Button {
++                            if keyed { keyLock = .history; return }
+                             withAnimation(.easeInOut(duration: 0.25)) { range = value }
+                         } label: {
+                             Text(LocalizedStringKey(value.titleKey))
+@@ -470,6 +484,9 @@ struct UnrotProgressView: View {
+                                 .foregroundStyle(range == value ? Color(red: 0.14, green: 0.09, blue: 0.03) : UPalette.dim)
+                                 .padding(.horizontal, 12).frame(minHeight: 32)
+                                 .background(range == value ? Color(red: 1, green: 0.97, blue: 0.90) : .clear, in: Capsule())
++                                .overlay(alignment: .topTrailing) {
++                                    if keyed { PlusKeyBadge(size: 18).offset(x: 4, y: -5) }
++                                }
+                         }
+                         .buttonStyle(.plain)
+                         .accessibilityAddTraits(range == value ? .isSelected : [])
+@@ -507,7 +524,7 @@ struct UnrotProgressView: View {
+             Chart {
+                 ForEach(points, id: \.date) { point in
+                     if let minutes = point.minutes {
+-                        BarMark(x: .value("Day", point.date, unit: .day), y: .value("Minutes", minutes))
++                        BarMark(x: .value(lang("Day", de: "Tag"), point.date, unit: .day), y: .value(lang("Minutes", de: "Minuten"), minutes))
+                             .foregroundStyle(LinearGradient(colors: [UPalette.goldLight, Color(red: 0.788, green: 0.553, blue: 0.133)],
+                                                             startPoint: .top, endPoint: .bottom))
+                             .cornerRadius(range == .week ? 7 : 3)
+@@ -515,7 +532,7 @@ struct UnrotProgressView: View {
+                     }
+                 }
+                 if before > 0 {
+-                    RuleMark(y: .value("Before", before))
++                    RuleMark(y: .value(lang("Before", de: "Vorher"), before))
+                         .foregroundStyle(Color.white.opacity(0.7))
+                         .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                         .annotation(position: .bottom, alignment: .trailing, spacing: 3) {
+@@ -768,13 +785,13 @@ struct FeedChartDescriptor: AXChartDescriptorRepresentable {
+ 
+     func makeChartDescriptor() -> AXChartDescriptor {
+         let measured = points.compactMap { p in p.minutes.map { (p.date, $0) } }
+-        let x = AXCategoricalDataAxisDescriptor(title: "Day",
++        let x = AXCategoricalDataAxisDescriptor(title: lang("Day", de: "Tag"),
+             categoryOrder: measured.map { $0.0.formatted(.dateTime.weekday(.abbreviated).day()) })
+-        let y = AXNumericDataAxisDescriptor(title: "Minutes", range: 0...Double(max(60, measured.map(\.1).max() ?? 0)),
+-                                            gridlinePositions: []) { "\(Int($0)) min" }
+-        let series = AXDataSeriesDescriptor(name: "Feed time", isContinuous: false,
++        let y = AXNumericDataAxisDescriptor(title: lang("Minutes", de: "Minuten"), range: 0...Double(max(60, measured.map(\.1).max() ?? 0)),
++                                            gridlinePositions: []) { lang("\(Int($0)) min", de: "\(Int($0)) Min.") }
++        let series = AXDataSeriesDescriptor(name: lang("Feed time", de: "Feed-Zeit"), isContinuous: false,
+             dataPoints: measured.map { .init(x: $0.0.formatted(.dateTime.weekday(.abbreviated).day()), y: Double($0.1)) })
+-        return AXChartDescriptor(title: "Feed time", summary: nil, xAxis: x, yAxis: y, additionalAxes: [], series: [series])
++        return AXChartDescriptor(title: lang("Feed time", de: "Feed-Zeit"), summary: nil, xAxis: x, yAxis: y, additionalAxes: [], series: [series])
+     }
+ }
+ 
+diff --git a/ios/Unrot/UnrotRootView.swift b/ios/Unrot/UnrotRootView.swift
+index afe4c829..4d91dbc6 100644
+--- a/ios/Unrot/UnrotRootView.swift
++++ b/ios/Unrot/UnrotRootView.swift
+@@ -14,15 +14,24 @@ struct UnrotRootView: View {
+     @StateObject private var usage = AppUsageController()
+     @StateObject private var vault = PasscodeVaultController()
+     @StateObject private var lockDevice = LockConfirmationDevice()
++    /// The hard paywall's answer (UnlureGate): observed so a purchase, a lapse or
++    /// a trial's end flips the whole app between itself and the lock screen.
++    @ObservedObject private var plus = UnrotPlusStore.shared
+     @Environment(\.scenePhase) private var scenePhase
++    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+     @AppStorage(MobileProtectionPolicy.lockAttestationKey) private var lockAttestationData = Data()
+ 
+     /// Four tabs (app v2): Shield and Rules are one tab, Protect.
+     enum Tab: Int, CaseIterable { case home, progress, protect, you }
+-    enum Sheet: String, Identifiable { case checkIn, hard, instead, notes, focus, more, info, rule, lock, recap, helpNow, note; var id: String { rawValue } }
++    enum Sheet: String, Identifiable { case checkIn, hard, instead, notes, focus, more, info, rule, lock, recap, helpNow, note, lines; var id: String { rawValue } }
+ 
+     @State private var tab: Tab = .home
+     @State private var sheet: Sheet?
++    /// The kind a new rule starts from when it is opened from a tile on Protect.
++    @State private var ruleStart: AppUsageConfiguration.Mode?
++    #if DEBUG
++    @State private var debugPage = false
++    #endif
+     @State private var breathing = false
+     #if DEBUG
+     /// Screenshots: `-unrot-canfocus` shows the Focus picker without chosen apps.
+@@ -84,7 +93,12 @@ struct UnrotRootView: View {
+     var body: some View {
+         Group {
+             if store.onboarded {
+-                main
++                // The hard paywall: without Unlimited the app is the lock screen.
++                if UnlureGate.locked(plus: plus) {
++                    UnlureLockScreen(minutesADay: store.answers.beforeMinutes)
++                } else {
++                    main
++                }
+             } else {
+                 UnrotOnboarding(store: store, protection: protection, usage: usage)
+             }
+@@ -169,6 +183,22 @@ struct UnrotRootView: View {
+                 }
+             }
+         }
++        #if DEBUG
++        // Screenshots: `-unrot-web-only` and `-unrot-every-check` open those Protect pages full screen.
++        .fullScreenCover(isPresented: $debugPage) {
++            NavigationStack {
++                Group {
++                    if ProcessInfo.processInfo.arguments.contains("-unrot-web-only") {
++                        UnrotWebOnlyView()
++                    } else {
++                        UnrotEveryCheck(protection: protection, usage: usage, vault: vault, lockDevice: lockDevice)
++                    }
++                }
++                .environment(\.uTones, tones)
++            }
++            .preferredColorScheme(.dark)
++        }
++        #endif
+         .onOpenURL { url in
+             guard let link = UnrotLink(url: url), store.onboarded else { return }
+             sheet = nil
+@@ -180,6 +210,10 @@ struct UnrotRootView: View {
+             case .focus: tab = .home; openFocus()
+             case .help: tab = .home; openHelpNow()
+             case .closed: tab = .home; closedPage = true
++            case .lines:
++                // The "From a book" widget: the list, opened on the line the widget showed.
++                UnrotLinesStore.shared.openOnce = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "id" }?.value
++                tab = .home; sheet = .lines
+             }
+         }
+         .onAppear {
+@@ -191,7 +225,7 @@ struct UnrotRootView: View {
+             // (UnrotStore.applyFocusLaunchArguments seeds the session, the week and two presets).
+             if let i = args.firstIndex(of: "-unrot-focus"), args.indices.contains(i + 1) {
+                 switch args[i + 1] {
+-                case "pick": focusScreen = .pick
++                case "pick", "pickLong": focusScreen = .pick
+                 case "breath": focusScreen = .breath
+                 case "firm": focusScreen = .firm
+                 case "emergency": focusScreen = .emergency
+@@ -207,6 +241,10 @@ struct UnrotRootView: View {
+                 treeMoment = nil
+                 focusOpen = true
+             }
++            // `-unrot-rule pause|dailyBudget|always|quietHours`: the kind `-unrot-open rule` starts from.
++            if let i = args.firstIndex(of: "-unrot-rule"), args.indices.contains(i + 1) {
++                ruleStart = AppUsageConfiguration.Mode(rawValue: args[i + 1])
++            }
+             if let i = args.firstIndex(of: "-unrot-open"), args.indices.contains(i + 1) {
+                 if args[i + 1] == "closed" {
+                     closedPage = true
+@@ -271,6 +309,9 @@ struct UnrotRootView: View {
+                 default: break
+                 }
+             }
++            if args.contains("-unrot-web-only") || args.contains("-unrot-every-check") {
++                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { debugPage = true }
++            }
+             if let i = args.firstIndex(of: "-unrot-tab"), args.indices.contains(i + 1),
+                let next = ["home": Tab.home, "today": .home, "forest": .progress, "progress": .progress,
+                            "protect": .protect, "shield": .protect, "rules": .protect, "you": .you][args[i + 1]] {
+@@ -286,6 +327,8 @@ struct UnrotRootView: View {
+             UnlureRemotePaywall.configureIfNeeded()
+             await UnrotPlusStore.shared.refresh()
+         }
++        // A purchase or a lapse flips Safari's rules as well (UnlureBlockingLicense): reload at once.
++        .onChange(of: plus.active) { _ in Task { await protection.reloadSafari() } }
+         .onChange(of: protection.checkedAt) { _ in
+             usage.refresh(trustedNow: protection.trustedNow)
+             // A gold ring day: the three counted panes were closed every time Unrot looked.
+@@ -304,13 +347,16 @@ struct UnrotRootView: View {
+         .onChange(of: store.brokenAt) { _ in publishWidget() }
+         .onChange(of: store.water.total) { _ in publishWidget() }
+         .onChange(of: scenePhase) { phase in if phase == .background { publishWidget() } }
++        // The quiet forest plays while Unlure is in front, setup included (UnlureForestSound.swift).
++        .onChange(of: scenePhase) { phase in UnlureForestSound.shared.setFront(phase == .active) }
++        .onAppear { UnlureForestSound.shared.setFront(scenePhase == .active) }
+     }
+ 
+     // MARK: - Main
+ 
+     private var main: some View {
+         ZStack(alignment: .bottom) {
+-            tones.cv.ignoresSafeArea().animation(.easeInOut(duration: 0.45), value: tab)
++            tones.cv.ignoresSafeArea().animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: tab)
+             TabView(selection: $tab) {
+                 NavigationStack { home.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.home)
+                 NavigationStack { progress.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.progress)
+@@ -414,10 +460,10 @@ struct UnrotRootView: View {
+             Button { sheet = .hard } label: {
+                 Text("u.td.hard").font(.system(size: 14, weight: .semibold)).foregroundStyle(tones.mut)
+                     .lineLimit(1).minimumScaleFactor(0.8)
+-                    .padding(.horizontal, 18).frame(minHeight: 40)
++                    .padding(.horizontal, 18).frame(minHeight: 44)
+                     .contentShape(Capsule())
+             }
+-            .buttonStyle(.plain)
++            .buttonStyle(UPressStyle())
+         }
+         .padding(.horizontal, 18)
+         .frame(maxWidth: 560)
+@@ -464,8 +510,8 @@ struct UnrotRootView: View {
+ 
+     private var home: some View {
+         UnrotHomeView(store: store, shield: facts, now: protection.now,
+-                      onShield: { tab = .protect }, onTool: open, onInfo: { sheet = .info },
+-                      onRecap: { sheet = .recap }, onProgress: { tab = .progress },
++                      onShield: { selectTab(.protect) }, onTool: open, onInfo: { sheet = .info },
++                      onRecap: { sheet = .recap }, onProgress: { selectTab(.progress) },
+                       onBroke: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { treeMoment = store.driedMoment() } },
+                       onMore: { sheet = .more },
+                       onFire: { fireQuick = true },
+@@ -483,7 +529,7 @@ struct UnrotRootView: View {
+     private var protect: some View {
+         UnrotProtectPage(store: store, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice,
+                          facts: facts, triesThisWeek: store.triesThisWeek(protection.now),
+-                         onRule: { sheet = .rule }, onFocus: { openFocus() })
++                         onRule: { kind in ruleStart = kind; sheet = .rule }, onFocus: { openFocus() })
+             .background(tones.cv.ignoresSafeArea())
+     }
+ 
+@@ -496,8 +542,9 @@ struct UnrotRootView: View {
+ 
+     private var you: some View {
+         UnrotYouView(store: store, protection: protection, usage: usage, vault: vault,
+-                     lockDevice: lockDevice, language: $language, onTool: open, onHome: { tab = .home },
+-                     onProtect: { tab = .protect }, onMore: { sheet = .more })
++                     lockDevice: lockDevice, language: $language, onTool: open, onHome: { selectTab(.home) },
++                     onProtect: { selectTab(.protect) }, onForest: { selectTab(.progress) },
++                     onPreviewClosed: { closedPage = true })
+             .background(tones.cv.ignoresSafeArea())
+     }
+ 
+@@ -509,11 +556,12 @@ struct UnrotRootView: View {
+                 ForEach(Tab.allCases, id: \.self) { item in
+                     Button {
+                         if tab != item { UISelectionFeedbackGenerator().selectionChanged() }
+-                        tab = item
++                        selectTab(item)
+                     } label: {
+                         VStack(spacing: 1) {
+                             Image(icon(item)).resizable().scaledToFit().frame(width: 26, height: 26)
+                                 .saturation(tab == item ? 1 : 0.15).opacity(tab == item ? 1 : 0.7)
++                                .offset(y: tab == item && !reduceMotion ? -1 : 0)
+                                 .accessibilityHidden(true)
+                             Text(uKey("u.tab.", ["home", "progress", "protect", "you"][item.rawValue]))
+                                 .font(.system(size: 10.5, weight: .semibold))
+@@ -523,8 +571,9 @@ struct UnrotRootView: View {
+                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                         .background(tab == item ? Color.white.opacity(0.12) : .clear, in: Capsule())
+                         .contentShape(Capsule())
++                        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: tab)
+                     }
+-                    .buttonStyle(.plain)
++                    .buttonStyle(UPressStyle())
+                     .accessibilityAddTraits(tab == item ? [.isSelected, .isButton] : .isButton)
+                     .cpTourSpot(item == .protect ? 2 : nil)
+                 }
+@@ -553,6 +602,16 @@ struct UnrotRootView: View {
+         .padding(.bottom, 2)
+     }
+ 
++    /// One restrained transition for the dock and every in-app link to another place.
++    private func selectTab(_ next: Tab) {
++        guard tab != next else { return }
++        if reduceMotion {
++            tab = next
++        } else {
++            withAnimation(.easeOut(duration: 0.22)) { tab = next }
++        }
++    }
++
+     private func icon(_ tab: Tab) -> String { ["obj_sun", "obj_sprout", "obj_shield", "obj_people"][tab.rawValue] }
+ 
+     // MARK: - Tools and sheets
+@@ -567,6 +626,7 @@ struct UnrotRootView: View {
+         case .hardMoment: sheet = .hard
+         case .rules: sheet = .rule
+         case .lock: sheet = .lock
++        case .lines: sheet = .lines
+         }
+     }
+ 
+@@ -589,6 +649,7 @@ struct UnrotRootView: View {
+             UnrotInsteadSheet(store: store, canClose: usage.configuration != nil,
+                               onChooseApps: { sheet = .rule }) { startFocus(minutes: 15) }
+         case .notes: UnrotNotesSheet(store: store, startDay: notesStart)
++        case .lines: UnrotLinesSheet()
+         case .focus:
+             // Focus is full screen now (UnrotFocusView.swift): any older route here hands over to it.
+             Color.clear.onAppear {
+@@ -596,9 +657,9 @@ struct UnrotRootView: View {
+                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { openFocus() }
+             }
+         case .more:
+-            UnrotMoreSheet { tool in
++            UnrotMoreSheet(onHelpNow: { openHelpNow() }) { tool in
+                 // App rules live on Protect: land there, with the rule editor open.
+-                if tool == .rules { tab = .protect; sheet = .rule } else { open(tool) }
++                if tool == .rules { selectTab(.protect); sheet = .rule } else { open(tool) }
+             }
+         case .info: UnrotGivenBackInfo(store: store)
+         case .helpNow:
+@@ -611,7 +672,12 @@ struct UnrotRootView: View {
+ 
+         case .recap:
+             if let recap = store.recap(now: protection.now) {
+-                UnrotWeekRecapSheet(recap: recap) { store.markRecapSeen(recap.weekKey) }
++                UnrotWeekRecapSheet(recap: recap, forest: store.forest(now: protection.now),
++                                    notes: recap.days.compactMap { UnrotFormat.date(fromKey: $0) }.reduce(0) { $0 + store.notes(on: $1).count },
++                                    onPlan: { plan in
++                                        // The plan opens the real thing: the rule editor (quiet hours) or the lock.
++                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sheet = plan == .quiet ? .rule : .lock }
++                                    }) { store.markRecapSeen(recap.weekKey) }
+             }
+         case .lock:
+             NavigationStack {
+@@ -622,12 +688,10 @@ struct UnrotRootView: View {
+             }
+             .preferredColorScheme(.dark)
+         case .rule:
++            // Unlure's own editor (UnrotSheets.swift); Hisn keeps the shared one.
+             NavigationStack {
+-                RuleEditorView(protection: protection, usage: usage, guardMode: false)
++                UnrotRuleEditor(protection: protection, usage: usage, initialMode: ruleStart)
+             }
+-            // The rule kinds as Unlure's painted objects, never line symbols.
+-            .environment(\.hnArt, ["pause.circle": "obj_pause", "hand.raised": "obj_hand",
+-                                    "hourglass": "obj_hourglass", "moon.stars": "obj_moon"])
+             .preferredColorScheme(.dark)
+         }
+     }
+@@ -850,7 +914,7 @@ enum UnrotScreenTime {
+         #if targetEnvironment(simulator)
+         return false
+         #else
+-        let shield = focusStore.shield
++        let store = focusStore
+         switch run.plan.closes {
+         case .feeds:
+             guard let feeds, !(feeds.applicationTokens.isEmpty && feeds.categoryTokens.isEmpty) else { return false }
+@@ -861,9 +925,9 @@ enum UnrotScreenTime {
+             shieldSelection(list)
+         case .all:
+             let basics = UnrotFocusApps.basics
+-            shield.applications = nil
+-            shield.applicationCategories = .all(except: basics.applicationTokens)
+-            shield.webDomainCategories = .all(except: basics.webDomainTokens)
++            store.shield.applications = nil
++            store.shield.applicationCategories = .all(except: basics.applicationTokens)
++            store.shield.webDomainCategories = .all(except: basics.webDomainTokens)
+         }
+         guard schedule(run) else {
+             focusStore.clearAllSettings()
+@@ -885,10 +949,10 @@ enum UnrotScreenTime {
+ 
+     #if !targetEnvironment(simulator)
+     private static func shieldSelection(_ selection: FamilyActivitySelection) {
+-        let shield = focusStore.shield
+-        shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
+-        shield.applicationCategories = selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
+-        shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
++        let store = focusStore
++        store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
++        store.shield.applicationCategories = selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
++        store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
+     }
+ 
+     private static func schedule(_ run: FocusRun) -> Bool {
+diff --git a/ios/Unrot/UnrotWood.swift b/ios/Unrot/UnrotWood.swift
+index be4a2840..a4ad0d26 100644
+--- a/ios/Unrot/UnrotWood.swift
++++ b/ios/Unrot/UnrotWood.swift
+@@ -55,13 +55,18 @@ struct WoodDay: Equatable {
+ /// Week, month or all time. The chosen one is gold.
+ struct ProgressRangeSwitch: View {
+     @Binding var range: Int
++    /// Plus locks: whether a range carries the key; tapping it calls `onKey` instead of switching.
++    var keyed: (Int) -> Bool = { _ in false }
++    var onKey: (Int) -> Void = { _ in }
+ 
+     var body: some View {
+         HStack(spacing: 0) {
+             ForEach(0..<3, id: \.self) { index in
+                 let on = index == range
++                let key = keyed(index)
+                 Button {
+                     guard !on else { return }
++                    if key { onKey(index); return }
+                     UISelectionFeedbackGenerator().selectionChanged()
+                     range = index
+                 } label: {
+@@ -77,6 +82,9 @@ struct ProgressRangeSwitch: View {
+                             }
+                         }
+                         .contentShape(Rectangle())
++                        .overlay(alignment: .topTrailing) {
++                            if key { PlusKeyBadge(size: 22).offset(x: 2, y: -9) }
++                        }
+                 }
+                 .buttonStyle(.plain)
+                 .accessibilityAddTraits(on ? [.isSelected] : [])

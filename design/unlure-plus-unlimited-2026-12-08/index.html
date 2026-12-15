@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unlure Plus, unlimited</title>
+<meta name="claude:search" content="A proposal page for what the paid tier of the Unlure app should unlock. Seven dark phone mockups show where Plus appears on Today, Focus, Protect, Forest, a small lock sheet and the paywall, with a free week offered on the paywall and reminders for people who skip, followed by a table of every app feature marked Free or Plus with a switch between a small and a bigger free part and a short list of open decisions. Also called a freemium map or feature gating plan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--page:#09090a;--card:#141415;--stone:#1b1b1d;--ink:#f3ead8;--ink2:rgba(243,234,216,.74);--ink3:rgba(243,234,216,.52);--gold:#e7c684;--gold2:#efd6a0;--goldInk:#1c1404;--edge:rgba(255,240,210,.09);--green:#9fc98a;--ember:#d98b6a;--serif:Fraunces,"Iowan Old Style",Georgia,serif;--sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--page);color:var(--ink)}
+body{font:16px/1.5 var(--sans);overflow-x:clip}
+.band{padding:clamp(26px,4vw,52px) max(4vw,16px)}
+.wrap{max-width:1280px;margin:0 auto}
+h1{font:400 clamp(34px,4.6vw,54px)/1.04 var(--serif);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1 em,h2 em{font-style:italic;color:var(--gold2)}
+h2{font:400 clamp(26px,3vw,34px)/1.1 var(--serif);margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--ink2);max-width:60ch;margin:14px 0 0}
+.sub{color:var(--ink3);margin:0 0 22px;font-size:15px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:26px;max-width:760px}
+.fact{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px 16px}
+.fact b{display:block;font:400 34px/1.05 var(--serif);color:var(--gold2)}
+.fact span{font-size:13.5px;color:var(--ink2)}
+/* phones */
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:34px 22px}
+.arm h3{margin:0 0 2px;font:500 16px/1.25 var(--sans)}
+.arm p{margin:0 0 12px;font-size:13.5px;color:var(--ink3);min-height:2.9em}
+.ph{position:relative;width:100%;max-width:300px;aspect-ratio:300/640;border-radius:42px;background:#050505;padding:8px;box-shadow:0 0 0 1px #2a2826,0 30px 60px -30px #000,inset 0 0 0 2px #1d1c1a}
+.scr{position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;background:radial-gradient(120% 55% at 50% -8%,rgba(231,198,132,.13),transparent 60%),var(--page);padding:34px 14px 12px;display:flex;flex-direction:column;font-size:12px}
+.sb{position:absolute;top:0;left:0;right:0;height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font:600 11px var(--sans)}
+.tt{font:400 22px/1.1 var(--serif);text-align:center;margin:6px 0 0}
+.tt.l{text-align:left}
+.st{color:var(--ink3);text-align:center;font-size:11.5px;margin-top:3px}
+.lab{font:500 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);margin:13px 2px 6px}
+.chips{display:flex;gap:6px}
+.chip{flex:1;position:relative;background:var(--stone);border:1px solid var(--edge);border-radius:13px;padding:9px 4px;text-align:center;font-weight:500;font-size:12px;white-space:nowrap}
+.chip.on{border-color:rgba(231,198,132,.7);color:var(--gold2);background:rgba(231,198,132,.08)}
+.chip.k{color:var(--ink2)}
+.k::after,.key{content:"";display:inline-block;flex:none;width:26px;height:26px;border-radius:50%;background:#1d1a14 url(art/b_key.png) center/80% no-repeat;border:1px solid rgba(231,198,132,.55);box-shadow:0 0 8px rgba(231,198,132,.25);vertical-align:-6px;margin-left:3px}
+.li .key{margin-left:auto}
+.chip.k::after{position:absolute;top:-9px;right:-5px;margin:0;width:20px;height:20px}
+.cta{margin-top:auto;background:linear-gradient(#f0d9a6,#d9b672);color:var(--goldInk);border-radius:22px;padding:12px;text-align:center;font-weight:600;font-size:14px}
+.ghost{text-align:center;color:var(--ink2);font-weight:500;padding:9px 0 2px;font-size:12.5px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:10px 12px}
+.li{display:flex;align-items:center;gap:10px;padding:7px 0}
+.li+.li{border-top:1px solid var(--edge)}
+.li img{width:30px;height:30px;object-fit:contain;flex:none}
+.li b{font-weight:500;display:block;font-size:12.5px}
+.li small{color:var(--ink3);font-size:11px}
+.li .r{margin-left:auto;color:var(--ink3);font-size:11px;white-space:nowrap}
+.dock{display:flex;justify-content:space-around;margin:8px -4px 0;padding-top:8px;border-top:1px solid var(--edge);font-size:10.5px;color:var(--ink3)}
+.dock b{color:var(--gold2);font-weight:600}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.tool{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:7px 2px 6px;text-align:center;font-size:10.5px;color:var(--ink2)}
+.tool img{width:30px;height:30px;object-fit:contain;display:block;margin:0 auto 2px}
+.jar{display:block;height:47%;margin:4px auto 0;object-fit:contain}
+.bars{display:flex;align-items:flex-end;gap:6px;height:74px;margin-top:8px}
+.bars i{flex:1;background:linear-gradient(var(--gold2),rgba(231,198,132,.25));border-radius:5px 5px 2px 2px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#161617;border-radius:26px 26px 34px 34px;border-top:1px solid var(--edge);padding:16px 16px 14px;text-align:center}
+.sheet img{width:62px;height:62px;object-fit:contain}
+.plan{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--edge);border-radius:14px;padding:8px 12px;margin-top:6px;background:var(--stone)}
+.plan.on{border-color:rgba(231,198,132,.7);background:rgba(231,198,132,.08)}
+.plan small{color:var(--ink3);display:block;font-size:10.5px}
+.coming{display:flex;gap:8px;align-items:center;justify-content:center;color:var(--ink2);font-size:10.5px;margin:8px 0 2px}
+.coming span{background:rgba(231,198,132,.14);color:var(--gold2);border-radius:6px;padding:2px 6px;font-weight:600;letter-spacing:.08em;font-size:9.5px}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+.tw{overflow-x:auto;border:1px solid var(--edge);border-radius:18px;background:var(--card)}
+th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--edge);vertical-align:top}
+thead th{border:0;font:500 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+tr.g td{background:rgba(231,198,132,.05);font:400 19px var(--serif);color:var(--gold2)}
+td:first-child{font-weight:500;white-space:nowrap}
+td.p{color:var(--gold2)}
+td.f{color:var(--ink2)}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500;white-space:nowrap}
+.tag.b{background:rgba(159,201,138,.14);color:var(--green)}
+.tag.n{background:rgba(231,198,132,.14);color:var(--gold2)}
+.tag.w{background:rgba(217,139,106,.16);color:var(--ember)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.box{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:18px 20px}
+.box h3{margin:0 0 8px;font:400 21px var(--serif);color:var(--gold2)}
+.box ul,.box ol{margin:0;padding-left:20px;color:var(--ink2)}
+.box li{margin:6px 0}
+.box li b{color:var(--ink);font-weight:500}
+.sw{display:inline-flex;background:var(--card);border:1px solid var(--edge);border-radius:999px;padding:4px;margin:0 0 16px}
+.sw button{font:500 14px var(--sans);color:var(--ink2);background:none;border:0;border-radius:999px;padding:8px 18px;cursor:pointer}
+.sw button[aria-pressed=true]{background:var(--gold);color:var(--goldInk)}
+.sw button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 30px}
+.day{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px 16px}
+.day b{display:block;font:400 21px var(--serif);color:var(--gold2)}
+.day span{font-size:14px;color:var(--ink2)}
+@media(max-width:640px){.days,.facts{grid-template-columns:1fr}}
+.used{color:var(--ember);font-size:11px;text-align:center;margin-top:8px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0 0 22px}
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:22px 0 0}
+.mv{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:16px 18px}
+.mv i{font:400 15px var(--serif);color:var(--gold);font-style:normal}
+.mv b{display:block;font:500 16.5px/1.3 var(--sans);margin:2px 0 6px}
+.mv p{margin:0;font-size:14px;color:var(--ink2)}
+.mv p+p{margin-top:6px;color:var(--ink3);font-size:13px}
+.src{font-size:13px;color:var(--ink3);margin:18px 0 0}
+.src a{color:var(--ink2)}
+.len{display:flex;align-items:center;justify-content:space-between;background:var(--stone);border:1px solid rgba(231,198,132,.7);border-radius:16px;padding:6px 8px;margin-top:6px}
+.len span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--edge);font-size:18px;color:var(--ink2)}
+.len b{font:400 24px var(--serif);color:var(--gold2)}
+.len b small{font:500 11px var(--sans);color:var(--ink3);margin-left:4px}
+.ring{position:relative;width:62%;aspect-ratio:1;margin:6px auto 0}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.ring img{position:absolute;inset:17%;width:66%;height:66%;object-fit:contain;border-radius:50%}
+.ring .k60{position:absolute;left:50%;bottom:-5px;width:18px;height:18px;transform:translateX(-50%);background:url(art/3d_key.webp) center/contain no-repeat}
+.pw .li{padding:5px 0}.pw .li img{width:36px;height:36px;filter:drop-shadow(0 5px 5px rgba(0,0,0,.55)) drop-shadow(0 0 9px rgba(231,198,132,.22))}
+.gift{position:relative;display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;border-radius:18px;border:1px solid rgba(231,198,132,.45);background:radial-gradient(90% 140% at 0% 50%,rgba(231,198,132,.2),transparent 62%),var(--card)}
+.gift img{width:46px;height:46px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(231,198,132,.3))}
+.gift b{display:block;font:400 15px/1.2 var(--serif)}
+.gift small{color:var(--ink3);font-size:11px}
+.gift .go{margin-left:auto;background:linear-gradient(#f0d9a6,#d9b672);color:var(--goldInk);font-weight:600;font-size:11.5px;border-radius:999px;padding:6px 12px}
+.gift .x2{position:absolute;top:-8px;right:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--stone);border:1px solid var(--edge);color:var(--ink3);font-size:10px}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>Unlure Plus, made <em>unlimited.</em></h1>
+  <p class="lede">I went through Today, Forest, Protect, You and everything behind them. Today Plus opens one thing: a fourth app rule. New line: the paywall offers a free week with a card. Skip it and a small part stays free, with calm reminders.</p>
+  <div class="facts">
+    <div class="fact"><b>1 → 9</b><span>things Plus opens</span></div>
+    <div class="fact"><b>7</b><span>days free with a card, or skip to Free</span></div>
+    <div class="fact"><b>0</b><span>locks on adult blocking or Help now</span></div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>A part free, <em>then Plus</em></h2>
+  <p class="sub">Ask once, clearly. Whoever skips still gets the app, and is reminded.</p>
+  <div class="days">
+    <div class="day"><b>End of setup</b><span>The paywall: 7 days free, card asked.</span></div>
+    <div class="day"><b>If they skip</b><span>"Continue with Free" always works. The free part starts.</span></div>
+    <div class="day"><b>After</b><span>Reminders: keys, a weekly card, the Sunday line.</span></div>
+  </div>
+  <h2>Where Plus <em>shows up</em></h2>
+  <p class="sub">A small brass key marks a Plus thing. Tapping it opens one short sheet. No banners, no countdowns. Phones show the smaller free part.</p>
+  <div class="row">
+
+    <div class="arm"><h3>1 · Today</h3><p>Stays clean. Nothing on the home page is locked.</p>
+      <div class="ph"><div class="scr"><div class="sb"><span>9:41</span><span>Protected</span></div>
+        <div class="st" style="margin-top:4px">Tuesday 8 December · 23 days</div>
+        <div class="tt">Growing</div><div class="st">Young oak · full tree at 6 pm</div>
+        <img class="jar" src="art/glass_sprout.webp" alt="Today's tree under a glass jar">
+        <div class="tools">
+          <div class="tool"><img src="art/3d_wave.webp" alt="">Breathe</div>
+          <div class="tool"><img src="art/3d_target.webp" alt="">Focus</div>
+          <div class="tool"><img src="art/notebook.webp" alt="">Note</div>
+          <div class="tool"><img src="art/sun.webp" alt="">More</div>
+        </div>
+        <div class="cta" style="margin-top:10px">Help now</div>
+        <div class="ghost">Had a hard moment</div>
+        <div class="dock"><b>Today</b><span>Forest</span><span>Protect</span><span>You</span></div>
+      </div></div></div>
+
+    <div class="arm"><h3>2 · Focus</h3><p>Drag the bead round the jar to set any length. The part past 60 minutes opens with the key.</p>
+      <div class="ph"><div class="scr"><div class="sb"><span>9:41</span><span></span></div>
+        <div class="tt l">New focus</div>
+        <div class="ring">
+          <svg viewBox="0 0 180 180" role="img" aria-label="Length dial set to 40 minutes">
+            <circle cx="90" cy="90" r="74" fill="none" stroke="rgba(255,240,210,.14)" stroke-width="6" stroke-dasharray="232.5 232.5" transform="rotate(-90 90 90)"/>
+            <circle cx="90" cy="90" r="74" fill="none" stroke="rgba(231,198,132,.35)" stroke-width="3" stroke-dasharray="3 7" stroke-dashoffset="-232.5" pathLength="465" transform="rotate(-90 90 90)" style="stroke-dasharray:3 7"/>
+            <circle cx="90" cy="90" r="74" fill="none" stroke="#e7c684" stroke-width="6" stroke-linecap="round" stroke-dasharray="155 310" transform="rotate(-90 90 90)"/>
+            <circle cx="154.1" cy="127" r="9" fill="#efd6a0" stroke="#1c1404" stroke-width="2"/>
+          </svg>
+          <img src="art/glass_sprout.webp" alt="">
+          <span class="k60"></span>
+        </div>
+        <div class="tt" style="margin-top:16px">40 <span style="font:500 13px var(--sans);color:var(--ink3)">min</span></div>
+        <div class="st">Ends at 10:21</div>
+        <div class="chips" style="margin-top:10px"><div class="chip">25</div><div class="chip">50</div><div class="chip k">90</div><div class="chip k">∞ Open</div></div>
+        <div class="card" style="margin-top:8px;padding:2px 12px">
+          <div class="li"><div><b>Closes</b></div><span class="r">Feeds ›</span></div>
+          <div class="li"><div><b>To leave</b></div><span class="r">Gentle ›</span></div>
+          <div class="li"><div><b>Sound</b></div><span class="r">Off ›</span></div>
+        </div>
+        <div class="cta">Start 40 minutes</div>
+        <div class="st" style="margin-top:6px">Today's focus</div>
+      </div></div></div>
+
+    <div class="arm"><h3>3 · Protect</h3><p>Adult blocking and the lock: no keys, ever. One app rule and quiet hours come with the app.</p>
+      <div class="ph"><div class="scr"><div class="sb"><span>9:41</span><span></span></div>
+        <div class="tt l">Your feeds</div>
+        <div class="card" style="margin-top:10px">
+          <div class="li"><img src="art/3d_hourglass.webp" alt=""><div><b>Instagram</b><small>Wait 15 s</small></div><span class="r">On</span></div>
+          <div class="li"><img src="art/3d_hourglass.webp" alt="" style="opacity:.45"><div><b>TikTok</b><small>30 min a day · resting</small></div><span class="key"></span></div>
+          <div class="li"><img src="art/3d_key.webp" alt=""><div><b>New rule</b><small>Opens with the key</small></div></div>
+        </div>
+        <div class="card" style="margin-top:8px">
+          <div class="li"><img src="art/3d_moon.webp" alt=""><div><b>Quiet hours</b><small>22:00 to 06:30</small></div><span class="r">On</span></div>
+          <div class="li"><img src="art/3d_moon.webp" alt="" style="opacity:.45"><div><b>Work hours</b><small>A second schedule</small></div><span class="key"></span></div>
+        </div>
+        <div class="card" style="margin-top:8px">
+          <div class="li"><img src="art/3d_shield.webp" alt=""><div><b>Adult content</b><small>3 of 3 closed</small></div><span class="r">On</span></div>
+        </div>
+        <div class="dock" style="margin-top:auto"><span>Today</span><span>Forest</span><b>Protect</b><span>You</span></div>
+      </div></div></div>
+
+    <div class="arm"><h3>4 · Forest</h3><p>Free: your trees, the oak, this week. Plus: every seed, all history, the report.</p>
+      <div class="ph"><div class="scr"><div class="sb"><span>9:41</span><span></span></div>
+        <div class="tt l">A grove</div><div class="st" style="text-align:left">34 trees · 41 h given back</div>
+        <div class="chips" style="margin-top:12px"><div class="chip on">Week</div><div class="chip k">Month</div><div class="chip k">All</div></div>
+        <div class="card" style="margin-top:8px"><small style="color:var(--ink3)">Given back this week</small>
+          <div class="bars"><i style="height:40%"></i><i style="height:62%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:48%"></i><i style="height:90%"></i><i style="height:70%"></i></div></div>
+        <div class="card" style="margin-top:8px">
+          <div class="li"><img src="art/sprout.webp" alt=""><div><b>Seed box</b><small>Oak is free · 5 more</small></div><span class="key"></span></div>
+          <div class="li"><img src="art/chart.webp" alt=""><div><b>This is your day</b><small>Hour by hour</small></div><span class="key"></span></div>
+          <div class="li"><img src="art/3d_bell.webp" alt=""><div><b>Sunday report</b><small>Your week, in one look</small></div><span class="key"></span></div>
+          <div class="li"><img src="art/3d_book.webp" alt=""><div><b>From books</b><small>Today's line is free</small></div><span class="key"></span></div>
+        </div>
+        <div class="dock" style="margin-top:auto"><span>Today</span><b>Forest</b><span>Protect</span><span>You</span></div>
+      </div></div></div>
+
+    <div class="arm"><h3>5 · The reminder</h3><p>On Free, one slim card on Today, once a week. It can be closed. Never beside Help now.</p>
+      <div class="ph"><div class="scr"><div class="sb"><span>9:41</span><span>Protected</span></div>
+        <div class="st" style="margin-top:4px">Sunday 13 December · 28 days</div>
+        <div class="tt">Full tree</div>
+        <img class="jar" src="art/glass_sprout.webp" alt="Today's tree under a glass jar" style="height:30%">
+        <div class="gift">
+          <img src="art/b_gift.png" alt="">
+          <div><b>Your free week</b><small>All open, 7 days</small></div>
+          <span class="go">Open</span><span class="x2">✕</span>
+        </div>
+        <div class="tools">
+          <div class="tool"><img src="art/3d_wave.webp" alt="">Breathe</div>
+          <div class="tool"><img src="art/3d_target.webp" alt="">Focus</div>
+          <div class="tool"><img src="art/notebook.webp" alt="">Note</div>
+          <div class="tool"><img src="art/sun.webp" alt="">More</div>
+        </div>
+        <div class="cta" style="margin-top:10px">Help now</div>
+        <div class="ghost">Had a hard moment</div>
+        <div class="dock"><b>Today</b><span>Forest</span><span>Protect</span><span>You</span></div>
+      </div></div></div>
+
+    <div class="arm"><h3>6 · The key sheet</h3><p>What a tap on a key opens. It says when the free part comes back. Never inside Help now or a hard moment.</p>
+      <div class="ph"><div class="scr"><div class="sb"><span>9:41</span><span></span></div>
+        <div class="tt l">New focus</div>
+        <div class="lab">Length</div>
+        <div class="chips"><div class="chip">25</div><div class="chip">50</div><div class="chip k">90</div><div class="chip k">∞ Open</div></div>
+        <div class="len"><span>−</span><b>40<small>min</small></b><span>+</span></div>
+        <div class="dim"></div>
+        <div class="sheet"><img src="art/infinity.webp" alt="">
+          <div class="tt" style="font-size:20px">Focus again with Plus</div>
+          <div class="st">Today's free focus is done. Tomorrow brings another.</div>
+          <div class="cta" style="margin-top:14px">Try 7 days free</div>
+          <div class="ghost">Not now</div></div>
+      </div></div></div>
+
+    <div class="arm"><h3>7 · The paywall, filled</h3><p>Shown at the end of setup. Free week with a card, or skip.</p>
+      <div class="ph"><div class="scr"><div class="sb"><span>9:41</span><span>✕</span></div>
+        <div class="tt" style="margin-top:2px">Everything, <em style="font-style:italic;color:var(--gold2)">unlimited.</em></div>
+        <div class="card pw" style="margin-top:10px;padding:4px 12px">
+          <div class="li"><img src="art/b_hourglass.png" alt=""><div><b>Every app rule</b></div><span class="r">Free 1</span></div>
+          <div class="li"><img src="art/b_infinity.png" alt=""><div><b>Unlimited Focus</b></div><span class="r">Free 1 a day</span></div>
+          <div class="li"><img src="art/b_watch.png" alt=""><div><b>Your day, by the hour</b></div></div>
+          <div class="li"><img src="art/b_chart.png" alt=""><div><b>All your history</b></div><span class="r">Free 1 week</span></div>
+          <div class="li"><img src="art/b_tree.png" alt=""><div><b>Every seed</b></div><span class="r">Free: oak</span></div>
+          <div class="li"><img src="art/b_book.png" alt=""><div><b>The whole library</b></div><span class="r">127 lines</span></div>
+          <div class="li"><img src="art/b_news.png" alt=""><div><b>Sunday report</b></div></div>
+        </div>
+        <div class="coming"><span>COMING</span>AI coach · Community · All devices</div>
+        <div class="plan on"><div><b>Yearly</b><small>7 days free</small></div><b>€29.99</b></div>
+        <div class="plan"><div><b>Monthly</b></div><b>€4.99</b></div>
+        <div class="cta" style="margin-top:8px">Try 7 days free</div>
+        <div class="ghost">Continue with Free</div>
+      </div></div></div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Why people would pay <em>us</em></h2>
+  <p class="sub">What the numbers and rival reviews say, looked up 8 December.</p>
+  <div class="nums">
+    <div class="fact"><b>10.7% vs 2.1%</b><span>pay after a trial: locked apps vs free apps</span></div>
+    <div class="fact"><b>42% vs 25%</b><span>trials of 17 to 32 days vs under 4 days</span></div>
+    <div class="fact"><b>37%</b><span>cancel because they stopped using it. Price: 35%</span></div>
+    <div class="fact"><b>36% vs 23%</b><span>stay a year: low price vs high price</span></div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Rival</th><th>Price a year</th><th>What people complain about</th><th>Our answer</th></tr></thead>
+    <tbody>
+    <tr><td>Opal</td><td class="f">$99.99</td><td class="f">Basics feel locked. The block that cannot be ended is paid. Blocks can be undone.</td><td class="p">A third of the price. The lock and removal protection are free.</td></tr>
+    <tr><td>one sec</td><td class="f">$19.99</td><td class="f">The breathing screen becomes a habit you tap through.</td><td class="p">The wait grows on repeat opens, and limits back it up.</td></tr>
+    <tr><td>Jomo</td><td class="f">—</td><td class="f">Charged after a trial they forgot. Streak pressure.</td><td class="p">Reminder two days before the charge. One slip is forgiven.</td></tr>
+    <tr><td>Quittr, BlockerX</td><td class="f">$20 to $100</td><td class="f">Refunds refused, double charges, no reply from support.</td><td class="p">Reminder before any charge, cancel link in the app, a real reply.</td></tr>
+    <tr><td>Forest</td><td class="f">Paid once</td><td class="f">Almost no anger about price. The game fades.</td><td class="p">Keep the "Once" price. A new tree every day, new seeds.</td></tr>
+    <tr><td>ScreenZen</td><td class="f">Free, tips</td><td class="f">Loved. Only slows you, does not stop you. No adult blocking.</td><td class="p">We stop, not slow. Adult blocking is ours alone here.</td></tr>
+    </tbody></table></div>
+  <div class="moves">
+    <div class="mv"><i>1</i><b>Let them feel it before asking</b><p>A free week on the paywall. Asking for a card brings more payers, and skipping is always allowed.</p><p>Half of card trials are cancelled on day one, so the week must show its worth fast.</p></div>
+    <div class="mv"><i>2</i><b>Show Plus working every week</b><p>The Sunday report says what Plus gave back: hours, focuses, rules that held. People who see use do not cancel.</p></div>
+    <div class="mv"><i>3</i><b>Never sell safety</b><p>Opal's loudest complaint is that the real block is paid. Ours is free, and that is what people tell friends.</p><p>This argues for keeping Locked focus free. I had it in Plus.</p></div>
+    <div class="mv"><i>4</i><b>Bill like a friend</b><p>Reminder two days before a charge (built), cancel in two taps, refunds answered. Rivals lose stars here.</p></div>
+    <div class="mv"><i>5</i><b>Price under the pain line</b><p>€29.99 a year, €59.99 once. Cheaper apps keep people longer, and "Once" removes subscription anger.</p></div>
+    <div class="mv"><i>6</i><b>No guilt</b><p>12% of bad reviews blame guilt and streak pressure. Keep "Nothing is lost" and the forgiven slip.</p></div>
+    <div class="mv"><i>7</i><b>Keep it alive after week one</b><p>10% say "worked for a week, then stopped". Daily tree, seeds to earn, growing waits.</p></div>
+    <div class="mv"><i>8</i><b>What the numbers say about your idea</b><p>A small free part earns more per install. After a year both kinds keep the same share of payers.</p><p>So: small free part, safety always free.</p></div>
+  </div>
+  <p class="src">Sources: <a href="https://www.revenuecat.com/state-of-subscription-apps-2026/">RevenueCat, State of Subscription Apps 2026</a> · <a href="https://www.revenuecat.com/blog/growth/subscription-app-churn-reasons-how-to-fix">RevenueCat on why people cancel</a> · <a href="https://unstar.app/blog/opal-forest-freedom-one-sec-jomo-screen-time-apps-ranked-2026">Unstar, 1 to 3 star reviews of five rivals</a> · <a href="https://www.autonomous.ai/ourblog/opal-app-review">Opal review (written by a rival seller)</a> · <a href="https://apps.apple.com/us/app/id6532588521">Quittr on the App Store</a> · <a href="https://www.pissedconsumer.com/blockerx/RT-F.html">BlockerX complaints (6 reviews)</a> · <a href="https://lifestack.ai/blog/screenzen-review">ScreenZen review</a>. Rival prices come from review sites and may be out of date.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Every feature, <em>Free or Plus</em></h2>
+  <p class="sub">Two ways to draw the line. Small is the new one.</p>
+  <div class="sw" role="group" aria-label="Size of the free part"><button type="button" data-m="t" aria-pressed="true">Small free part</button><button type="button" data-m="g" aria-pressed="false">Bigger free part</button></div>
+  <div class="tw"><table>
+    <thead><tr><th>Feature</th><th>Free</th><th>Plus</th><th>State</th></tr></thead>
+    <tbody>
+    <tr><td>Free week</td><td class="p" colspan="2">All of Plus for 7 days, card asked, reminder on day 5</td><td><span class="tag b">Built</span></td></tr>
+    <tr><td>Reminders on Free</td><td class="f" colspan="2">Keys, weekly card on Today, one line in the Sunday report</td><td><span class="tag n">New</span></td></tr>
+    <tr class="g"><td colspan="4">Always free</td></tr>
+    <tr><td>Adult blocking</td><td class="f" colspan="2">All of it: sites, words, pictures, block lists, private tabs</td><td><span class="tag b">Free for good</span></td></tr>
+    <tr><td>Help now, Breathe</td><td class="f" colspan="2">Hard moment, note replay, hard-hours plan, block page</td><td><span class="tag b">Free for good</span></td></tr>
+    <tr><td>The lock</td><td class="f" colspan="2">Lock, guardian, stop uninstalling</td><td><span class="tag b">Free for good</span></td></tr>
+    <tr><td>Daily loop</td><td class="f" colspan="2">Today's tree, streak fire, notes, check in, Instead, sharing</td><td><span class="tag b">Free for good</span></td></tr>
+    <tr class="g"><td colspan="4">Protect</td></tr>
+    <tr><td>App rules</td><td class="f" data-g="3 waits or limits" data-t="1 wait or limit">1 wait or limit</td><td class="p">Unlimited</td><td><span class="tag b">Lock exists</span></td></tr>
+    <tr><td>Blocking an app</td><td class="f" colspan="2">Unlimited</td><td><span class="tag b">Free for good</span></td></tr>
+    <tr><td>Schedules</td><td class="f">Quiet hours</td><td class="p">Work hours and more</td><td><span class="tag w">App keeps one schedule today</span></td></tr>
+    <tr class="g"><td colspan="4">Focus</td></tr>
+    <tr><td>Length</td><td class="f" data-g="Any length to 60 min" data-t="One focus a day, any length to 60 min">One focus a day, any length to 60 min</td><td class="p">Unlimited, to 4 hours, ∞ Open, 4 rounds</td><td><span class="tag n">New lock</span></td></tr>
+    <tr><td>What closes</td><td class="f">Feeds</td><td class="p">All apps, My list</td><td><span class="tag n">New lock</span></td></tr>
+    <tr><td>To leave</td><td class="f" data-g="Gentle, Firm" data-t="Gentle">Gentle</td><td class="p">Locked</td><td><span class="tag n">New lock</span></td></tr>
+    <tr><td>Sound</td><td class="f" data-g="Rain" data-t="—">—</td><td class="p">Wind, Hum</td><td><span class="tag n">New lock</span></td></tr>
+    <tr><td>Saved focuses</td><td class="f" data-g="1" data-t="—">—</td><td class="p">6</td><td><span class="tag n">New lock</span></td></tr>
+    <tr class="g"><td colspan="4">Forest</td></tr>
+    <tr><td>History</td><td class="f">This week</td><td class="p">Month, all time, older day pages</td><td><span class="tag n">New lock</span></td></tr>
+    <tr><td>This is your day</td><td class="f">—</td><td class="p">Hour by hour, where time went</td><td><span class="tag n">New lock · Android only</span></td></tr>
+    <tr><td>Sunday report</td><td class="f">—</td><td class="p">Weekly recap</td><td><span class="tag n">New lock</span></td></tr>
+    <tr><td>Seeds</td><td class="f" data-g="All six, opened by time" data-t="Oak">Oak</td><td class="p">All six, opened by time</td><td><span class="tag n">New lock</span></td></tr>
+    <tr class="g"><td colspan="4">Today and You</td></tr>
+    <tr><td>Streak fire</td><td class="f" data-g="All of it" data-t="The fire and its count">The fire and its count</td><td class="p">Month and year views, sounds</td><td><span class="tag n">New lock</span></td></tr>
+    <tr><td>Widgets</td><td class="f" data-g="All" data-t="Breathe">Breathe</td><td class="p">Today's tree, streak fire</td><td><span class="tag n">New lock</span></td></tr>
+    <tr><td>From books</td><td class="f">Today's line, Urges, After a slip</td><td class="p">All 127 lines, topics, search</td><td><span class="tag n">New lock · Android only</span></td></tr>
+    <tr><td>All devices</td><td class="f">—</td><td class="p">Phone, Mac, browser as one</td><td><span class="tag w">Not built</span></td></tr>
+    <tr><td>AI coach, community</td><td class="f">—</td><td class="p">Coming</td><td><span class="tag w">Not built</span></td></tr>
+    </tbody></table></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap two">
+  <div class="box"><h3>Why this line</h3><ul>
+    <li><b>One clear ask, then calm reminders.</b> People pay when the offer meets them at the moment they want more.</li>
+    <li><b>The free part is small but real.</b> One rule and one focus a day still help, so people stay and tell others.</li>
+    <li><b>The risk:</b> a smaller free part means fewer people stay. Opal earned more after making Free bigger.</li>
+    <li><b>Nothing free today is taken from a hard moment.</b> Adult blocking, Help now and the lock never show a key.</li>
+  </ul></div>
+  <div class="box"><h3>Yours to decide</h3><ol>
+    <li><b>Locked focus:</b> free (research says so) or Plus?</li>
+    <li><b>Size of the free part:</b> small (proposed now) or bigger?</li>
+    <li><b>Reminders:</b> weekly card (proposed) or more often?</li>
+    <li><b>Gift:</b> keep the one no-card month for people who skipped?</li>
+    <li><b>iPhone:</b> it sells nothing yet. Turn selling on with these locks?</li>
+  </ol></div>
+</div></div>
+<script>
+document.querySelectorAll('.sw button').forEach(function(b){b.addEventListener('click',function(){
+  var m=b.dataset.m;
+  document.querySelectorAll('.sw button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+  document.querySelectorAll('td[data-g]').forEach(function(td){td.textContent=m==='g'?td.dataset.g:td.dataset.t});
+});});
+</script>
+</body>
+</html>

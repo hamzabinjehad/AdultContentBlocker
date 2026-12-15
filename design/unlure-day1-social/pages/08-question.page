@@ -1,0 +1,70 @@
+pageType: final
+background: {type: solid, color: "$paper"}
+elements:
+  - elementId: photo
+    elementType: image
+    bounds: [680, 0, 400, 1080]
+    src: media/reading-outdoors.jpg
+    fit: {mode: cover}
+  - elementId: photo-shade
+    elementType: shape
+    bounds: [680, 0, 400, 1080]
+    shapeName: rect
+    fill: {type: solid, color: "#07100B44"}
+  - elementId: logo
+    elementType: image
+    bounds: [64, 52, 52, 52]
+    src: media/unlure-logo.png
+    fit: {mode: contain}
+  - elementId: brand
+    elementType: text
+    bounds: [132, 63, 220, 32]
+    content: {style: "$brand", color: "$forest", text: UNLURE, wrap: false}
+  - elementId: label
+    elementType: text
+    bounds: [64, 160, 500, 32]
+    content: {style: "$label", color: "$forest", text: A QUESTION FOR YOU, wrap: false}
+  - elementId: title
+    elementType: text
+    bounds: [60, 224, 570, 230]
+    content:
+      style: "$headline"
+      fontSize: 59
+      color: "$forest"
+      text: |
+        WHAT WOULD
+        YOU MOST LIKE
+        TO REGAIN?
+  - elementId: options
+    elementType: text
+    bounds: [64, 512, 540, 290]
+    content:
+      fontFamily: Liter
+      fontSize: 34
+      color: "$ink"
+      lineHeight: 1.65
+      text: |
+        <p><span style="color:$gold">01</span>  TIME</p>
+        <p><span style="color:$gold">02</span>  FOCUS</p>
+        <p><span style="color:$gold">03</span>  CONTROL</p>
+        <p><span style="color:$gold">04</span>  SELF-RESPECT</p>
+  - elementId: rule
+    elementType: shape
+    bounds: [64, 854, 500, 2]
+    shapeName: rect
+    fill: {type: solid, color: "#12322644"}
+  - elementId: footer
+    elementType: text
+    bounds: [64, 894, 530, 88]
+    content:
+      fontFamily: Liter
+      fontSize: 25
+      color: "$forest"
+      lineHeight: 1.35
+      text: |
+        Which one matters most right now—
+        and why?
+  - elementId: credit
+    elementType: text
+    bounds: [830, 1024, 204, 22]
+    content: {fontFamily: Liter, fontSize: 15, color: "#FFFFFFCC", align: [right, middle], text: "Photo: Pexels", wrap: false}

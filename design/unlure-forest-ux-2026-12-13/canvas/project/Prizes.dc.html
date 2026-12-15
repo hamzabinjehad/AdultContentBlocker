@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;display=swap">
+<style>
+body{margin:0;background:#0b0a09}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:#E7C684;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid #E7C684;outline-offset:3px}
+.grain{background-image:url('/_blob/b9bb4b80b059de6759fd38d3a659cfcd');background-size:160px}
+@keyframes popA{0%{opacity:0;transform:translateY(10px) scale(.85)}70%{opacity:1;transform:translateY(-2px) scale(1.04)}100%{opacity:1;transform:none}}
+@keyframes popB{0%{opacity:0;transform:translateY(10px) scale(.85)}70%{opacity:1;transform:translateY(-2px) scale(1.04)}100%{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+@keyframes ring{from{stroke-dashoffset:150.8}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;overflow:hidden;background:radial-gradient(circle at 50% 24%,#261d0f 0%,#120d07 34%,#0b0a09 64%);color:#F4EBDD;font-family:'DM Sans',sans-serif">
+  <div class="grain" aria-hidden="true" style="position:absolute;inset:0;opacity:.05;pointer-events:none;z-index:50;mix-blend-mode:overlay"></div>
+
+  <div style="position:absolute;left:8px;right:20px;top:14px;display:flex;align-items:center;gap:4px;z-index:10">
+    <a href="Premium.dc.html" aria-label="Back to Forest" style="width:44px;height:44px;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4EBDD" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 style="margin:0;flex:1;font-family:Fraunces,serif;font-size:30px;font-weight:600;line-height:1.05;color:#F8EEDC">Prizes</h1>
+    <span style="font-size:14px;color:#E7C684;font-weight:700">3 of 9</span>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;top:70px;height:250px">
+    <sc-if value="{{ cur.earned }}" hint-placeholder-val="{{ true }}">
+      <span aria-hidden="true" style="position:absolute;left:50%;top:-30px;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,222,150,.09) 0deg 5deg,rgba(255,222,150,0) 5deg 15deg);-webkit-mask:radial-gradient(closest-side,#000 25%,transparent 100%);mask:radial-gradient(closest-side,#000 25%,transparent 100%);animation:spin 50s linear infinite"></span>
+      <span aria-hidden="true" style="position:absolute;left:50%;top:20px;width:220px;height:220px;margin-left:-110px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,222,150,.35),rgba(255,222,150,0))"></span>
+    </sc-if>
+    <span aria-hidden="true" style="position:absolute;left:50%;top:214px;width:170px;height:26px;margin-left:-85px;border-radius:50%;background:radial-gradient(closest-side,rgba(231,198,132,.30),rgba(231,198,132,0))"></span>
+    <div style="{{ heroWrap }}">
+      <img src="{{ cur.src }}" alt="{{ cur.name }}" style="{{ cur.bigStyle }}">
+    </div>
+  </div>
+
+  <div style="position:absolute;left:24px;right:24px;top:330px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center">
+    <span style="font-family:Fraunces,serif;font-size:28px;font-weight:600;line-height:1.1;color:#F8EEDC">{{ cur.name }}</span>
+    <span style="{{ cur.statusStyle }}">{{ cur.status }}</span>
+  </div>
+
+  <div style="position:absolute;left:16px;right:16px;top:420px;padding:10px;border-radius:26px;background:linear-gradient(180deg,rgba(31,30,34,.95),rgba(20,20,22,.95));border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.45);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">
+    <sc-for list="{{ prizes }}" as="p" hint-placeholder-count="9">
+      <button onClick="{{ p.pick }}" aria-label="{{ p.aria }}" aria-pressed="{{ p.on }}" style="{{ p.style }}">
+        <span style="position:relative;width:76px;height:76px;display:grid;place-items:center">
+          <sc-if value="{{ p.next }}" hint-placeholder-val="{{ false }}">
+            <svg width="76" height="76" viewBox="0 0 56 56" aria-hidden="true" style="position:absolute;inset:0;transform:rotate(-90deg)"><circle cx="28" cy="28" r="24" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2.5"/><circle cx="28" cy="28" r="24" fill="none" stroke="#E7C684" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="64.6" style="animation:ring 1.6s .3s cubic-bezier(.2,.8,.2,1) both"/></svg>
+          </sc-if>
+          <sc-if value="{{ p.earned }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="position:absolute;left:12px;right:12px;bottom:2px;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(231,198,132,.35),rgba(231,198,132,0))"></span></sc-if>
+          <img src="{{ p.src }}" alt="" style="{{ p.imgStyle }}">
+        </span>
+        <span style="{{ p.labelStyle }}">{{ p.short }}</span>
+      </button>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 2, gen: 0 }; }
+  renderVals() {
+    const B = '/_blob/';
+    // state: 1 earned, 2 next, 0 not yet. 60, 90 and a year are new far goals (a proposal).
+    const list = [
+      { id: '8ef0f3a797ad1f476376e2acdfa16c5f', name: 'First tree', short: 'First tree', st: 1, status: 'Earned 20 Nov' },
+      { id: '1b337516fa1ad0ceeac304b33cd084ae', name: '7 days in a row', short: '7 in a row', st: 1, status: 'Earned 26 Nov' },
+      { id: '07480b7f66d4a5b0dc31b0d82b087ebd', name: '14 days in a row', short: '14 in a row', st: 2, status: '6 days to go' },
+      { id: 'cb39dcd52432572be89181ea70865cc5', name: '30 days in a row', short: '30 in a row', st: 0, status: '22 days to go' },
+      { id: 'eacf8797a2c91744c1e99f06d29138f0', name: '60 days in a row', short: '60 in a row', st: 0, status: '52 days to go' },
+      { id: '3522fe4e11cf137b3c997d49c9702f1f', name: '90 days in a row', short: '90 in a row', st: 0, status: '82 days to go' },
+      { id: '6ce1fe801970023a8cae9c98597b05f6', name: 'Gold seal', short: 'Gold seal', st: 1, status: 'Earned 1 Dec' },
+      { id: '3a0021afdd507cc0dbc53390929cc39a', name: 'Great tree', short: 'Great tree', st: 0, status: 'Not yet' },
+      { id: '64482eaae464db6b5ea56d43fac76e12', name: 'A year', short: 'A year', st: 0, status: '357 days to go' }
+    ];
+    const sel = this.state.sel, c = list[sel];
+    const look = (st, big) => st === 1
+      ? 'filter:drop-shadow(0 ' + (big ? 16 : 6) + 'px ' + (big ? 26 : 10) + 'px rgba(0,0,0,.55));'
+      : st === 2 ? 'filter:brightness(.6) saturate(.65);' : 'filter:brightness(0) invert(.3);opacity:.85;';
+    return {
+      cur: { src: B + c.id, name: c.name, status: c.status, earned: c.st === 1,
+        bigStyle: 'display:block;max-width:180px;max-height:180px;width:auto;height:auto;' + look(c.st, true) + (c.st === 1 ? 'animation:float 3.2s ease-in-out infinite alternate' : ''),
+        statusStyle: 'font-size:14px;font-weight:700;' + (c.st === 1 ? 'color:#E7C684' : c.st === 2 ? 'color:#F1D79C' : 'color:#8d877d') },
+      heroWrap: 'position:absolute;left:0;right:0;top:30px;height:200px;display:flex;align-items:flex-end;justify-content:center;animation:' + (this.state.gen % 2 ? 'popB' : 'popA') + ' .5s cubic-bezier(.3,1.4,.5,1) both',
+      prizes: list.map((p, i) => ({ src: B + p.id, short: p.short, earned: p.st === 1, next: p.st === 2, on: i === sel ? 'true' : 'false',
+        aria: p.name + ', ' + p.status,
+        pick: () => this.setState({ sel: i, gen: this.state.gen + 1 }),
+        style: 'border:0;border-radius:20px;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;' + (i === sel ? 'background:rgba(231,198,132,.10);box-shadow:inset 0 0 0 1.5px rgba(231,198,132,.6)' : 'background:none'),
+        imgStyle: 'position:relative;display:block;max-width:56px;max-height:56px;width:auto;height:auto;' + look(p.st, false),
+        labelStyle: 'font-size:12px;font-weight:500;' + (p.st === 1 ? 'color:#EDE2CC' : 'color:#8d877d') }))
+    };
+  }
+}
+</script>
+</body>
+</html>

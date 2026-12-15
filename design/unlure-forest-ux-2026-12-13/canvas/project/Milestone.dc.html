@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Medal earned</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;display=swap">
+<style>
+body{margin:0;background:#0b0a09}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:#E7C684;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid #E7C684;outline-offset:3px}
+.grain{background-image:url('/_blob/b9bb4b80b059de6759fd38d3a659cfcd');background-size:160px}
+@keyframes burst{0%{opacity:0;transform:scale(.3)}35%{opacity:1}100%{opacity:.6;transform:scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+@keyframes float{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+@keyframes reveal{0%{transform:scale(.86)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes hint{0%{opacity:.7;transform:scale(.8)}100%{opacity:0;transform:scale(1.5)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;overflow:hidden;background:radial-gradient(circle at 50% 34%,#2b2111 0%,#140e07 36%,#0b0a09 68%);color:#F4EBDD;font-family:'DM Sans',sans-serif">
+  <div class="grain" aria-hidden="true" style="position:absolute;inset:0;opacity:.05;pointer-events:none;z-index:50;mix-blend-mode:overlay"></div>
+  <a href="Premium.dc.html" aria-label="Close" style="position:absolute;left:12px;top:14px;width:44px;height:44px;display:grid;place-items:center;z-index:40"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B9AE9A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+
+  <div style="position:absolute;left:65px;top:150px;width:260px;height:260px">
+    <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+      <span aria-hidden="true" style="position:absolute;left:-90px;top:-90px;width:440px;height:440px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,222,150,.10) 0deg 5deg,rgba(255,222,150,0) 5deg 15deg);-webkit-mask:radial-gradient(closest-side,#000 30%,transparent 100%);mask:radial-gradient(closest-side,#000 30%,transparent 100%);animation:spin 40s linear infinite"></span>
+      <span aria-hidden="true" style="position:absolute;left:-60px;top:-60px;width:380px;height:380px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,224,160,.55),rgba(255,200,110,.18) 50%,rgba(255,200,110,0));animation:burst 1.2s ease-out both"></span>
+    </sc-if>
+    <svg width="260" height="260" viewBox="0 0 260 260" aria-hidden="true" style="position:absolute;inset:0;transform:rotate(-90deg)">
+      <circle cx="130" cy="130" r="120" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="3"/>
+      <circle cx="130" cy="130" r="120" fill="none" stroke="#E7C684" stroke-width="3" stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="{{ ringOffset }}" style="filter:drop-shadow(0 0 6px rgba(231,198,132,.8))"/>
+    </svg>
+    <button onPointerDown="{{ down }}" onPointerUp="{{ up }}" onPointerLeave="{{ up }}" onPointerCancel="{{ up }}" onClick="{{ key }}" aria-label="{{ holdLabel }}" style="position:absolute;inset:20px;border:0;border-radius:50%;background:none;display:grid;place-items:center;touch-action:none">
+      <img src="/_blob/07480b7f66d4a5b0dc31b0d82b087ebd" alt="" style="{{ trophyStyle }}">
+    </button>
+    <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+      <sc-for list="{{ sparks }}" as="s" hint-placeholder-count="12">
+        <span aria-hidden="true" style="{{ s.style }}"></span>
+      </sc-for>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{ locked }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;left:0;right:0;top:460px;display:flex;flex-direction:column;align-items:center;gap:14px">
+      <span style="position:relative;width:14px;height:14px"><span aria-hidden="true" style="position:absolute;inset:0;border-radius:50%;border:1.5px solid #E7C684;animation:hint 1.6s ease-out infinite"></span><span aria-hidden="true" style="position:absolute;inset:4px;border-radius:50%;background:#E7C684"></span></span>
+      <span style="font-family:Fraunces,serif;font-size:26px;font-weight:500;color:#EDE2CC">Hold</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;left:24px;right:24px;top:452px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;animation:rise .7s .5s both">
+      <span style="font-family:Fraunces,serif;font-size:36px;font-weight:600;line-height:1.05;color:#F8EEDC">14 days in a row</span>
+      <span style="font-size:16px;color:#B9AE9A">Your longest yet</span>
+    </div>
+    <div style="position:absolute;left:24px;right:24px;bottom:40px;display:flex;flex-direction:column;gap:10px;animation:rise .7s .8s both">
+      <a href="Premium.dc.html" style="height:56px;border-radius:28px;background:linear-gradient(180deg,#F1D79C,#D9B565);color:#1a1408;font-weight:700;font-size:16px;display:grid;place-items:center;box-shadow:0 10px 30px rgba(231,198,132,.3)">Keep growing</a>
+      <button onClick="{{ again }}" style="height:44px;border:0;background:none;color:#8d877d;font-size:14px">Play again</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { hold: 0, done: false }; }
+  stop() { if (this.t) { clearInterval(this.t); this.t = null; } }
+  componentWillUnmount() { this.stop(); }
+  renderVals() {
+    const done = this.state.done, hold = this.state.hold;
+    const sparks = [];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + 0.3, d = 120 + (i % 3) * 30;
+      sparks.push({ style: '--dx:' + (Math.cos(a) * d).toFixed(0) + 'px;--dy:' + (Math.sin(a) * d).toFixed(0) + 'px;position:absolute;left:127px;top:127px;width:' + (4 + (i % 2) * 2) + 'px;height:' + (4 + (i % 2) * 2) + 'px;border-radius:50%;background:#FFE3A6;box-shadow:0 0 10px 3px rgba(255,214,130,.8);animation:spark 1.3s ' + (0.05 * (i % 4)).toFixed(2) + 's cubic-bezier(.2,.8,.3,1) both' });
+    }
+    return {
+      done, locked: !done, sparks,
+      ringOffset: (754 * (1 - (done ? 1 : hold))).toFixed(1),
+      holdLabel: done ? '14 days in a row' : 'Hold to open your medal',
+      trophyStyle: done
+        ? 'width:184px;height:auto;display:block;animation:reveal .9s cubic-bezier(.3,1.4,.5,1) both,float 3.6s 1s ease-in-out infinite alternate;filter:drop-shadow(0 18px 30px rgba(0,0,0,.6))'
+        : 'width:184px;height:auto;display:block;transition:filter .2s,transform .2s;transform:scale(' + (1 - hold * 0.06).toFixed(3) + ');filter:brightness(' + (0.16 + hold * 0.3).toFixed(2) + ') saturate(0) drop-shadow(0 0 1px rgba(231,198,132,.6))',
+      down: () => {
+        if (this.state.done) return;
+        this.stop();
+        this.t = setInterval(() => {
+          const h = Math.min(1, this.state.hold + 1 / 70);
+          if (h >= 1) { this.stop(); this.setState({ hold: 1, done: true }); } else this.setState({ hold: h });
+        }, 16);
+      },
+      up: () => {
+        if (this.state.done) return;
+        this.stop();
+        this.t = setInterval(() => {
+          const h = Math.max(0, this.state.hold - 1 / 20);
+          this.setState({ hold: h });
+          if (h <= 0) this.stop();
+        }, 16);
+      },
+      key: (e) => { if (e && e.detail === 0 && !this.state.done) { this.stop(); this.setState({ hold: 1, done: true }); } },
+      again: () => { this.stop(); this.setState({ hold: 0, done: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

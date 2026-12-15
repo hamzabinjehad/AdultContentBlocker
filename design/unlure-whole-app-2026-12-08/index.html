@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure whole app</title>
+<meta name="claude:search" content="A clickable phone prototype of the whole Unlure app: setup, a hold-to-check tree that grows through eight chapters, a ring of light that shows protection, streak fire, help in a hard moment, breathing, focus sessions, rules, browser coverage, history, seasons and the paid plan. Dark green with gold and painted brass objects. A full app mockup with a screen list beside the phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a shipped product the owner can tap through before anything is built
+   IDEA one tree a day planted in the ground, a ring of light for protection, the grove behind
+   PICTURE one live phone; trees planted in the ground with a ring of light for protection
+   COLOUR deep forest green, gold accent, brass objects; seasons recolour the phone
+   TYPE Fraunces titles, Inter for the rest
+   LAYOUT screen map left, sticky phone right; stacks on narrow screens */
+:root{color-scheme:dark;--bg:#0b1511;--line:#24392f;--ink:#eef2ea;--mut:#a6b5ab;--gold:#e8c574}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:Fraunces,Georgia,serif;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+button{font-family:inherit;color:inherit}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,4vw,60px);align-items:start}
+h1{font-size:clamp(32px,4.6vw,48px)}
+.lead{color:var(--mut);max-width:34em;margin:14px 0 22px}
+.grp-t{font:600 13px Inter,sans-serif;color:var(--gold);margin:18px 0 8px}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump button{background:#13241c;border:1px solid var(--line);border-radius:99px;padding:8px 13px;font:500 14px Inter,sans-serif;cursor:pointer;min-height:40px}
+.jump button:hover,.jump button:focus-visible,.jump button.on{border-color:var(--gold);outline:none}
+.jump button.on{background:#20341f}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:30px;border-top:1px solid var(--line);padding-top:22px}
+.notes h3{font-size:18px;margin-bottom:6px}
+.notes ul{margin:0;padding-left:18px;color:var(--mut);font-size:14px}.notes li{margin:3px 0}
+.phone{width:372px;height:780px;border-radius:54px;background:#000;padding:11px;box-shadow:0 0 0 1px #2c3d34,0 40px 70px -40px #000;position:sticky;top:20px}
+/* phone */
+.scr{--sb:#0f1a15;--sb2:#16241d;--si:#f1f3ec;--sm:#8d9b92;--sa:#e8c574;--sd:#0a120e;--sc:#18271f;--sl:#22352b;position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;background:var(--sb);color:var(--si);font-size:14px;-webkit-user-select:none;user-select:none}
+.scr[data-skin=night]{--sb:#0d0d10;--sb2:#17171c;--si:#f2f2f2;--sm:#8b8b93;--sa:#d9d9e0;--sd:#050506;--sc:#1b1b21;--sl:#2a2a31}
+.scr[data-skin=dawn]{--sb:#f2a83a;--sb2:#f7bb55;--si:#2a1606;--sm:#6e4316;--sa:#2a1606;--sd:#c87a1c;--sc:#e8982a;--sl:#d98a22}
+.scr[data-skin=snow]{--sb:#e9eef1;--sb2:#f6f8f9;--si:#15232b;--sm:#5e7280;--sa:#2b6f8f;--sd:#c9d5dc;--sc:#dfe7ec;--sl:#cfdbe2}
+.sbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:14px 28px 0;font-size:13px;font-weight:600;height:40px;z-index:40;pointer-events:none}
+.view{position:absolute;inset:0;padding-top:40px;display:flex;flex-direction:column;overflow:hidden}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 16px 110px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.dim{color:var(--sm)}
+.fade{animation:fade .45s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ob{display:block;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(232,197,116,.18))}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 0;min-height:52px;flex:none}
+.ib{background:none;border:0;cursor:pointer;width:46px;height:46px;display:grid;place-items:center;border-radius:50%}
+.ib:focus-visible,.cta:focus-visible,.row:focus-visible,.tile:focus-visible{outline:2px solid var(--sa);outline-offset:2px}
+.pt{font:700 26px Fraunces,serif;padding:4px 20px 12px;flex:none}
+.cta{border:0;border-radius:99px;background:var(--si);color:var(--sb);font:700 16px Inter,sans-serif;padding:14px 30px;cursor:pointer;min-height:50px;width:100%}
+.cta.soft{background:var(--sc);color:var(--si)}
+.cta.gold{background:linear-gradient(120deg,#f6e7b8,#e8c574 60%,#c9a04c);color:#1d1608}
+.link{background:none;border:0;color:var(--sm);font:500 14px Inter,sans-serif;cursor:pointer;padding:12px;min-height:44px}
+.card{background:var(--sc);border-radius:20px;padding:14px}
+.sec{font:600 12px Inter,sans-serif;color:var(--sm);margin:22px 4px 8px;display:flex;justify-content:space-between}
+.list{background:var(--sc);border-radius:20px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--sl);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;font:500 14px Inter,sans-serif;min-height:54px}
+.row:last-child{border-bottom:0}
+.row em{margin-left:auto;font-style:normal;color:var(--sm);font-size:13px;white-space:nowrap}
+.row .ob{width:30px;height:30px;flex:none}
+.ok{color:#9bd3a8}.warn{color:#f0a35e}
+.tog{width:48px;height:29px;border-radius:99px;background:#3a4a42;border:0;position:relative;cursor:pointer;flex:none;margin-left:auto}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;transition:left .2s}
+.tog.on{background:#6fbf86}.tog.on::after{left:22px}
+.key{width:18px;height:18px;margin-left:6px;vertical-align:-3px;display:inline-block;object-fit:contain}
+/* dock */
+.dock{position:absolute;left:12px;right:12px;bottom:16px;height:70px;border-radius:30px;background:rgba(12,20,16,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(232,197,116,.16),0 14px 30px rgba(0,0,0,.45);display:flex;justify-content:space-around;align-items:center;z-index:15}
+.scr[data-skin=dawn] .dock,.scr[data-skin=snow] .dock{background:rgba(255,255,255,.72)}
+.dock button{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;font:600 10px Inter,sans-serif;color:var(--sm);width:62px;min-height:56px;justify-content:center}
+.dock .ob{width:34px;height:34px;opacity:.55;transition:opacity .2s,transform .2s}
+.dock button.on{color:var(--si)}.dock button.on .ob{opacity:1;transform:translateY(-2px) scale(1.08)}
+.dock .mid .ob{width:44px;height:44px}
+/* today */
+.pill{display:flex;align-items:center;gap:4px;background:var(--sc);border:0;border-radius:99px;padding:4px 12px 4px 6px;font:800 15px Inter,sans-serif;cursor:pointer;min-height:40px}
+.hname{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;text-align:center}
+.hname.done{text-decoration:line-through;color:var(--sm)}
+.pager{display:flex;gap:5px;justify-content:center;margin-top:3px}.pager i{width:5px;height:5px;border-radius:50%;background:var(--sm);opacity:.4}.pager i.on{opacity:1}
+.ctitle{text-align:center;padding:2px 30px 0;min-height:56px;flex:none}
+.ctitle h3{font:700 23px Fraunces,serif}
+.ctitle p{color:var(--sm);font-size:13px;margin:3px 0 0}
+.stage{flex:1;position:relative;display:grid;place-items:center;min-height:0}
+.world{position:relative;width:260px;height:260px;transition:transform .6s cubic-bezier(.3,.7,.2,1),opacity .6s}
+.world img,.world svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.world .grey{filter:grayscale(1) brightness(.32) contrast(1.1)}
+.scr[data-skin=dawn] .world .grey,.scr[data-skin=snow] .world .grey{filter:grayscale(1) brightness(.75) contrast(.9);opacity:.55}
+.world .lit{clip-path:inset(var(--cut,100%) 0 0 0);transition:clip-path 1.4s cubic-bezier(.3,.7,.2,1)}
+.arc{fill:none;stroke-width:3.2;stroke-linecap:round}
+.arc.on{stroke:#f3d68b;filter:drop-shadow(0 0 4px rgba(243,214,139,.9))}
+.arc.off{stroke:rgba(140,120,80,.35);stroke-dasharray:2 5}
+.ring-live .arc.on{animation:glow 3.6s ease-in-out infinite}
+@keyframes glow{50%{stroke:#fff3c9}}
+.disc{position:absolute;width:224px;height:224px;border-radius:50%;background:var(--sd);display:grid;place-items:center;cursor:pointer;touch-action:none;border:0;box-shadow:inset 0 -10px 30px rgba(0,0,0,.35)}
+.disc:focus-visible{outline:3px solid var(--sa);outline-offset:6px}
+.knob{position:absolute;width:calc(var(--p,0)*150px + 12px);height:calc(var(--p,0)*150px + 12px);border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#d8d8d0 60%,#a9a99f);opacity:calc(var(--p,0)*4);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.dlabel{position:relative;font:700 22px Inter,sans-serif;text-align:center;line-height:1.1;z-index:1}
+.dlabel small{display:block;font:500 11px Inter,sans-serif;color:var(--sm);margin-top:5px;letter-spacing:.06em}
+.disc.down .dlabel{opacity:0}
+.tk{position:absolute;left:50%;top:50%;width:4px;height:14px;margin:-7px -2px;background:var(--si);border-radius:2px;opacity:0}
+.check{position:absolute;inset:30px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#dcdcd2 60%,#a3a398);display:none;place-items:center}
+.check.on{display:grid;animation:popc .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes popc{from{transform:scale(.5)}to{transform:none}}
+.hint{position:absolute;top:0;left:30px;right:30px;text-align:center;color:var(--sm);font-size:13px}
+.bottom{flex:none;padding:0 0 100px;min-height:180px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.week{display:flex;gap:9px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10px;color:var(--sm);letter-spacing:.04em}
+.wd i{width:28px;height:28px;border-radius:50%;background:var(--sd);display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--si);font-weight:600}
+.wd.ok i{background:var(--si);color:var(--sb)}
+.wd.today span{border-bottom:2px solid var(--sa)}
+.chaps{display:flex;gap:9px;align-items:center}
+.chaps button{background:none;border:0;padding:0 0 4px;cursor:pointer;border-bottom:2px solid transparent}
+.chaps img{width:26px;height:26px;filter:grayscale(1) brightness(.6)}
+.chaps .past img{filter:none}.chaps .cur{border-color:var(--sa)}
+.prog{font-size:11px;color:var(--sm);letter-spacing:.06em;text-align:center}
+.prog i{display:block;width:70px;height:2px;background:var(--sc);margin:4px auto 0}.prog i b{display:block;height:100%;background:var(--si)}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:150px 36px 0;text-align:center;z-index:16;cursor:pointer;background:rgba(0,0,0,.35)}
+.over h3{font:800 24px/1.2 Inter,sans-serif;text-shadow:0 2px 12px rgba(0,0,0,.6);color:#fff}
+.tapc{font-size:11px;color:#cfd6d0;letter-spacing:.06em;margin-top:26px}
+.toast{position:absolute;top:46px;left:14px;right:14px;background:var(--si);color:var(--sb);border-radius:20px;padding:10px 14px;font-size:12px;display:flex;gap:10px;align-items:center;z-index:30;animation:fade .4s}
+.toast b{display:block;font-size:15px}
+/* tree a day */
+.grovebk{position:absolute;left:0;right:0;top:0;height:46%;pointer-events:none}
+.grovebk img{position:absolute;object-fit:contain;filter:brightness(.42) saturate(.7) blur(.4px)}
+.world.droop #tree{transform-origin:50% 86%;transform:rotate(-5deg) scaleY(.94);filter:saturate(.45) brightness(.8);transition:all .8s}
+.world.walk{transform:translateY(-150px) scale(.25);opacity:0;transition:transform .9s cubic-bezier(.5,0,.3,1),opacity .9s}
+#tree.sprout{animation:sprout 1.1s cubic-bezier(.2,1.3,.4,1)}
+@keyframes sprout{from{transform:scale(.4) translateY(40px);opacity:.2}}
+.seed{position:absolute;top:24%;width:120px;height:120px;border-radius:50%;border:0;background:none;cursor:pointer;display:grid;place-items:center;touch-action:none}
+.seed i{width:calc(34px + var(--p,0)*40px);height:calc(34px + var(--p,0)*40px);border-radius:50%;background:radial-gradient(circle,#fff8df,#f3d68b 45%,rgba(232,197,116,0) 72%);box-shadow:0 0 calc(20px + var(--p,0)*50px) rgba(243,214,139,.8);animation:pulse 2.2s ease-in-out infinite}
+.seed.down i{animation:none}
+.seed.sink i{transform:translateY(60px) scale(.3);opacity:0;transition:all .5s ease-in}
+.seed:focus-visible{outline:2px solid var(--sa);outline-offset:4px}
+@keyframes pulse{50%{transform:scale(1.15)}}
+.wd i img{object-fit:contain}
+/* sheets */
+.dimbg{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:24;animation:fadein .25s}
+@keyframes fadein{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;background:var(--sb2);border-radius:30px 30px 0 0;z-index:25;display:flex;flex-direction:column;animation:up .35s ease-out;padding-bottom:20px}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--sl);margin:9px auto 4px}
+.sheet .scroll{padding-bottom:20px}
+.sh{font:700 21px Fraunces,serif;text-align:center;padding:6px 20px 12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tile{background:var(--sc);border:0;border-radius:20px;padding:14px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif;min-height:96px}
+.tile .ob{width:40px;height:40px}
+.tile small{font:400 12px Inter,sans-serif;color:var(--sm)}
+.num{background:var(--sc);border-radius:20px;padding:12px;text-align:center;font-size:12px;color:var(--sm)}
+.num b{display:block;font:800 30px/1.1 Inter,sans-serif;color:var(--si);margin:2px 0}
+.stones{display:flex;gap:8px;justify-content:center}
+.stone{width:66px;height:66px;border-radius:50%;background:var(--sc);border:2px solid transparent;cursor:pointer;font:800 18px Inter,sans-serif;display:grid;place-items:center}
+.stone small{display:block;font:500 10px Inter,sans-serif;color:var(--sm);margin-top:-14px}
+.stone.on{border-color:var(--sa);background:var(--sl)}
+.seg{display:flex;background:var(--sc);border-radius:99px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;border-radius:99px;background:none;padding:9px 4px;font:600 13px Inter,sans-serif;cursor:pointer;color:var(--sm);min-height:40px}
+.seg button.on{background:var(--si);color:var(--sb)}
+.chip{border:0;border-radius:99px;padding:7px 12px;background:var(--sc);color:var(--si);font:500 13px Inter,sans-serif;cursor:pointer;min-height:36px}
+.chip.on{background:var(--si);color:var(--sb)}
+.live{display:inline-flex;align-items:center;gap:5px;font:600 11px Inter,sans-serif;color:#9bd3a8;background:rgba(111,191,134,.14);border-radius:99px;padding:3px 9px}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:#6fbf86}
+.live.wait{color:var(--sm);background:var(--sl)}.live.wait::before{background:var(--sm)}
+/* full-screen moments */
+.moment{position:absolute;inset:0;z-index:22;display:flex;flex-direction:column;align-items:center;text-align:center;padding:70px 26px 34px;background:radial-gradient(120% 70% at 50% 40%,#18291f,#060b08);color:#f1f3ec}
+.moment h3{font:700 26px Fraunces,serif;margin-top:16px}
+.moment p{color:#a9b6ad;margin:8px 0 0;font-size:14px}
+.moment .end{margin-top:auto;width:100%;display:flex;flex-direction:column;gap:6px;align-items:center}
+.flower{position:relative;width:210px;height:210px;margin-top:30px;display:grid;place-items:center}
+.flower i{position:absolute;width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(246,224,160,.55),rgba(232,197,116,.18) 70%,transparent);mix-blend-mode:screen;transform:rotate(calc(var(--k)*60deg)) translateX(calc(var(--b,.25)*58px))}
+.flower b{position:absolute;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#fff6d8,#e8c574)}
+.breathing .flower i{animation:bloom 10s ease-in-out infinite}
+@keyframes bloom{0%,100%{--b:.2;opacity:.6}40%,50%{--b:1;opacity:1}}
+@property --b{syntax:'<number>';inherits:true;initial-value:.25}
+.bword{font:600 18px Inter,sans-serif;margin-top:20px;min-height:28px;color:#f6e7b8}
+.wave{width:100%;height:140px;margin-top:18px}
+.cover{background:radial-gradient(120% 70% at 50% 35%,#1b2a33,#05080a)}
+.blockp{background:radial-gradient(120% 70% at 50% 35%,#1f2b14,#070906)}
+/* setup */
+.beat{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;gap:24px;text-align:center;cursor:pointer;background:#000;color:#fff}
+.beat h3{font:700 23px/1.25 Inter,sans-serif;letter-spacing:-.01em}
+.n66{font:700 140px/1 Fraunces,serif;color:#e9e5d8;text-shadow:0 6px 0 #9b9686,0 20px 40px #000}
+.form{flex:1;display:flex;flex-direction:column;align-items:center;padding:24px 20px 28px;gap:12px;text-align:center}
+.form h3{font:700 25px Fraunces,serif}
+.name{font:700 28px Inter,sans-serif;background:none;border:0;color:var(--si);text-align:center;width:100%;margin-top:10px;outline:none}
+.name:focus-visible{outline:2px solid var(--sa);border-radius:12px}
+.steps{display:flex;gap:5px;justify-content:center;padding-top:6px}.steps i{width:18px;height:4px;border-radius:2px;background:var(--sl)}.steps i.on{background:var(--sa)}
+.pwo{border:1.5px solid #5d5235;border-radius:18px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:14px;width:100%;background:none;color:#f4efe1;text-align:left;min-height:56px}
+.pwo.sel{border-color:#e8c574;background:rgba(232,197,116,.08)}
+.pwo small{display:block;color:#a89f86;font-size:12px}
+.grove{position:relative;height:190px;border-radius:24px;overflow:hidden;background:radial-gradient(90% 80% at 50% 100%,#243a2b,#101b15)}
+.grove img{position:absolute;object-fit:contain}
+.heat{display:grid;grid-template-columns:repeat(21,1fr);gap:3px;background:var(--sc);border-radius:20px;padding:12px}
+.heat i{aspect-ratio:1;border-radius:50%;background:var(--sl)}.heat i.f{background:#e8c574}.heat i.r{background:#8fd0ff}
+.book .ch{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--sl)}
+.book .ch:last-child{border-bottom:0}
+.book img{width:46px;height:46px;flex:none}
+.book .rn{font:600 11px Fraunces,serif;color:var(--sm);letter-spacing:.2em}
+.skins{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.sk{flex:none;width:96px;height:116px;border-radius:18px;border:2px solid transparent;display:flex;align-items:flex-end;padding:8px;font:600 12px Inter,sans-serif;cursor:pointer;position:relative}
+.sk.sel{border-color:var(--sa)}
+.sk img:not(.key){position:absolute;top:8px;left:50%;width:60px;transform:translateX(-50%)}
+.home{position:absolute;inset:0;z-index:22;background:linear-gradient(170deg,#2b4a3a,#0e1913 70%);padding:60px 18px 20px}
+.wdg{border-radius:26px;background:rgba(20,32,25,.75);backdrop-filter:blur(10px);padding:14px;display:flex;gap:12px;align-items:center;color:#f1f3ec}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 10px;margin-top:22px}
+.apps i{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.12)}
+.note{position:absolute;top:44px;left:10px;right:10px;background:rgba(240,243,238,.95);color:#15231b;border-radius:22px;padding:11px 13px;display:flex;gap:10px;align-items:center;font-size:13px;z-index:3}
+@media(max-width:940px){.wrap{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto;position:static;order:-1}.notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:400px){.phone{width:340px;height:730px;padding:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+ <div>
+  <h1>Unlure, the whole app</h1>
+  <p class="lead">Every page in one phone. Each morning you plant one tree, it grows all day inside a ring of light that shows your protection, and at night it joins your grove. Tap anything, or jump straight to a page.</p>
+  <div id="map"></div>
+  <div class="notes">
+   <div><h3>The idea</h3><ul><li>One tree a day, planted in the ground, no jar</li><li>Hold the gold light to plant it each morning</li><li>Ring of light = the five protection layers</li><li>A hard moment dims one light; breathing it back leaves a gold knot</li><li>At night the tree walks into your grove</li></ul></div>
+   <div><h3>Every feature kept</h3><ul><li>Adult sites, pictures, searches, private tabs, back doors</li><li>Rules: wait, limit, close, quiet hours, sites</li><li>Help now, Breathe ∞, urge wave, slip with rest day</li><li>Focus, fire, lock and friend, journal, Sunday report, widgets</li><li>Plus: free week with card, then a small free part</li></ul></div>
+   <div><h3>Still yours to decide</h3><ul><li>Plant by hand each morning, or plant by itself</li><li>Plus prices (sample prices shown)</li><li>Five watched browsers need device checks</li><li>Nothing here is built yet</li></ul></div>
+  </div>
+ </div>
+ <div class="phone"><div class="scr" id="scr" data-skin="forest"><div class="sbar"><span id="clock">21:32</span><span>5G ▮▮▮</span></div><div id="app"></div></div></div>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id), app=$('app'), scr=$('scr');
+const O=(n,s=30,c='')=>`<img class="ob ${c}" src="a/o_${n}.webp" alt="" style="width:${s}px;height:${s}px${s>=80?';margin:0 auto':''}">`;
+const KEY=`<img class="key" src="a/o_key.webp" alt="Plus">`;
+/* ---------- data ---------- */
+const KINDS=[['oak','Oak'],['pine','Pine'],['willow','Willow'],['olive','Olive'],['cherry','Cherry'],['maple','Maple'],['lemon','Lemon'],['gold','Great tree']];
+const GROVE=['pine','oak','willow','sapling','olive','pine','cherry','maple','oak','lemon','willow','pine'];
+const LAY=[['sites','Adult sites','globe','Sites'],['pics','Adult pictures','eye','Pictures'],['search','Searches','point','Searches'],['priv','Private tabs','lock','Private'],['doors','Back doors','door','Doors']];
+const S={name:'Porn',days:12,phase:'day',kind:'oak',droop:false,knot:false,fire:23,rest:2,held:4,first:false,tab:'today',lay:{sites:1,pics:1,search:1,priv:1,doors:1},gap:false,
+ rules:[{k:'wait',app:'Instagram',v:'10 s'},{k:'limit',app:'TikTok',v:'30 min'},{k:'quiet',app:'Feeds',v:'22:00–06:00'}],
+ focus:{len:50,what:'Feeds',str:'Firm',why:'Study'},plus:false,notes:['Held at 23:10. Walked instead.','Bad day at work, still clean.']};
+const kindName=()=>KINDS.find(k=>k[0]===S.kind)[1].toLowerCase();
+/* ---------- art ---------- */
+const FT={orange:["#ff5a1f","#ff8a1f","#ffb52e","#ffe08a","#fff6d8"],grey:["#5b5652","#77716b","#9a948d","#c9c3bc","#e8e3dc"],ice:["#2f86ff","#4fa8ff","#8fd0ff","#d4efff","#ffffff"]};
+let fn=0;
+const fire=(t='orange',s=24)=>{const c=FT[t],id='f'+(fn++);return `<svg width="${s}" height="${s*1.2}" viewBox="0 0 100 120" aria-hidden="true"><defs><linearGradient id="${id}a" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient><linearGradient id="${id}b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c[2]}"/><stop offset="1" stop-color="${c[3]}"/></linearGradient></defs><path fill="url(#${id}a)" d="M50 8C58 26 82 36 85 64C88 94 70 116 50 116C30 116 12 101 14 75C15 59 24 49 31 41C32 53 37 59 43 61C39 41 44 23 50 8Z"/><path fill="url(#${id}b)" d="M52 42C58 56 72 63 72 83C72 101 62 111 50 111C38 111 28 101 29 87C30 75 38 69 42 63C44 73 48 77 52 77C50 65 48 53 52 42Z"/><path fill="${c[4]}" d="M50 76C56 84 62 89 62 97C62 104 56 108 50 108C44 108 38 104 38 97C38 90 44 84 50 76Z"/></svg>`};
+/* ring of light: five arcs on an ellipse round the tree's base; back half drawn behind the tree, front half in front */
+function ring(half,w=260){const cx=w/2,cy=w*.86,rx=w*.44,ry=w*.085;let out='';
+ LAY.forEach((L,i)=>{const a0=i*72+4,a1=i*72+68;let seg=[],segs=[];
+  for(let a=a0;a<=a1;a+=2){const r=a*Math.PI/180,front=Math.sin(r)>0;if((half==='front')===front)seg.push([cx+rx*Math.cos(r),cy+ry*Math.sin(r)]);else if(seg.length){segs.push(seg);seg=[]}}
+  if(seg.length)segs.push(seg);
+  segs.forEach(p=>{if(p.length>1)out+=`<path class="arc ${S.lay[L[0]]&&!(S.gap&&L[0]==='doors')&&!(S.droop&&i===0)?'on':'off'}" d="M${p.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' L')}"/>`})});
+ if(half==='front'&&S.knot)out+=`<circle cx="${cx}" cy="${cy+ry}" r="6" fill="#ffe9a8" style="filter:drop-shadow(0 0 6px #f3d68b)"/><circle cx="${cx}" cy="${cy+ry}" r="10" fill="none" stroke="#f3d68b" stroke-width="1.5" opacity=".7"/>`;
+ return `<svg class="ring-live" viewBox="0 0 ${w} ${w}" aria-hidden="true">${out}</svg>`}
+const layersOn=()=>LAY.filter(L=>S.lay[L[0]]&&!(S.gap&&L[0]==='doors')).length;
+/* ---------- router ---------- */
+let cur='today';
+const TABS=[['today','Today','sprout'],['path','Grove','leaf'],['focus','Focus','hourglass'],['protect','Protect','shield'],['you','You','smile']];
+function dock(on){return `<nav class="dock" aria-label="Tabs">${TABS.map(t=>`<button data-tab="${t[0]}" class="${t[0]===on?'on':''} ${t[0]==='focus'?'mid':''}" aria-label="${t[1]}">${O(t[2]==='smile'?'heart':t[2],34)}${t[0]==='focus'?'':t[1]}</button>`).join('')}</nav>`}
+function go(id){cur=id;const V=VIEWS[id];if(!V)return;
+ const r=V();app.innerHTML=r.html;if(r.tab)app.insertAdjacentHTML('beforeend',dock(r.tab));
+ if(r.tab)S.tab=r.tab;r.after&&r.after();
+ document.querySelectorAll('#map button').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
+ try{history.replaceState(null,'','#'+id)}catch(_){}}
+function sheet(html){closeSheet();app.insertAdjacentHTML('beforeend',`<div class="dimbg" data-x></div><div class="sheet" role="dialog"><div class="grab"></div>${html}</div>`)}
+function closeSheet(){app.querySelectorAll('.dimbg,.sheet').forEach(e=>e.remove())}
+function toast(k,t,img='o_star'){const d=document.createElement('div');d.className='toast';d.innerHTML=`<img src="a/${img}.webp" alt="" width="34"><div><small>${k}</small><b>${t}</b></div>`;app.appendChild(d);setTimeout(()=>d.remove(),2600)}
+const back=(to,label='')=>`<button class="ib" data-go="${to}" aria-label="Back"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M14 4l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+const head=(to,t,right='<span style="width:46px"></span>')=>`<div class="top">${back(to)}<b style="font-size:15px">${t}</b>${right}</div>`;
+/* ---------- views ---------- */
+const VIEWS={};
+/* setup */
+const BEATS=[['Every clean day plants a tree.','oak'],['Unlure guards it while it grows.','shield'],['A hard moment bends it. It doesn’t break it.',''],['Your grove keeps every one.','pine']];
+let bi=0;
+VIEWS.intro=()=>({html:`<div class="view"><div class="beat fade" data-beat>${BEATS[bi][1]==='66'?'<div class="n66">66</div>':BEATS[bi][1]==='shield'?O('shield',150):BEATS[bi][1]?`<img src="a/${BEATS[bi][1]}.webp" alt="" style="width:190px">`:''}<h3>${BEATS[bi][0]}</h3><div class="tapc">TAP TO CONTINUE</div></div></div>`});
+VIEWS.habit=()=>({html:`<div class="view"><div class="steps">${'<i class="on"></i>'.repeat(1)+'<i></i>'.repeat(4)}</div><div class="form fade"><h3>What do you want to leave?</h3><input class="name" id="hn" value="${S.name}" maxlength="30" aria-label="Habit name"><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${['Porn','Doomscrolling','Phone in bed','Gaming at night'].map(s=>`<button class="chip" data-sug="${s}">${s}</button>`).join('')}</div><div style="margin-top:auto;width:100%"><div class="card" style="text-align:left;display:flex;align-items:center;gap:10px">${O('bell',30)}<span>Plant at 08:00</span><button class="tog on" data-tog aria-label="Reminder"></button></div><button class="cta" data-go="guard" style="margin-top:12px">Continue</button></div></div></div>`});
+VIEWS.guard=()=>({html:`<div class="view"><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div><div class="form fade">${O('shield',120)}<h3>Guard it</h3><div class="list" style="width:100%;text-align:left">${[['globe','Adult sites'],['eye','Adult pictures'],['magnifier','Safe searches']].map(r=>`<div class="row">${O(r[0]==='magnifier'?'point':r[0])}${r[1]}<button class="tog on" data-tog aria-label="${r[1]}"></button></div>`).join('')}</div><button class="cta" data-go="doors" style="margin-top:auto">Turn on</button></div></div>`});
+VIEWS.doors=()=>({html:`<div class="view"><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div><div class="form fade">${O('door',110)}<h3>Close the back doors</h3><div class="list" style="width:100%;text-align:left">${[['lock','Private tabs close'],['globe','Only watched browsers'],['phone','Second spaces closed']].map(r=>`<div class="row">${O(r[0])}${r[1]}<button class="tog on" data-tog aria-label="${r[1]}"></button></div>`).join('')}</div><button class="cta" data-go="plot" style="margin-top:auto">Close them</button></div></div>`,after(){}});
+VIEWS.plot=()=>({html:`<div class="view" style="background:#000;color:#fff"><div class="beat" style="cursor:default"><img src="a/soil.webp" alt="" style="width:110px"><h3>Plotting your path</h3><p class="dim" id="pl">Clearing the ground…</p></div></div>`,after(){const L=['Clearing the ground…','Choosing your seed…','Lighting the ring…','Watering…'];let i=0;const t=setInterval(()=>{i++;const p=$('pl');if(!p||cur!=='plot'){clearInterval(t);return}if(i>=L.length){clearInterval(t);go('paywall');return}p.textContent=L[i]},750)}});
+VIEWS.paywall=()=>({html:`<div class="view" style="background:linear-gradient(180deg,#3b3219,#14110a 62%);color:#f4efe1"><div class="top"><button class="ib" data-go="first" aria-label="Close">✕</button><span class="dim" style="color:#a89f86;font-size:13px;padding-right:12px">Restore</span></div><div class="scroll" style="padding-bottom:30px;display:flex;flex-direction:column;gap:9px"><div style="text-align:center">${O('gift',110,'')}<h3 style="font-size:28px;margin-top:6px">Unlure Plus</h3><p style="color:#c9bfa3;margin:6px 0 10px">Everything, free for 7 days.</p></div>${[['Year','€29.99/yr','7 days free, then €2.50/mo'],['Month','€5.99/mo','Cancel any time'],['Lifetime','€79.99','Once']].map((p,i)=>`<button class="pwo ${i?'':'sel'}" data-pw><span><b>${p[0]}</b><small>${p[2]}</small></span><b>${p[1]}</b></button>`).join('')}<p style="text-align:center;color:#8d846c;font-size:12px;margin:0">Sample prices · reminder 2 days before</p><button class="cta gold" data-go="first" style="margin-top:6px">Start free week</button><button class="link" data-go="first" style="color:#a89f86">Not now</button></div></div>`});
+VIEWS.first=()=>{S.first=true;S.days=0;S.phase='morning';S.fire=0;S.knot=false;S.droop=false;return VIEWS.today()};
+VIEWS.plant=()=>{S.phase='morning';S.droop=false;return VIEWS.today()};
+VIEWS.evening=()=>{S.phase='evening';S.droop=false;return VIEWS.today()};
+VIEWS.droop=()=>{S.phase='day';S.droop=true;S.knot=false;return VIEWS.today()};
+/* today: one tree planted in the ground, ring of light round it, the grove behind */
+VIEWS.today=()=>{const ph=S.phase,img=ph==='morning'?'soil':ph==='day'?'sapling':S.kind,kn=kindName();
+ const d=new Date(),date=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+ const title=S.droop?'Hold on':ph==='morning'?'Plant today’s tree':ph==='day'?`Your ${kn} is growing`:`Your ${kn} has grown`;
+ const sub=S.droop?'One light went dark. Breathe it back.':ph==='morning'?'Hold the light to plant it.':ph==='day'?(S.knot?'Held. The gold knot stays today.':'It grows all day.'):'Tonight it joins your grove.';
+ const n=Math.min(S.days,10),grove=GROVE.slice(0,n).map((k,i)=>{const L=[6,22,40,58,76,14,32,66,86,50][i],T=[30,10,4,8,26,48,40,44,50,0][i],W=[17,15,13,15,17,12,11,12,12,12][i];return `<img src="a/${k}.webp" alt="" style="left:${L}%;top:${T}%;width:${W}%">`}).join('');
+ const week=[...Array(7)].map((_,k)=>{const t=k===6,ok=t?ph==='evening':S.days>=7-k&&k!==2;return `<div class="wd ${ok?'ok':''} ${t?'today':''}"><i>${ok?'<img src="a/'+(t?S.kind:GROVE[k])+'.webp" alt="" style="width:24px">':''}</i><span>${t?'TODAY':'MTWTFSS'[((d.getDay()+6)%7+k+1)%7]}</span></div>`}).join('');
+ return {tab:'today',html:`<div class="view">
+ <div class="top"><button class="ib" data-sheet="help" aria-label="Help now">${O('lifebuoy',36)}</button><span class="dim" style="font-size:13px;font-weight:600">${date}</span><button class="pill" data-go="fire" aria-label="${S.fire} day streak">${fire(S.fire?'orange':'grey',22)}${S.fire}</button></div>
+ <div class="ctitle"><h3>${title}</h3><p>${sub}</p></div>
+ <div class="stage" id="stage"><div class="grovebk" id="grovebk">${grove}</div>
+  <div class="world ${S.droop?'droop':''}" id="world">${ring('back')}<img id="tree" src="a/${img}.webp" alt="">${ring('front')}</div>
+  ${ph==='morning'?`<button class="seed" id="seed" aria-label="Press and hold to plant today's tree"><i></i></button><div class="hint" id="hint" style="top:auto;bottom:-6px">${S.first?'Press and hold the light.':''}</div>`:''}
+  ${S.droop?`<button class="cta gold" data-go="hard" style="position:absolute;bottom:0;width:auto;padding:12px 28px">Breathe</button>`:''}
+  ${ph==='evening'&&!S.droop?`<button class="cta soft" data-act="togrove" style="position:absolute;bottom:0;width:auto;padding:12px 26px">Send to the grove</button>`:''}
+ </div>
+ <div class="bottom"><button class="chip" data-go="path" style="background:none;color:var(--si);font-weight:700">${S.days} ${S.days===1?'tree':'trees'} in your grove</button><div class="week">${week}</div><button class="chip" data-go="protect" style="background:none;color:var(--sm)">${S.gap?'<span class="warn">One door open</span>':`Protected · ${layersOn()-(S.droop?1:0)} of 5`}</button></div></div>`,
+ after(){bindSeed()}}};
+function bindSeed(){const sd=$('seed');if(!sd)return;let t0=0,raf=0,on=false;const DUR=1300;
+ const fr=now=>{const p=Math.min(1,(now-t0)/DUR);sd.style.setProperty('--p',p);if(p<1)raf=requestAnimationFrame(fr);else planted()};
+ const down=e=>{if(on)return;e.preventDefault();on=true;sd.classList.add('down');$('hint').textContent='';t0=performance.now();raf=requestAnimationFrame(fr)};
+ const up=()=>{if(!on)return;on=false;cancelAnimationFrame(raf);sd.classList.remove('down');sd.style.setProperty('--p',0);if(S.first)$('hint').textContent='Keep holding a little longer.'};
+ sd.addEventListener('pointerdown',down);['pointerup','pointerleave','pointercancel'].forEach(v=>sd.addEventListener(v,up));
+ sd.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)down(e)});sd.addEventListener('keyup',up);
+ const planted=()=>{on=false;sd.classList.add('sink');setTimeout(()=>{S.phase='day';if(!S.fire)S.fire=1;go('today');const t=$('tree');t.classList.add('sprout');
+  setTimeout(()=>{if(!$('tree'))return;if(S.first){S.first=false;over('Planted. It grows all day, and the ring keeps it safe.',()=>toast('Fire lit','Day 1','o_star'))}else toast('Planted','Your '+kindName()+' is growing','o_sprout')},1200)},500)}}
+function over(t,next){app.insertAdjacentHTML('beforeend',`<div class="over" id="ov"><h3>${t}</h3><div class="tapc">TAP TO CONTINUE</div></div>`);$('ov').onclick=()=>{$('ov').remove();next()}}
+/* help now */
+const HELP=()=>`<div class="sh">Help now</div><div class="scroll"><button class="cta gold" data-go="hard" style="display:flex;align-items:center;justify-content:center;gap:10px">${O('wave',30)}I'm in a hard moment</button><div class="tiles" style="margin-top:10px">${[['breathe','Breathe','wave','∞ open'],['focus-pick','Focus 20 m','hourglass','Closes it all'],['line','A line','book','From books'],['friend','My friend','people','Send a word']].map(t=>`<button class="tile" data-go="${t[0]}">${O(t[2],40)}${t[1]}<small>${t[3]}</small></button>`).join('')}</div><button class="link" data-go="slip" style="width:100%;margin-top:6px">I slipped</button></div>`;
+VIEWS.hard=()=>({html:`<div class="moment breathing"><p style="margin:0">Urges rise, peak and pass.</p><svg class="wave" viewBox="0 0 300 140" aria-hidden="true"><path d="M0 120 C60 118 90 30 150 22 C210 30 240 118 300 120" fill="none" stroke="#3b5446" stroke-width="3"/><path id="wv" d="M0 120 C60 118 90 30 150 22 C210 30 240 118 300 120" fill="none" stroke="#e8c574" stroke-width="4" stroke-dasharray="420" stroke-dashoffset="420" style="transition:stroke-dashoffset 60s linear"/></svg><div class="flower" style="margin-top:0;width:180px;height:180px">${[0,1,2,3,4,5].map(k=>`<i style="--k:${k}"></i>`).join('')}<b></b></div><div class="bword" id="bw">Breathe in</div><h3 id="ht">Ride it. It passes.</h3><div class="end"><button class="cta gold" data-go="held">It passed</button><button class="link" data-go="focus-hard">Close everything for 20 m</button></div></div>`,after(){setTimeout(()=>{const w=$('wv');if(w)w.style.strokeDashoffset=0},80);breathWords()}});
+VIEWS.held=()=>{S.held++;if(S.droop){S.droop=false;S.knot=true}return {html:`<div class="moment fade">${O('star',130)}<h3>Held.</h3><p>${S.held} hard moments held. Private, never shared.</p><div class="end"><button class="cta" data-go="today">Back to my tree</button><button class="link" data-go="journal">Write one line</button></div></div>`}};
+VIEWS['focus-hard']=()=>{S.focus={len:20,what:'Everything but calls',str:'Firm',why:'Hard moment'};return VIEWS['focus-run']()};
+VIEWS.slip=()=>({html:`<div class="moment">${fire('ice',110)}<h3>One day doesn’t undo ${S.days} trees.</h3><p>Your grove stays. Use a rest day to keep the fire.</p><div class="end"><button class="cta gold" data-act="rest">Use a rest day · ${S.rest} left</button><button class="cta soft" data-act="out">Start the fire again</button><button class="link" data-go="today">Not now</button></div></div>`});
+VIEWS.line=()=>({html:`<div class="moment fade">${O('book',100)}<h3 style="font-size:22px;line-height:1.3">“You don’t have to be ready. You have to be willing.”</h3><p>From your saved lines · sample</p><div class="end"><div style="display:flex;gap:8px;width:100%"><button class="cta soft" data-act="save">Save</button><button class="cta soft" data-go="line">Another</button></div><button class="link" data-go="today">Close</button></div></div>`});
+VIEWS.friend=()=>({html:`<div class="view">${head('today','My friend')}<div class="scroll" style="text-align:center">${O('people',110,'')}<h3 style="font:700 22px Fraunces,serif;margin:10px 0 16px">Send Sam a word</h3>${['Hard evening. Can you text me?','Call me in 5 min?','Just checking in, I’m OK.'].map(t=>`<button class="row" style="background:var(--sc);border-radius:18px;margin-bottom:8px;border:0" data-act="sent">${t}</button>`).join('')}<p class="dim" style="font-size:13px">Opens your messages. Nothing else is shared.</p></div></div>`});
+/* breathe */
+let bLen=5;
+VIEWS.breathe=()=>({html:`<div class="moment"><div class="top" style="position:absolute;top:40px;left:0;right:0">${back('today')}<span></span></div><h3 style="margin-top:40px">Breathe</h3><div class="flower">${[0,1,2,3,4,5].map(k=>`<i style="--k:${k}"></i>`).join('')}<b></b></div><div class="stones" style="margin-top:26px">${[3,5,8,'∞'].map(v=>`<button class="stone ${v==bLen?'on':''}" data-blen="${v}">${v}<small>${v==='∞'?'open':'min'}</small></button>`).join('')}</div><div class="end"><button class="cta gold" data-go="breathing">Start</button></div></div>`});
+VIEWS.breathing=()=>({html:`<div class="moment breathing"><p style="margin:0" id="bt">${bLen==='∞'?'0:00 · open':bLen+':00'}</p><div class="flower" style="margin-top:60px">${[0,1,2,3,4,5].map(k=>`<i style="--k:${k}"></i>`).join('')}<b></b></div><div class="bword" id="bw">Breathe in</div><div class="end"><button class="cta soft" data-go="breathe-end" aria-label="Finish">Finish</button></div></div>`,after(){breathWords();let s=0;const t=setInterval(()=>{const e=$('bt');if(!e){clearInterval(t);return}s++;const m=bLen==='∞'?s:Math.max(0,bLen*60-s);e.textContent=`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}${bLen==='∞'?' · '+Math.floor(s/10)+' breaths':''}`},1000)}});
+function breathWords(){const w=()=>{const e=$('bw');if(!e)return;e.textContent='Breathe in';setTimeout(()=>{const f=$('bw');if(f)f.textContent='Hold';},4000);setTimeout(()=>{const f=$('bw');if(f)f.textContent='Breathe out';},5000);setTimeout(w,10000)};w()}
+VIEWS['breathe-end']=()=>({html:`<div class="moment fade">${O('drop',110)}<h3>Calmer.</h3><div style="display:flex;gap:8px;width:100%;margin-top:22px"><div class="num" style="flex:1"><b>3:10</b>time</div><div class="num" style="flex:1"><b>19</b>breaths</div><div class="num" style="flex:1"><b>2</b>today</div></div><div class="end"><button class="cta" data-go="today">Done</button><button class="link" data-act="keep">Keep breathing ∞</button></div></div>`});
+/* streak fire */
+VIEWS.fire=()=>{const days=[...Array(35)].map((_,i)=>i<35-S.fire?(i%9===3?'r':i<6?'':'f'):'f');return {tab:'today',html:`<div class="view">${head('today','Your fire')}<div class="scroll" style="text-align:center"><div style="display:grid;place-items:center;margin-top:6px">${fire(S.fire?'orange':'grey',120)}</div><div style="font:800 56px/1 Inter,sans-serif;margin-top:6px">${S.fire}</div><p class="dim" style="margin:4px 0 0">days strong</p><div style="display:flex;gap:8px;margin-top:18px"><div class="num" style="flex:1"><b>31</b>best</div><div class="num" style="flex:1"><b>${S.rest}</b>rest days</div><div class="num" style="flex:1"><b>30</b>next: Gold</div></div><div class="sec"><span>Last 5 weeks</span><span>Year ›</span></div><div class="heat" style="grid-template-columns:repeat(7,1fr);gap:6px">${days.map(d=>`<i class="${d}"></i>`).join('')}</div><p class="dim" style="font-size:12px;margin-top:8px">Gold = clean day · blue = rest day</p><div class="sec"><span>Fires ahead</span></div><div class="list">${[['Flame','7','✓'],['Gold fire','30','7 to go'],['Blue fire','100',''],['Crown','365','']].map(f=>`<div class="row">${fire(f[0]==='Blue fire'?'ice':'orange',22)}${f[0]}<em>${f[1]} days ${f[2]?'· '+f[2]:''}</em></div>`).join('')}</div></div></div>`}};
+/* path */
+VIEWS.path=()=>{const past=[['pine',4,12,22],['sapling',24,28,16],['oak',72,8,26],['willow',80,34,20],['pine',50,4,20],['olive',8,50,18],['cherry',84,56,16],['maple',66,58,15]];
+ return {tab:'path',html:`<div class="view"><div class="pt">Your grove</div><div class="scroll"><div class="grove">${past.map(p=>`<img src="a/${p[0]}.webp" alt="" style="left:${p[1]}%;top:${p[2]}%;width:${p[3]}%;filter:brightness(.6) saturate(.8)">`).join('')}<img src="a/${S.phase==='morning'?'soil':S.phase==='day'?'sapling':S.kind}.webp" alt="" style="left:50%;bottom:-8px;width:130px;transform:translateX(-50%)"></div><p class="dim" style="text-align:center;font-size:13px;margin:8px 0 0">${S.days} trees · a great tree every 30 in a row</p>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px"><div class="num"><b>${S.days}</b>trees</div><div class="num"><b>${S.held}</b>held</div><div class="num"><b>6h</b>won back</div></div>
+ <div class="sec"><span>Seeds</span><span>Pick tomorrow’s</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${KINDS.map((k,i)=>`<button class="num" data-kind="${k[0]}" style="border:0;cursor:pointer;padding:8px 4px;${S.kind===k[0]?'box-shadow:0 0 0 2px var(--sa)':''}"><img src="a/${k[0]}.webp" alt="" style="width:52px;height:52px;object-fit:contain;${i>5?'filter:grayscale(1) brightness(.45)':''}"><div style="color:var(--si);font-weight:600;font-size:12px">${k[1]}</div>${i===7?'30 in a row':i===6?KEY:''}</button>`).join('')}</div>
+ <div class="sec"><span>History</span><span data-go="week" style="cursor:pointer">This week ›</span></div><div class="heat">${[...Array(84)].map((_,i)=>`<i class="${i>84-S.days*2&&i%7!==2?'f':''}"></i>`).join('')}</div>
+ <div class="sec"><span>Achievements</span></div><div style="display:flex;gap:9px;overflow-x:auto;scrollbar-width:none">${[['star','First week',100],['sun','Perfect month',38],['target','Great tree',40],['medal','Held 10',40]].map(a=>`<div class="num" style="flex:none;width:112px">${O(a[0]==='medal'?'heart':a[0],44,'')}<div style="margin:6px 0 0;color:var(--si);font-weight:600">${a[1]}</div>${a[2]}%</div>`).join('')}</div></div></div>`}};
+VIEWS.week=()=>({tab:'path',html:`<div class="view">${head('path','This week')}<div class="scroll"><div style="display:flex;gap:8px"><div class="num" style="flex:1"><b>1h 52m</b>on feeds</div><div class="num" style="flex:1"><b class="ok">−38%</b>vs last week</div></div><div class="sec"><span>Each day</span></div><div class="card" style="display:flex;align-items:flex-end;gap:10px;height:150px">${[60,44,52,30,22,18,12].map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end"><div style="width:100%;height:${v*1.7}px;border-radius:8px;background:${i===6?'var(--sa)':'var(--sl)'}"></div><small class="dim">${'MTWTFSS'[i]}</small></div>`).join('')}</div><div class="sec"><span>Focus</span></div><div class="list">${[['Study','50 m','Firm'],['Family evening','90 m','Locked'],['Deep work','∞ 2h 10m','Gentle']].map(f=>`<div class="row">${O('hourglass')}${f[0]}<em>${f[1]} · ${f[2]}</em></div>`).join('')}</div><div class="sec"><span>Sunday report</span></div><div class="card" style="display:flex;gap:10px;align-items:center">${O('notebook',36)}<span>Every Sunday at 19:00</span><button class="tog on" data-tog aria-label="Sunday report"></button></div></div></div>`});
+/* focus */
+VIEWS.focus=()=>({tab:'focus',html:`<div class="view"><div class="pt">Focus</div><div class="scroll"><div class="card" style="display:flex;align-items:center;gap:14px"><svg width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="36" fill="none" stroke="var(--sl)" stroke-width="8"/><circle cx="43" cy="43" r="36" fill="none" stroke="#e8c574" stroke-width="8" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="${226*(1-.62)}" transform="rotate(-90 43 43)"/><text x="43" y="49" text-anchor="middle" font-size="17" font-weight="800" fill="currentColor" font-family="Inter">6.2h</text></svg><div><b>Week goal 10 h</b><div class="dim" style="font-size:13px">3.8 h to go</div></div></div>
+ <div class="sec"><span>Saved</span></div><div class="list">${[['Study','50 m · Feeds · Firm'],['Family evening','90 m · All but basics · Locked'],['Deep work','∞ · My list · Gentle']].map(f=>`<button class="row" data-go="focus-run">${O('hourglass')}<span>${f[0]}<div class="dim" style="font-size:12px;font-weight:400">${f[1]}</div></span><em>▶</em></button>`).join('')}</div>
+ <div class="card" style="margin-top:12px;display:flex;gap:10px;align-items:center">${O('moon',34)}<span style="font-size:13px">You often scroll at 21:00.<br><b>Family evening at 21:00?</b></span></div>
+ <button class="cta gold" data-go="focus-pick" style="margin-top:16px">New focus</button></div></div>`});
+VIEWS['focus-pick']=()=>{const f=S.focus;return {tab:'focus',html:`<div class="view">${head('focus','New focus')}<div class="scroll"><div class="stones">${[25,50,90,'∞'].map(v=>`<button class="stone ${f.len==v?'on':''}" data-flen="${v}">${v}<small>${v==='∞'?'open':'min'}</small></button>`).join('')}</div><p class="dim" style="text-align:center;font-size:12px;margin:8px 0 0">Hold a stone for any length</p>
+ <div class="sec"><span>What closes</span></div><div class="seg">${['Feeds','All but basics','My list'].map(v=>`<button class="${f.what===v?'on':''}" data-fwhat="${v}">${v}${v==='My list'?KEY:''}</button>`).join('')}</div>
+ <div style="display:flex;gap:6px;margin-top:10px">${['Instagram','TikTok','YouTube','X','Reddit'].map(a=>`<span class="chip" style="display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-radius:14px;font-weight:700">${a[0]}</span>`).join('')}<span class="dim" style="align-self:center;font-size:12px">+12</span></div>
+ <div class="sec"><span>To leave early</span></div><div class="seg">${['Gentle','Firm','Locked'].map(v=>`<button class="${f.str===v?'on':''}" data-fstr="${v}">${v}</button>`).join('')}</div><p class="dim" style="font-size:12px;margin:6px 4px 0">${f.str==='Gentle'?'Hold 1 s to stop.':f.str==='Firm'?'Wait 30 s and say why.':'No way out until the end. Calls still work.'}</p>
+ <div class="sec"><span>For</span></div><div style="display:flex;gap:6px;flex-wrap:wrap">${['Study','Work','Family','Sleep','Read'].map(v=>`<button class="chip ${f.why===v?'on':''}" data-fwhy="${v}">${v}</button>`).join('')}</div>
+ <button class="cta gold" data-go="focus-run" style="margin-top:18px">Start ${f.len==='∞'?'open':f.len+' m'}</button></div></div>`}};
+let fT=0;
+VIEWS['focus-run']=()=>{const f=S.focus;return {html:`<div class="moment" style="background:radial-gradient(120% 70% at 50% 40%,#1c2a20,#060b08)"><p style="margin:0">${f.why} · ${f.what} closed · ${f.str}</p><svg width="250" height="250" viewBox="0 0 250 250" style="margin-top:30px" aria-hidden="true"><circle cx="125" cy="125" r="108" fill="none" stroke="#22352b" stroke-width="10"/><circle id="fr" cx="125" cy="125" r="108" fill="none" stroke="#e8c574" stroke-width="10" stroke-linecap="round" stroke-dasharray="679" stroke-dashoffset="679" transform="rotate(-90 125 125)" style="transition:stroke-dashoffset 1s linear"/><text id="ftx" x="125" y="135" text-anchor="middle" font-family="Inter" font-weight="800" font-size="44" fill="#f1f3ec">0:00</text><text x="125" y="165" text-anchor="middle" font-family="Inter" font-size="13" fill="#a9b6ad">${f.len==='∞'?'open · counting up':'of '+f.len+' min'}</text></svg><p id="pulls">0 pulls held</p><div class="end"><button class="cta soft" data-go="focus-cover">Open Instagram (try it)</button><button class="cta soft" data-hold-stop>Hold to stop</button><button class="link" data-go="focus-end">Fast-forward to the end</button></div></div>`,after(){let s=0;clearInterval(fT);fT=setInterval(()=>{const t=$('ftx');if(!t){clearInterval(fT);return}s+=37;t.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('fr').style.strokeDashoffset=679*(1-Math.min(1,s/((f.len==='∞'?25:f.len)*60)))},1000);
+ const hs=app.querySelector('[data-hold-stop]');let ht;hs.onpointerdown=()=>{hs.textContent=f.str==='Locked'?'Locked until the end':'Keep holding…';if(f.str!=='Locked')ht=setTimeout(()=>go('focus-end'),f.str==='Firm'?2500:1000)};hs.onpointerup=hs.onpointerleave=()=>{clearTimeout(ht);hs.textContent='Hold to stop'}}}};
+VIEWS['focus-cover']=()=>({html:`<div class="moment cover">${O('hourglass',120)}<h3>Instagram is resting</h3><p>18 m into ${S.focus.why}. 32 m left.</p><div class="end"><button class="cta gold" data-act="pull">Back to focus</button><button class="link" data-act="pass">2-minute pass · once</button></div></div>`});
+VIEWS['focus-end']=()=>({html:`<div class="moment fade">${O('tick',110)}<h3>${S.focus.len==='∞'?'2h 10m':S.focus.len+' minutes'} done</h3><p>3 pulls held. Today’s tree was watered.</p><input class="name" style="font-size:16px;font-weight:500;background:#14201a;border-radius:16px;padding:14px;margin-top:20px;color:#f1f3ec" placeholder="What got done?" aria-label="What got done"><div class="end"><button class="cta" data-go="focus">Done</button><button class="link" data-act="saveas">Save as a focus</button></div></div>`});
+/* protect */
+VIEWS.protect=()=>({tab:'protect',html:`<div class="view"><div class="pt">Protect</div><div class="scroll">
+ <button class="card" data-go="covered" style="width:100%;border:0;text-align:left;cursor:pointer;display:flex;gap:14px;align-items:center;background:${S.gap?'linear-gradient(120deg,#3a2a14,#1c1a12)':'linear-gradient(120deg,#20341f,#15241b)'}"><div style="position:relative;width:86px;height:86px;flex:none">${O('shield',86)}</div><div><b style="font:700 19px Fraunces,serif">${S.gap?'One door open':'Everything covered'}</b><div class="${S.gap?'warn':'ok'}" style="font-size:13px;margin-top:3px">${S.gap?'After a restart · Fix it':layersOn()+' of 5 layers on'}</div></div></button>
+ <div style="display:flex;gap:6px;margin-top:10px;justify-content:space-between">${LAY.map(L=>`<div style="flex:1;text-align:center;font-size:10px;color:var(--sm)"><div style="height:4px;border-radius:2px;margin-bottom:5px;background:${S.lay[L[0]]&&!(S.gap&&L[0]==='doors')?'#e8c574':'var(--sl)'}"></div>${L[3]}</div>`).join('')}</div>
+ <div class="sec"><span>Today</span></div><div class="card" style="display:flex;gap:14px;align-items:center">${clockRing()}<div style="font-size:13px"><b style="font-size:15px">Feeds 42 m</b><div class="dim">of 1 h 30 m</div><div style="margin-top:6px"><span class="live">Quiet at 22:00</span></div></div></div>
+ <div class="sec"><span>Rules</span><span>${S.rules.length}${S.plus?'':' · 1 free'}</span></div>${S.rules.map((r,i)=>ruleCard(r,i)).join('')}
+ <button class="cta soft" data-sheet="newrule" style="margin-top:6px">+ New rule</button>
+ <div class="sec"><span>Locks</span></div><div class="list"><button class="row" data-go="browsers">${O('globe')}Your browsers<em>5 watched ›</em></button><button class="row" data-go="lock">${O('lock')}Lock and friend<em>Sam ›</em></button><div class="row">${O('pause')}Pause protection<em>Wait 10 min</em></div></div>
+ <p class="dim" style="text-align:center;font-size:12px;margin-top:16px">Checked on this phone. Nothing leaves it.</p></div></div>`});
+function clockRing(){const arc=(a0,a1,col,w=9)=>{const r=34,p=a=>[45+r*Math.sin(a*Math.PI/12),45-r*Math.cos(a*Math.PI/12)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${((a1-a0+24)%24)>12?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`};
+ return `<svg width="90" height="90" viewBox="0 0 90 90" aria-label="Today's clock: quiet from 22 to 6" style="flex:none"><circle cx="45" cy="45" r="34" fill="none" stroke="var(--sl)" stroke-width="9"/>${arc(22,6,'#7c8fb8')}${arc(8,21.5,'#e8c574',3)}<circle cx="${45+34*Math.sin(21.5*Math.PI/12)}" cy="${45-34*Math.cos(21.5*Math.PI/12)}" r="5" fill="#fff"/><text x="45" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" font-family="Inter">21:32</text></svg>`}
+const RK={wait:['pause','Wait','before'],limit:['hourglass','a day','limit'],close:['lock','Close','close'],quiet:['moon','Quiet','quiet'],site:['globe','Block','site']};
+function ruleCard(r,i){const s=r.k==='wait'?`Wait <b>${r.v}</b> before <b>${r.app}</b>`:r.k==='limit'?`<b>${r.app}</b> for <b>${r.v}</b> a day`:r.k==='quiet'?`<b>${r.app}</b> close <b>${r.v}</b>`:r.k==='site'?`Block <b>${r.app}</b>`:`Close <b>${r.app}</b> ${r.v}`;
+ return `<button class="card" data-rule="${i}" style="width:100%;border:0;text-align:left;margin-bottom:8px;display:flex;gap:12px;align-items:center;cursor:pointer">${O(RK[r.k][0],38)}<div style="flex:1"><div style="font-size:15px">${s}</div><div style="margin-top:6px">${r.k==='quiet'?'<span class="live wait">From 22:00</span>':r.k==='limit'?'<span class="live">12 m left</span>':'<span class="live">On</span>'}</div></div></button>`}
+const NEWRULE=()=>`<div class="sh">New rule</div><div class="scroll"><div class="tiles">${[['wait','Wait first','pause','A pause before an app'],['limit','Daily limit','hourglass','Minutes a day'],['close','Close it','lock','At set times'],['quiet','Quiet hours','moon','Feeds sleep at night'],['site','Block a site','globe','Any address'],['focus','Focus','hourglass','Close it all now']].map(t=>`<button class="tile" data-newrule="${t[0]}">${O(t[2],40)}${t[1]}${!S.plus&&S.rules.length>=1&&t[0]!=='focus'?KEY:''}<small>${t[3]}</small></button>`).join('')}</div></div>`;
+let RB={k:'limit',app:'YouTube',v:'45 min'};
+VIEWS.rule=()=>{const vals={wait:['5 s','10 s','30 s','1 min'],limit:['15 min','30 min','45 min','1 h'],close:['9–17','after 21','weekends','always'],quiet:['22:00–06:00','23:00–07:00','21:00–07:00'],site:['reddit.com','x.com','twitch.tv']}[RB.k];
+ const sentence=RB.k==='wait'?`Wait <u>${RB.v}</u> before <u>${RB.app}</u>`:RB.k==='limit'?`<u>${RB.app}</u> for <u>${RB.v}</u> a day`:RB.k==='quiet'?`<u>Feeds</u> close <u>${RB.v}</u>`:RB.k==='site'?`Block <u>${RB.v}</u>`:`Close <u>${RB.app}</u> <u>${RB.v}</u>`;
+ return {tab:'protect',html:`<div class="view">${head('protect','Rule')}<div class="scroll"><div style="font:700 26px/1.3 Fraunces,serif;text-align:center;padding:10px 6px 18px">${sentence}</div>
+ ${RB.k!=='quiet'&&RB.k!=='site'?`<div class="sec"><span>App</span></div><div style="display:flex;gap:6px;flex-wrap:wrap">${['YouTube','Instagram','TikTok','Reddit','X'].map(a=>`<button class="chip ${RB.app===a?'on':''}" data-rbapp="${a}">${a}</button>`).join('')}</div>`:''}
+ <div class="sec"><span>${RB.k==='site'?'Address':'How much'}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap">${vals.map(v=>`<button class="chip ${RB.v===v?'on':''}" data-rbv="${v}">${v}</button>`).join('')}</div>
+ <div class="sec"><span>You will see</span></div><div class="card" style="text-align:center;background:linear-gradient(180deg,#1b2a33,#0b1216);color:#f1f3ec">${O(RK[RB.k][0],60,'')}<b style="display:block;margin-top:6px">${RB.k==='wait'?'Breathe. '+RB.v:RB.k==='limit'?RB.app+' is done for today':RB.k==='site'?'This site is closed':RB.app+' is resting'}</b><span style="font-size:12px;color:#a9b6ad">${RB.k==='wait'?'Then open or walk away':'Back to your tree'}</span></div>
+ <button class="cta gold" data-act="saverule" style="margin-top:16px">Save rule</button></div></div>`}};
+VIEWS.covered=()=>{const G=[['Browsers',[['Chrome','Watched'],['Samsung Internet','Watched'],['Private tabs','Close at once'],['Other browsers','Close']]],['Apps',[['Adult pictures in apps','Covered'],['Searches everywhere','Safe'],['Telegram groups','Read']]],['Other spaces',[['Secure Folder','Blocked'],['Second user','Blocked'],['VPN apps','Blocked']]],['Always on',[['After restart',S.gap?'Off':'On'],['Removal','Protection held'],['Settings lock','On']]]];
+ return {tab:'protect',html:`<div class="view">${head('protect','Everything covered')}<div class="scroll"><div style="display:grid;place-items:center">${O('shield',100,'')}</div>${G.map(g=>`<div class="sec"><span>${g[0]}</span></div><div class="list">${g[1].map(r=>`<div class="row">${r[0]}<em class="${r[1]==='Off'?'warn':'ok'}">${r[1]==='Off'?'Off · Fix it':'✓ '+r[1]}</em></div>`).join('')}</div>`).join('')}<button class="link" data-act="gap" style="width:100%;margin-top:8px">${S.gap?'Fix: turn on Always-on VPN':'Show a gap (demo)'}</button></div></div>`}};
+VIEWS.browsers=()=>({tab:'protect',html:`<div class="view">${head('protect','Your browsers')}<div class="scroll"><div class="card" style="display:flex;gap:10px;align-items:center">${O('globe',36)}<span><b>Only watched browsers</b><div class="dim" style="font-size:12px">Others close at once</div></span><button class="tog on" data-tog aria-label="Only watched browsers"></button></div><div class="sec"><span>Stay open</span></div><div class="list">${['Chrome','Samsung Internet','Firefox','Edge','Brave'].map(b=>`<div class="row"><span class="chip" style="width:34px;height:34px;padding:0;display:grid;place-items:center;font-weight:700;border-radius:10px">${b[0]}</span>${b}<em class="ok">Private tabs close</em></div>`).join('')}</div><div class="sec"><span>Close</span></div><div class="list">${['Opera','Tor','UC Browser'].map(b=>`<div class="row"><span class="chip" style="width:34px;height:34px;padding:0;display:grid;place-items:center;font-weight:700;border-radius:10px">${b[0]}</span>${b}<em>Closes</em></div>`).join('')}</div></div></div>`});
+VIEWS.lock=()=>({tab:'protect',html:`<div class="view">${head('protect','Lock and friend')}<div class="scroll"><div style="display:grid;place-items:center">${O('lock',100,'')}</div><div class="list" style="margin-top:12px"><div class="row">${O('key')}Turning off needs<em>Sam’s code</em></div><div class="row">${O('hourglass')}Or wait<em>24 h</em></div><div class="row">${O('bell')}Tell Sam when I pause<button class="tog on" data-tog aria-label="Tell Sam"></button></div><div class="row">${O('moon')}Night lock 22–06<button class="tog" data-tog aria-label="Night lock"></button></div></div><p class="dim" style="font-size:12px;text-align:center;margin-top:12px">Sam sees pauses only. Never what you visit.</p></div></div>`});
+/* you */
+const SK=[['forest','Forest','linear-gradient(160deg,#1d3a2c,#0f1a15)','#eef0ec','oak'],['night','Night','linear-gradient(160deg,#26262d,#0d0d10)','#eee','pine'],['dawn','Dawn','linear-gradient(160deg,#f7c260,#e58f22)','#2a1606','cherry'],['snow','Snow','linear-gradient(160deg,#f6f8f9,#c8d6de)','#15232b','winter']];
+VIEWS.you=()=>({tab:'you',html:`<div class="view"><div class="pt">You</div><div class="scroll">
+ <button class="card" data-go="paywall" style="width:100%;border:0;cursor:pointer;display:flex;gap:12px;align-items:center;text-align:left;background:linear-gradient(120deg,#f6e7b8,#e8c574 60%,#c9a04c);color:#1d1608">${O('gift',54)}<span><b style="font:700 19px Fraunces,serif">${S.plus?'Plus is on':'Try Plus free'}</b><div style="font-size:13px">Every rule, every focus, every season</div></span></button>
+ <div class="sec"><span>Seasons</span><span>Icon follows</span></div><div class="skins">${SK.map(s=>`<button class="sk ${scr.dataset.skin===s[0]?'sel':''}" data-sk="${s[0]}" style="background:${s[2]};color:${s[3]}"><img src="a/${s[4]}.webp" alt="">${s[1]}${s[0]!=='forest'&&!S.plus?KEY:''}</button>`).join('')}</div>
+ <div class="sec"><span>Yours</span></div><div class="list"><button class="row" data-go="journal">${O('notebook')}Journal<em>${S.notes.length} ›</em></button><button class="row" data-go="week">${O('chat')}Sunday report<em>On ›</em></button><button class="row" data-go="widget">${O('phone')}Widgets<em>›</em></button><div class="row">${O('bell')}Plant reminder<em>08:00</em></div><div class="row">${O('music')}Sound and haptics<em>On</em></div></div>
+ <div class="sec"><span>Help</span></div><div class="list"><button class="row" data-go="block">${O('eye')}What a blocked page looks like<em>›</em></button><div class="row">${O('chat')}Questions<em>›</em></div><div class="row">${O('star')}Rate Unlure<em>›</em></div><div class="row">${O('flag')}Terms and privacy<em>›</em></div></div>
+ <p class="dim" style="text-align:center;font-size:12px;margin-top:18px">Unlure · nothing you do leaves this phone</p></div></div>`});
+VIEWS.journal=()=>({tab:'you',html:`<div class="view">${head('you','Journal')}<div class="scroll"><input class="name" id="jn" style="font-size:16px;font-weight:500;background:var(--sc);border-radius:18px;padding:14px;text-align:left;margin:0" placeholder="One line about today" aria-label="New note"><div class="sec"><span>Earlier</span></div>${S.notes.map((n,i)=>`<div class="card" style="margin-bottom:8px"><div class="dim" style="font-size:12px">${['Today','Yesterday','Sat 6 Dec','Fri 5 Dec'][i]||'Earlier'}</div>${n}</div>`).join('')}<p class="dim" style="font-size:12px;text-align:center">Only on this phone</p></div></div>`,after(){$('jn').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){S.notes.unshift(e.target.value.trim());go('journal')}})}});
+/* around the phone */
+VIEWS.block=()=>({html:`<div class="moment blockp"><img src="a/mark.webp" alt="" style="width:96px"><h3>Protection held</h3><p>This page is closed. Your grove has ${S.days} trees.</p><div class="card" style="margin-top:22px;background:rgba(255,255,255,.06);color:#e8dfc3;font:600 16px/1.4 Fraunces,serif">“The urge is a wave. You don’t have to follow it.”</div><div class="end"><button class="cta gold" data-go="hard">Breathe through it</button><button class="cta soft" data-go="today">Go back</button></div></div>`});
+VIEWS.widget=()=>({html:`<div class="home"><div class="note">${O('sprout',30)}<span><b>Unlure</b> · Your ${kindName()} has grown. Send it to the grove?</span></div><div class="wdg" style="margin-top:60px"><img src="a/${S.kind}.webp" alt="" style="width:84px"><div><div style="display:flex;align-items:center;gap:4px;font:800 22px Inter,sans-serif">${fire('orange',20)}${S.fire}</div><div style="font-size:13px;color:#a9b6ad">${S.days} trees · Protected</div></div></div><div style="display:flex;gap:10px;margin-top:12px"><div class="wdg" style="flex:1;flex-direction:column;gap:4px">${O('wave',40)}<b style="font-size:13px">Breathe</b></div><div class="wdg" style="flex:1;flex-direction:column;gap:4px">${O('hourglass',40)}<b style="font-size:13px">Focus 25</b></div></div><div class="apps">${'<i></i>'.repeat(12)}</div><button class="cta soft" data-go="you" style="position:absolute;left:18px;right:18px;bottom:24px;width:auto;background:rgba(255,255,255,.14);color:#fff">Back to the app</button></div>`});
+/* ---------- map ---------- */
+const MAP=[['Setup',[['intro','Intro'],['habit','What to leave'],['guard','Guard it'],['doors','Back doors'],['paywall','Plus'],['first','First tree']]],
+ ['Today',[['plant','Morning: plant'],['today','Growing'],['evening','Evening'],['droop','Hard moment on Today'],['fire','Fire'],['hard','Urge wave'],['breathe','Breathe'],['slip','I slipped'],['friend','My friend']]],
+ ['Focus',[['focus','Focus'],['focus-pick','New focus'],['focus-run','Running'],['focus-cover','App resting'],['focus-end','End']]],
+ ['Grove',[['path','Your grove'],['week','This week']]],
+ ['Protect',[['protect','Protect'],['covered','Everything covered'],['rule','Rule builder'],['browsers','Browsers'],['lock','Lock and friend']]],
+ ['You',[['you','You'],['journal','Journal']]],
+ ['Around the phone',[['block','Blocked page'],['widget','Widgets']]]];
+$('map').innerHTML=MAP.map(g=>`<div class="grp-t">${g[0]}</div><div class="jump">${g[1].map(b=>`<button data-go="${b[0]}">${b[1]}</button>`).join('')}</div>`).join('');
+$('map').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;if(g==='intro')bi=0;if(['today','plant','evening','droop'].includes(g)){S.first=false;if(S.days<1){S.days=12;S.fire=23}if(g==='today'){S.phase='day';S.droop=false}}go(g)};
+/* ---------- clicks inside the phone ---------- */
+app.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-tab],[data-sheet],[data-x],[data-act],[data-tog],[data-sug],[data-pw],[data-kind],[data-blen],[data-flen],[data-fwhat],[data-fstr],[data-fwhy],[data-newrule],[data-rbapp],[data-rbv],[data-rule],[data-sk],[data-beat]');
+ if(!t)return;
+ const d=t.dataset;
+ if('beat' in d){bi++;if(bi>=BEATS.length){bi=0;go('habit')}else go('intro');return}
+ if(d.tab){closeSheet();return go(d.tab)}
+ if(d.go){closeSheet();return go(d.go)}
+ if('x' in d)return closeSheet();
+ if(d.sheet==='help')return sheet(HELP());
+ if(d.sheet==='newrule')return sheet(NEWRULE());
+ if('tog' in d)return t.classList.toggle('on');
+ if(d.sug){$('hn').value=d.sug;S.name=d.sug;return}
+ if('pw' in d){app.querySelectorAll('[data-pw]').forEach(x=>x.classList.remove('sel'));return t.classList.add('sel')}
+ if(d.kind){S.kind=d.kind;go('path');return toast('Tomorrow’s seed',KINDS.find(k=>k[0]===d.kind)[1],'o_sprout')}
+ if(d.blen){bLen=d.blen==='∞'?'∞':+d.blen;return go('breathe')}
+ if(d.flen){S.focus.len=d.flen==='∞'?'∞':+d.flen;return go('focus-pick')}
+ if(d.fwhat){if(d.fwhat==='My list'&&!S.plus)return plusKey('My list');S.focus.what=d.fwhat;return go('focus-pick')}
+ if(d.fstr){S.focus.str=d.fstr;return go('focus-pick')}
+ if(d.fwhy){S.focus.why=d.fwhy;return go('focus-pick')}
+ if(d.newrule){closeSheet();if(d.newrule==='focus')return go('focus-pick');if(!S.plus&&S.rules.length>=1)return plusKey('More rules');RB={k:d.newrule,app:'YouTube',v:{wait:'10 s',limit:'45 min',close:'after 21',quiet:'22:00–06:00',site:'reddit.com'}[d.newrule]};return go('rule')}
+ if(d.rule){RB={...S.rules[+d.rule]};if(RB.k==='quiet')RB.app='Feeds';return go('rule')}
+ if(d.rbapp){RB.app=d.rbapp;return go('rule')}
+ if(d.rbv){RB.v=d.rbv;return go('rule')}
+ if(d.sk){if(d.sk!=='forest'&&!S.plus)return plusKey('Seasons');scr.dataset.skin=d.sk;go('you');return toast('Icon changed','Unlure is now '+d.sk,'o_sun')}
+ const a=d.act;
+ if(a==='togrove'){const w=$('world');w.classList.add('walk');setTimeout(()=>{S.days++;S.phase='morning';S.knot=false;go('today');toast('In your grove',S.days+' trees','o_sprout')},900);return}
+ if(a==='rest'){S.rest=Math.max(0,S.rest-1);go('today');return toast('Rest day used','Fire kept','o_drop')}
+ if(a==='out'){S.fire=0;go('today');return toast('New fire','Your trees stay','o_sprout')}
+ if(a==='save')return toast('Saved','In your lines','o_book');
+ if(a==='sent')return toast('Opening messages','To Sam','o_chat');
+ if(a==='keep'){bLen='∞';return go('breathing')}
+ if(a==='pull'){go('focus-run');return toast('Pull held','Back to focus','o_tick')}
+ if(a==='pass'){go('today');return toast('2-minute pass','Focus comes back at 21:36','o_hourglass')}
+ if(a==='saveas')return toast('Saved','On your Focus page','o_hourglass');
+ if(a==='gap'){S.gap=!S.gap;return go('covered')}
+ if(a==='saverule'){const i=S.rules.findIndex(r=>r.k===RB.k&&(r.app===RB.app||RB.k==='quiet'));if(i>=0)S.rules[i]={...RB};else S.rules.push({...RB});go('protect');return toast('Rule saved','On now','o_tick')}
+ if(a==='unlock'){S.plus=true;closeSheet();go(cur);return toast('Plus is on','Free for 7 days','o_gift')}
+});
+function plusKey(what){sheet(`<div class="sc" style="text-align:center;padding:8px 22px 6px">${O('key',90,'')}<div class="sh">${what}</div><p class="dim" style="margin:-4px 0 16px">Part of Plus, free for 7 days. Adult blocking is always free.</p><button class="cta gold" data-act="unlock">Try free</button><button class="link" data-x style="width:100%">Not now</button></div>`);const k=app.querySelector('.sheet .ob');if(k)k.style.margin='0 auto'}
+/* hold-a-stone for exact length */
+app.addEventListener('contextmenu',e=>{const s=e.target.closest('[data-flen]');if(s){e.preventDefault();S.focus.len=75;go('focus-pick');toast('Exact length','75 minutes','o_hourglass')}});
+/* clock */
+const tick=()=>{const d=new Date();$('clock').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};tick();setInterval(tick,30000);
+/* start */
+const h0=location.hash.slice(1);go(VIEWS[h0]?h0:'today');
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS[h]&&h!==cur)go(h)});
+}
+</script>
+</body>
+</html>

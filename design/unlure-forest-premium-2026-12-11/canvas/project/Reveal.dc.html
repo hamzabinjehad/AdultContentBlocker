@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Milestone reveal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:inherit;text-decoration:none}
+@keyframes pulse{0%,100%{transform:scale(.94);opacity:.55}50%{transform:scale(1.06);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes up{from{opacity:0;transform:translateY(30px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes fill{from{width:0}to{width:100%}}
+@keyframes float{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(-160px)}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}
+.rays{animation:spin 40s linear infinite}
+.up{animation:up 1s cubic-bezier(.2,.8,.2,1) both}
+.filling{animation:fill 1.2s linear forwards}
+.mote{position:absolute;width:3px;height:3px;border-radius:50%;background:#FFD98A;box-shadow:0 0 8px 2px rgba(255,200,110,.8);animation:float 4s ease-out infinite}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#000;color:#F3EEE4;font-family:Inter,sans-serif;text-align:center">
+  <a href="Main.dc.html" aria-label="Close" style="position:absolute;left:16px;top:54px;width:40px;height:40px;border-radius:20px;background:#141412;display:flex;align-items:center;justify-content:center;z-index:3"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F3EEE4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+
+  <div style="position:absolute;left:0;right:0;top:118px;font:500 12px/1 Inter;letter-spacing:.16em;text-transform:uppercase;color:#D9BF85">30 days in a row</div>
+
+  <sc-if value="{{closed}}" hint-placeholder-val="{{true}}">
+    <div>
+      <div class="pulse" style="position:absolute;left:95px;top:250px;width:200px;height:200px;border-radius:50%;background:radial-gradient(rgba(255,206,120,.55),rgba(255,206,120,0) 68%)"></div>
+      <img src="/_blob/ff297f335e1ac509d6703742d67563da" alt="A golden seed" style="position:absolute;left:145px;top:300px;width:100px">
+      <h1 style="position:absolute;left:24px;right:24px;top:500px;margin:0;font:600 30px/1.15 Fraunces,serif">Something grew<br>while you held on</h1>
+      <div style="position:absolute;left:24px;right:24px;top:590px;font-size:14px;color:#A39E93">Hold to see it</div>
+      <button onPointerDown="{{press}}" onPointerUp="{{release}}" onPointerLeave="{{release}}" onClick="{{tap}}" style="position:absolute;left:40px;right:40px;bottom:60px;height:58px;border-radius:29px;border:1px solid #E3C27A;background:#16130B;color:#F3EEE4;font:600 16px Inter;overflow:hidden;cursor:pointer">
+        <sc-if value="{{holding}}" hint-placeholder-val="{{false}}"><span class="filling" style="position:absolute;left:0;top:0;bottom:0;background:#E3C27A"></span></sc-if>
+        <span style="position:relative">Hold</span>
+      </button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+    <div>
+      <div class="rays" style="position:absolute;left:-55px;top:90px;width:500px;height:500px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,214,140,.10) 0deg 6deg,rgba(0,0,0,0) 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 66%);mask:radial-gradient(circle,#000 20%,transparent 66%)"></div>
+      <div style="position:absolute;left:45px;top:200px;width:300px;height:300px;border-radius:50%;background:radial-gradient(rgba(255,206,120,.45),rgba(255,206,120,0) 65%)"></div>
+      <div class="mote" style="left:120px;top:420px"></div>
+      <div class="mote" style="left:260px;top:440px;animation-delay:1.2s"></div>
+      <div class="mote" style="left:190px;top:450px;animation-delay:2.4s"></div>
+      <img class="up" src="/_blob/a693a38ac39adc031c940057449dad5d" alt="A great tree" style="position:absolute;left:55px;top:170px;width:280px">
+      <h1 class="up" style="position:absolute;left:24px;right:24px;top:500px;margin:0;font:600 38px/1.1 Fraunces,serif;color:#F6E3B4;animation-delay:.3s">A great tree</h1>
+      <div class="up" style="position:absolute;left:40px;right:40px;top:556px;font-size:15px;line-height:1.4;color:#CFC8BA;animation-delay:.5s">It stands at the heart of your forest.</div>
+      <div class="up" style="position:absolute;left:16px;right:16px;bottom:44px;display:flex;flex-direction:column;gap:10px;animation-delay:.8s">
+        <a href="Main.dc.html" style="height:54px;border-radius:27px;background:#E3C27A;color:#16130B;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center">Plant it</a>
+        <a href="Share.dc.html" style="height:48px;border-radius:24px;color:#E8E2D6;font-size:15px;display:flex;align-items:center;justify-content:center">Share</a>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { open: false, holding: false }; this.t = null; }
+  componentWillUnmount(){ clearTimeout(this.t); }
+  renderVals() {
+    const press = () => { this.setState({ holding: true }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ open: true, holding: false }), 1200); };
+    const release = () => { if (!this.state.open) { clearTimeout(this.t); this.setState({ holding: false }); } };
+    const tap = (e) => { if (e && e.detail === 0) this.setState({ open: true }); };
+    return { open: this.state.open, closed: !this.state.open, holding: this.state.holding, press, release, tap };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+pageType: content
+background: {type: solid, color: "$ink"}
+elements:
+  - elementId: photo
+    elementType: image
+    bounds: [0, 0, 1080, 1080]
+    src: media/reading-outdoors.jpg
+    fit: {mode: cover}
+  - elementId: shade
+    elementType: shape
+    bounds: [0, 0, 1080, 1080]
+    shapeName: rect
+    fill: {type: solid, color: "#06100B77"}
+  - elementId: bottom-shade
+    elementType: shape
+    bounds: [0, 430, 1080, 650]
+    shapeName: rect
+    fill:
+      type: gradient
+      gradientType: linear
+      angle: 90
+      stops:
+        - {position: 0, color: "#07100B00"}
+        - {position: 0.45, color: "#07100BD9"}
+        - {position: 1, color: "#07100BFF"}
+  - elementId: logo
+    elementType: image
+    bounds: [64, 52, 50, 50]
+    src: media/unlure-logo.png
+    fit: {mode: contain}
+  - elementId: brand
+    elementType: text
+    bounds: [130, 62, 220, 32]
+    content: {style: "$brand", text: UNLURE, wrap: false}
+  - elementId: label
+    elementType: text
+    bounds: [64, 520, 400, 34]
+    content: {style: "$label", text: BOOK 01 • GARY WILSON, wrap: false}
+  - elementId: title
+    elementType: text
+    bounds: [60, 594, 950, 210]
+    content:
+      style: "$display"
+      fontSize: 90
+      text: |
+        YOUR BRAIN
+        ON PORN
+  - elementId: subtitle
+    elementType: text
+    bounds: [64, 852, 850, 42]
+    content: {style: "$body", fontSize: 29, text: Arguments • experiences • questions, wrap: false}
+  - elementId: footer
+    elementType: text
+    bounds: [64, 950, 850, 32]
+    content: {style: "$label", fontSize: 18, color: "$muted", text: READ WITH CURIOSITY. SEPARATE CLAIMS FROM FACTS., wrap: false}
+  - elementId: credit
+    elementType: text
+    bounds: [830, 1024, 204, 22]
+    content: {fontFamily: Liter, fontSize: 15, color: "#FFFFFF99", align: [right, middle], text: "Photo: Pexels", wrap: false}

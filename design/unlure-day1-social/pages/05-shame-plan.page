@@ -1,0 +1,55 @@
+pageType: content
+background: {type: solid, color: "$ink"}
+elements:
+  - elementId: photo
+    elementType: image
+    bounds: [0, 0, 1080, 250]
+    src: media/phone-night.jpg
+    fit: {mode: cover}
+    crop: {top: 0.08, bottom: 0.08}
+  - elementId: photo-shade
+    elementType: shape
+    bounds: [0, 0, 1080, 250]
+    shapeName: rect
+    fill: {type: solid, color: "#07100B66"}
+  - elementId: logo
+    elementType: image
+    bounds: [64, 54, 50, 50]
+    src: media/unlure-logo.png
+    fit: {mode: contain}
+  - elementId: brand
+    elementType: text
+    bounds: [130, 64, 220, 32]
+    content: {style: "$brand", text: UNLURE, wrap: false}
+  - elementId: label
+    elementType: text
+    bounds: [64, 314, 400, 32]
+    content: {style: "$label", text: A DIFFERENT STARTING POINT, wrap: false}
+  - elementId: quote-main
+    elementType: text
+    bounds: [60, 390, 940, 190]
+    content:
+      style: "$display"
+      fontSize: 84
+      text: |
+        You don’t need
+        more shame.
+  - elementId: gold-rule
+    elementType: shape
+    bounds: [64, 628, 116, 4]
+    shapeName: rect
+    fill: {type: solid, color: "$gold"}
+  - elementId: quote-secondary
+    elementType: text
+    bounds: [60, 690, 940, 150]
+    content:
+      style: "$headline"
+      fontSize: 51
+      color: "$gold"
+      text: |
+        You need a better plan
+        for the difficult minute.
+  - elementId: footer
+    elementType: text
+    bounds: [64, 958, 920, 30]
+    content: {style: "$label", fontSize: 18, color: "$muted", text: LESS SELF-JUDGMENT. MORE USEFUL PREPARATION., wrap: false}

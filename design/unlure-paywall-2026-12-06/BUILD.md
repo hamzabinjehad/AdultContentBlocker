@@ -8,7 +8,7 @@ A person gets three choices, fixed for good the first time the app needs them:
 
 | Key | Values | What it changes |
 |---|---|---|
-| `design` | `A` table · `B` list · `C` journey (2 pages) · `D` try it first | the paywall's look |
+| `design` | `A` table · `B` list · `C` journey (2 pages) · `D` try it first · `E` hybrid (added 10 Dec: A's own number + D's trial timeline + B's short list) | the paywall's look |
 | `plans` | `ym` yearly + monthly (yearly picked) · `wy` week first · `my` month first · `yw` yearly + weekly | which two plans, which is picked; also the exit sheet |
 | `gift` | `none` · `store` (H: a month free through the store, then paid) · `nocard` (I: a month of Plus, no card, ends by itself) | what happens hours after "Continue with Free" |
 

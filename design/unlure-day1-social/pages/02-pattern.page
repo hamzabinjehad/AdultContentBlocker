@@ -1,0 +1,59 @@
+pageType: content
+background: {type: solid, color: "$ink"}
+elements:
+  - elementId: photo
+    elementType: image
+    bounds: [0, 0, 1080, 1080]
+    src: media/phone-night.jpg
+    fit: {mode: cover}
+  - elementId: shade
+    elementType: shape
+    bounds: [0, 0, 1080, 1080]
+    shapeName: rect
+    fill: {type: solid, color: "#02050455"}
+  - elementId: logo
+    elementType: image
+    bounds: [64, 52, 50, 50]
+    src: media/unlure-logo.png
+    fit: {mode: contain}
+  - elementId: brand
+    elementType: text
+    bounds: [130, 62, 220, 32]
+    content: {style: "$brand", text: UNLURE, wrap: false}
+  - elementId: label
+    elementType: text
+    bounds: [64, 170, 400, 32]
+    content: {style: "$label", text: NOTICE THE PATTERN, wrap: false}
+  - elementId: title
+    elementType: text
+    bounds: [60, 236, 620, 390]
+    content:
+      style: "$display"
+      fontSize: 76
+      text: |
+        I don’t want to.
+        So why do I
+        keep ending up
+        there?
+  - elementId: body
+    elementType: text
+    bounds: [64, 752, 520, 100]
+    content:
+      style: "$body"
+      fontSize: 27
+      text: |
+        You don’t have to diagnose yourself
+        to start noticing what’s happening.
+  - elementId: rule
+    elementType: shape
+    bounds: [64, 902, 520, 2]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: footer
+    elementType: text
+    bounds: [64, 934, 400, 32]
+    content: {style: "$label", fontSize: 18, color: "$muted", text: DAY 01 • UNDERSTAND THE PATTERN, wrap: false}
+  - elementId: credit
+    elementType: text
+    bounds: [830, 1024, 204, 22]
+    content: {fontFamily: Liter, fontSize: 15, color: "#FFFFFF99", align: [right, middle], text: "Photo: Unsplash", wrap: false}

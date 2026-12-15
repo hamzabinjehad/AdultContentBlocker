@@ -1,0 +1,18 @@
+Unlure Unlimited
+Logo artwork
+
+Open Unlure-Unlimited.pdf for a one-page design specimen.
+
+The full wordmarks are available in English and Arabic. Use the ink edition on light backgrounds and the reverse edition on dark backgrounds. Each SVG contains outlined lettering and can be opened in a vector editor. The matching transparent PNGs are for slides, store graphics and social posts.
+
+Use symbol.svg when the name already appears nearby. At 24 px and below, symbol-small.svg has thicker curves. The toolbar PNGs are exported at their indicated pixel sizes. The web folder includes the dark-background versions and favicons. The short Unlimited label fits inside the app.
+
+The apple and android folders contain launcher artwork. The 1024 px PNG has a full square background so the device can apply its own mask.
+
+Colors
+Plum    #35122E
+Gold    #E7C684
+Ivory   #FAF3E6
+Ink     #231922
+
+Unlimited is the proposed edition name in this design study. The current product calls its paid edition Plus.

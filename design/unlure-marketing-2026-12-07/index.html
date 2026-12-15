@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure Video Marketing Plan</title>
+<meta name="claude:search" content="A marketing plan for the Unlure app built on research into YouTube and short video, with the most viewed videos on quitting porn and scrolling and a better version of each. It covers who speaks on camera, seven daily short formats with example hooks and scripts, a 31-day January calendar, twelve weekly long YouTube videos, the path from video to install, a 400 euro budget, weekly numbers and risks. A plain reading page with tables, in light and dark.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column, sticky section rail on wide screens, tables carry the detail. */
+:root{
+  --bg:#eef1ed; --card:#f8faf7; --ink:#15211b; --ink2:#48564e; --line:#cfd7d0;
+  --moss:#2c5f48; --brass:#8e641c; --warn:#9b3d2a;
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1512; --card:#161e1a; --ink:#e7ece7; --ink2:#a5b1a9; --line:#2b3731;
+    --moss:#86c7a4; --brass:#d7ab59; --warn:#e58f7b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1512; --card:#161e1a; --ink:#e7ece7; --ink2:#a5b1a9; --line:#2b3731;
+  --moss:#86c7a4; --brass:#d7ab59; --warn:#e58f7b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:40px}
+nav{position:sticky;top:20px;align-self:start;display:flex;flex-direction:column;gap:6px;font-size:14px}
+nav a{color:var(--ink2);text-decoration:none;padding:2px 0}
+nav a:hover,nav a:focus-visible{color:var(--moss);outline:none;text-decoration:underline}
+nav .brand{font-family:var(--display);font-size:20px;color:var(--ink);margin-bottom:8px}
+main{min-width:0;display:flex;flex-direction:column;gap:44px}
+header h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,5vw,44px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+header p{color:var(--ink2);margin:0;max-width:62ch}
+section{display:flex;flex-direction:column;gap:14px;scroll-margin-top:16px}
+h2{font-family:var(--display);font-weight:600;font-size:26px;line-height:1.2;margin:0;text-wrap:balance}
+h3{font-size:16px;font-weight:700;margin:6px 0 0}
+p{margin:0;max-width:68ch}
+ul,ol{margin:0;padding-left:20px;max-width:68ch;display:flex;flex-direction:column;gap:6px}
+.lead{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.lead div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.lead b{display:block;font-family:var(--display);font-size:19px;font-weight:600;margin-bottom:4px}
+.lead span{color:var(--ink2);font-size:14.5px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:560px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);font-weight:700}
+tr:last-child td{border-bottom:0}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hook{font-family:var(--display);font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px;border:1px solid currentColor;white-space:nowrap}
+.tag.a{color:var(--brass)} .tag.s{color:var(--moss)}
+.note{border-left:3px solid var(--brass);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0;color:var(--ink2);font-size:14.5px;max-width:68ch}
+.note.w{border-color:var(--warn)}
+.script{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px 14px;font-size:14.5px}
+.script .t{color:var(--ink2);font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.cal div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.cal .d{display:flex;justify-content:space-between;align-items:center;color:var(--ink2);font-size:12.5px;font-weight:700}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14.5px}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+.flow i{color:var(--ink2);font-style:normal}
+.src{font-size:14px} .src a{color:var(--moss)}
+a{color:var(--moss)}
+small{color:var(--ink2)}
+@media (max-width:820px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:20px}
+  nav{position:static;flex-direction:row;flex-wrap:wrap;gap:4px 14px}
+  nav .brand{width:100%;margin:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Sections">
+  <span class="brand">Unlure</span>
+  <a href="#short">Short version</a>
+  <a href="#research">What the research showed</a>
+  <a href="#viral">Viral videos, our version</a>
+  <a href="#voice">Who speaks</a>
+  <a href="#x">X, @AppUnlure</a>
+  <a href="#daily">The daily short</a>
+  <a href="#january">January, 31 shorts</a>
+  <a href="#long">The weekly long video</a>
+  <a href="#ai">What AI does</a>
+  <a href="#script">First full script</a>
+  <a href="#install">From video to install</a>
+  <a href="#week">Your week</a>
+  <a href="#december">December run-up</a>
+  <a href="#money">The 400 euros</a>
+  <a href="#numbers">Numbers</a>
+  <a href="#risks">Risks and rules</a>
+  <a href="#decide">Your decisions</a>
+  <a href="#sources">Sources</a>
+</nav>
+
+<main>
+<header>
+  <h1>Unlure video marketing plan</h1>
+  <p>Written 7 December 2026 for the 1 January 2027 launch. It builds on the launch plan of 28 November and goes deeper on video: one short every day, one long YouTube video every week. The goals stay the same: Europe, English, 400 euros at most, 5,000 paying members.</p>
+</header>
+
+<section id="short">
+  <h2>The short version</h2>
+  <div class="lead">
+    <div><b>A person speaks, under the app's name</b><span>The channel is called appunlure. The videos are still one person talking, never adverts. Advert-style app channels get almost no views.</span></div>
+    <div><b>Seven formats, on repeat</b><span>One format per weekday. You never ask what to post today.</span></div>
+    <div><b>One long video feeds the week</b><span>Film once on Saturday. Cut six shorts from it.</span></div>
+    <div><b>Adult content first</b><span>About half of all videos are on porn and urges. The other half is scrolling, which reaches more people.</span></div>
+    <div><b>Money comes last</b><span>Nothing is spent until a free video has already worked.</span></div>
+  </div>
+</section>
+
+<section id="research">
+  <h2>What the research showed</h2>
+  <p>I looked at YouTube search results on this Mac and read interviews with the makers of Quittr and Opal. Figures are the sources' own claims unless I say I saw them.</p>
+  <div class="tw"><table>
+    <tr><th>What I found</th><th>Where</th><th>What we do with it</th></tr>
+    <tr><td>App-branded channels are nearly empty. QUITTR has 146 subscribers on YouTube, BrainDefog 1, Obsarve 4. Their promo clips have 1 to 30 views.</td><td>Seen on YouTube, 7 Dec</td><td>The channel carries the app's name, but no video is a promo clip.</td></tr>
+    <tr><td>Personal videos on the same subject get 1 to 7 million views: a 4-minute brain explainer (1.5M), a phone settings walk-through (4M), a notebook that replaces scrolling (2.6M), "so you deleted social media, now what?" (1.7M).</td><td>Seen on YouTube, 7 Dec</td><td>Copy the shapes: experiment, explainer, settings, what to do instead.</td></tr>
+    <tr><td>Quittr: Product Hunt flopped. Reddit posts made about $2,500, then the account was banned for self-promotion. $3,000 paid to small Christian creators on Instagram brought about $35,000. Paid user-style clips "haven't worked as well".</td><td>Founder interview</td><td>Small creators with a close audience. No hidden self-promotion on Reddit.</td></tr>
+    <tr><td>Quittr picked creators for audience fit, not size, and paid a monthly fee for a set number of videos.</td><td>Starter Story (estimate from public sources)</td><td>Same rule for our 4 creators.</td></tr>
+    <tr><td>Opal's best ad was a film a user had already made. They paid to use it and added a logo. They also hired a creator who already used the app.</td><td>Opal founder, RevenueCat interview</td><td>Look for people already posting about Unlure before paying anyone new.</td></tr>
+    <tr><td>Opal's free plan halved the share who pay (20% to 9%) and doubled income, because free users tell friends.</td><td>Same interview</td><td>"The blocker is free" goes in every video.</td></tr>
+    <tr><td>Brick, a 59-dollar phone blocker, spread through users filming the moment they "brick" their phone.</td><td>Press coverage</td><td>Give Unlure one moment worth filming: the pause, the block page, the tree.</td></tr>
+    <tr><td>Shorts live or die in the first 3 seconds. A common target is 70% or more "viewed" against "swiped away".</td><td>vidIQ and others; not an official YouTube figure</td><td>Read this number every Friday.</td></tr>
+    <tr><td>TikTok publishes no list of banned words. Creators write "corn" or "p*rn". Quittr itself runs two store names: "Quit Porn Now" and "Break Free Now".</td><td>Research papers, Starter Story</td><td>Soft spelling on TikTok and Instagram. Plain word on YouTube and the store.</td></tr>
+  </table></div>
+  <p class="note w">One gap. This Mac's network keeps YouTube in Restricted Mode, so searches with the word "porn" came back empty. I could not see the top quit-porn videos myself. The scrolling side I saw in full.</p>
+</section>
+
+<section id="viral">
+  <h2>Viral videos, and our better version</h2>
+  <p>I sorted YouTube by views for each subject and looked at what is on top. Views were seen on 7 December unless marked. We take the shape of each video, never its words.</p>
+  <h3>What the top videos share</h3>
+  <ul>
+    <li>The title is the viewer's own question, or a dare.</li>
+    <li>There is a number in the title: 9 years, 6 minutes, 30 days, 6 months.</li>
+    <li>They say "it is not your fault" first, and give steps after.</li>
+    <li>Many are short, 4 to 6 minutes.</li>
+    <li>One trusted voice speaks to one person.</li>
+  </ul>
+  <h3>What they all lack</h3>
+  <p>Every one ends with advice you must remember at your weakest moment. That is where Unlure is different. <b>Each of our videos ends with one thing set up on screen, now, while the viewer is strong.</b> The tool holds it later.</p>
+  <div class="flow"><span>The same question</span><i>→</i><span>Shorter</span><i>→</i><span>Honest</span><i>→</i><span>One step done on screen</span><i>→</i><span>The tool keeps it</span></div>
+  <div class="tw"><table>
+    <tr><th>Viral video</th><th>Why it works</th><th>Where it is weak</th><th>Our version</th><th>What we add</th></tr>
+<tr><td><span class="tag a">A</span> <b>Why Can't I Stop?</b><br><small>Life.Church · 1.4M · 36 min</small></td><td>The title is the viewer's own question.</td><td>The answer is a sermon. Nothing to do tonight.</td><td class="hook">Why can't I stop? The answer that isn't willpower.</td><td>8 minutes. Cue, urge, reward, and one way to break each. Ends by turning the blocker on, on screen.</td></tr>
+<tr><td><span class="tag a">A</span> <b>The Great Porn Experiment</b><br><small>Gary Wilson, TEDx · 9 to 15M by other sites' counts, not seen today</small></td><td>Brain science takes the shame away.</td><td>From 2012. A lecture. No next step.</td><td class="hook">Covered inside video 2.</td><td>The same idea in two minutes, in plain words, then straight to what to do.</td></tr>
+<tr><td><span class="tag a">A</span> <b>I DARE You To Disappear For 6 Months</b><br><small>Nishkarsh Sharma · 554K</small></td><td>A dare. A new identity.</td><td>Six months is a vow most people break in week two.</td><td class="hook">Disappear for 7 days. The exact plan.</td><td>Day by day. The phone is set up for the 7 days on screen, so the plan holds when the mood is gone.</td></tr>
+<tr><td><span class="tag a">A</span> <b>A student asks a sheikh, a monk or a pastor why he can't stop looking</b><br><small>Premanand 2.7M · OnePath 1M · Tuaha Ibn Jalil 479K</small></td><td>One real person, one painful question, one trusted voice.</td><td>Only for believers of that faith.</td><td class="hook">"I know it's wrong and I can't stop." Answering your messages.</td><td>Real messages, with permission and no names. A calm answer and one step each.</td></tr>
+<tr><td><span class="tag a">A</span> <b>NoFap "superpowers", 30 / 60 / 90 days</b><br><small>Many, 40K to 500K each</small></td><td>A big promise with a day count.</td><td>The promises are not true, and people quit when nothing magic happens.</td><td class="hook">What really changes after 30 days without porn, and what doesn't.</td><td>Only what studies and your own users report. Honest is the new angle here.</td></tr>
+<tr><td><span class="tag a">A</span> <b>You Need To Stop Seeking Instant Gratification</b><br><small>Jordan Peterson clip · 1.3M</small></td><td>A direct order from a strong voice.</td><td>No method at all.</td><td class="hook">Covered in "What to do when the urge hits".</td><td>The order becomes a 10-minute delay you can practise, with the pause shown.</td></tr>
+<tr><td><span class="tag s">S</span> <b>This Video Will Save You 9+ Years Of Your Life In 6 Minutes</b><br><small>Maxwell Rhoe · 4M · 6 min</small></td><td>A sum in the title. Seven settings, shown on the phone.</td><td>Every setting can be undone in five seconds at a weak moment.</td><td class="hook">10 phone settings that give back 2 hours, and the one lock that keeps them.</td><td>Same walk-through, then the part he lacks: a lock you cannot undo when weak.</td></tr>
+<tr><td><span class="tag s">S</span> <b>You Need to Be Bored. Here's Why.</b><br><small>Harvard Business Review · 18M · 5:50</small></td><td>A surprising claim. Short. A professor.</td><td>You nod, then pick up the phone again.</td><td class="hook">You need to be bored. I tried it for a week.</td><td>15 minutes of nothing a day, filmed. Ends with one boredom task and the pause in front of feeds.</td></tr>
+<tr><td><span class="tag s">S</span> <b>how to never doomscroll again.</b><br><small>MikeAnti · 1.5M · 3:57</small></td><td>Two brain parts, one "if this, then that" rule. Under four minutes.</td><td>You have to remember the rule yourself.</td><td class="hook">Covered in the settings video and in shorts.</td><td>The rule is built into the phone: open a feed, get one breath first.</td></tr>
+<tr><td><span class="tag s">S</span> <b>How to End your Phone Addiction (Social Media Detox Protocol)</b><br><small>Abraham Diop · 2.5M · 21 min</small></td><td>A personal story and a full protocol in 16 steps.</td><td>Long. Sixteen steps is too many to keep.</td><td class="hook">You blocked it. Now what? The first 7 evenings.</td><td>What to do with the empty time, evening by evening. People fail there, not at the blocking.</td></tr>
+<tr><td><span class="tag s">S</span> <b>How to Rewire Your Brain to Enjoy Discipline (Dopamine Detox Explained)</b><br><small>HustleCore · 3.3M</small></td><td>"Your brain isn't broken, it's hijacked."</td><td>The dopamine detox idea is stretched far past what the science says.</td><td class="hook">Dopamine detox doesn't work the way you were told.</td><td>Says what is solid and what is not, then gives the part that does work.</td></tr>
+<tr><td><span class="tag s">S</span> <b>so you deleted social media... now what?</b><br><small>xiya chang · 1.7M · 8 min</small></td><td>Names the five obstacles after quitting.</td><td>For people who already quit.</td><td class="hook">Folded into "The first 7 evenings".</td><td>Same honesty, with the blocking done on screen first.</td></tr>
+  </table></div>
+  <p class="note">Also seen: channels named "Stop Scrolling" or "Quit Scrolling" that only post reminders have 1 to 90 subscribers. Reminding does not work. Solving one problem per video does.</p>
+  <p class="note w">Two limits. On the adult subject, YouTube on this Mac hides many results, so the list above is what could be seen: mostly religious talks, in several languages. And I read titles, lengths, chapters and descriptions, not the full videos.</p>
+</section>
+
+<section id="voice">
+  <h2>Who speaks</h2>
+  <p>The channel is <b>appunlure</b> on YouTube, with the same handle on TikTok and Instagram if it is free. On X it is already @AppUnlure. One person speaks in every video, in the first person: "I built this", "I tried this". Shorts and long videos sit on the same YouTube channel. The bio says it in a human way: "I'm building Unlure, a free blocker for porn and endless scrolling. One video a day."</p>
+  <div class="tw"><table>
+    <tr><th>Way to film</th><th>What it needs</th><th>Status</th></tr>
+    <tr><td><b>Hands, phone and voice</b></td><td>Your voice over your hands, a desk, a real phone screen. No face.</td><td><b>Chosen on 7 December.</b> Every video is made this way.</td></tr>
+    <tr><td>Face to camera</td><td>You on camera, eye contact.</td><td>Not used. Can be added later if you want.</td></tr>
+    <tr><td>Text on screen only</td><td>Screen recordings and captions, no voice.</td><td>Only as a part inside a video, never a whole one.</td></tr>
+  </table></div>
+  <h3>The filming kit</h3>
+  <ul>
+    <li>A holder that keeps the filming phone above the desk, looking down.</li>
+    <li>A second phone on the desk to show Unlure. It is the one your hands touch.</li>
+    <li>Light from a window or one lamp at the side. No ceiling light, it glares on the screen.</li>
+    <li>Wired earphones as the microphone, in a quiet room. Record the voice after filming if that is easier.</li>
+    <li>The same desk and the same objects every time. People should know the video is yours before you speak.</li>
+  </ul>
+  <p>With no face, your hands and voice carry the trust. Speak slowly, as to one person. In long videos, change what is on screen every few seconds: hands, a screen recording, a page of a book, a line of text.</p>
+  <p class="note w">The risk with an app-named channel. Every app-named channel I saw on YouTube was nearly empty, and all of them posted adverts. A name alone does not cause that, but it makes people expect adverts. So the rule is strict: titles and first lines are about the viewer's problem, the word Unlure stays out of titles and thumbnails, and the app shows up as the tool you use.</p>
+  <p><b>The voice.</b> A friend who has been there. No shame, no religion, no doctor talk. Three things come back again and again: the blocker is free, nothing leaves your phone, and it holds when you are weak.</p>
+</section>
+
+<section id="x">
+  <h2>X, @AppUnlure</h2>
+  <p>Seen on 8 December: the account exists, with the shield logo, the banner "Block porn. Win back your time.", a link to unlure.app, 0 posts and 1 follower. The profile is ready. It needs posts.</p>
+  <h3>How X differs</h3>
+  <ul>
+    <li>X is words first. One strong line does more than a video here.</li>
+    <li>Founders and builders read X. They are the people who write about new apps. That is its value, more than installs.</li>
+    <li>The plain word "porn" is fine on X. No soft spelling needed.</li>
+    <li>Replies grow an account faster than posts. Ten good replies a day under bigger accounts on focus, habits and building apps.</li>
+  </ul>
+  <h3>Each day on X, 15 minutes</h3>
+  <ol>
+    <li>One post: the first line or the last line of that day's short, as text.</li>
+    <li>The short itself, uploaded to X, not linked from YouTube.</li>
+    <li>Ten replies that help, with no link.</li>
+  </ol>
+  <h3>The first seven posts</h3>
+  <div class="tw"><table>
+    <tr><th>Kind</th><th>Post</th></tr>
+<tr><td>Pinned</td><td class="hook">Unlure is out on 1 January. It blocks porn and endless scrolling on your phone, and it says no when you can't. The blocker is free. Waitlist: unlure.app/?ref=x</td></tr>
+<tr><td>Build</td><td class="hook">I'm building a blocker I can't switch off at 1 am. That is the whole idea. Day 1 of showing the work.</td></tr>
+<tr><td>Moment</td><td class="hook">An urge is a wave. It rises, it peaks, it falls, whether you act or not. You never had to obey it.</td></tr>
+<tr><td>Number</td><td class="hook">2 hours of Shorts a day is 30 full days a year. One month, gone to a feed built to keep you there.</td></tr>
+<tr><td>Trick</td><td class="hook">Autoplay is not a feature. It is the hook. Turn it off today, on every app that has it.</td></tr>
+<tr><td>Build</td><td class="hook">What my blocker can see on your phone, and what it never can. A short thread.</td></tr>
+<tr><td>Question</td><td class="hook">What is your worst hour for the phone? Mine was after midnight. Yours?</td></tr>
+  </table></div>
+  <p class="note">Two small fixes on the profile. "Wait list" is one word: waitlist. And put the launch date in the bio: "Out 1 January."</p>
+</section>
+
+<section id="daily">
+  <h2>The daily short</h2>
+  <p>20 to 35 seconds. One idea. Same seven formats every week. <span class="tag a">A</span> is the adult topic, <span class="tag s">S</span> is scrolling.</p>
+  <div class="tw"><table>
+    <tr><th>Day</th><th>Format</th><th>Example first line</th><th>How to film</th></tr>
+    <tr><td>Mon</td><td><b>The number</b> <span class="tag s">S</span></td><td class="hook">"Open your screen time. Now multiply by 365."</td><td>Screen recording, a calculator, your voice.</td></tr>
+    <tr><td>Tue</td><td><b>In the moment</b> <span class="tag a">A</span></td><td class="hook">"1 am. Alone. Phone in hand. Three moves."</td><td>Hands and phone on a dark desk.</td></tr>
+    <tr><td>Wed</td><td><b>The trick</b> <span class="tag a">A</span> <span class="tag s">S</span></td><td class="hook">"Autoplay is not a feature. It is the hook."</td><td>Point at the trick on a real screen.</td></tr>
+    <tr><td>Thu</td><td><b>Build diary</b></td><td class="hook">"I built a blocker I can't switch off when I'm weak."</td><td>Laptop, code, the app on a phone.</td></tr>
+    <tr><td>Fri</td><td><b>A book line</b> <span class="tag a">A</span></td><td class="hook">"Seneca wrote this about desire 2,000 years ago."</td><td>One line from the app's 127 checked quotes, then what it means today.</td></tr>
+    <tr><td>Sat</td><td><b>Show the moment</b> <span class="tag a">A</span> <span class="tag s">S</span></td><td class="hook">"This is what happens when I open Shorts now."</td><td>Screen recording: the pause, the block page, the tree being planted.</td></tr>
+    <tr><td>Sun</td><td><b>One small task</b></td><td class="hook">"Tonight your phone sleeps outside the bedroom."</td><td>One action the viewer does today. Ask them to reply when done.</td></tr>
+  </table></div>
+
+  <h3>Rules for every short</h3>
+  <ul>
+    <li>The first line is on screen and spoken in the first 2 seconds. No greeting, no logo.</li>
+    <li>Captions on everything. Most people watch with no sound.</li>
+    <li>Something real in the frame: a hand, a phone, a desk. Viewers skip what looks machine-made.</li>
+    <li>Unlure appears once, near the end, for 3 seconds. Some days not at all.</li>
+    <li>End on a line worth saving, not on "download now".</li>
+    <li>Post the same file to TikTok, Reels and Shorts at about 18:00 Central European Time.</li>
+  </ul>
+
+  <h3>Two scripts to start with</h3>
+  <div class="two">
+    <div class="script">
+      <span class="t">0–2 s</span><span><b>On screen:</b> 1 am. Alone. Phone in hand.</span>
+      <span class="t">2–8 s</span><span>"The urge feels like an order. It is a wave. It rises, it peaks, it falls."</span>
+      <span class="t">8–20 s</span><span>"Three moves. Stand up. Put the phone face down in another room. Breathe out longer than you breathe in, ten times."</span>
+      <span class="t">20–26 s</span><span>"You never had to obey it."</span>
+      <span class="t">End</span><span>"Unlure blocks it when you can't. Free."</span>
+    </div>
+    <div class="script">
+      <span class="t">0–2 s</span><span><b>Screen recording:</b> 2 h 14 m on Shorts. Per day.</span>
+      <span class="t">2–10 s</span><span>"Times 365 is 815 hours. That is 34 full days."</span>
+      <span class="t">10–20 s</span><span>"A month of my year went to a feed built to keep me there."</span>
+      <span class="t">20–26 s</span><span>"I didn't delete the app. I put one breath in front of it." Show the pause.</span>
+      <span class="t">End</span><span>No pitch. The app was on screen.</span>
+    </div>
+  </div>
+  <p class="note">Wording. On TikTok and Instagram write "p*rn" or "corn" on screen and in captions. On YouTube and in the store use the plain word. This is what creators do, not a published rule, so test it: post one short both ways in December and compare.</p>
+</section>
+
+<section id="january">
+  <h2>January, 31 shorts</h2>
+  <p>One series for the New Year: <b>31 days to get your attention back.</b> The seven formats rotate, and launch week opens with the app itself. People follow a series to see the next day.</p>
+  <div class="cal">
+    <div><span class="d">1 Jan · Build <span class="tag a">A</span></span><span class="hook">"I built a blocker I can't switch off when I'm weak. It's out today."</span></div>
+    <div><span class="d">2 · Show <span class="tag s">S</span></span><span class="hook">"This is what happens when I open Shorts now."</span></div>
+    <div><span class="d">3 · Task <span class="tag a">A</span></span><span class="hook">"Day 3. Tonight the phone sleeps outside your bedroom."</span></div>
+    <div><span class="d">4 · Number <span class="tag s">S</span></span><span class="hook">"Open your screen time. Now multiply by 365."</span></div>
+    <div><span class="d">5 · Moment <span class="tag a">A</span></span><span class="hook">"The urge is a wave. Ride one with me."</span></div>
+    <div><span class="d">6 · Trick <span class="tag s">S</span></span><span class="hook">"Autoplay is not a feature. It is the hook."</span></div>
+    <div><span class="d">7 · Build <span class="tag a">A</span></span><span class="hook">"What my blocker can see on your phone, and what it can't."</span></div>
+    <div><span class="d">8 · Line <span class="tag a">A</span></span><span class="hook">"Seneca wrote this about desire 2,000 years ago."</span></div>
+    <div><span class="d">9 · Show <span class="tag a">A</span></span><span class="hook">"One clean day plants one tree. This is day 9."</span></div>
+    <div><span class="d">10 · Task <span class="tag s">S</span></span><span class="hook">"Day 10. Delete one app for one week. Only one."</span></div>
+    <div><span class="d">11 · Number <span class="tag a">A</span></span><span class="hook">"How many hours did the habit take last year? Do the sum."</span></div>
+    <div><span class="d">12 · Moment <span class="tag a">A</span></span><span class="hook">"1 am. Alone. Phone in hand. Three moves."</span></div>
+    <div><span class="d">13 · Trick <span class="tag a">A</span></span><span class="hook">"Why 'just one look' is never one."</span></div>
+    <div><span class="d">14 · Build</span><span class="hook">"Three things you asked me to add this week."</span></div>
+    <div><span class="d">15 · Line <span class="tag s">S</span></span><span class="hook">"Marcus Aurelius ran an empire and wrote notes to himself about this."</span></div>
+    <div><span class="d">16 · Show <span class="tag a">A</span></span><span class="hook">"A page tried to show me something. This is all I saw."</span></div>
+    <div><span class="d">17 · Task <span class="tag s">S</span></span><span class="hook">"Day 17. One hour, phone in another room. Tell me what you did."</span></div>
+    <div><span class="d">18 · Number <span class="tag s">S</span></span><span class="hook">"One Reel is 30 seconds. Count yesterday's."</span></div>
+    <div><span class="d">19 · Moment <span class="tag a">A</span></span><span class="hook">"You slipped. The next 10 minutes matter most."</span></div>
+    <div><span class="d">20 · Trick <span class="tag a">A</span></span><span class="hook">"Novelty is the pull. That is why the feed never repeats."</span></div>
+    <div><span class="d">21 · Build <span class="tag a">A</span></span><span class="hook">"Why the blocker is free, and what Plus pays for."</span></div>
+    <div><span class="d">22 · Line <span class="tag a">A</span></span><span class="hook">"Epictetus was born a slave. This is what he said about being free."</span></div>
+    <div><span class="d">23 · Show <span class="tag s">S</span></span><span class="hook">"My forest after 23 days."</span></div>
+    <div><span class="d">24 · Task <span class="tag a">A</span></span><span class="hook">"Day 24. Write the one sentence you will read when the urge comes."</span></div>
+    <div><span class="d">25 · Number <span class="tag s">S</span></span><span class="hook">"My screen time on 1 January, and today."</span></div>
+    <div><span class="d">26 · Moment <span class="tag s">S</span></span><span class="hook">"Bored in a queue. Ten seconds before you unlock."</span></div>
+    <div><span class="d">27 · Trick <span class="tag s">S</span></span><span class="hook">"Why the badge is red."</span></div>
+    <div><span class="d">28 · Build <span class="tag a">A</span></span><span class="hook">"Why a streak can make a slip worse, and what I built instead."</span></div>
+    <div><span class="d">29 · Line <span class="tag a">A</span></span><span class="hook">One more from the checked quotes.</span></div>
+    <div><span class="d">30 · Show <span class="tag a">A</span></span><span class="hook">"30 clean days grow one great tree. Here it is."</span></div>
+    <div><span class="d">31 · Task</span><span class="hook">"Day 31. What you keep in February."</span></div>
+  </div>
+  <p class="note">Check before filming: every line that shows the app must match what the app really does on launch day. The clean-day tree, the pause and the great tree at 30 days are built. A 31-day path inside the app is not. Decided on 7 December: the series runs in the videos only, so no video may say or show that the app has a 31-day plan.</p>
+</section>
+
+<section id="long">
+  <h2>The weekly long video</h2>
+  <p>6 to 10 minutes, every Saturday. Long videos are found by search for months. Shorts are gone in two days. The long video is where trust is built and where the store link gets clicked.</p>
+  <h3>The shape</h3>
+  <ol>
+    <li><b>0:00 to 0:30.</b> The promise in one sentence, and why you can be believed. No intro, no logo.</li>
+    <li><b>Three to five parts.</b> Each one opens with a question and closes with something to do.</li>
+    <li><b>Unlure once,</b> in the middle, about 20 seconds, as the tool you use. Link in the pinned comment.</li>
+    <li><b>The end</b> points to the next video, not to a goodbye.</li>
+  </ol>
+  <h3>Twelve videos, January to March</h3>
+  <p>Rebuilt from the viral videos above. Every one ends with one step done on screen.</p>
+  <div class="tw"><table>
+    <tr><th>#</th><th>Title</th><th>What is in it</th><th>Thumbnail</th></tr>
+    <tr><td class="n">1</td><td class="hook">I built a blocker I can't turn off <span class="tag a">A</span></td><td>Why you made it, the first demo, what stays on the phone.</td><td>Your hand on a locked phone.</td></tr>
+    <tr><td class="n">2</td><td class="hook">Why can't I stop? The answer that isn't willpower. <span class="tag a">A</span></td><td>Cue, urge, reward. The tricks sites use. One way to break each. Blocker turned on at the end.</td><td>Three words: "Not your fault."</td></tr>
+    <tr><td class="n">3</td><td class="hook">10 phone settings that give back 2 hours, and the one lock that keeps them <span class="tag s">S</span></td><td>Ten settings on a real iPhone and Android, with the sum. Then the lock.</td><td>Screen time before and after.</td></tr>
+    <tr><td class="n">4</td><td class="hook">Disappear for 7 days. The exact plan. <span class="tag a">A</span></td><td>Day by day. The phone set up for the week on screen.</td><td>"7 days", a phone face down.</td></tr>
+    <tr><td class="n">5</td><td class="hook">What to do when the urge hits <span class="tag a">A</span></td><td>The wave. The 10-minute delay. Three moves. A breath done together.</td><td>A wave line, "ride it".</td></tr>
+    <tr><td class="n">6</td><td class="hook">You need to be bored. I tried it for a week. <span class="tag s">S</span></td><td>15 minutes of nothing a day. What happened. One task for the viewer.</td><td>An empty desk, a clock.</td></tr>
+    <tr><td class="n">7</td><td class="hook">What really changes after 30 days without porn, and what doesn't <span class="tag a">A</span></td><td>Only what studies and your own users report. No superpowers.</td><td>"30 days. The truth."</td></tr>
+    <tr><td class="n">8</td><td class="hook">Every blocker fails at 1 am. I tested seven. <span class="tag a">A</span></td><td>Fair test of Opal, one sec, ScreenZen, BlockerX, CleanPath, Quittr and Unlure. Say where others win.</td><td>Seven icons, a clock.</td></tr>
+    <tr><td class="n">9</td><td class="hook">"I know it's wrong and I can't stop." Answering your messages. <span class="tag a">A</span></td><td>Real messages, with permission, no names. One calm answer and one step each.</td><td>A message bubble.</td></tr>
+    <tr><td class="n">10</td><td class="hook">Dopamine detox doesn't work the way you were told <span class="tag s">S</span></td><td>What is solid, what is not, and the part that works.</td><td>"Detox?" crossed out.</td></tr>
+    <tr><td class="n">11</td><td class="hook">You blocked it. Now what? The first 7 evenings. <span class="tag s">S</span></td><td>What to do with the empty time, evening by evening.</td><td>A lamp, a book, a phone far away.</td></tr>
+    <tr><td class="n">12</td><td class="hook">90 days later: what changed, with the numbers </td><td>Your data and what users wrote to you. Nothing private from anyone.</td><td>"90", a forest.</td></tr>
+  </table></div>
+  <p>The Stoic lines, the book ideas and the streak idea stay as shorts.</p>
+  <h3>One long video becomes six shorts</h3>
+  <div class="flow"><span>The hook, alone</span><i>+</i><span>Each of 3 to 5 parts</span><i>+</i><span>The best single line</span><i>=</i><span>about 6 shorts</span></div>
+  <p>Film the long video with your phone upright as a second camera. Then the cuts need no reframing. One more short each week is filmed fresh, for whatever people asked in the comments.</p>
+</section>
+
+<section id="ai">
+  <h2>What AI does, and what you do</h2>
+  <p>Yes, AI can make most of this with you. The rule I suggest: <b>AI does the thinking and the editing work. Your hands and voice stay in the picture,</b> because people skip videos that look machine-made, and trust is the whole point of this subject.</p>
+  <div class="tw"><table>
+    <tr><th>Job</th><th>Who</th><th>How</th></tr>
+    <tr><td>Find the viral video and its shape</td><td>Claude</td><td>As done above. I can repeat it every month.</td></tr>
+    <tr><td>Script, shot list, title, description</td><td>Claude</td><td>One full script per video, like the one below. You change it into your own words.</td></tr>
+    <tr><td>Checking the facts</td><td>Claude, then you</td><td>I mark what is solid and what is not. Nothing shaky goes in.</td></tr>
+    <tr><td>Filming and voice</td><td>You</td><td>Hands, phone, voice. About 3 hours a week.</td></tr>
+    <tr><td>Cutting, captions</td><td>CapCut</td><td>Automatic captions and silence removal. You check the words.</td></tr>
+    <tr><td>Thumbnails and drawings</td><td>AI image tools</td><td>From the thumbnail idea in the table. You pick one of four.</td></tr>
+    <tr><td>Six shorts from each long video</td><td>Claude picks, CapCut cuts</td><td>The cut points are in the script.</td></tr>
+  </table></div>
+  <h3>A fully AI-made video</h3>
+  <p>It can be done: an AI voice over AI pictures or animation, with no filming. It is faster and you never appear. The risks are that it looks like the thousands of other AI channels, and that YouTube and TikTok ask you to label realistic AI content. So do not decide by opinion. Make one short both ways, post both, and compare "viewed against swiped away" after three days.</p>
+</section>
+
+<section id="script">
+  <h2>First full script: video 2</h2>
+  <p><b>Title:</b> Why can't I stop? The answer that isn't willpower.<br><b>Length:</b> about 8 minutes, spoken slowly.<br><b>Thumbnail:</b> a hand on a face-down phone, three words: "Not your fault."</p>
+  <div class="tw"><table>
+    <tr><th>Time</th><th>You say</th><th>On screen</th></tr>
+<tr><td class="n">0:00</td><td>"You promised yourself last night. And the night before. You are not weak, and you are not broken. There is a reason you can't stop, and it isn't willpower. Give me eight minutes. At the end we set up one thing together that makes tonight different."</td><td>Hands flat on the desk, phone face down between them. Title on screen: Why can't I stop?</td></tr>
+<tr><td class="n">0:30</td><td>"Every habit runs the same loop. Something sets it off. You do the thing. You get a reward. Charles Duhigg calls it cue, routine, reward. With porn the cue is almost never desire. It is being tired, alone, bored or stressed, with a phone in your hand."</td><td>Draw the loop on paper with a pen: three words, three arrows. Then write the four cues under the first word.</td></tr>
+<tr><td class="n">1:30</td><td>"Now look at what is on the other side of the screen. These sites are built by people whose job is to keep you there. Something new on every scroll. Previews that move before you choose. A next video already picked. And it is free, private and three taps away, at any hour. You bring tired willpower. They bring a design team."</td><td>Hand holds the phone. Show a plain grid of grey boxes drawn on paper, never a real site. Tick each trick on a list.</td></tr>
+<tr><td class="n">2:45</td><td>"So trying harder at midnight fails, and then you feel ashamed, and shame is one more bad feeling that sets off the loop. That is the trap. The way out is to stop fighting at the weakest point and change the loop earlier, in three places."</td><td>Pen circles the whole loop, then marks three crosses on it.</td></tr>
+<tr><td class="n">3:30</td><td>"One: remove the cue. The phone sleeps outside the bedroom. Buy a five-euro alarm clock. If your worst hour is on the laptop, the laptop stays in the living room. You are not being strong here. You are making the weak moment not happen."</td><td>Hand carries the phone off the desk. An alarm clock is put down in its place.</td></tr>
+<tr><td class="n">4:30</td><td>"Two: when the urge comes anyway, don't argue with it and don't obey it. Delay it. Say ten minutes. Stand up, leave the room, breathe out slowly. An urge is a wave. It rises, it peaks, it falls, whether you act or not. Each one you ride makes the next one smaller."</td><td>Draw a wave. Put a dot on the top. A timer on the desk set to 10:00.</td></tr>
+<tr><td class="n">5:30</td><td>"Three: give the feeling what it really asked for. Tired wants sleep. Lonely wants a voice, so message one person. Bored wants something for the hands. Write your own list now, on paper, because at midnight you will not think of it."</td><td>Write the three pairs on a card. Stand the card against the lamp.</td></tr>
+<tr><td class="n">6:15</td><td>"And one more, which we do together now. Close the door while you are strong. I build a free app called Unlure. It blocks adult sites and pictures on the phone, and the lock means you can't switch it off at one in the morning. Watch. On. Locked. If a page tries, this is all you see. If you use a different blocker, good. Turn it on now, not later."</td><td>Second phone on the desk. Screen recording: turn protection on, set the lock, open a blocked page, the block screen.</td></tr>
+<tr><td class="n">7:15</td><td>"You will have bad days. One slip does not erase the days before it. What matters is the next ten minutes. Next week: a plan to disappear for seven days, step by step. It is on screen now."</td><td>Hands close the notebook. End screen with the next video.</td></tr>
+  </table></div>
+  <h3>The six shorts cut from it</h3>
+  <ol>
+    <li>0:00 to 0:30, the opening, alone.</li>
+    <li>"The cue is almost never desire": the four cues.</li>
+    <li>"You bring tired willpower. They bring a design team."</li>
+    <li>The alarm clock: the phone sleeps outside the bedroom.</li>
+    <li>The wave and the 10-minute delay.</li>
+    <li>"Close the door while you are strong": the lock, shown.</li>
+  </ol>
+  <p class="note">What is solid here: the habit loop (Duhigg, The Power of Habit), riding out an urge (a method used in addiction therapy), and removing cues. What I left out on purpose: brain-damage claims and exact numbers, because the studies disagree. Before filming, check that the lock and the block page look as the script says in the launch build.</p>
+</section>
+
+<section id="install">
+  <h2>From video to install</h2>
+  <div class="flow"><span>Video</span><i>→</i><span>Bio or pinned comment</span><i>→</i><span>unlure.app/?ref=…</span><i>→</i><span>Store page</span><i>→</i><span>Protection on</span></div>
+  <ul>
+    <li>One link everywhere: unlure.app with a tag per place (<code>?ref=tt</code>, <code>?ref=ig</code>, <code>?ref=yt</code>, <code>?ref=x</code>, <code>?ref=yt-long-3</code>). The site already counts these.</li>
+    <li>Until the stores are live, the page takes waitlist emails. On launch day it shows the store buttons.</li>
+    <li>The store page opens with "Block porn. Win back your time." and the same screens people saw in the videos.</li>
+    <li>Answer every comment in the first hour. Pin the best question and answer it in the next short.</li>
+    <li>Inside the app: a share card for the forest and the screen time saved. Adult numbers never leave the phone.</li>
+  </ul>
+</section>
+
+<section id="week">
+  <h2>Your week</h2>
+  <div class="tw"><table>
+    <tr><th>When</th><th>What</th><th>Time</th></tr>
+    <tr><td>Saturday</td><td>Film the long video. Upload it.</td><td class="n">3 h</td></tr>
+    <tr><td>Sunday</td><td>Cut six shorts. Film one fresh short. Schedule all seven.</td><td class="n">3 h</td></tr>
+    <tr><td>Every day</td><td>Check the post went out. Answer comments for 20 minutes.</td><td class="n">2 h 20 m</td></tr>
+    <tr><td>Wednesday</td><td>Help in three Reddit threads. Say who you are. No link unless asked.</td><td class="n">40 m</td></tr>
+    <tr><td>Friday</td><td>Read the numbers. Pick next week's long video.</td><td class="n">30 m</td></tr>
+    <tr><td><b>Total</b></td><td></td><td class="n"><b>about 9.5 h</b></td></tr>
+  </table></div>
+  <p>Tools: phone camera, CapCut for cuts and captions, each platform's own scheduler. All free.</p>
+</section>
+
+<section id="december">
+  <h2>December run-up</h2>
+  <div class="tw"><table>
+    <tr><th>Dates</th><th>Do</th></tr>
+    <tr><td class="n">8–14 Dec</td><td>Set up the desk, the phone holder and the light. Take the handle appunlure on TikTok and Instagram to match the YouTube channel, if it is free. Watch 20 top videos and write down each first line. Film 10 shorts for the bank.</td></tr>
+    <tr><td class="n">15–21 Dec</td><td>Post one short a day so the accounts are warm. Film long videos 1 and 2. Test the wording both ways.</td></tr>
+    <tr><td class="n">22–28 Dec</td><td>New Year shorts: "one resolution you can keep". Write to 10 small creators and send them the test build.</td></tr>
+    <tr><td class="n">29–31 Dec</td><td>Launch video scheduled for 1 January. Store links and tags tested from a real phone.</td></tr>
+  </table></div>
+  <p class="note">Resolution videos for 2027 are already appearing in search. The New Year window is the one week when this subject finds people without any push.</p>
+</section>
+
+<section id="money">
+  <h2>The 400 euros</h2>
+  <div class="tw"><table>
+    <tr><th>What</th><th>€</th><th>Rule</th></tr>
+    <tr><td>Four small creators, 5k to 30k followers</td><td class="n">200</td><td>They use the app for a week first. 50 euros each plus Plus for life and their own code. Chosen for a close audience of young men into self-improvement, not for size.</td></tr>
+    <tr><td>Boost or license a winner</td><td class="n">150</td><td>Only a video that already did well for free. If a user makes a good one, pay to use theirs first. Scrolling videos only, since ads that name porn get refused.</td></tr>
+    <tr><td>Reserve</td><td class="n">50</td><td>For the one video that takes off.</td></tr>
+    <tr><td><b>Total</b></td><td class="n"><b>400</b></td><td>Nothing is spent in December.</td></tr>
+  </table></div>
+</section>
+
+<section id="numbers">
+  <h2>Numbers to read on Friday</h2>
+  <div class="tw"><table>
+    <tr><th>Number</th><th>Aim</th><th>If it is low</th></tr>
+    <tr><td>Shorts: viewed against swiped away</td><td>70% or more</td><td>Rewrite the first 2 seconds. Nothing else.</td></tr>
+    <tr><td>Shorts: saves and shares per 1,000 views</td><td>Rising week on week</td><td>End on a stronger line or a task.</td></tr>
+    <tr><td>Long video: still watching at 30 seconds</td><td>Above your own average</td><td>Cut the opening shorter.</td></tr>
+    <tr><td>Clicks on unlure.app by tag</td><td>Which place sends people</td><td>Put more time where clicks come from.</td></tr>
+    <tr><td>Store visits that install</td><td>30%</td><td>Change the first two store screens.</td></tr>
+    <tr><td>Installs that turn protection on</td><td>60%</td><td>That is a setup problem, not a marketing one.</td></tr>
+  </table></div>
+  <p><b>When a short does twice your usual views,</b> make three new versions of it the next week: new first line, same idea.</p>
+  <p class="note w">Honest sum. The earlier plan needs about 170,000 installs for 5,000 paying members. If 1,000 short views bring 2 installs (my guess, not measured), that is 85 million views in a year. Shorts alone will not do it. Search on YouTube, store search, and free users telling friends have to carry a large part. Measure your own installs per 1,000 views in week 2 and redo this sum.</p>
+</section>
+
+<section id="risks">
+  <h2>Risks and rules</h2>
+  <ul>
+    <li><b>An account gets limited for wording.</b> Keep all three platforms equal. Soft spelling on TikTok and Instagram.</li>
+    <li><b>The stores are not live on 1 January.</b> The iPhone approval is still open. Videos then point to the waitlist, and the series still runs.</li>
+    <li><b>The website promises more than the videos.</b> unlure.app says people on the waitlist get "the app and a free 31-day path" on 1 January. With the series in videos only, that line has to change to say the daily step comes as a short video.</li>
+    <li><b>Naming rivals in video 8.</b> Same test, same phone, same day for all seven, shown on screen. Say the app version and the date. Say where each rival beats Unlure. Report only what the recording shows, and say that you make Unlure.</li>
+    <li><b>Reddit.</b> Quittr was banned for posts that hid who wrote them. Always say you built it.</li>
+    <li><b>Claims.</b> No cure words, no medical promises, no made-up user counts. "It helps" and your own numbers only.</li>
+    <li><b>Privacy.</b> Never show a real user's adult numbers or messages. Share cards show trees and time only.</li>
+    <li><b>Books.</b> Modern books in your own words, with the title named. Only the old Stoics word for word.</li>
+    <li><b>Burnout.</b> Ten hours a week is the ceiling. A bank of 10 shorts covers a bad week.</li>
+  </ul>
+</section>
+
+<section id="decide">
+  <h2>Your decisions</h2>
+  <p>All four were decided on 7 December.</p>
+  <ul>
+    <li><b>How you film.</b> Hands, phone and voice. No face.</li>
+    <li><b>The account name.</b> The app's name: appunlure, starting with your YouTube channel.</li>
+    <li><b>The series.</b> "31 days" runs in the videos only.</li>
+    <li><b>Video 8.</b> Rivals are named in a fair test.</li>
+  </ul>
+</section>
+
+<section id="sources" class="src">
+  <h2>Sources</h2>
+  <ul>
+    <li>YouTube search results read on 7 Dec 2026: "how to stop doomscrolling", "i quit social media for 30 days", "quittr app", "quit porn app", "nofap what happens when you quit". Sorted by views: "porn addiction", "how to quit porn", "nofap", "dopamine detox", "phone addiction", "how to stop wasting time".</li>
+    <li>View counts for The Great Porn Experiment: <a href="https://www.tes.com/teaching-resource/the-great-porn-experiment-12343456">a lesson page</a> (15 million) and <a href="https://www.sexandpsychology.com/?p=79">Sex and Psychology</a> (9 million). Not official counts.</li>
+    <li><a href="https://boringcashcow.com/interview/interview-with-the-founder-of-quittr">Interview with the founder of Quittr</a>, BoringCashCow</li>
+    <li><a href="https://www.starterstory.com/quittr-breakdown">Quittr breakdown</a>, Starter Story</li>
+    <li><a href="https://www.revenuecat.com/blog/growth/kenneth-schlenker-sub-club-podcast-2026">Why dropping conversion to 9% was the right move</a>, RevenueCat, on Opal</li>
+    <li><a href="https://www.betterlaunch.co/playbooks/episodes/kenneth-schlenker-opal-billion-user">Opal founder playbook</a>, on the licensed film and the hired creator</li>
+    <li><a href="https://www.nbcnews.com/select/shopping/brick-phone-app-blocker-review-rcna259740">Brick review</a>, NBC Select, and <a href="https://www.aol.com/articles/phone-brick-device-goes-viral-223727853.html">Brick goes viral</a></li>
+    <li><a href="https://vidiq.com/blog/post/youtube-shorts-algorithm/">YouTube Shorts algorithm</a>, vidIQ, and <a href="https://www.shortimize.com/blog/youtube-shorts-retention-rate">Shorts retention rate</a>, Shortimize</li>
+    <li><a href="https://tinyempires.substack.com/p/9-founders-who-hit-6-figures-with">9 founders who hit 6 figures with TikTok, Reels and Shorts</a></li>
+    <li><a href="https://www.journalism.co.uk/how-journalists-can-decode-algospeak-on-social-media/">Decoding algospeak</a>, Journalism.co.uk</li>
+    <li><a href="https://transparency.meta.com/policies/ad-standards/">Meta Advertising Standards</a> and <a href="https://ads.tiktok.com/help/article/tiktok-ads-policy-adult-content">TikTok ads policy on adult content</a></li>
+    <li>The launch plan of 28 November 2026, in this project.</li>
+  </ul>
+</section>
+</main>
+</div>
+</body>
+</html>

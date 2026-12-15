@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unlure · Week chart, four styles</title>
+<style>
+@font-face{font-family:Disp;src:url(f/unrot_display_semibold.ttf);font-weight:600}
+@font-face{font-family:Disp;src:url(f/unrot_display_bold.ttf);font-weight:700}
+@font-face{font-family:Sans;src:url(f/unrot_sans_regular.ttf);font-weight:400}
+@font-face{font-family:Sans;src:url(f/unrot_sans_bold.ttf);font-weight:700}
+:root{color-scheme:dark;--bg:#0b0a09;--line:#2e2a24;--ink:#f3ece0;--mut:#a59d90;--gold:#e8c98a;--ok:#9fd39a;--warn:#f0a35a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Sans,system-ui,sans-serif}
+.wrap{max-width:1640px;margin:0 auto;padding:28px 18px 60px}
+h1{font:600 30px/1.15 Disp,Georgia,serif;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:26px}
+.opt h2{font:700 15px Sans;margin:0 0 4px;display:flex;gap:10px;align-items:center}
+.opt h2 b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#1a1408;font-size:14px}
+.opt p{margin:0 0 12px;color:var(--mut);font-size:14px;min-height:42px}
+.phone{background:#000;border-radius:40px;border:1px solid #2a2622;padding:24px 18px 22px;box-shadow:0 30px 80px #0009}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top .t{font:600 20px Disp,Georgia,serif}
+.top .w{font-size:13px;color:var(--mut);font-weight:700}
+.n{font:700 46px/1 Disp,Georgia,serif;background:linear-gradient(#f7e3b3,#d49b3c);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:16px}
+.sub{display:flex;gap:10px;align-items:center;margin-top:6px;font-size:14px;color:var(--mut)}
+.pill{padding:3px 10px;border-radius:99px;background:#9fd39a1a;color:var(--ok);font-weight:700;font-size:12px}
+.chart{position:relative;height:200px;margin-top:26px}
+.days{display:flex;margin-top:10px}
+.days span{flex:1;text-align:center;font:700 13px Sans;color:#8d867b;cursor:pointer}
+.days span.on{color:var(--ink)}
+.days span.t{color:var(--gold)}
+.pick{margin-top:14px;padding:12px 14px;border-radius:16px;background:#ffffff08;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.pick b{font-weight:700}
+.pick .g{color:var(--gold);font-weight:700}
+.pick .f{color:var(--mut)}
+/* A: clean gold */
+.a{display:flex;align-items:flex-end;height:100%;gap:0}
+.a div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer}
+.a i{width:22px;border-radius:11px;background:linear-gradient(#fbeac2,#d9a548);transition:height .7s cubic-bezier(.2,.85,.25,1)}
+.a div.on i{box-shadow:0 0 0 2px #000,0 0 0 4px #f3ece0,0 0 24px #e8b45a90}
+.a div.today i{background:none;border:1.5px dashed #e8c98a99}
+.a small{font:700 11px Sans;color:var(--mut);margin-bottom:6px;opacity:0}
+.a div.on small{opacity:1;color:var(--gold)}
+/* B: line */
+.b svg{width:100%;height:100%;overflow:visible}
+/* C: trees */
+.c{display:flex;align-items:flex-end;height:100%;position:relative}
+.c::after{content:"";position:absolute;left:-6px;right:-6px;bottom:0;height:16px;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#3a4a26,#141a0e 70%,transparent 72%)}
+.c div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer;position:relative;z-index:1}
+.c img{width:var(--s);height:auto;margin-bottom:4px;transition:width .7s cubic-bezier(.2,.85,.25,1),filter .2s;filter:drop-shadow(0 6px 8px #0008)}
+.c div.on img{filter:drop-shadow(0 0 14px #e8c98a90)}
+.c div.today img{animation:sway 3s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes sway{50%{transform:rotate(3deg)}}
+.c small{font:700 11px Sans;color:var(--mut);margin-bottom:2px}
+.c div.on small{color:var(--gold)}
+/* D: dots */
+.d{display:flex;align-items:flex-end;height:100%}
+.d div{flex:1;display:flex;flex-direction:column-reverse;align-items:center;gap:4px;cursor:pointer;height:100%}
+.d i{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbeac2,#c98f30);box-shadow:0 0 8px #e8b45a40;opacity:0;transform:scale(.4);transition:opacity .3s,transform .3s}
+.d i.in{opacity:1;transform:none}
+.d i.e{background:none;border:1.5px solid #ffffff22;box-shadow:none}
+.d div.on i:not(.e){box-shadow:0 0 12px #e8b45acc}
+.d div.today i:not(.e){background:none;border:1.5px dashed #e8c98aaa;box-shadow:none}
+.key{font-size:12px;color:var(--mut);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Week chart: four other styles</h1>
+  <p class="lead">Same week and numbers in each phone. Tap a day in any of them. Tell me the letter you like. <a href="v2.html" style="color:#e8c98a">Earlier one-bar version</a></p>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+const BEFORE=225, FEED=[150,140,120,130,100,90,48], DAYS=['T','W','T','F','S','S','M'], LONG=['Tue 8 Dec','Wed 9 Dec','Thu 10 Dec','Fri 11 Dec','Sat 12 Dec','Sun 13 Dec','Today'];
+const KEPT=FEED.map((f,i)=>i===6?null:BEFORE-f);
+const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h} h ${String(r).padStart(2,'0')}`:`${r} min`};
+const OPTS=[
+ {id:'a',name:'Clean gold',text:'Only what you kept, as slim gold bars. Time in feeds shows when you tap a day.'},
+ {id:'b',name:'Glowing line',text:'Your feed time as one smooth line. The gold glow between it and your before line is what you kept.'},
+ {id:'c',name:'Trees',text:'Each day is a tree that grows with the time you kept. Today is a sprout still growing.'},
+ {id:'d',name:'Gold coins',text:'One gold dot for every 15 minutes you kept. You can count them.'},
+];
+const grid=document.getElementById('grid');
+grid.innerHTML=OPTS.map(o=>`<div class="opt"><h2><b>${o.id.toUpperCase()}</b>${o.name}</h2><p>${o.text}</p>
+<div class="phone"><div class="top"><span class="t">This week</span><span class="w">8 – 14 Dec</span></div>
+<div class="n">10 h 20</div><div class="sub">given back<span class="pill">↘ 35% vs last week</span></div>
+<div class="chart" id="ch-${o.id}"></div><div class="days" id="dy-${o.id}"></div><div class="pick" id="pk-${o.id}"></div>${o.id==='d'?'<div class="key">● = 15 min given back</div>':''}</div></div>`).join('');
+const pick={a:5,b:5,c:5,d:5};
+function line(id,i){
+  const p=document.getElementById('pk-'+id);
+  p.innerHTML=i===6?`<b>Today</b><span class="f">${fmt(FEED[6])} in feeds so far</span>`
+   :`<b>${LONG[i]}</b><span><span class="g">${fmt(KEPT[i])} kept</span> · <span class="f">${fmt(FEED[i])} feeds</span></span>`;
+  document.getElementById('dy-'+id).innerHTML=DAYS.map((d,k)=>`<span class="${k===6?'t':''}${k===i?' on':''}" data-i="${k}">${d}</span>`).join('');
+  document.getElementById('dy-'+id).onclick=e=>{if(e.target.dataset.i){pick[id]=+e.target.dataset.i;draw(id)}};
+}
+function A(first){const el=document.getElementById('ch-a'),top=150;
+  el.innerHTML='<div class="a">'+FEED.map((f,i)=>`<div class="${i===6?'today':''}${i===pick.a?' on':''}" data-i="${i}"><small>${i===6?'':fmt(KEPT[i])}</small><i style="height:${first?0:(i===6?30:KEPT[i]/top*100*1.6)}px"></i></div>`).join('')+'</div>';
+  if(first)requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('i').forEach((x,i)=>x.style.height=(i===6?30:KEPT[i]/top*100*1.6)+'px')));
+  el.querySelectorAll('.a>div').forEach(d=>d.onclick=()=>{pick.a=+d.dataset.i;draw('a')});}
+function B(){const el=document.getElementById('ch-b'),W=el.clientWidth||300,H=200,top=BEFORE*1.12;
+  const x=i=>W*(i+.5)/7,y=m=>H-m/top*H, by=y(BEFORE);
+  const pts=FEED.map((f,i)=>[x(i),y(f)]);
+  const path=pts.map((p,i)=>{if(!i)return`M${p[0]},${p[1]}`;const q=pts[i-1],cx=(q[0]+p[0])/2;return`C${cx},${q[1]} ${cx},${p[1]} ${p[0]},${p[1]}`}).join(' ');
+  const done=pts.slice(0,6),dpath=done.map((p,i)=>{if(!i)return`M${p[0]},${p[1]}`;const q=done[i-1],cx=(q[0]+p[0])/2;return`C${cx},${q[1]} ${cx},${p[1]} ${p[0]},${p[1]}`}).join(' ');
+  const area=`${dpath} L${done[5][0]},${by} L${done[0][0]},${by} Z`;
+  const i=pick.b,p=pts[i];
+  el.innerHTML=`<div class="b"><svg viewBox="0 0 ${W} ${H}">
+  <defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2d391" stop-opacity=".45"/><stop offset="1" stop-color="#f2d391" stop-opacity=".04"/></linearGradient>
+  <filter id="gl"><feGaussianBlur stdDeviation="4"/></filter></defs>
+  <line x1="0" x2="${W}" y1="${by}" y2="${by}" stroke="#ffffffa0" stroke-dasharray="5 4" stroke-width="1.5"/>
+  <text x="0" y="${by-8}" fill="#a59d90" font-size="11" font-weight="700">before ${fmt(BEFORE)}</text>
+  <path d="${area}" fill="url(#gg)" transform="scale(1,-1) translate(0,${-2*by})"/>
+  <path d="${dpath}" fill="none" stroke="#f2d391" stroke-width="6" opacity=".35" filter="url(#gl)"/>
+  <path d="${dpath}" fill="none" stroke="#f2d391" stroke-width="3" stroke-linecap="round"/>
+  <path d="M${pts[5][0]},${pts[5][1]} C${(pts[5][0]+pts[6][0])/2},${pts[5][1]} ${(pts[5][0]+pts[6][0])/2},${pts[6][1]} ${pts[6][0]},${pts[6][1]}" fill="none" stroke="#f2d391" stroke-width="2.5" stroke-dasharray="3 5" opacity=".7"/>
+  <line x1="${p[0]}" x2="${p[0]}" y1="${Math.min(p[1],by)}" y2="${H}" stroke="#ffffff30"/>
+  ${pts.map((q,k)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${k===i?7:4}" fill="${k===6?'#000':'#f7e3b3'}" stroke="${k===6?'#e8c98a':'#000'}" stroke-width="2" ${k===i?'style="filter:drop-shadow(0 0 8px #e8c98a)"':''}/>`).join('')}
+  ${pts.map((q,k)=>`<rect x="${q[0]-W/14}" y="0" width="${W/7}" height="${H}" fill="transparent" data-i="${k}" style="cursor:pointer"/>`).join('')}
+  </svg></div>`;
+  el.querySelectorAll('rect').forEach(r=>r.onclick=()=>{pick.b=+r.dataset.i;draw('b')});}
+// the gold area must sit between line and before line: build it directly instead of mirroring
+function Bfix(){const el=document.getElementById('ch-b');const pa=el.querySelector('path[fill^="url"]');pa.removeAttribute('transform');}
+const TREE=k=>k==null?'tree_oak_sprout':k<80?'tree_oak_sapling':k<100?'tree_oak_young':k<120?'tree_maple':'tree_oak';
+const KIND=['tree_olive','tree_pine','tree_cherry','tree_maple','tree_olive','tree_oak'];
+function C(first){const el=document.getElementById('ch-c');
+  el.innerHTML='<div class="c">'+FEED.map((f,i)=>{const k=KEPT[i],s=i===6?40:Math.round(46+(k-60)/80*58);const img=i===6?'tree_oak_sprout':k<90?'tree_oak_young':KIND[i];
+   return `<div class="${i===6?'today':''}${i===pick.c?' on':''}" data-i="${i}"><small>${i===6?'':fmt(k)}</small><img src="t/${img}.png" alt="" style="--s:${first?20:s}px" data-s="${s}"></div>`}).join('')+'</div>';
+  if(first)requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('img').forEach(x=>x.style.setProperty('--s',x.dataset.s+'px'))));
+  el.querySelectorAll('.c>div').forEach(d=>d.onclick=()=>{pick.c=+d.dataset.i;draw('c')});}
+function D(first){const el=document.getElementById('ch-d');
+  el.innerHTML='<div class="d">'+FEED.map((f,i)=>{const n=i===6?4:Math.round(KEPT[i]/15);let s='';for(let j=0;j<10;j++)s+=`<i class="${j<n?'':'e'}${first?'':' in'}" style="transition-delay:${first?(i*60+j*40):0}ms"></i>`;
+   return `<div class="${i===6?'today':''}${i===pick.d?' on':''}" data-i="${i}">${s}</div>`}).join('')+'</div>';
+  if(first)requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('i').forEach(x=>x.classList.add('in'))));
+  el.querySelectorAll('.d>div').forEach(d=>d.onclick=()=>{pick.d=+d.dataset.i;draw('d')});}
+function draw(id,first){({a:A,b:()=>{B();Bfix()},c:C,d:D})[id](first);line(id,pick[id])}
+['a','b','c','d'].forEach(id=>draw(id,true));
+addEventListener('resize',()=>draw('b'));
+</script>
+</body>
+</html>

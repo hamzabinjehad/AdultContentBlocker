@@ -18,7 +18,7 @@ One switch makes the Galaxy version: `-PhisnDistribution=galaxy`.
 - **Links:** "Rate us" opens the Galaxy Store app, and share links point to
   `galaxystore.samsung.com/detail/<package>`.
 - **Version name** ends in `-galaxy`. The package names stay the same as on Play
-  (`app.unlure.android`, `app.hisn.android`), so a person can't have both copies installed.
+  (`app.unlureAddiction.android`, `app.hisn.android`), so a person can't have both copies installed.
 
 Build commands (from `android/`):
 
@@ -31,7 +31,7 @@ Build commands (from `android/`):
 
 1. **Seller account:** sign up at seller.samsungapps.com with the business email. Then ask for
    **Commercial Seller** status (bank and tax details). Paid items need it.
-2. **Make the app** in Seller Portal: Unlure first, with package `app.unlure.android`.
+2. **Make the app** in Seller Portal: Unlure first, with package `app.unlureAddiction.android`.
 3. **Upload a Galaxy build.** The In-App Purchase tab won't work until a build containing Samsung IAP is
    uploaded. It doesn't have to be sent for review yet.
 4. **Make the Plus items** (In-App Purchase tab → Add New Product → Subscription). Give them the
@@ -39,7 +39,7 @@ Build commands (from `android/`):
    RevenueCat can't see inactive items.
 5. **Service account:** make one in Seller Portal and keep its ID and private key.
 6. **RevenueCat dashboard:**
-   - Add a *Galaxy Store* app with package `app.unlure.android`, then paste the service account ID
+   - Add a *Galaxy Store* app with package `app.unlureAddiction.android`, then paste the service account ID
      and upload the private key.
    - Under Products → Galaxy Store tab, add each Samsung product.
    - Attach each product to the `plus` entitlement, and add it to the current offering.

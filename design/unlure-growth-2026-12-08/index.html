@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unlure: more users, more money</title>
+<meta name="claude:search" content="A research page for the Unlure app on how to get more users and earn more from each one. Dark page with key numbers, bars showing how many installs are needed for 5,000 paying people, sixteen ranked moves in two groups, what three rivals did, a first-month list and sources. Also called a growth plan or monetisation research.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--page:#09090a;--card:#141415;--stone:#1b1b1d;--ink:#f3ead8;--ink2:rgba(243,234,216,.74);--ink3:rgba(243,234,216,.52);--gold:#e7c684;--gold2:#efd6a0;--goldInk:#1c1404;--edge:rgba(255,240,210,.09);--green:#9fc98a;--ember:#d98b6a;--serif:Fraunces,"Iowan Old Style",Georgia,serif;--sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--page);color:var(--ink)}
+body{font:16px/1.5 var(--sans);overflow-x:clip}
+.band{padding:clamp(26px,4vw,52px) max(4vw,16px)}
+.wrap{max-width:1280px;margin:0 auto}
+h1{font:400 clamp(34px,4.6vw,54px)/1.04 var(--serif);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1 em,h2 em{font-style:italic;color:var(--gold2)}
+h2{font:400 clamp(26px,3vw,34px)/1.1 var(--serif);margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--ink2);max-width:60ch;margin:14px 0 0}
+.sub{color:var(--ink3);margin:0 0 22px;font-size:15px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:26px;max-width:760px}
+.fact{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px 16px}
+.fact b{display:block;font:400 34px/1.05 var(--serif);color:var(--gold2)}
+.fact span{font-size:13.5px;color:var(--ink2)}
+/* phones */
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:34px 22px}
+.arm h3{margin:0 0 2px;font:500 16px/1.25 var(--sans)}
+.arm p{margin:0 0 12px;font-size:13.5px;color:var(--ink3);min-height:2.9em}
+.ph{position:relative;width:100%;max-width:300px;aspect-ratio:300/640;border-radius:42px;background:#050505;padding:8px;box-shadow:0 0 0 1px #2a2826,0 30px 60px -30px #000,inset 0 0 0 2px #1d1c1a}
+.scr{position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;background:radial-gradient(120% 55% at 50% -8%,rgba(231,198,132,.13),transparent 60%),var(--page);padding:34px 14px 12px;display:flex;flex-direction:column;font-size:12px}
+.sb{position:absolute;top:0;left:0;right:0;height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font:600 11px var(--sans)}
+.tt{font:400 22px/1.1 var(--serif);text-align:center;margin:6px 0 0}
+.tt.l{text-align:left}
+.st{color:var(--ink3);text-align:center;font-size:11.5px;margin-top:3px}
+.lab{font:500 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);margin:13px 2px 6px}
+.chips{display:flex;gap:6px}
+.chip{flex:1;position:relative;background:var(--stone);border:1px solid var(--edge);border-radius:13px;padding:9px 4px;text-align:center;font-weight:500;font-size:12px;white-space:nowrap}
+.chip.on{border-color:rgba(231,198,132,.7);color:var(--gold2);background:rgba(231,198,132,.08)}
+.chip.k{color:var(--ink2)}
+.k::after,.key{content:"";display:inline-block;width:15px;height:15px;background:url(art/3d_key.webp) center/contain no-repeat;vertical-align:-3px;margin-left:3px}
+.chip.k::after{position:absolute;top:-7px;right:-4px;margin:0;width:17px;height:17px}
+.cta{margin-top:auto;background:linear-gradient(#f0d9a6,#d9b672);color:var(--goldInk);border-radius:22px;padding:12px;text-align:center;font-weight:600;font-size:14px}
+.ghost{text-align:center;color:var(--ink2);font-weight:500;padding:9px 0 2px;font-size:12.5px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:10px 12px}
+.li{display:flex;align-items:center;gap:10px;padding:7px 0}
+.li+.li{border-top:1px solid var(--edge)}
+.li img{width:30px;height:30px;object-fit:contain;flex:none}
+.li b{font-weight:500;display:block;font-size:12.5px}
+.li small{color:var(--ink3);font-size:11px}
+.li .r{margin-left:auto;color:var(--ink3);font-size:11px;white-space:nowrap}
+.dock{display:flex;justify-content:space-around;margin:8px -4px 0;padding-top:8px;border-top:1px solid var(--edge);font-size:10.5px;color:var(--ink3)}
+.dock b{color:var(--gold2);font-weight:600}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.tool{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:7px 2px 6px;text-align:center;font-size:10.5px;color:var(--ink2)}
+.tool img{width:30px;height:30px;object-fit:contain;display:block;margin:0 auto 2px}
+.jar{display:block;height:47%;margin:4px auto 0;object-fit:contain}
+.bars{display:flex;align-items:flex-end;gap:6px;height:74px;margin-top:8px}
+.bars i{flex:1;background:linear-gradient(var(--gold2),rgba(231,198,132,.25));border-radius:5px 5px 2px 2px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#161617;border-radius:26px 26px 34px 34px;border-top:1px solid var(--edge);padding:16px 16px 14px;text-align:center}
+.sheet img{width:62px;height:62px;object-fit:contain}
+.plan{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--edge);border-radius:14px;padding:8px 12px;margin-top:6px;background:var(--stone)}
+.plan.on{border-color:rgba(231,198,132,.7);background:rgba(231,198,132,.08)}
+.plan small{color:var(--ink3);display:block;font-size:10.5px}
+.coming{display:flex;gap:8px;align-items:center;justify-content:center;color:var(--ink2);font-size:10.5px;margin:8px 0 2px}
+.coming span{background:rgba(231,198,132,.14);color:var(--gold2);border-radius:6px;padding:2px 6px;font-weight:600;letter-spacing:.08em;font-size:9.5px}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+.tw{overflow-x:auto;border:1px solid var(--edge);border-radius:18px;background:var(--card)}
+th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--edge);vertical-align:top}
+thead th{border:0;font:500 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+tr.g td{background:rgba(231,198,132,.05);font:400 19px var(--serif);color:var(--gold2)}
+td:first-child{font-weight:500;white-space:nowrap}
+td.p{color:var(--gold2)}
+td.f{color:var(--ink2)}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500;white-space:nowrap}
+.tag.b{background:rgba(159,201,138,.14);color:var(--green)}
+.tag.n{background:rgba(231,198,132,.14);color:var(--gold2)}
+.tag.w{background:rgba(217,139,106,.16);color:var(--ember)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.box{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:18px 20px}
+.box h3{margin:0 0 8px;font:400 21px var(--serif);color:var(--gold2)}
+.box ul,.box ol{margin:0;padding-left:20px;color:var(--ink2)}
+.box li{margin:6px 0}
+.box li b{color:var(--ink);font-weight:500}
+.sw{display:inline-flex;background:var(--card);border:1px solid var(--edge);border-radius:999px;padding:4px;margin:0 0 16px}
+.sw button{font:500 14px var(--sans);color:var(--ink2);background:none;border:0;border-radius:999px;padding:8px 18px;cursor:pointer}
+.sw button[aria-pressed=true]{background:var(--gold);color:var(--goldInk)}
+.sw button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 30px}
+.day{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px 16px}
+.day b{display:block;font:400 21px var(--serif);color:var(--gold2)}
+.day span{font-size:14px;color:var(--ink2)}
+@media(max-width:640px){.days,.facts{grid-template-columns:1fr}}
+.used{color:var(--ember);font-size:11px;text-align:center;margin-top:8px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0 0 22px}
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:22px 0 0}
+.mv{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:16px 18px}
+.mv i{font:400 15px var(--serif);color:var(--gold);font-style:normal}
+.mv b{display:block;font:500 16.5px/1.3 var(--sans);margin:2px 0 6px}
+.mv p{margin:0;font-size:14px;color:var(--ink2)}
+.mv p+p{margin-top:6px;color:var(--ink3);font-size:13px}
+.src{font-size:13px;color:var(--ink3);margin:18px 0 0}
+.src a{color:var(--ink2)}
+
+.bar{display:grid;grid-template-columns:minmax(150px,220px) 1fr auto;gap:12px;align-items:center;margin:10px 0;font-size:14.5px}
+.bar i{display:block;height:22px;border-radius:6px;background:linear-gradient(90deg,var(--gold2),rgba(231,198,132,.35))}
+.bar b{font:400 20px var(--serif);color:var(--gold2);white-space:nowrap}
+.bar span{color:var(--ink2)}
+.mv em{display:inline-block;font-style:normal;font-size:12px;font-weight:500;border-radius:999px;padding:2px 9px;margin-top:8px;background:rgba(159,201,138,.14);color:var(--green)}
+.mv em.c{background:rgba(231,198,132,.14);color:var(--gold2)}
+.mv em.w{background:rgba(217,139,106,.16);color:var(--ember)}
+@media(max-width:640px){.bar{grid-template-columns:1fr auto}.bar i{grid-column:1/-1;order:3}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>More users, <em>more money.</em></h1>
+  <p class="lede">What rivals did, what the 2026 numbers say, and sixteen moves for Unlure. Looked up 8 December.</p>
+  <div class="nums" style="margin-top:26px">
+    <div class="fact"><b>70%</b><span>of installs for apps like ours come free, not from ads</span></div>
+    <div class="fact"><b>9% → 2×</b><span>Opal halved its paying share and doubled income</span></div>
+    <div class="fact"><b>600,000</b><span>Quittr users whose private answers were exposed</span></div>
+    <div class="fact"><b>72%</b><span>of yearly payers cancel in year one</span></div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>The road to <em>5,000 paying</em></h2>
+  <p class="sub">Installs needed, by how many installers end up paying.</p>
+  <div class="box">
+    <div class="bar"><span>Mostly free app · 2.1%</span><i style="width:100%"></i><b>238,000</b></div>
+    <div class="bar"><span>Small free part · about 5%</span><i style="width:42%"></i><b>100,000</b></div>
+    <div class="bar"><span>Locked app · 10.7%</span><i style="width:20%"></i><b>47,000</b></div>
+  </div>
+  <p class="src" style="margin-top:12px">5,000 people at €29.99 is about €150,000 a year, near €127,000 after store fees. The 5% is my estimate between the two measured numbers.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>More <em>users</em></h2>
+  <p class="sub">Ordered by what I would do first.</p>
+  <div class="moves" style="margin-top:0"><div class="mv"><i>1</i><b>Lead with privacy</b><p>Quittr left the private answers of 600,000 people open, 100,000 of them minors. Ours stay on the phone. Say it on store picture 2 and in every video.</p><em class="">Free · this week</em></div><div class="mv"><i>2</i><b>Creators who already use it</b><p>Quittr and Opal both grew on creators. Give each a code, pay 20 to 30% of what their people pay. Test with €15 to €20 a video.</p><em class="c">Fits the €400</em></div><div class="mv"><i>3</i><b>Invite a friend, both get a month</b><p>The no-card gift month is already built. Tie it to an invite link from the forest share card.</p><em class="c">Small build</em></div><div class="mv"><i>4</i><b>Fix the store page</b><p>People decide on the first three pictures: the result, how it works, why to trust it. One page for "block porn", one for "stop scrolling".</p><em class="">Free</em></div><div class="mv"><i>5</i><b>Ask for a rating at a good moment</b><p>After a full tree or day 7 of the fire. Never after a slip or a paywall.</p><em class="c">Small build</em></div><div class="mv"><i>6</i><b>Ask "Where did you hear of us?"</b><p>Opal does, to see what works. One tap at the end of setup, counted only.</p><em class="c">Small build</em></div><div class="mv"><i>7</i><b>Students</b><p>Two thirds of Opal’s daily users are students, and it gives them 50% off. A student price and exam-season videos.</p><em class="w">Later</em></div><div class="mv"><i>8</i><b>Honest guides on unlure.app</b><p>"How to block porn on iPhone" and "on Android", including the free ways. People search this every day.</p><em class="">Free</em></div></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>More money <em>from each</em></h2>
+  <p class="sub">Ordered by what I would do first.</p>
+  <div class="moves" style="margin-top:0"><div class="mv"><i>1</i><b>Small free part, free week on the paywall</b><p>Locked apps turn 10.7% of trials into payers, free apps 2.1%. Keep safety free so people still recommend it.</p><em class="">In the Plus mockup</em></div><div class="mv"><i>2</i><b>Push "Once"</b><p>72% of yearly payers cancel in year one and 95% never return. €59.99 once is worth two years of a subscriber who would have left.</p><em class="c">Built · test €69</em></div><div class="mv"><i>3</i><b>Offer a pause before cancel</b><p>A pause or half-price year saves 15 to 30% of people about to leave. Play has pause built in.</p><em class="c">Small build</em></div><div class="mv"><i>4</i><b>Win day one</b><p>Half of trial cancels happen on the first day. The first hour must show one rule working and one tree growing.</p><em class="">Setup already does</em></div><div class="mv"><i>5</i><b>Show Plus working each week</b><p>"Not using it" is the top reason to cancel (37%). The Sunday report names what Plus gave back.</p><em class="c">Small build</em></div><div class="mv"><i>6</i><b>Pay the lowest store fee</b><p>Google takes 10% on subscriptions plus 5% billing in Europe since June. Join Apple’s small business programme for 15%.</p><em class="w">Owner step</em></div><div class="mv"><i>7</i><b>Skip web checkout for the phones</b><p>RevenueCat’s own test lost 6% of payers and earned $0.93 per $1. Use Paddle only for Mac and browser.</p><em class="">Decision</em></div><div class="mv"><i>8</i><b>Price by country</b><p>Stores can set fair prices per country. In the US and north Europe test €34.99: the usual yearly price is $34.80.</p><em class="w">Test later</em></div></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>What three rivals <em>did</em></h2>
+  <p class="sub">And what to take from each.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Rival</th><th>How it grew</th><th>Where it is weak</th><th>Take</th></tr></thead>
+    <tbody>
+    <tr><td>Quittr</td><td class="f">Paid creators on TikTok and YouTube. About 100,000 paying at $30 a year.</td><td class="f">Data leak, refused refunds, anger at its influencer ads.</td><td class="p">Creators, yes. Our privacy and honest billing as the contrast.</td></tr>
+    <tr><td>Opal</td><td class="f">Made Free good. Free users brought friends. Hired a creator who already used it.</td><td class="f">$99.99 a year. The real block is paid.</td><td class="p">Free must be worth recommending. Find creators among our users.</td></tr>
+    <tr><td>ScreenZen</td><td class="f">All free, word of mouth, 4.9 stars.</td><td class="f">Earns only tips. Only slows you down.</td><td class="p">Love comes from generosity. Keep safety free.</td></tr>
+    </tbody></table></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap two">
+  <div class="box"><h3>This month</h3><ol>
+    <li><b>Privacy line</b> on the store pictures and the site.</li>
+    <li><b>Creator codes:</b> find 10 small creators, one test video each.</li>
+    <li><b>Invite link</b> that opens the gift month for both.</li>
+    <li><b>Rating ask</b> after a full tree.</li>
+    <li><b>"Where did you hear of us?"</b> in setup.</li>
+  </ol></div>
+  <div class="box"><h3>Yours to decide</h3><ol>
+    <li><b>Creators:</b> spend part of the €400 on test videos?</li>
+    <li><b>Invites:</b> a free month for both, or a rare seed?</li>
+    <li><b>"Once" price:</b> keep €59.99 or test €69?</li>
+    <li><b>Students:</b> a lower price at launch or later?</li>
+  </ol></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <p class="src">Sources: <a href="https://www.revenuecat.com/state-of-subscription-apps-2026/">RevenueCat, State of Subscription Apps 2026</a> · <a href="https://www.revenuecat.com/blog/growth/kenneth-schlenker-sub-club-podcast-2026">Opal’s founder on going free</a> · <a href="https://404media.co/viral-quittr-porn-addiction-app-exposed-the-masturbation-habits-of-hundreds-of-thousands-of-users">404 Media on the Quittr leak</a> · <a href="https://theweek.com/health/the-app-tackling-porn-addiction">The Week on Quittr</a> · <a href="https://appsflyer.com/resources/reports/app-marketing-monetization-report">AppsFlyer on organic installs</a> · <a href="https://www.airbridge.io/en/resources/handbook/ugc/10-paying-creators">Airbridge on paying creators</a> · <a href="https://www.revenuecat.com/blog/growth/why-you-shouldnt-use-app-to-web">RevenueCat on web checkout</a> · <a href="https://android-developers.googleblog.com/2026/03/a-new-era-for-choice-and-openness.html">Google Play fees 2026</a> · <a href="https://www.revenuecat.com/blog/growth/how-to-build-a-referral-program-for-mobile-apps">RevenueCat on referrals</a> · <a href="https://recurly.com/blog/cancellation-flow-examples-to-improve-subscriber-retention/">Recurly on cancel flows</a> · <a href="https://www.apptweak.com/en/aso-blog/app-store-conversion-rate">AppTweak on store pages</a>. Many figures come from companies that sell tools, so read them as direction, not promise. Apple’s fee programme was not re-checked for 2026.</p>
+</div></div>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure: where it falls short</title>
+<meta name="claude:search" content="A review of the Unlure blocker apps on Android and iPhone against their goal: a premium, unlimited blocking system with a premium design. Marked screenshots of both phones show design problems by number, followed by ranked fixes for the design, the blocking, Plus and the release.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a frank studio review for the owner; short lines, verdict first.
+   IDEA: a design crit wall: real screenshots pinned with numbered brass tacks.
+   PICTURE: the two phones' screen strips with numbered pins over each problem.
+   COLOUR and TYPE: the app's own onyx and brass, ember for faults; Fraunces + DM Sans, the app's fonts.
+   LAYOUT: verdict band with five status rows, the pinned strips, then ranked fix lists. */
+:root{color-scheme:dark;--bg:#0e0d0b;--panel:#171512;--line:#2c2822;--ink:#f2ece1;--dim:#a79f92;--gold:#d9b36a;--ember:#ec8c5c;--ok:#9cc78a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:6px}h3{font-size:20px}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--dim);max-width:62ch;margin:14px 0 0}
+.nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;font-size:14px}.nav a{color:var(--gold);text-decoration:none;border-bottom:1px solid #d9b36a55}
+.score{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:28px}
+.sc{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.sc b{display:block;font-size:14px;color:var(--dim);font-weight:500}
+.sc strong{display:block;font-family:Fraunces,serif;font-size:22px;margin:4px 0 6px}
+.sc p{margin:0;font-size:14px;color:var(--dim)}
+.meter{height:6px;border-radius:3px;background:#2a2620;margin-top:12px}.meter i{display:block;height:100%;border-radius:3px}
+.strip{position:relative;margin-top:18px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.strip img{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6dca0,#b8893a 60%,#6d4f1c);color:#1a1307;font:700 14px/30px "DM Sans";text-align:center;box-shadow:0 0 0 3px #0e0d0bcc,0 4px 10px #000a}
+.strips .cap{color:var(--dim);font-size:14px;margin:8px 2px 0}
+.scroll{overflow-x:auto}.scroll .strip{min-width:900px}
+ol.fix{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+ol.fix li{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 14px}
+.n{grid-row:span 3;width:34px;height:34px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font:600 15px/32px Fraunces,serif;text-align:center}
+ol.fix h3{font-size:18px}
+.why{color:var(--dim);margin:0;font-size:15px}
+.do{margin:0;font-size:15px}.do::before{content:"Fix: ";color:var(--gold);font-weight:700}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;margin-left:8px;vertical-align:2px}
+.t-a{background:#3a2d16;color:var(--gold)}.t-i{background:#1d2a33;color:#9cc6e0}.t-b{background:#2a2419;color:#d8c9a8}.t-o{background:#3b2216;color:var(--ember)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.plan{counter-reset:p;list-style:none;padding:0;margin:18px 0 0}
+.plan li{counter-increment:p;padding:12px 0 12px 46px;border-top:1px solid var(--line);position:relative}
+.plan li::before{content:counter(p);position:absolute;left:0;top:10px;font:600 24px Fraunces,serif;color:var(--gold)}
+.plan small{display:block;color:var(--dim);font-size:14px}
+.alt{background:#13110e;border-block:1px solid var(--line)}
+.note{color:var(--dim);font-size:14px;margin-top:18px}
+@media(max-width:900px){.score{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.score{grid-template-columns:minmax(0,1fr)}.pin{width:24px;height:24px;font-size:12px;line-height:24px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Not there yet: Android is close, iPhone is held back, and the design hides the main thing</h1>
+<p class="lede">A review of both Unlure apps as built on 8 December 2026, against the goal of a premium, unlimited blocking system with a premium design. It is based on the code and on the latest screenshots from the emulator and simulator. Nothing was run on a real phone for this review.</p>
+<div class="score" id="score"></div>
+<nav class="nav"><a href="#design">Design: 8 problems</a><a href="#blocking">Blocking: 10 fixes</a><a href="#features">Plus and features</a><a href="#plan">What to do first</a></nav>
+</div></header>
+
+<section class="band alt" id="design"><div class="wrap strips">
+<h2>What is wrong in the design</h2>
+<p class="lede">Each number on the screens matches a problem in the list below.</p>
+<div class="scroll"><div class="strip" id="sa"><img src="android.webp" alt="Six Android screens: Today, Protect, Forest, Focus, Plus paywall, Today with the free-week card"></div></div>
+<p class="cap">Android: Today, Protect, Forest, Focus, Plus page, Today on day 2.</p>
+<div class="scroll"><div class="strip" id="si"><img src="ios.webp" alt="Six iPhone screens: Today, Protect, Forest, Focus, Plus key sheet, Today with the free-week card"></div></div>
+<p class="cap">iPhone: Today, Protect, Forest, Focus, key sheet, Today on day 2.</p>
+<ol class="fix" id="dlist"></ol>
+</div></section>
+
+<section class="band" id="blocking"><div class="wrap">
+<h2>How to make the blocking stronger</h2>
+<p class="lede">Android already blocks at almost every level a phone allows. iPhone is limited by Apple, but there are routes we are not using yet.</p>
+<ol class="fix" id="blist"></ol>
+</div></section>
+
+<section class="band alt" id="features"><div class="wrap">
+<h2>Plus and the other features</h2>
+<ol class="fix" id="flist"></ol>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap cols">
+<div><h2>What to do first</h2><p class="lede">In order. The first three only you can do.</p><ol class="plan" id="plan1"></ol></div>
+<div><h2>What I can do next</h2><p class="lede">Needs no decision from you, only a quieter Mac for building and testing.</p><ol class="plan" id="plan2"></ol></div>
+</div>
+<div class="wrap"><p class="note">Sources: the screenshot folders in design/ (7 and 8 Dec), docs/UNLURE_STORE.md, docs/TAMPER_RESISTANCE_NEXT.md, the Android and iPhone code. Measurements quoted are from earlier test runs (the HaramBlur comparison on 2 Dec), not new ones.</p></div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const score=[
+ ['Blocking, Android','Strong',82,'#9cc78a','Every layer a phone allows. Play policy is the risk.'],
+ ['Blocking, iPhone','Limited',45,'#ec8c5c','Apple\'s filter, Safari and one Screen Time rule. Not on the App Store yet.'],
+ ['Unlimited Plus','Half built',50,'#d9b36a','Built on Android, not seen working. Turned off on iPhone.'],
+ ['Design','Good parts, not one app',60,'#d9b36a','Rich art, but protection is hidden and the phones differ.'],
+ ['Release','Not ready',25,'#ec8c5c','198 files uncommitted, no store listing, no support contact.']];
+document.getElementById('score').innerHTML=score.map(s=>`<div class="sc"><b>${esc(s[0])}</b><strong>${esc(s[1])}</strong><p>${esc(s[4])}</p><div class="meter"><i style="width:${s[2]}%;background:${s[3]}"></i></div></div>`).join('');
+
+const pins={sa:[[1,9.6,10.4],[2,3.6,16],[3,91.4,66],[3,25.1,15.2],[5,41.7,13.3],[4,70.6,81.5],[4,68.5,55],[7,7.5,35]],
+            si:[[1,12.1,11.8],[2,2.6,17.5],[2,8.6,65.4],[3,29.5,96.5],[3,41.5,97],[3,91.6,75.1],[6,25.2,51.9],[8,44,53],[7,7.5,35]]};
+for(const id in pins){document.getElementById(id).insertAdjacentHTML('beforeend',pins[id].map(p=>`<span class="pin" style="left:${p[1]}%;top:${p[2]}%">${p[0]}</span>`).join(''))}
+
+const tag={a:['Android','t-a'],i:['iPhone','t-i'],b:['Both','t-b'],o:['Owner','t-o']};
+const list=(id,rows)=>{document.getElementById(id).innerHTML=rows.map((r,i)=>`<li><span class="n">${i+1}</span><h3>${esc(r[1])}<span class="tag ${tag[r[0]][1]}">${tag[r[0]][0]}</span></h3><p class="why">${esc(r[2])}</p><p class="do">${esc(r[3])}</p></li>`).join('')};
+
+list('dlist',[
+['b','Protection, the main goal, is a small pill','Adult blocking is goal number one, but on Today it is a small orange pill ("Adult sites can open", "Checking", "Not fully pr…", cut off). The big picture is a tree, so the screen talks about a streak, not about being safe.','Put protection into the hero: the gold ring of light round the tree from the ground concept, one arc per layer, and one plain line under it ("Adult sites closed · 5 of 5 on"). When something is off, the arc is dark and one button fixes it.'],
+['b','Two phones, two different apps','Android Today says "Growing · Young oak tree"; iPhone says "Today\'s seed · Sprouts at 9 AM" and has a Breathe · Focus · Notes · More row that Android lacks. The tab bars differ too: a flat bar with a floating Help button on Android, a glass capsule on iPhone.','Write one short spec per tab (what is on it, in what order) and build both phones from it. Keep only real platform differences, such as Screen Time on iPhone.'],
+['b','Things are covered or cut off','Android: the first-day list slides under Help now, and the top card on Protect is cut. iPhone: the tab bar floats over content (the rule tiles on Protect, "46%" on Forest), and "One minute to fix" is cut on the Safari card.','Give every scrolling page bottom space equal to the tab bar plus Help now, plus 16. Let titles wrap to two lines and never cut a status. Check the four tabs at the smallest phone size.'],
+['a','The Plus page can be a dead end','When the store cannot be reached, the main button turns grey ("Continue") at the moment someone wants to pay. The "Coming" row sells an AI coach, a community and all devices, none of which are built. That is an App Store and Play review risk, and it breaks trust.','Remove the Coming row. If the store fails, show a gold "Try again" button and keep "Continue with Free" under it. Replace "Free keeps 1" with plain words or just the key.'],
+['a','Forest mixes progress with buttons','Forest opens with four tiles: Add quiet hours, Start a session, Try one breath, Kept out 0. That is a to-do list on a page about your record, and "How was this week?" is a large faded heading.','Keep Forest for the record only: trees, week, hours given back. Move the actions to Today and Protect.'],
+['b','Too many warnings at once','On day one, the same screen shows an orange pill, an orange Screen Time note and a gold Fix chip. When everything is an alarm, nothing stands out.','Show one alert at a time, the most important first. Show the rest as a quiet count ("2 more to set up").'],
+['b','Still the jar, though you chose the ground','On 8 Dec you dropped the jar for a tree planted in the ground with a ring of light. Every page in both apps still shows the bell jar.','Approve version 8 of the Living Glass page, or reject it. Then build the ground and the ring on both phones together, so the hero shows protection (problem 1).'],
+['i','Key badges sit on the edge of the switch','On iPhone Forest the brass keys overlap the corners of the Week / Month / All switch.','Put the key inside the segment, next to the word, as Android does on its rows.']]);
+
+list('blist',[
+['o','Ask Apple for the Family Controls distribution entitlement','Without it, the iPhone app cannot go on the App Store at all. It is the biggest single blocker, and Apple can take weeks to answer.','Request it in the Apple Developer account now, using the review notes in docs/UNLURE_STORE.md.'],
+['i','Use system encrypted DNS on iPhone','The DNS proxy only works on supervised phones. But iOS 14 and later lets any app add a system-wide encrypted DNS setting (NEDNSSettingsManager) that filters every app, not just Safari. The code does not use it today.','Add an "Unlure DNS" setting that points at a family resolver (or our own list later). The person switches it on once in Settings › VPN & Network › DNS. It can be switched off, so Protect should show its state.'],
+['i','Allow more than one rule on iPhone','iPhone has one shared Screen Time rule, but the Plus page promises "Every rule you need". On iPhone that is not true today.','Use named Screen Time stores and one schedule per rule (iOS 16+), so each rule is separate. Then the Plus promise holds on both phones.'],
+['i','Close the apps that show adult pictures inside','X, Reddit, Telegram and similar apps show adult pictures inside the app, where the iPhone cannot look. Android reads the screen, but iPhone cannot.','In setup, suggest a "Risky apps" rule: Always closed or Wait first for those apps, made with one tap.'],
+['i','Check other browsers in Europe','The launch is in Europe, where iPhone browsers may use their own engine instead of Safari\'s. Whether Apple\'s adult filter still covers them has not been checked.','Test Apple\'s filter in a browser with its own engine on a European iPhone. If it does not cover them, close those browsers with a rule.'],
+['i','Never flash a picture in Safari','The picture check takes 2 to 3 seconds after Safari starts, and pictures can show before it is ready. The "Checking pictures" design is still waiting for approval.','Keep pictures hidden until they are checked during the first seconds, and approve the pill.'],
+['a','Get ready for Google Play\'s review','The "Protection held" screen and the wide use of accessibility may be rejected for personal self-control. If they are, the strongest part of Android disappears.','Make a Play build that keeps the cover but explains it in the accessibility declaration and a video. Keep a full build ready for the Galaxy Store and the website in case Play says no.'],
+['a','Test on Samsung and Xiaomi','The uninstall cover only matches other makers\' screens by their wording. Battery savers on Xiaomi and Huawei can stop the blocker in the background.','Test on your Samsung when you ask me to. Add guide screens for each maker\'s battery settings.'],
+['b','Catch more adult pictures','Compared with HaramBlur on 2 Dec, our model covered 2 of 13 swimwear photos to its 4, and the limit is the model, not the settings. Marqo is already added as a second opinion.','Run a labelled adult test set before each release, publish one catch-rate number, and try a stronger model for the second opinion.'],
+['b','Test every layer on its own on a real phone','The project\'s own list (TAMPER_RESISTANCE_NEXT) still has "check each layer works with the others switched off" as its first item.','Run it once on a real phone before launch: DNS alone, the app alone, the extension alone.']]);
+
+list('flist',[
+['o','iPhone Plus is switched off','selling = false, so the iPhone earns nothing and shows no keys.','Set up the Plus prices in App Store Connect, then I switch it on.'],
+['a','Android Plus is built but not seen working','These have not been seen on screen yet: the stop at a second rule or second focus, the Month/All history switch, the "From books" page and the Sunday report switch.','I check them on the emulator as soon as the Mac is free (a watch is already waiting for that).'],
+['b','The phones do not have the same features','"From books", "This is your day" and the Sunday report are Android only. The paywall lists them as reasons to pay.','Show only what each phone really has on its paywall, then build the missing ones on iPhone.'],
+['o','Mockups waiting for your yes','The streak fire, open-ended breathing, the 37-step premium setup, the new quote lines and the ground concept are all designed but not built.','Approve or reject each one, so the design is settled before the store screenshots.'],
+['b','Keep the safety parts free','Help now, a hard moment, adult blocking and the lock are free today. That is right: the 1-star reviews of rivals punish paid safety.','Keep it this way. Never put a key next to Help now.'],
+['o','The basics a store needs','No support contact. The privacy and terms pages still have placeholders. No store screenshots, no Data safety form, 198 files uncommitted.','Fill in your legal name and address, set up support mail, and let me commit the work in sensible pieces.']]);
+
+const p1=[['Request the Family Controls entitlement','Apple account. Starts the slowest clock.'],['Decide the Play build','Keep the cover with a declaration, and keep a backup build outside Play.'],['Approve or reject the ground concept','It decides the hero on both phones.'],['Set up iPhone Plus prices and a support address','Then iPhone can earn and pass review.']];
+const p2=[['Fix the cut-off and covered parts','Bottom spacing and wrapping on both phones.'],['Fix the Plus page','Remove the Coming row; "Try again" when the store fails.'],['Add the iPhone system DNS layer','The biggest blocking gain on iPhone.'],['Allow several rules on iPhone','Named stores, so "every rule" is true.'],['Check the Android Plus stops on screen','Waiting for the Mac to calm down.'],['Commit the work in pieces','Only when you say so.']];
+const pl=(id,a)=>document.getElementById(id).innerHTML=a.map(x=>`<li>${esc(x[0])}<small>${esc(x[1])}</small></li>`).join('');
+pl('plan1',p1);pl('plan2',p2);
+}
+</script>
+</body>
+</html>

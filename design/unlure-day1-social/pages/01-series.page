@@ -1,0 +1,67 @@
+pageType: cover
+background: {type: solid, color: "$ink"}
+elements:
+  - elementId: photo
+    elementType: image
+    bounds: [590, 0, 490, 1080]
+    src: media/reading-notes.jpg
+    fit: {mode: cover}
+  - elementId: photo-fade
+    elementType: shape
+    bounds: [500, 0, 180, 1080]
+    shapeName: rect
+    fill:
+      type: gradient
+      gradientType: linear
+      angle: 0
+      stops:
+        - {position: 0, color: "#0B0D0CFF"}
+        - {position: 1, color: "#0B0D0C00"}
+  - elementId: logo
+    elementType: image
+    bounds: [64, 52, 54, 54]
+    src: media/unlure-logo.png
+    fit: {mode: contain}
+  - elementId: brand
+    elementType: text
+    bounds: [136, 63, 230, 34]
+    content: {style: "$brand", text: UNLURE, wrap: false}
+  - elementId: series
+    elementType: text
+    bounds: [64, 178, 450, 34]
+    content: {style: "$label", text: A 30-DAY BOOK SERIES, wrap: false}
+  - elementId: title
+    elementType: text
+    bounds: [60, 246, 510, 380]
+    content:
+      style: "$display"
+      fontSize: 79
+      text: |
+        PORN
+        RECOVERY,
+        EXPLAINED
+        SIMPLY.
+  - elementId: rule
+    elementType: shape
+    bounds: [64, 668, 112, 3]
+    shapeName: rect
+    fill: {type: solid, color: "$gold"}
+  - elementId: subtitle
+    elementType: text
+    bounds: [64, 710, 400, 145]
+    content:
+      style: "$body"
+      fontSize: 32
+      lineHeight: 1.35
+      text: |
+        One idea.
+        One example.
+        One action.
+  - elementId: footer
+    elementType: text
+    bounds: [64, 978, 400, 30]
+    content: {style: "$label", fontSize: 18, color: "$muted", text: NO SHAME • PRACTICAL STEPS, wrap: false}
+  - elementId: credit
+    elementType: text
+    bounds: [824, 1024, 210, 22]
+    content: {fontFamily: Liter, fontSize: 15, color: "#FFFFFFCC", align: [right, middle], text: "Photo: Pexels", wrap: false}

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forest tab v3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:inherit;text-decoration:none}
+@keyframes sway{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes breathe{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes fly{0%,100%{opacity:0;transform:translate(0,0)}50%{opacity:.9;transform:translate(8px,-16px)}}
+.sway{transform-origin:50% 100%;animation:sway 6s ease-in-out infinite}
+.plant{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.float{animation:float 8s ease-in-out infinite}
+.halo{animation:breathe 3s ease-in-out infinite}
+.fly{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffd98a;box-shadow:0 0 10px 3px rgba(255,200,110,.7);animation:fly 5s ease-in-out infinite}
+.pill{font:500 13px/1 Inter,sans-serif;padding:9px 14px;border-radius:999px;border:0;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:radial-gradient(90% 55% at 50% 48%,#1E1A10 0%,#050504 70%);color:#F3EEE4;font-family:Inter,sans-serif">
+
+  <div style="position:absolute;left:22px;right:22px;top:56px;display:flex;justify-content:space-between;align-items:center">
+    <div style="font:600 11px/1 Inter;letter-spacing:.18em;text-transform:uppercase;color:#D9BF85">Your forest · A grove</div>
+    <div style="display:flex;gap:8px">
+      <a href="Share.dc.html" aria-label="Share" style="width:38px;height:38px;border-radius:19px;background:#141412;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#F3EEE4" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></a>
+      <button aria-label="What the forest means" style="width:38px;height:38px;border-radius:19px;border:0;background:#141412;color:#F3EEE4;font:600 16px Fraunces,serif">?</button>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:22px;right:22px;top:100px">
+    <div style="display:flex;align-items:baseline;gap:10px">
+      <h1 style="margin:0;font:600 76px/0.9 Fraunces,serif;color:#EBCB86;letter-spacing:-.03em">{{bigNum}}</h1>
+      <div style="font:600 22px/1.1 Fraunces,serif">{{bigLabel}}</div>
+    </div>
+    <div style="margin-top:8px;font-size:14px;color:#A39E93">One tree for every day you stayed clean</div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;top:212px;display:flex;justify-content:center">
+    <div style="display:flex;gap:3px;padding:4px;border-radius:999px;background:#141412;border:1px solid #23221E">
+      <sc-for list="{{scopes}}" as="s" hint-placeholder-count="4">
+        <button class="pill" onClick="{{s.pick}}" style="background:{{s.bg}};color:{{s.fg}}">{{s.name}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div class="fly" style="left:60px;top:300px"></div>
+  <div class="fly" style="left:320px;top:330px;animation-delay:1.5s"></div>
+  <div class="fly" style="left:190px;top:280px;animation-delay:2.7s"></div>
+
+  <sc-if value="{{showPath}}" hint-placeholder-val="{{false}}">
+    <svg width="390" height="844" style="position:absolute;left:0;top:0" aria-hidden="true">
+      <path d="M108 470 Q 122 500 168 476" fill="none" stroke="#E3C27A" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" opacity=".8"/>
+    </svg>
+  </sc-if>
+
+  <sc-for list="{{islands}}" as="is" hint-placeholder-count="1">
+    <div class="float" style="position:absolute;left:{{is.x}}px;top:{{is.y}}px;width:{{is.w}}px;height:{{is.h}}px;animation-delay:{{is.delay}}s">
+      <div style="position:absolute;left:10%;right:10%;bottom:-18px;height:24px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.9),rgba(0,0,0,0) 70%)"></div>
+      <img src="/_blob/f512b24d8a75029d4a4f0dc7dcfab056" alt="" style="position:absolute;inset:0;width:100%;height:100%">
+      <sc-if value="{{is.label}}" hint-placeholder-val="{{false}}">
+        <div style="position:absolute;left:50%;top:100%;transform:translate(-50%,10px);font:600 12px Inter;letter-spacing:.12em;text-transform:uppercase;color:#D9BF85">{{is.label}}</div>
+      </sc-if>
+      <sc-for list="{{is.spots}}" as="p" hint-placeholder-count="2">
+        <div class="halo" style="position:absolute;left:{{p.x}}px;top:{{p.y}}px;width:{{p.w}}px;height:{{p.h}}px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(rgba(255,214,140,.6),rgba(255,214,140,0) 70%)"></div>
+      </sc-for>
+      <sc-for list="{{is.trees}}" as="t" hint-placeholder-count="7">
+        <a href="TreeDay.dc.html" aria-label="{{t.label}}" style="position:absolute;left:{{t.x}}px;top:{{t.y}}px;width:{{t.w}}px;transform:translate(-50%,-93%)">
+          <div class="plant" style="animation-delay:{{t.d}}ms">
+            <img class="sway" src="{{t.src}}" alt="" style="width:100%;display:block;animation-delay:{{t.d}}ms">
+          </div>
+        </a>
+      </sc-for>
+    </div>
+  </sc-for>
+
+  <div style="position:absolute;left:0;right:0;top:{{sheetTop}}px;bottom:0;border-radius:28px 28px 0 0;background:#0F0F0D;border-top:1px solid #2A2820;box-shadow:0 -20px 50px rgba(0,0,0,.6)">
+    <button onClick="{{toggle}}" aria-label="{{toggleLabel}}" style="display:block;margin:8px auto 0;width:80px;height:22px;border:0;background:transparent;cursor:pointer"><span style="display:block;margin:0 auto;width:40px;height:5px;border-radius:3px;background:#3A3830"></span></button>
+    <div style="padding:2px 18px 0;display:flex;align-items:center;gap:14px">
+      <div style="flex:1">
+        <div style="font:600 19px/1.15 Fraunces,serif">8 clean days in a row</div>
+        <div style="margin-top:8px;display:flex;gap:2px;max-width:210px">
+          <sc-for list="{{run}}" as="d" hint-placeholder-count="30"><div style="flex:1;height:5px;border-radius:3px;background:{{d.c}}"></div></sc-for>
+        </div>
+        <div style="margin-top:6px;font-size:12px;color:#A39E93">A great tree in 22 days</div>
+      </div>
+      <img src="/_blob/a693a38ac39adc031c940057449dad5d" alt="" style="width:64px;height:58px;object-fit:contain;opacity:.55">
+    </div>
+
+    <sc-if value="{{up}}" hint-placeholder-val="{{false}}">
+      <div style="padding:18px 16px 0;display:flex;flex-direction:column;gap:12px">
+        <div style="padding:16px;border-radius:20px;background:#161614">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font:600 18px Fraunces,serif">December</div><div style="font-size:12px;color:#A39E93">11 of 12 clean</div></div>
+          <div style="margin-top:12px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center">
+            <sc-for list="{{cal}}" as="c" hint-placeholder-count="14">
+              <div style="height:38px;border-radius:10px;background:{{c.bg}};border:{{c.border}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+                <div style="width:8px;height:8px;border-radius:4px;background:{{c.dot}};border:{{c.ring}}"></div>
+                <div style="font-size:10px;color:{{c.fc}}">{{c.n}}</div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:14px;font-size:11px;color:#A39E93"><span>● clean</span><span>○ a new shoot</span></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <div style="padding:14px 12px;border-radius:18px;background:#161614"><div style="font:600 26px/1 Fraunces,serif;color:#EBCB86">22</div><div style="margin-top:6px;font-size:12px;color:#A39E93">trees</div></div>
+          <div style="padding:14px 12px;border-radius:18px;background:#161614"><div style="font:600 26px/1 Fraunces,serif">2</div><div style="margin-top:6px;font-size:12px;color:#A39E93">sealed with gold</div></div>
+          <div style="padding:14px 12px;border-radius:18px;background:#161614"><div style="font:600 26px/1 Fraunces,serif">41 h</div><div style="margin-top:6px;font-size:12px;color:#A39E93">given back</div></div>
+        </div>
+        <div style="border-radius:20px;background:#161614;overflow:hidden">
+          <a href="Path.dc.html" style="display:flex;align-items:center;gap:12px;padding:13px 16px"><img src="/_blob/8c4852ce3f67e2eef8779e416f0baedd" alt="" style="width:34px;height:34px;object-fit:contain"><div style="flex:1;font-size:15px">Earned · 3 of 6</div><span style="color:#6F6A60">›</span></a>
+          <a href="Collection.dc.html" style="display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:1px solid #23221E"><img src="/_blob/445d29967fb597fd0b4f2fba65c39ea9" alt="" style="width:34px;height:34px;object-fit:contain"><div style="flex:1;font-size:15px">Kinds · 5 of 9</div><span style="color:#6F6A60">›</span></a>
+          <a href="Insights.dc.html" style="display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:1px solid #23221E"><img src="/_blob/87954ad19cc4bcfd06b38cd48561aca3" alt="" style="width:34px;height:34px;object-fit:contain"><div style="flex:1;font-size:15px">Your week</div><span style="color:#6F6A60">›</span></a>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startUp":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { scope: 2, up: null }; }
+  renderVals() {
+    const B = '/_blob/';
+    const K = { oak:B+'4bf787e2a6f68a00813794d09d209fbe', pine:B+'def4b401f79dc0c47764ac338f76105a', cherry:B+'445d29967fb597fd0b4f2fba65c39ea9', maple:B+'da79fde0cdaf8d192368e51b83bda133', olive:B+'fed65ffe0cbfa76d267b8c19cbe2098d', lemon:B+'fdcdae16b5a68bd9130bddc162716d58', willow:B+'0344243689833dba1ff45274e2e8b2f2' };
+    const stump = B+'5d1250d769270590826073e1bfc98258';
+    const kinds = ['oak','cherry','maple','olive','lemon','willow','pine'];
+    const up = this.state.up === null ? (this.props.startUp ?? false) : this.state.up;
+    const scope = this.state.scope;
+    // One island of land: n days on an N x N grid, slips as stumps with a new shoot, next spot glowing.
+    const island = (x, y, w, N, n, slips, start, label, delay) => {
+      const h = w * .751, inset = .06;
+      const T = [.498*w, .022*h], L = [.032*w, .346*h], R = [.969*w, .353*h];
+      const cw = (R[0] - L[0]) / N;
+      const trees = [], spots = [];
+      for (let c = 0; c < N * N; c++) {
+        const u = inset + (1 - 2*inset) * (c % N + .5) / N, v = inset + (1 - 2*inset) * (Math.floor(c / N) + .5) / N;
+        const px = T[0] + u*(R[0]-T[0]) + v*(L[0]-T[0]), py = T[1] + u*(R[1]-T[1]) + v*(L[1]-T[1]);
+        if (c < n) {
+          const slip = slips.indexOf(c) >= 0, k = kinds[(start + c * 3) % 7];
+          const f = slip ? .78 : (k === 'pine' ? .82 : 1);
+          trees.push({ x: Math.round(px), y: Math.round(py), w: Math.round(cw * (N <= 3 ? .95 : 1.08) * f), src: slip ? stump : K[k], d: c * 40, label: slip ? 'A new shoot' : 'A clean day' });
+        } else if (c === n) spots.push({ x: Math.round(px), y: Math.round(py), w: Math.round(cw * .6), h: Math.round(cw * .28) });
+      }
+      return { x, y, w, h: Math.round(h), trees, spots, label, delay };
+    };
+    let islands = [];
+    if (scope === 0) islands = [island(55, 330, 280, 1, 1, [], 0, '', 0)];
+    if (scope === 1) islands = [island(25, 335, 340, 3, 7, [], 2, '', 0)];
+    if (scope === 2) islands = [island(25, 322, 340, 4, 12, [2], 0, '', 0)];
+    if (scope === 3) islands = [island(8, 296, 200, 4, 12, [], 5, 'November', 0), island(150, 400, 230, 4, 12, [2], 0, 'December', 1.5)];
+    const names = ['Today', 'Week', 'Month', 'All'];
+    const scopes = names.map((nm, i) => ({ name: nm, bg: i === scope ? '#E3C27A' : 'transparent', fg: i === scope ? '#16130B' : '#E8E2D6', pick: () => this.setState({ scope: i }) }));
+    const big = [['1', 'clean day today'], ['7', 'clean days this week'], ['11', 'clean days in December'], ['22', 'clean days']][scope];
+    const run = Array.from({ length: 30 }, (_, i) => ({ c: i < 8 ? '#E3C27A' : '#2E2C26' }));
+    const cal = Array.from({ length: 14 }, (_, i) => {
+      const n = i + 1, slip = n === 3, past = n <= 12, today = n === 12;
+      return { n, bg: today ? 'rgba(227,194,122,.12)' : 'transparent', border: today ? '1px solid #E3C27A' : '1px solid transparent',
+        dot: past && !slip ? '#E3C27A' : 'transparent', ring: slip ? '1.5px solid #9BD59B' : (past ? '0' : '1px solid #3A3830'), fc: past ? '#CFC8BA' : '#5E5A52' };
+    });
+    return { islands, scopes, bigNum: big[0], bigLabel: big[1], showPath: scope === 3, run, cal, up, sheetTop: up ? 250 : 640,
+      toggle: () => this.setState({ up: !up }), toggleLabel: up ? 'Lower the sheet' : 'Pull up the sheet' };
+  }
+}
+</script>
+</body>
+</html>

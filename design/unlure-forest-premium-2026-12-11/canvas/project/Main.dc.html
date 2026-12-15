@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forest tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:inherit;text-decoration:none}
+@keyframes sway{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes fly{0%,100%{opacity:0;transform:translate(0,0)}50%{opacity:.9;transform:translate(10px,-18px)}}
+@keyframes breathe{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.sway{transform-origin:50% 100%;animation:sway 6s ease-in-out infinite}
+.plant{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.fly{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffd98a;box-shadow:0 0 10px 3px rgba(255,200,110,.7);animation:fly 5s ease-in-out infinite}
+.halo{animation:breathe 3s ease-in-out infinite}
+.bob{animation:bob 7s ease-in-out infinite}
+.pill{font:500 13px/1 Inter,sans-serif;padding:9px 15px;border-radius:999px;border:0;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;background:#000;color:#F3EEE4;font-family:Inter,sans-serif;overflow:hidden;padding-bottom:40px">
+
+  <div style="padding:58px 22px 0;display:flex;justify-content:space-between;align-items:flex-start">
+    <div>
+      <h1 style="margin:0;font:600 42px/1 Fraunces,serif;letter-spacing:-.01em">A grove</h1>
+      <div style="margin-top:8px;font-size:15px;color:#A39E93">23 trees · a wood at 30</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="Share.dc.html" aria-label="Share" style="width:42px;height:42px;border-radius:21px;background:#141412;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3EEE4" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></a>
+      <button aria-label="What the forest means" style="width:42px;height:42px;border-radius:21px;border:0;background:#141412;color:#F3EEE4;font:600 17px Fraunces,serif">?</button>
+    </div>
+  </div>
+  <div style="margin:14px 22px 0;height:4px;border-radius:2px;background:#24231F"><div style="width:77%;height:4px;border-radius:2px;background:#E3C27A"></div></div>
+
+  <div style="margin-top:18px;display:flex;justify-content:center">
+    <div style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#141412;border:1px solid #23221E">
+      <sc-for list="{{scopes}}" as="s" hint-placeholder-count="4">
+        <button class="pill" onClick="{{s.pick}}" style="background:{{s.bg}};color:{{s.fg}}">{{s.name}}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="margin-top:10px;display:flex;justify-content:center;align-items:center;gap:8px;font-size:14px;color:#CFC8BA">
+    <span style="color:#6F6A60">‹</span><span style="min-width:150px;text-align:center">{{period}}</span><span style="color:#6F6A60">›</span>
+  </div>
+
+  <div style="position:relative;height:440px;margin-top:4px;background:radial-gradient(60% 45% at 50% 42%,rgba(227,194,122,.13),rgba(0,0,0,0) 70%)">
+    <div class="fly" style="left:58px;top:120px"></div>
+    <div class="fly" style="left:318px;top:96px;animation-delay:1.4s"></div>
+    <div class="fly" style="left:210px;top:60px;animation-delay:2.6s"></div>
+    <div class="fly" style="left:110px;top:200px;animation-delay:3.3s"></div>
+    <div class="bob" style="position:absolute;left:10px;top:90px;width:370px;height:370px">
+      <div style="position:absolute;left:12%;right:12%;bottom:-6px;height:30px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.9),rgba(0,0,0,0) 70%)"></div>
+      <img src="/_blob/3c97824cd56394e6220f8c9fcae6b697" alt="Your plot of land" style="width:370px;height:370px;display:block">
+      <sc-for list="{{spots}}" as="p" hint-placeholder-count="2">
+        <div class="{{p.cls}}" style="position:absolute;left:{{p.x}}px;top:{{p.y}}px;width:{{p.w}}px;height:{{p.h}}px;transform:translate(-50%,-50%);border-radius:50%;background:{{p.bg}}"></div>
+      </sc-for>
+      <sc-for list="{{trees}}" as="t" hint-placeholder-count="7">
+        <a href="TreeDay.dc.html" aria-label="{{t.label}}" style="position:absolute;left:{{t.x}}px;top:{{t.y}}px;width:{{t.w}}px;transform:translate(-50%,-94%)">
+          <div class="plant" style="position:relative;animation-delay:{{t.d}}ms">
+            <div style="position:absolute;left:8%;right:8%;bottom:0;height:22%;border-radius:50%;background:radial-gradient(rgba(0,0,0,.55),rgba(0,0,0,0) 70%)"></div>
+            <sc-if value="{{t.gold}}" hint-placeholder-val="{{false}}">
+              <div style="position:absolute;left:20%;right:20%;bottom:2%;height:12%;border-radius:50%;border:1.5px solid #E3C27A;box-shadow:0 0 10px rgba(227,194,122,.7)"></div>
+            </sc-if>
+            <sc-if value="{{t.today}}" hint-placeholder-val="{{false}}">
+              <div class="halo" style="position:absolute;left:-25%;right:-25%;bottom:-10%;height:40%;border-radius:50%;background:radial-gradient(rgba(255,214,140,.7),rgba(255,214,140,0) 70%)"></div>
+            </sc-if>
+            <img class="sway" src="{{t.src}}" alt="" style="width:100%;display:block;position:relative;animation-delay:{{t.d}}ms">
+          </div>
+        </a>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:-6px">
+    <span style="font:600 30px/1 Fraunces,serif;color:#E9CB86">{{given}}</span>
+    <span style="font-size:14px;color:#CFC8BA;margin-left:6px">given back</span>
+  </div>
+
+  <div style="padding:22px 16px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <div style="padding:16px 14px;border-radius:20px;background:#141412"><div style="font:600 32px/1 Fraunces,serif;color:#E9CB86">23</div><div style="margin-top:8px;font-size:13px;color:#A39E93">trees planted</div></div>
+    <div style="padding:16px 14px;border-radius:20px;background:#141412"><div style="font:600 32px/1 Fraunces,serif">8</div><div style="margin-top:8px;font-size:13px;color:#A39E93">days in a row</div></div>
+    <div style="padding:16px 14px;border-radius:20px;background:#141412"><div style="font:600 32px/1 Fraunces,serif">2</div><div style="margin-top:8px;font-size:13px;color:#A39E93">sealed with gold</div></div>
+  </div>
+
+  <a href="Reveal.dc.html" style="position:relative;overflow:hidden;display:block;margin:12px 16px 0;padding:18px;border-radius:22px;background:radial-gradient(120% 90% at 85% 40%,#2A2312 0%,#141412 60%);border:1px solid #3A3220">
+    <img src="/_blob/a693a38ac39adc031c940057449dad5d" alt="" style="position:absolute;right:-4px;top:8px;width:120px;opacity:.4;filter:grayscale(.4)">
+    <div style="font:500 11px/1 Inter;letter-spacing:.14em;text-transform:uppercase;color:#D9BF85">Next</div>
+    <div style="font:600 21px/1.15 Fraunces,serif;margin-top:8px">A great tree</div>
+    <div style="margin-top:14px;display:flex;gap:3px;max-width:210px">
+      <sc-for list="{{streakDots}}" as="d" hint-placeholder-count="30"><div style="flex:1;height:6px;border-radius:3px;background:{{d.c}}"></div></sc-for>
+    </div>
+    <div style="font-size:12px;color:#CFC8BA;margin-top:8px">8 of 30 in a row · 22 to go</div>
+  </a>
+
+  <div style="padding:28px 22px 0;display:flex;justify-content:space-between;align-items:baseline">
+    <h2 style="margin:0;font:600 26px/1 Fraunces,serif">Earned</h2>
+    <a href="Path.dc.html" style="font-size:14px;color:#D9BF85">Your path</a>
+  </div>
+  <div style="padding:14px 16px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <sc-for list="{{earned}}" as="e" hint-placeholder-count="6">
+      <div style="height:118px;border-radius:20px;background:{{e.bg}};border:{{e.border}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+        <img src="{{e.src}}" alt="" style="width:52px;height:52px;object-fit:contain;filter:{{e.f}}">
+        <div style="font-size:13px;font-weight:600;color:{{e.c}}">{{e.t}}</div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="margin:12px 16px 0;padding:18px 16px;border-radius:22px;background:#141412">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <div style="font:600 22px/1 Fraunces,serif">December</div>
+      <div style="font-size:13px;color:#A39E93">10 of 11 days strong</div>
+    </div>
+    <div style="margin-top:14px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 4px;text-align:center">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="14">
+        <div style="height:46px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:{{d.bg}};border:{{d.border}}">
+          <sc-if value="{{d.img}}" hint-placeholder-val="{{true}}"><img src="{{d.img}}" alt="" style="width:32px;height:32px;object-fit:contain"></sc-if>
+          <div style="font-size:10px;color:{{d.fc}};padding-bottom:3px">{{d.n}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="margin:12px 16px 0;border-radius:22px;background:#141412;overflow:hidden">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+      <a href="{{r.href}}" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-top:{{r.line}}">
+        <img src="{{r.src}}" alt="" style="width:40px;height:40px;object-fit:contain">
+        <div style="flex:1"><div style="font:600 16px/1.2 Fraunces,serif">{{r.t}}</div><div style="font-size:13px;color:#A39E93;margin-top:3px">{{r.s}}</div></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6F6A60" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="display:flex;justify-content:center;align-items:center;gap:6px;padding:20px 0 0;font-size:12px;color:#8E897E">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8E897E" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    Stays on this phone
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1680}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { scope: 1 }; }
+  renderVals() {
+    const B = '/_blob/';
+    const K = { oak:B+'09b5517cc5f924aa99be9c10d9a86b94', cherry:B+'b7b04b01f95225c0e18d581e829dcd90', maple:B+'5e9c97f56f1b01c2311815dfb74e316f', pine:B+'71dffee9501d47fcb173ebd92589f9f2', lemon:B+'1ef675c33b32c285f8b57c10a9b62889', olive:B+'6ecbbeb24960ef339826efa0d039e2a9', willow:B+'b3e5cb544fc6589d78b26774b744bc0c' };
+    const stump = B+'9d61cd71949fba2bada822bcd35a22f3', sapling = B+'8bdea8e677b4d0328de6eb72b5024b9b';
+    const S = 370;
+    const top = [.501*S, .107*S], lft = [.059*S, .313*S], rgt = [.9375*S, .313*S];
+    const at = (u, v) => [top[0] + u*(rgt[0]-top[0]) + v*(lft[0]-top[0]), top[1] + u*(rgt[1]-top[1]) + v*(lft[1]-top[1])];
+    const scope = this.state.scope;
+    // Every day of the person's forest, oldest first (19 Nov to today, 11 Dec).
+    const order = ['oak','cherry','pine','lemon','maple','oak','cherry','pine','oak','lemon','maple','cherry','pine','oak','stump','lemon','maple','oak','cherry','pine','lemon','maple','today'];
+    const gold = { 9: true, 19: true };
+    const all = order.map((k, i) => ({ k, i }));
+    const pick = [all.slice(-1), all.slice(-7), all.slice(-11), all][scope];
+    const N = [1, 3, 4, 6][scope];
+    const cellW = (rgt[0] - lft[0]) / N;
+    const tw = Math.round(cellW * [0.62, 0.9, 0.92, 0.95][scope]);
+    const trees = [], spots = [];
+    const total = N * N;
+    for (let c = 0; c < total; c++) {
+      const u = (c % N + .5) / N, v = (Math.floor(c / N) + .5) / N;
+      const [x, y] = at(u, v);
+      const day = pick[c];
+      if (day) {
+        const isToday = day.k === 'today';
+        const src = isToday ? sapling : (day.k === 'stump' ? stump : K[day.k]);
+        trees.push({ x: Math.round(x), y: Math.round(y), w: isToday && scope > 0 ? Math.round(tw * .8) : tw, src, gold: !!gold[day.i], today: isToday, d: c * 45, label: isToday ? 'Today' : 'A day', z: Math.round(y) });
+      } else {
+        const next = c === pick.length;
+        spots.push({ x: Math.round(x), y: Math.round(y), w: Math.round(cellW * .42), h: Math.round(cellW * .2), cls: next ? 'halo' : '', bg: next ? 'radial-gradient(rgba(255,214,140,.55),rgba(255,214,140,0) 70%)' : 'radial-gradient(rgba(40,26,12,.55),rgba(40,26,12,0) 70%)' });
+      }
+    }
+    trees.sort((a, b) => a.y - b.y);
+    const names = ['Day', 'Week', 'Month', 'All'];
+    const scopes = names.map((n, i) => ({ name: n, bg: i === scope ? '#E3C27A' : 'transparent', fg: i === scope ? '#16130B' : '#E8E2D6', pick: () => this.setState({ scope: i }) }));
+    const period = ['Today, 11 December', '5 – 11 December', 'December', 'Since 19 November'][scope];
+    const given = ['1 h 50', '14 h 20', '21 h', '41 h'][scope];
+    const streakDots = Array.from({ length: 30 }, (_, i) => ({ c: i < 8 ? '#E3C27A' : '#2E2C26' }));
+    const E = [['First tree', sapling, 1], ['7 in a row', B+'8c4852ce3f67e2eef8779e416f0baedd', 1], ['First gold seal', B+'01682c24d348be928417d5e6ce808e54', 1], ['14 in a row', B+'3832c3f34e5ba617513c5ba3705354e7', 0], ['30 in a row', B+'65427280576fc768e2e9c8276b6b0111', 0], ['Great tree', B+'a693a38ac39adc031c940057449dad5d', 0]];
+    const earned = E.map(([t, src, got]) => ({ t, src, f: got ? 'none' : 'grayscale(1) brightness(.5)', c: got ? '#F3EEE4' : '#8E897E', bg: got ? 'radial-gradient(circle at 50% 35%,#2A2516,#141412 70%)' : '#111110', border: got ? '1px solid #4A3F24' : '1px solid #1E1D1A' }));
+    const dk = ['oak','cherry','stump','lemon','maple','oak','cherry','pine','lemon','maple','today'];
+    const days = [];
+    for (let i = 0; i < 14; i++) {
+      const n = i + 1, k = dk[i];
+      const img = !k ? '' : (k === 'today' ? sapling : (k === 'stump' ? stump : K[k]));
+      days.push({ n, img, bg: n === 11 ? 'rgba(227,194,122,.12)' : (k ? '#1C1B17' : 'transparent'), border: n === 11 ? '1px solid #E3C27A' : '1px solid transparent', fc: k ? '#CFC8BA' : '#5E5A52' });
+    }
+    const R = [['Kinds', '5 of 9 grown', K.cherry, 'Collection.dc.html'], ['Your week', '38 min less scrolling a day', B+'87954ad19cc4bcfd06b38cd48561aca3', 'Insights.dc.html']];
+    const rows = R.map((r, i) => ({ t: r[0], s: r[1], src: r[2], href: r[3], line: i ? '1px solid #23221E' : '0' }));
+    return { trees, spots, scopes, period, given, streakDots, earned, days, rows };
+  }
+}
+</script>
+</body>
+</html>

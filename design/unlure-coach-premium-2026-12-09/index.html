@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlure coach, premium</title>
+<meta name="claude:search" content="A before and after mockup of the coming AI coach, named Lumen, in a habit app. A clickable phone in a dark gold style shows the coach card on the Today screen and a full Meet your coach page with a glowing brass avatar, three example talks that play by themselves, three cards about what the person will learn about themself, four choices and a notify button. The old card and sheet sit beside it with a short list of what changed.">
+<style>
+/* VOICE   calm, private, premium; few words
+   IDEA    the coach is a presence, not a chat box: a brass medallion with a light that travels its rim and wakes when it speaks
+   PICTURE the app's own brass objects and jar, never redrawn
+   COLOUR  onyx #0b0a09, warm ink #f3ede2, one gold #e2c07c
+   TYPE    the app's own fonts: display serif for titles, sans for the rest */
+@font-face{font-family:UD;src:url(f/unrot_display_semibold.ttf)}
+@font-face{font-family:UD;font-weight:700;src:url(f/unrot_display_bold.ttf)}
+@font-face{font-family:US;src:url(f/unrot_sans_regular.ttf)}
+@font-face{font-family:US;font-weight:500;src:url(f/unrot_sans_medium.ttf)}
+@font-face{font-family:US;font-weight:700;src:url(f/unrot_sans_bold.ttf)}
+:root{color-scheme:dark;--bg:#0b0a09;--card:#161411;--card2:#1d1a16;--line:rgba(255,236,200,.08);--ink:#f3ede2;--mut:#9b9488;--dim:#6b665e;--gold:#e2c07c;--gold2:#b98d45;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 US,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1{font:600 clamp(30px,4vw,44px)/1.05 UD,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.top{padding:28px max(4vw,16px) 8px;max-width:1240px;margin:auto}
+.top p{color:var(--mut);margin:0;max-width:60ch}
+.stage{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:clamp(18px,3vw,44px);padding:24px max(4vw,16px) 56px;max-width:1240px;margin:auto;align-items:start}
+.col h2{font:500 13px/1 US;color:var(--mut);margin:0 0 10px}
+.notes h3{font:600 26px/1.1 UD,Georgia,serif;margin:0 0 14px}
+.notes h4{font:500 13px/1 US;color:var(--gold);margin:22px 0 10px}
+.notes ol{margin:0;padding-left:20px}.notes li{margin:0 0 10px}.notes li b{color:var(--gold);font-weight:500}
+.notes .keep{margin-top:18px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
+.notes .try{font-size:14px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.notes .try b{color:var(--ink);font-weight:500}
+.jump{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.jump button{padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:500;font-size:14px;min-height:40px}
+.jump button:hover{border-color:rgba(226,192,124,.4)}
+@media(max-width:1060px){.stage{grid-template-columns:auto minmax(0,1fr)}.col.b{display:none}}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr);justify-items:center}.notes{justify-self:stretch}}
+
+/* before column: the old card and sheet, as they were */
+.before{width:300px;border-radius:30px;border:1px solid var(--line);background:#0b0a09;padding:16px 14px;display:grid;gap:14px}
+.before .cap{font:500 11px US;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.o-card{background:var(--card);border:1px solid rgba(226,192,124,.22);border-radius:22px;padding:14px}
+.o-row{display:flex;align-items:center;gap:10px}.o-row .t{flex:1}.o-row .t b{display:block;font:600 16px UD,Georgia,serif}.o-row .t span{font-size:12px;color:var(--mut)}
+.o-av{display:grid;place-items:center;border-radius:50%;flex:none;width:38px;height:38px;background:radial-gradient(circle at 35% 30%,#2e271b,#15120e);box-shadow:inset 0 0 0 1px rgba(226,192,124,.45)}.o-av img{width:64%}
+.o-tag{font:600 10px US;color:var(--gold);border:1px solid rgba(226,192,124,.4);padding:3px 8px;border-radius:99px}
+.o-bub{margin-top:10px;padding:9px 12px;border-radius:16px 16px 16px 6px;background:#221e17;font-size:12.5px;line-height:1.4;color:#e9e1d2}
+.o-foot{margin-top:8px;font-size:11px;color:var(--mut)}
+.o-sheet{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;text-align:center}
+.o-sheet .ttl{font:600 20px UD,Georgia,serif;margin-top:8px}.o-sheet .sub{font-size:12px;color:var(--mut)}
+.o-chat{margin-top:10px;background:#100e0c;border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:5px;text-align:left}
+.o-chat span{max-width:84%;padding:6px 9px;font-size:11.5px;line-height:1.35;border-radius:12px}
+.o-chat .me{justify-self:end;background:linear-gradient(#e8cb8c,#cfa45c);color:#1b1408}.o-chat .co{background:#221e17}
+.o-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;justify-content:center}.o-chips i{font-style:normal;font-size:11px;padding:5px 9px;border-radius:99px;border:1px solid var(--line);background:var(--card2)}
+.o-btn{margin-top:10px;padding:10px;border-radius:99px;background:linear-gradient(#e8cb8c,#cfa45c);color:#1b1408;font-weight:700;font-size:13px}
+
+/* phone */
+.ph{width:390px;height:844px;border-radius:46px;background:radial-gradient(120% 60% at 50% 0,#14110d,var(--bg) 60%);position:relative;overflow:hidden;box-shadow:0 0 0 10px #1a1815,0 0 0 11px #2a2621,0 40px 90px rgba(0,0,0,.7);isolation:isolate}
+.ph::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:9;opacity:.55;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@media(max-width:430px){.ph{width:calc(100vw - 32px);height:760px}}
+.sb{position:absolute;top:0;left:0;right:0;height:52px;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0;font:500 14px US;z-index:3;background:linear-gradient(var(--bg) 55%,transparent)}
+.scr{position:absolute;inset:0;overflow-y:auto;padding:58px 18px 130px;scrollbar-width:none;overscroll-behavior:contain;transition:transform .5s var(--ease),filter .5s,opacity .5s}
+.scr::-webkit-scrollbar,.page::-webkit-scrollbar{display:none}
+.ph.open .scr{transform:scale(.94);filter:blur(3px);opacity:.5}
+.date{font-size:13px;color:var(--mut)}
+.big{font:600 34px/1.1 UD,Georgia,serif;margin:2px 0 14px}
+.card{background:linear-gradient(180deg,#1a1713,var(--card));border:1px solid var(--line);border-radius:26px;padding:16px;margin-bottom:12px;position:relative;box-shadow:inset 0 1px 0 rgba(255,236,200,.06)}
+.jar{display:flex;align-items:center;gap:14px}.jar img{width:92px;height:92px;object-fit:contain;flex:none}
+.jar b{display:block;font:600 22px UD,Georgia,serif}.jar span{font-size:13px;color:var(--mut)}
+.row{display:flex;align-items:center;gap:12px}.row .t{flex:1}.row .t b{display:block;font-weight:500;font-size:15px}.row .t span{display:block;font-size:13px;color:var(--mut)}
+.obj{width:38px;height:38px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.dim{opacity:.55}
+.dock{position:absolute;left:14px;right:14px;bottom:22px;display:flex;z-index:2;padding:8px;border-radius:30px;background:rgba(22,20,17,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);transition:transform .5s var(--ease)}
+.dock div{flex:1;display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--mut);padding:4px 0}.dock img{width:28px;height:28px;object-fit:contain}
+.dock .on{color:var(--gold)}
+.ph.open .dock{transform:translateY(120px)}
+
+/* the medallion: the coach's face */
+.aura{--s:52px;width:var(--s);height:var(--s);position:relative;display:grid;place-items:center;flex:none}
+.aura::before{content:"";position:absolute;inset:-34%;border-radius:50%;background:radial-gradient(circle,rgba(226,192,124,.26),transparent 62%);animation:glow 5s ease-in-out infinite}
+.aura .ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(226,192,124,.3)}
+.aura .rim{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 0 58%,rgba(255,238,196,.95) 76%,transparent 92%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));animation:spin 7s linear infinite}
+.aura .disc{position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 34% 26%,#3b301e,#17130e 68%);box-shadow:inset 0 1px 0 rgba(255,236,200,.18),inset 0 -8px 14px rgba(0,0,0,.5),0 6px 16px rgba(0,0,0,.5)}
+.aura img{position:relative;width:54%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55));transition:transform .5s var(--ease)}
+.aura .wv{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(226,192,124,.55);opacity:0}
+.aura.say .wv{animation:wv 1.6s ease-out infinite}.aura.say .wv+.wv{animation-delay:.8s}
+.aura.say img{transform:scale(1.07)}.aura.say .rim{animation-duration:2.4s}
+@keyframes glow{0%,100%{opacity:.6;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wv{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.55)}}
+
+/* coach card on Today */
+.cc{border-color:rgba(226,192,124,.24);overflow:hidden;cursor:pointer;transition:transform .2s var(--ease),border-color .3s}
+.cc::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 90% at 0 0,rgba(226,192,124,.13),transparent 55%)}
+.cc::after{content:"";position:absolute;top:0;bottom:0;width:60%;left:-70%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,238,196,.07),transparent);animation:sheen 7s ease-in-out infinite}
+@keyframes sheen{0%,60%{left:-70%}100%{left:120%}}
+.cc:active{transform:scale(.98)}
+.cc .hd{display:flex;align-items:center;gap:14px;position:relative}
+.cc .hd .t{flex:1}.cc .hd b{display:block;font:600 21px/1.1 UD,Georgia,serif}
+.cc .hd .t span{font-size:13px;color:var(--mut)}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 11px US;letter-spacing:.05em;color:var(--gold);padding:4px 10px 4px 5px;border-radius:99px;background:rgba(226,192,124,.09);box-shadow:inset 0 0 0 1px rgba(226,192,124,.35);white-space:nowrap}
+.chip img{width:18px;height:18px;object-fit:contain}
+.say{position:relative;margin-top:14px;padding:12px 14px 13px;border-radius:6px 20px 20px 20px;background:rgba(11,10,9,.6);box-shadow:inset 0 0 0 1px rgba(255,236,200,.07);min-height:76px}
+.say small{display:block;font:500 11px US;letter-spacing:.08em;text-transform:uppercase;color:var(--gold2);margin-bottom:3px}
+.say p{margin:0;font-size:15px;line-height:1.4;color:#eee6d6}
+.say p span{opacity:0;transition:opacity .35s}.say p span.in{opacity:1}
+.cc .ft{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:12px;color:var(--mut);position:relative}
+.cc .ft img{width:18px;height:18px;object-fit:contain}
+.dots{margin-left:auto;display:flex;gap:5px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--dim);transition:.4s}.dots i.on{background:var(--gold);width:14px;border-radius:9px}
+
+/* meet your coach: a full page that rises */
+.page{position:absolute;inset:0;z-index:5;overflow-y:auto;scrollbar-width:none;background:radial-gradient(90% 38% at 50% 0,#2a2114,transparent 70%),linear-gradient(#12100c,var(--bg) 40%);border-radius:46px;transform:translateY(102%);transition:transform .55s var(--ease);padding:14px 18px 0;overscroll-behavior:contain}
+.ph.open .page{transform:none}
+.grab{width:40px;height:4px;border-radius:9px;background:rgba(255,236,200,.22);margin:6px auto 0}
+.close{position:absolute;right:18px;top:20px;font-size:14px;color:var(--mut);padding:10px 6px;min-height:44px}
+.hero{display:grid;justify-items:center;text-align:center;padding:34px 0 4px}
+.hero .aura{--s:124px}
+.hero h2{font:600 32px/1.08 UD,Georgia,serif;margin:26px 0 8px}
+.lbl{font:500 12px US;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:26px 2px 10px}
+.seg{display:flex;padding:4px;border-radius:99px;background:#100e0c;box-shadow:inset 0 0 0 1px var(--line);position:relative;margin-top:24px}
+.seg button{flex:1;padding:9px 4px;font-weight:500;font-size:14px;color:var(--mut);position:relative;z-index:1;transition:color .3s;min-height:40px}
+.seg button.on{color:#1b1408}
+.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:99px;background:linear-gradient(#ecd197,#cfa45c);box-shadow:0 4px 12px rgba(207,164,92,.3);transition:transform .45s var(--ease)}
+.chat{margin-top:10px;border-radius:26px;background:#0e0c0a;box-shadow:inset 0 0 0 1px var(--line),inset 0 14px 30px rgba(0,0,0,.4);padding:12px 12px 10px;display:flex;flex-direction:column;height:486px}
+.chat .ex{display:flex;justify-content:space-between;align-items:center;font:500 11px US;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:2px 6px 8px}
+#msgs{flex:1;display:flex;flex-direction:column;gap:7px;justify-content:flex-end;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 22px);mask:linear-gradient(transparent,#000 22px)}
+.m{max-width:84%;padding:10px 13px;font-size:14px;line-height:1.4;animation:min .4s var(--ease) both}
+@keyframes min{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.m.me{align-self:flex-end;background:linear-gradient(#ecd197,#cfa45c);color:#1b1408;border-radius:18px 18px 6px 18px;font-weight:500}
+.m.co{align-self:flex-start;background:#211d16;color:#eee6d6;border-radius:6px 18px 18px 18px;box-shadow:inset 0 0 0 1px rgba(255,236,200,.06)}
+.typ{display:inline-flex;gap:4px;padding:3px 0}.typ i{width:6px;height:6px;border-radius:50%;background:var(--gold2);animation:ty 1.2s ease-in-out infinite}.typ i:nth-child(2){animation-delay:.15s}.typ i:nth-child(3){animation-delay:.3s}
+@keyframes ty{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.act{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 7px;border-radius:99px;background:rgba(226,192,124,.08);box-shadow:inset 0 0 0 1px rgba(226,192,124,.4);color:var(--gold);font-weight:500;font-size:13.5px;animation:min .4s var(--ease) both;min-height:40px;transition:.3s}
+.act img{width:26px;height:26px;object-fit:contain}
+.act.done{background:rgba(226,192,124,.2);color:#f4e2b8}
+.inp{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 14px;border-radius:99px;background:#17140f;box-shadow:inset 0 0 0 1px var(--line);color:var(--dim);font-size:14px;width:100%;text-align:left}
+.inp img{width:20px;height:20px;object-fit:contain;margin-left:auto}
+.inp.no{animation:no .4s}
+@keyframes no{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.ben{display:grid;gap:2px;margin-top:22px}
+.ben .row{padding:12px 4px}.ben .row+.row{border-top:1px solid var(--line)}
+.ben .obj{width:42px;height:42px}
+.mir{display:grid;gap:10px}
+.mc{padding:14px 16px;border-radius:22px;background:linear-gradient(160deg,#1c1813,var(--card));box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgba(255,236,200,.06);display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+.mc small{font:500 11px US;letter-spacing:.1em;text-transform:uppercase;color:var(--gold2);grid-column:1}
+.mc b{font:600 24px/1.1 UD,Georgia,serif;grid-column:1}
+.mc>img{grid-column:2;grid-row:1/3;width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.hrs{grid-column:1/-1;display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:8px}
+.hrs i{flex:1;border-radius:3px 3px 1px 1px;background:rgba(255,236,200,.13);height:calc(var(--h)*1%);transform-origin:bottom;transform:scaleY(0);transition:transform .8s var(--ease)}
+.hrs i.pk{background:linear-gradient(#f0d69d,#cfa45c);box-shadow:0 0 12px rgba(226,192,124,.5)}
+.mc.in .hrs i{transform:none}
+.hx{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
+.tg{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tg span{padding:6px 12px;border-radius:99px;font-size:13.5px;font-weight:500;background:rgba(226,192,124,.08);box-shadow:inset 0 0 0 1px rgba(226,192,124,.3);color:#f0e2c0}
+.hero p{margin:10px 0 0;color:var(--mut);font-size:15px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:grid;justify-items:start;gap:8px;padding:14px;border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:500;font-size:15px;text-align:left;position:relative;transition:.3s var(--ease)}
+.tile img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));transition:transform .4s var(--ease)}
+.tile .tk{position:absolute;right:12px;top:12px;width:22px;height:22px;object-fit:contain;opacity:0;transform:scale(.4)}
+.tile.on{background:linear-gradient(160deg,rgba(226,192,124,.2),rgba(226,192,124,.05));box-shadow:inset 0 0 0 1px rgba(226,192,124,.6)}
+.tile.on img{transform:scale(1.08)}.tile.on .tk{opacity:1;transform:none}
+.tile:active{transform:scale(.97)}
+.cta{position:sticky;bottom:0;margin:22px -18px 0;padding:14px 18px 10px;text-align:center;border-radius:30px 30px 0 0;background:rgba(17,15,12,.8);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,236,200,.12),0 -18px 40px rgba(0,0,0,.55)}
+.cta::before{content:"";position:absolute;left:22%;right:22%;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(240,214,157,.8),transparent)}
+.home{width:120px;height:4px;border-radius:9px;background:rgba(255,236,200,.28);margin:12px auto 0}
+.fine span{transition:opacity .25s}
+.ai{text-align:center;font-size:12.5px;color:var(--dim);margin-top:22px}
+.tone{display:inline-flex;padding:2px;border-radius:99px;background:#17140f;box-shadow:inset 0 0 0 1px var(--line)}
+.tone button{font:500 11px US;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:7px 11px;border-radius:99px;transition:.3s}
+.tone button.on{background:rgba(226,192,124,.16);color:var(--gold)}
+.lrn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:22px;box-shadow:inset 0 0 0 1px rgba(226,192,124,.22);background:rgba(226,192,124,.05)}
+.lrn .t{flex:1}.lrn b{display:block;font-weight:500;font-size:15px}.lrn .t span{font-size:13px;color:var(--mut)}
+.bd{display:flex;gap:4px}.bd i{width:7px;height:7px;border-radius:50%;background:rgba(255,236,200,.14)}.bd i.on{background:var(--gold);box-shadow:0 0 8px rgba(226,192,124,.7)}
+.let{padding:20px 20px 16px;border-radius:24px;background:radial-gradient(120% 80% at 0 0,rgba(226,192,124,.14),transparent 60%),linear-gradient(170deg,#211a11,#14110d);box-shadow:inset 0 0 0 1px rgba(226,192,124,.24),inset 0 1px 0 rgba(255,236,200,.1)}
+.let p{margin:0;font:600 18px/1.45 UD,Georgia,serif;color:#f1e7d3;text-wrap:pretty}
+.let p span{opacity:.18;transition:opacity .6s}.let.in p span{opacity:1}
+.sig{display:flex;align-items:center;gap:10px;margin-top:16px;font:600 17px UD,Georgia,serif;color:var(--gold)}.sig .aura{--s:30px}
+.btn{width:100%;min-height:58px;border-radius:99px;background:linear-gradient(#f0d69d,#cfa45c);color:#1b1408;font-weight:700;font-size:16.5px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 12px 30px rgba(207,164,92,.28);position:relative;overflow:hidden;transition:transform .2s var(--ease),background .5s}
+.btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);animation:sheen 4.5s ease-in-out infinite}
+.btn:active{transform:scale(.97)}
+.btn img{width:26px;height:26px;object-fit:contain;display:none}
+.btn.ok{background:#1d1a16;color:var(--gold);box-shadow:inset 0 0 0 1px rgba(226,192,124,.5)}.btn.ok::after{display:none}.btn.ok img{display:block;animation:min .5s var(--ease)}
+.fine{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:var(--mut);margin-top:12px}
+.fine img{width:18px;height:18px;object-fit:contain}
+.toast{position:absolute;left:50%;top:60px;z-index:8;transform:translate(-50%,-90px);display:flex;align-items:center;gap:8px;padding:9px 16px 9px 10px;border-radius:99px;background:rgba(29,26,22,.96);box-shadow:inset 0 0 0 1px rgba(226,192,124,.35),0 12px 30px rgba(0,0,0,.6);font-weight:500;font-size:14px;white-space:nowrap;transition:transform .45s var(--ease)}
+.toast.on{transform:translate(-50%,0)}.toast img{width:24px;height:24px;object-fit:contain}
+.spark{position:absolute;z-index:8;width:5px;height:5px;border-radius:50%;background:#f3d99c;pointer-events:none;animation:sp .9s var(--ease) forwards}
+@keyframes sp{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+.rv{opacity:0;transform:translateY(14px);transition:.6s var(--ease)}.rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.say p span{opacity:1}}
+</style>
+</head>
+<body>
+<div class="top">
+ <h1>Lumen, your coach</h1>
+ <p>Still shown as coming, still no charge. Tap the card in the phone.</p>
+</div>
+<div class="stage">
+ <div class="col b"><h2>Before</h2>
+  <div class="before">
+   <div class="cap">Card</div>
+   <div class="o-card"><div class="o-row"><span class="o-av"><img src="a/unlure_obj_chat.webp" alt=""></span><div class="t"><b>Coach</b><span>Coming to Plus</span></div><span class="o-tag">Coming</span></div>
+    <div class="o-bub">It's late, and you said nights are hard. Walk for ten minutes first?</div><div class="o-foot">Private · never on share cards</div></div>
+   <div class="cap">Sheet</div>
+   <div class="o-sheet"><span class="o-av" style="width:54px;height:54px;margin:auto"><img src="a/unlure_obj_chat.webp" alt=""></span><div class="ttl">Meet your coach</div><div class="sub">Coming to Unlure Plus</div>
+    <div class="o-chat"><span class="me">It’s 11 pm and I want to scroll.</span><span class="co">That’s the hour you named as hardest. Three slow breaths first?</span><span class="me">Ok.</span><span class="co">Good. I’ll check in tomorrow morning.</span></div>
+    <div class="o-chips"><i>Hard nights</i><i>Why I slip</i><i>My week</i><i>Calm me now</i></div>
+    <div class="o-btn">Notify me</div></div>
+  </div>
+ </div>
+
+ <div class="col"><h2>After · tap it</h2>
+  <div class="ph" id="ph">
+   <div class="sb"><span>9:41</span><span></span></div>
+   <div class="scr" id="scr">
+    <div class="date">Wednesday, 9 December</div>
+    <div class="big">Today</div>
+    <div class="card jar"><img src="a/unlure_jar3_sapling.webp" alt=""><div><b>Day 12</b><span>Growing well</span></div></div>
+    <div class="card cc" id="cc" role="button" tabindex="0" aria-label="Meet Lumen">
+     <div class="hd"><span class="aura" id="auS"><span class="ring"></span><span class="rim"></span><span class="wv"></span><span class="wv"></span><span class="disc"></span><img src="a/unlure_obj_chat.webp" alt=""></span>
+      <div class="t"><b>Lumen</b><span id="ccSub">Your coach</span></div>
+      <span class="chip" id="chipS"><img src="a/unlure_obj_key.webp" alt=""><span>Coming</span></span></div>
+     <div class="say"><small id="sayT"></small><p id="sayP"></p></div>
+     <div class="ft"><img src="a/unlure_obj_lock.webp" alt="">Private<span class="dots" id="dots"><i></i><i></i><i></i></span></div>
+    </div>
+    <div class="card dim"><div class="row"><img class="obj" src="a/unlure_obj_target.webp" alt=""><div class="t"><b>Today’s three</b><span>1 of 3 done</span></div></div></div>
+    <div class="card dim"><div class="row"><img class="obj" src="a/unlure_obj_notebook.webp" alt=""><div class="t"><b>From books</b><span>One line a day</span></div></div></div>
+   </div>
+   <div class="dock"><div class="on"><img src="a/unlure_obj_sprout.webp" alt="">Today</div><div><img src="a/unlure_obj_leaf.webp" alt="">Forest</div><div><img src="a/unlure_obj_shield.webp" alt="">Protect</div><div><img src="a/unlure_obj_heart.webp" alt="">You</div></div>
+
+   <div class="page" id="page" aria-hidden="true">
+    <div class="grab"></div><button class="close" id="close">Close</button>
+    <div class="hero">
+     <span class="aura" id="auL"><span class="ring"></span><span class="rim"></span><span class="wv"></span><span class="wv"></span><span class="disc"></span><img src="a/unlure_obj_chat.webp" alt=""></span>
+     <h2>Meet Lumen</h2>
+     <span class="chip" id="chipL"><img src="a/unlure_obj_key.webp" alt=""><span>Coming to Plus</span></span>
+     <p>Your coach. Helps you understand yourself.</p>
+    </div>
+    <div class="seg" id="seg"><span class="pill"></span><button class="on" data-s="night">11 pm</button><button data-s="slip">After a slip</button><button data-s="week">Sunday</button></div>
+    <div class="chat"><div class="ex"><span>Example · <span id="exT">11:04 pm</span></span><span class="tone" id="tone"><button class="on" data-v="0">Gentle</button><button data-v="1">Direct</button></span></div><div id="msgs"></div>
+     <button class="inp" id="inp">Write to Lumen<img src="a/unlure_obj_lock.webp" alt=""></button></div>
+    <div class="ben">
+     <div class="row rv"><img class="obj" src="a/unlure_obj_target.webp" alt=""><div class="t"><b>Helps you understand yourself</b><span>Your patterns, in plain words</span></div></div>
+     <div class="row rv"><img class="obj" src="a/unlure_obj_hourglass.webp" alt=""><div class="t"><b>Acts, not only talks</b><span>Starts a breath, locks a night</span></div></div>
+     <div class="row rv"><img class="obj" src="a/unlure_obj_lock.webp" alt=""><div class="t"><b>Private</b><span>One tap makes Lumen forget</span></div></div>
+    </div>
+    <div class="lbl" style="display:flex;justify-content:space-between"><span>What you’ll learn about yourself</span><span>Example</span></div>
+    <div class="mir">
+     <div class="lrn rv"><img class="obj" src="a/unlure_obj_notebook.webp" alt=""><div class="t"><b>Learns from your evening answer</b><span>First pattern after 7 evenings</span></div><span class="bd"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span></div>
+     <div class="mc rv"><small>Your hardest hour</small><b>11 pm</b><img src="a/unlure_obj_moon.webp" alt=""><div class="hrs" id="hrs"></div><div class="hx"><span>6 am</span><span>noon</span><span>6 pm</span><span>midnight</span></div></div>
+     <div class="mc rv"><small>Before a slip</small><b>3 of 4 times</b><img src="a/unlure_obj_broken.webp" alt=""><div class="tg"><span>Alone</span><span>Tired</span><span>In bed</span></div></div>
+     <div class="mc rv"><small>What helps you</small><b>Moving first</b><img src="a/unlure_obj_heart.webp" alt=""><div class="tg"><span>A short walk</span><span>3 slow breaths</span></div></div>
+    </div>
+    <div class="lbl" style="display:flex;justify-content:space-between"><span>A letter every Sunday</span><span>Example</span></div>
+    <div class="let rv" id="let"><p>This week you held six nights. Thursday is your hard ground. You walked twice, and both times it passed.</p>
+     <div class="sig"><span class="aura"><span class="ring"></span><span class="rim"></span><span class="disc"></span><img src="a/unlure_obj_chat.webp" alt=""></span>Lumen</div></div>
+    <div class="lbl">What should Lumen help with first?</div>
+    <div class="tiles" id="tiles">
+     <button class="tile rv" data-o="Hard nights"><img src="a/unlure_obj_moon.webp" alt="">Hard nights<img class="tk" src="a/unlure_obj_tick.webp" alt=""></button>
+     <button class="tile rv" data-o="Why I slip"><img src="a/unlure_obj_broken.webp" alt="">Why I slip<img class="tk" src="a/unlure_obj_tick.webp" alt=""></button>
+     <button class="tile rv" data-o="My week"><img src="a/unlure_obj_flag.webp" alt="">My week<img class="tk" src="a/unlure_obj_tick.webp" alt=""></button>
+     <button class="tile rv" data-o="Calm me now"><img src="a/unlure_obj_wave.webp" alt="">Calm me now<img class="tk" src="a/unlure_obj_tick.webp" alt=""></button>
+    </div>
+    <div class="ai">Lumen is an AI, not a therapist.</div>
+    <div class="cta">
+     <button class="btn" id="go"><img src="a/unlure_obj_tick.webp" alt=""><span>Tell me when Lumen is ready</span></button>
+     <div class="fine"><img src="a/unlure_obj_key.webp" alt=""><span id="fine">No charge now. Plus gets it first.</span></div>
+     <div class="home"></div>
+    </div>
+   </div>
+   <div class="toast" id="toast"></div>
+  </div>
+ </div>
+
+ <div class="col notes">
+  <h3>What changed</h3>
+  <div class="try"><b>Try:</b> tap the card, switch 11 pm / After a slip / Sunday, tap a gold action, scroll to the three “about yourself” cards, switch Gentle / Direct, pick a tile, press the button.
+   <div class="jump"><button id="jCard">Show the card</button><button id="jPage">Show the page</button><button id="jDone">Show “on the list”</button></div></div>
+  <h4>New in this pass · Lumen</h4>
+  <ol>
+   <li><b>A name and a voice.</b> The coach is Lumen everywhere: calm, short, one question at a time, never shaming.</li>
+   <li><b>Gentle or Direct.</b> A small switch on the talk. The same moment replays in the other voice.</li>
+   <li><b>It learns from the evening answer</b> the app already asks. Seven beads show how far it is; the first pattern comes after 7 evenings.</li>
+   <li><b>A letter every Sunday.</b> A few lines in Lumen’s voice, signed.</li>
+   <li><b>Trust.</b> “One tap makes Lumen forget”, and a line that says Lumen is an AI, not a therapist.</li>
+   <li><b>The bottom bar.</b> Glass with a gold edge. It shows what you picked (“Starts with: Hard nights”) and the button names Lumen.</li>
+  </ol>
+  <h4>Earlier · Card</h4>
+  <ol>
+   <li><b>A face for the coach.</b> A brass medallion with a light that travels its rim. It wakes when the coach speaks.</li>
+   <li><b>Three lines, not one.</b> A night line, a Sunday line and a morning line write themselves in turn, each with its hour.</li>
+   <li><b>The brass key says Plus.</b> No “Plus” word on the row, as you asked for the other locks.</li>
+  </ol>
+  <h4>Earlier · Page</h4>
+  <ol start="4">
+   <li><b>A full page, not a small sheet.</b> It rises over Today with warm light at the top.</li>
+   <li><b>Three moments you can switch.</b> 11 pm, after a slip, Sunday. Each plays a short example talk.</li>
+   <li><b>New, from your message: it helps you understand yourself.</b> A part called “What you’ll learn about yourself” shows your hardest hour, what comes before a slip, and what helps you. The slip talk now ends with “Now you know it.”</li>
+   <li><b>New idea: the coach acts.</b> Its replies carry gold actions that use what the app already has: Breathe, a night lock, the journal.</li>
+   <li><b>A locked writing line</b> under the talk, so people see where they will write.</li>
+   <li><b>Four big tiles</b> with brass objects in place of small chips.</li>
+   <li><b>The button stays at the bottom</b> and turns into a gold tick. The card then says “On the list”.</li>
+  </ol>
+  <div class="keep"><b style="color:var(--ink);font-weight:500">Kept:</b> shown as coming, no charge, Plus gets it first, only taps and choices are counted, nothing private leaves the phone, the same four choices.<br><br><b style="color:var(--ink);font-weight:500">Your call:</b> the gold actions, the Gentle/Direct switch, the Sunday letter and the forget button are promises. Each one has to be built when the coach is built. Say which to drop. The name Lumen is kept (your choice). Other apps use it too, so it needs a trademark register check before release. It promises that the coach will start Breathe and set locks. If you would rather promise talk only, I take the gold actions out.</div>
+ </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ph=$('ph');let joined=false;const picks=new Set();
+function toast(msg,obj='chat'){const t=$('toast');t.innerHTML=`<img src="a/unlure_obj_${obj}.webp" alt="">${msg}`;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+function burst(el,n=18){if(reduce)return;const p=ph.getBoundingClientRect(),r=el.getBoundingClientRect(),x=r.left+r.width/2-p.left,y=r.top+r.height/2-p.top;for(let i=0;i<n;i++){const s=document.createElement('i');s.className='spark';const a=Math.PI*2*i/n+Math.random()*.4,d=50+Math.random()*80;s.style.cssText=`left:${x}px;top:${y}px;--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d-40}px`;ph.appendChild(s);setTimeout(()=>s.remove(),950)}}
+
+/* card: three lines that write themselves */
+const lines=[['11:04 pm','It’s late. Three slow breaths before anything else?'],['Sunday','Six clean days. Thursday night was the hard one.'],['7:30 am','Good morning. One small step for today?']];
+let li=0,cardT;
+function sayLine(){const [t,x]=lines[li];$('sayT').textContent=t;const p=$('sayP');p.innerHTML=x.split(' ').map(w=>`<span>${w}</span>`).join(' ');
+ [...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i==li));
+ const sp=[...p.children];$('auS').classList.add('say');sp.forEach((s,i)=>setTimeout(()=>s.classList.add('in'),reduce?0:300+i*90));
+ setTimeout(()=>$('auS').classList.remove('say'),300+sp.length*90+400);
+ li=(li+1)%lines.length;clearTimeout(cardT);cardT=setTimeout(sayLine,6200)}
+sayLine();
+
+/* page: example talks */
+const scenes={
+ night:{t:'11:04 pm',m:[['me','It’s 11 pm. The urge is back.'],['co',['This is your hardest hour. Three slow breaths with me first?','11 pm. Your hard hour. Breathe first, then decide.']],['act','wave','Breathe · 1 min','Opens Breathe'],['co',['Good. Phone outside the bedroom tonight?','Good. Now the phone leaves the bedroom.']],['act','moon','Lock till 7 am','Sets tonight’s lock']]},
+ slip:{t:'Tuesday, 00:40',m:[['me','I slipped.'],['co',['One night does not undo twelve days. What came just before?','Twelve days still count. What happened right before?']],['me','Alone, tired, in bed.'],['co',['That came before three of your four slips. Now you know it. From tonight the phone charges in the hall.','Same as three of your four slips. That is your pattern. The phone charges in the hall from tonight.']],['act','notebook','Save to my plan','Saved in your journal']]},
+ week:{t:'Sunday, 6 pm',m:[['co',['Your week: six clean days. Thursday at 11 pm was the hard one.','Six clean days. Thursday 11 pm broke the run.']],['co',['Shall I lock Thursday nights?','Lock Thursday nights. Yes?']],['act','lock','Lock Thursdays','Adds a night lock'],['me','Yes.'],['co',['Done. See you tomorrow morning.','Locked. Tomorrow, 7:30.']]]}};
+let run=0,voice=0,cur='night';
+function play(key){cur=key;const id=++run,sc=scenes[key],box=$('msgs');box.innerHTML='';$('exT').textContent=sc.t;$('auL').classList.remove('say');
+ const btns=[...$('seg').querySelectorAll('button')];btns.forEach((b,i)=>{const on=b.dataset.s==key;b.classList.toggle('on',on);if(on)$('seg').querySelector('.pill').style.transform=`translateX(${i*100}%)`});
+ let n=0;const wait=(f,ms)=>setTimeout(()=>{if(id==run&&ph.classList.contains('open'))f()},reduce?0:ms);
+ const next=()=>{if(n>=sc.m.length)return;const [w,a,b,c]=sc.m[n++];
+  if(w=='me'){box.insertAdjacentHTML('beforeend',`<div class="m me">${a}</div>`);wait(next,900)}
+  else if(w=='co'){box.insertAdjacentHTML('beforeend','<div class="m co"><span class="typ"><i></i><i></i><i></i></span></div>');const el=box.lastElementChild;$('auL').classList.add('say');wait(()=>{el.textContent=a[voice];$('auL').classList.remove('say');wait(next,sc.m[n]&&sc.m[n][0]=='act'?350:1100)},1150)}
+  else{box.insertAdjacentHTML('beforeend',`<button class="act"><img src="a/unlure_obj_${a}.webp" alt="">${b}</button>`);const el=box.lastElementChild;el.onclick=()=>{el.classList.add('done');toast(c,a)};wait(next,1300)}};
+ wait(next,500)}
+$('seg').querySelectorAll('button').forEach(b=>b.onclick=()=>play(b.dataset.s));
+$('tone').querySelectorAll('button').forEach(b=>b.onclick=()=>{voice=+b.dataset.v;$('tone').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b));play(cur)});
+$('inp').onclick=e=>{const b=e.currentTarget;b.classList.remove('no');void b.offsetWidth;b.classList.add('no');toast('Coming to Plus','key')};
+
+/* open, close */
+$('hrs').innerHTML=[8,6,5,7,10,12,14,12,10,12,16,20,24,30,38,52,74,100,82,40,18,10,8,8].map((h,i)=>`<i class="${h==100?'pk':''}" style="--h:${h};transition-delay:${i*25}ms"></i>`).join('');
+{const p=$('let').querySelector('p');p.innerHTML=p.textContent.split(' ').map((w,i)=>`<span style="transition-delay:${i*55}ms">${w}</span>`).join(' ')}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{root:$('page'),threshold:.2});
+document.querySelectorAll('.rv').forEach((e,i)=>{e.style.transitionDelay=(i%4)*60+'ms';io.observe(e)});
+function openPage(){ph.classList.add('open');$('page').setAttribute('aria-hidden','false');$('page').scrollTop=0;play('night')}
+function closePage(){ph.classList.remove('open');$('page').setAttribute('aria-hidden','true');run++}
+$('cc').onclick=openPage;$('cc').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();openPage()}};$('close').onclick=closePage;
+
+/* choices and the list */
+$('tiles').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{const l=b.dataset.o;picks.has(l)?picks.delete(l):picks.add(l);b.classList.toggle('on');fine()});
+function fine(){const a=[...picks];$('fine').textContent=joined?'We’ll tell you first.':a.length?'Starts with: '+a.slice(0,2).join(', ')+(a.length>2?' +'+(a.length-2):''):'No charge now. Plus gets it first.'}
+function setJoined(v,quiet){joined=v;$('go').classList.toggle('ok',v);$('go').querySelector('span').textContent=v?'You’re on the list':'Tell me when Lumen is ready';fine();
+ $('chipS').querySelector('span').textContent=v?'On the list':'Coming';$('chipL').querySelector('span').textContent=v?'On the list':'Coming to Plus';
+ if(v&&!quiet){burst($('go'),22);toast('We’ll tell you first','bell')}}
+$('go').onclick=()=>{if(joined){closePage();return}setJoined(true)};
+$('jCard').onclick=()=>{setJoined(false,true);closePage()};
+$('jPage').onclick=()=>{setJoined(false,true);openPage()};
+$('jDone').onclick=()=>{openPage();setTimeout(()=>{$('page').scrollTo({top:$('page').scrollHeight,behavior:reduce?'auto':'smooth'});setTimeout(()=>setJoined(true),reduce?0:700)},reduce?0:600)};
+</script>
+</body>
+</html>
