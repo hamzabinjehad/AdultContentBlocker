@@ -1,0 +1,398 @@
+{
+  "_how": "This file is the single list of what the website says about the app. Change it here, run `python3 build.py`, and public/index.html is rewritten. See README.md, section 'Keep the site in step with the app'.",
+  "launch": "January 2027",
+  "hero": {
+    "title": [
+      "Block porn.",
+      "Get your focus back."
+    ],
+    "line": "Block adult sites and searches. Take a moment before opening TikTok, Reels or Shorts.",
+    "front": {
+      "shot": "block",
+      "alt": "The Unlure screen that replaces an adult page: This page was closed."
+    },
+    "back": {
+      "shot": "today",
+      "alt": "Today in Unlure: a seedling under glass and a 21-day streak."
+    },
+    "third": {
+      "shot": "wait",
+      "alt": "A rule in Unlure: When I open YouTube, I wait 10 seconds."
+    }
+  },
+  "proof": [
+    {
+      "n": "229,000+",
+      "t": "adult sites closed"
+    },
+    {
+      "n": "0",
+      "t": "ads or trackers"
+    },
+    {
+      "n": "100%",
+      "t": "of picture checks on your device"
+    }
+  ],
+  "features": [
+    {
+      "id": "block",
+      "nav": "Block",
+      "kicker": "Adult blocking",
+      "title": "Closed before it opens.",
+      "line": "Adult sites, searches and pictures, in every browser and app.",
+      "visual": "solo",
+      "shots": [
+        {
+          "shot": "block",
+          "alt": "This page was closed. Breathe first, or back to my day."
+        }
+      ],
+      "points": [
+        {
+          "icon": "globe",
+          "t": "229,000+ adult sites"
+        },
+        {
+          "icon": "eye",
+          "t": "Searches inside apps"
+        },
+        {
+          "icon": "shield",
+          "t": "Pictures, checked on your phone"
+        }
+      ],
+      "size": "wide"
+    },
+    {
+      "id": "lock",
+      "nav": "Lock",
+      "kicker": "Lock",
+      "title": "Undeletable, if you want.",
+      "line": "Set a lock. On Android, it can’t be removed.",
+      "visual": "crop",
+      "shots": [
+        {
+          "shot": "lock",
+          "alt": "The lock in Unlure: Lock, for weak nights. Guardian, paired with a six-digit code. What can get past Unlure, the honest list."
+        }
+      ],
+      "points": [
+        {
+          "icon": "mobile",
+          "t": "Connect your phone"
+        },
+        {
+          "icon": "lock",
+          "t": "Choose your lock"
+        },
+        {
+          "icon": "shield",
+          "t": "Held by Android"
+        }
+      ],
+      "note": "Your choice, only while a lock runs, in the direct Android version. It releases when the lock ends.",
+      "size": "half"
+    },
+    {
+      "id": "time",
+      "nav": "Time",
+      "kicker": "Feed pause",
+      "title": "A breath before the feed.",
+      "line": "Wait before TikTok, Shorts or Reels, or set a limit.",
+      "visual": "solo",
+      "shots": [
+        {
+          "shot": "wait",
+          "alt": "A new rule: When I open YouTube, I wait 10 seconds."
+        }
+      ],
+      "points": [
+        {
+          "icon": "pause",
+          "t": "Wait first"
+        },
+        {
+          "icon": "hourglass",
+          "t": "Daily limit"
+        },
+        {
+          "icon": "mobile",
+          "t": "Feeds only"
+        },
+        {
+          "icon": "moon",
+          "t": "Quiet hours"
+        }
+      ],
+      "size": "half"
+    },
+    {
+      "id": "focus",
+      "nav": "Focus",
+      "kicker": "Focus",
+      "title": "Close everything. Do the work.",
+      "line": "25, 50 or 90 minutes. Distractions stay closed.",
+      "visual": "solo",
+      "shots": [
+        {
+          "shot": "focus",
+          "alt": "A locked Focus: 48 minutes left, all but basics closed, two pulls held."
+        }
+      ],
+      "points": [
+        {
+          "icon": "target",
+          "t": "25, 50, 90 or open"
+        },
+        {
+          "icon": "wave",
+          "t": "Rain"
+        },
+        {
+          "icon": "chart",
+          "t": "Your week"
+        }
+      ],
+      "size": "half"
+    },
+    {
+      "id": "help",
+      "nav": "Help now",
+      "kicker": "Hard minute",
+      "title": "One button for the urge.",
+      "line": "A guided breath and your own reason, right then.",
+      "visual": "solo",
+      "shots": [
+        {
+          "shot": "breathe",
+          "alt": "Breathe: a gold flower counting the breath, slowly out, breath 1 of 5."
+        }
+      ],
+      "points": [
+        {
+          "icon": "heart",
+          "t": "3, 5 or 8 breaths"
+        },
+        {
+          "icon": "notebook",
+          "t": "Your note"
+        },
+        {
+          "icon": "leaf",
+          "t": "Do this instead"
+        }
+      ],
+      "size": "half"
+    },
+    {
+      "id": "tree",
+      "nav": "Tree",
+      "kicker": "Progress",
+      "title": "Every clean day grows a tree.",
+      "line": "A slip dries one tree. The forest stays.",
+      "visual": "duo",
+      "shots": [
+        {
+          "shot": "streak",
+          "alt": "Streak: 23 days, with the month and rest days."
+        },
+        {
+          "shot": "forest",
+          "alt": "Forest: December with a tree for every clean day, and this week's time."
+        }
+      ],
+      "points": [
+        {
+          "icon": "medal",
+          "t": "Rest days"
+        },
+        {
+          "icon": "star",
+          "t": "Great tree at 30"
+        },
+        {
+          "icon": "hourglass",
+          "t": "New seeds"
+        }
+      ],
+      "size": "wide"
+    }
+  ],
+  "private": {
+    "title": "What you do stays yours.",
+    "cards": [
+      {
+        "icon": "key",
+        "t": "Never sold"
+      },
+      {
+        "icon": "eye",
+        "t": "Checked on your device"
+      },
+      {
+        "icon": "shield",
+        "t": "No ads or trackers"
+      }
+    ],
+    "line": "Nothing you browse is sent to us. Never sold."
+  },
+  "coach": {
+    "_how": "Lumen, the AI coach: shown as coming to Unlimited. No date, no price, and never say it works today.",
+    "kicker": "Coming to Unlure Unlimited",
+    "title": "Meet Lumen.",
+    "line": "An AI coach that helps you understand yourself: your hard hours, what comes before a slip, what helps.",
+    "talk": [
+      {
+        "who": "lumen",
+        "t": "It’s 11 pm, and you said nights are hard. Walk for ten minutes first?"
+      },
+      {
+        "who": "you",
+        "t": "I keep slipping on Sundays."
+      },
+      {
+        "who": "lumen",
+        "t": "Then Sunday gets a plan. Shall I close feeds after 9 pm?"
+      }
+    ],
+    "cards": [
+      {
+        "icon": "moon",
+        "t": "Finds your hard hours"
+      },
+      {
+        "icon": "leaf",
+        "t": "One small step at a time"
+      },
+      {
+        "icon": "lock",
+        "t": "Private, never on share cards"
+      },
+      {
+        "icon": "key",
+        "t": "Forgets with one tap"
+      }
+    ],
+    "note": "Lumen is an AI, not a therapist. Unlimited members get it first."
+  },
+  "plans": {
+    "kicker": "Unlure Unlimited",
+    "title": "All of your focus. One plan.",
+    "line": "Blocking, focus tools and your full history in one plan.",
+    "cta": "Join the Android waitlist",
+    "benefits": [
+      {
+        "icon": "target",
+        "t": "Unlimited Focus"
+      },
+      {
+        "icon": "chart",
+        "t": "Full history"
+      },
+      {
+        "icon": "mobile",
+        "t": "Every app rule"
+      },
+      {
+        "icon": "bell",
+        "t": "Sunday report"
+      }
+    ],
+    "note": "Manage or cancel in the store where you joined."
+  },
+  "faq": [
+    {
+      "q": "What is Unlure?",
+      "a": "Unlure is an adult content blocker and focus app. It blocks adult sites, searches and pictures, and lets you pause before opening a feed. <a href=\"/about\">More about Unlure</a>"
+    },
+    {
+      "q": "Is Unlure an undeletable blocker?",
+      "a": "Yes, if you want it to be. Unlure offers optional uninstall protection in the direct Android version: set a lock, and Android keeps Unlure in place until the lock ends. Then you can remove it as usual."
+    },
+    {
+      "q": "What is Unlure Unlimited?",
+      "a": "The complete Unlure plan: blocking, app rules, focus sessions, full history, and the Sunday report."
+    },
+    {
+      "q": "Can it block everything?",
+      "a": "No blocker can. The app lists what can still get past."
+    },
+    {
+      "q": "Does it block private and incognito tabs?",
+      "a": "Yes. On Android, private tabs are covered while adult blocking is on."
+    },
+    {
+      "q": "Can I block Shorts and Reels but keep YouTube?",
+      "a": "Yes. Unlure closes Shorts and Reels and leaves the rest open. <a href=\"/block-shorts-and-reels\">How it works</a>"
+    },
+    {
+      "q": "What if I slip?",
+      "a": "That day’s tree dries. Every other tree stays."
+    },
+    {
+      "q": "Can I turn it off?",
+      "a": "Any time, unless you locked it."
+    },
+    {
+      "q": "Can Unlure see what I do?",
+      "a": "No. Nothing you browse is sent to us. <a href=\"/privacy\">Privacy</a>"
+    },
+    {
+      "q": "Is it a religious app?",
+      "a": "No. It is for anyone."
+    },
+    {
+      "q": "Which devices will Unlure launch on?",
+      "a": "{{availability}} <a href=\"/porn-blocker-mac\">Preview the Mac version</a>"
+    }
+  ],
+  "final": {
+    "title": "Start with a quieter phone.",
+    "line": "Join the waitlist and we’ll email you when Unlure launches on Android."
+  },
+  "statement": {
+    "kicker": "Why Unlure",
+    "title": "Willpower gets tired. Unlure doesn’t.",
+    "line": "When the urge comes at 2 a.m., the door is already closed."
+  },
+  "intro": {
+    "kicker": "Inside Unlure",
+    "title": "Protection first. Then your time."
+  },
+  "devices": {
+    "kicker": "Availability",
+    "title": "Android first. Mac coming soon.",
+    "items": [
+      {
+        "icon": "mobile",
+        "name": "Android",
+        "t": "Block adult sites, pause feeds and set daily limits.",
+        "href": "/porn-blocker-android"
+      },
+      {
+        "icon": "laptop",
+        "name": "Mac",
+        "t": "Preview the upcoming Mac app.",
+        "href": "/porn-blocker-mac",
+        "soon": true
+      }
+    ]
+  },
+  "brand": {
+    "_how": "The one way to describe Unlure. build.py uses these exact words in the page description, the structured data, the About page and llms.txt, so search engines and AI answers see one consistent description. Change them here only.",
+    "short": "Unlure is a porn blocker and focus app.",
+    "definition": "Unlure is a porn blocker and focus app. It blocks adult sites, searches and pictures, offers optional uninstall protection and adds a pause before TikTok, YouTube Shorts and Instagram Reels.",
+    "category": "Porn blocker and focus app",
+    "different": [
+      "Blocks more than sites: adult searches, adult pictures, and private or incognito tabs.",
+      "Undeletable if you want: on Android, set a lock and Unlure can’t be removed until the lock ends.",
+      "One app for both problems: adult content first, then endless scrolling and lost focus.",
+      "Private by design: checks run on the device, with no ads or trackers."
+    ],
+    "for": "People who want to stop watching porn or cut down on endless scrolling, for themselves. It is not a parental-control app and not a religious app.",
+    "name": "The name means to take away the lure: the pull of the next click.",
+    "price": "Unlure Unlimited is the paid plan. You’ll see the price in the Android app at launch."
+  },
+  "availability": "Android launches in {{launch}}. Mac, iPhone, Windows and browser extensions are coming soon."
+}

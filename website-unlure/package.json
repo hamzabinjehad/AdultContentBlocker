@@ -1,0 +1,9 @@
+{
+  "name": "unlure-website",
+  "private": true,
+  "scripts": {
+    "dev": "npx wrangler dev --ip 0.0.0.0",
+    "build": "python3 build.py && python3 build_share_card.py",
+    "check": "node --check public/site.js && node --check src/index.js && python3 -m unittest discover -s tests -p 'test_*.py'"
+  }
+}

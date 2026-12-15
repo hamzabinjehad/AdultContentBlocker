@@ -1,0 +1,534 @@
+{
+  "_how": "One entry per guide page. build.py writes public/<slug>.html from each, adds it to sitemap.xml and lists it in llms.txt. Keep every claim true to the app as it ships; change it here when the app changes. Blocks: p (text, may hold <a> and <strong>), ul / ol (items), h3 (subheading). Each page: one search question, answered in the first paragraph.",
+  "updated": "2026-12-13",
+  "guides": [
+    {
+      "slug": "porn-blocker-android",
+      "nav": "Porn blocker for Android",
+      "title": "Porn Blocker for Android · Unlure",
+      "description": "A porn blocker for Android that closes adult sites in every browser and app, catches searches and pictures, covers incognito tabs and can lock itself.",
+      "h1": "A porn blocker for Android that holds on hard nights",
+      "lede": "Unlure blocks adult sites in every browser and app on your Android phone, catches adult searches and pictures, and can be made undeletable while a lock runs. It launches in {{launch}}.",
+      "shot": {
+        "shot": "block",
+        "alt": "The Unlure screen that replaces an adult page on Android: This page was closed."
+      },
+      "sections": [
+        {
+          "h": "What Unlure blocks on Android",
+          "blocks": [
+            {
+              "ul": [
+                "<strong>Adult sites, in every app.</strong> More than 229,000 adult sites are closed, in Chrome, Samsung Internet, Firefox and inside apps that open links.",
+                "<strong>Adult searches.</strong> Searches typed into search boxes and address bars are read on the phone and closed before results load.",
+                "<strong>Private and incognito tabs.</strong> While adult blocking is on, private tabs are covered too.",
+                "<strong>Pictures.</strong> An optional picture check runs on the phone and closes adult images. Nothing is uploaded."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "How it works",
+          "blocks": [
+            {
+              "p": "Unlure uses two Android features. A local filter sends the names of the sites your phone looks up to a family DNS service (Cloudflare for Families), which refuses adult sites. An accessibility service reads text on screen only in the apps you choose, so it can catch searches and pages the filter cannot see. Text is checked on the phone and dropped; it is never kept or sent to us."
+            }
+          ]
+        },
+        {
+          "h": "Make it undeletable, if you want",
+          "blocks": [
+            {
+              "p": "Most blockers fail in the same minute: the urge arrives and the blocker is two taps from off. Unlure lets you choose a lock for those nights."
+            },
+            {
+              "ol": [
+                "Choose how long the lock lasts.",
+                "Optionally pair a Guardian with a six-digit code.",
+                "Until the lock ends, Android holds Unlure in place."
+              ]
+            },
+            {
+              "p": "Uninstall protection is part of the direct Android version. The lock is optional, and it releases when it ends."
+            }
+          ]
+        },
+        {
+          "h": "When an adult page is closed",
+          "blocks": [
+            {
+              "p": "Instead of an error, you see a calm page: breathe first, read your own reason for stopping, or go back to your day. Each clean day grows a tree. A slip dries that day’s tree, and every earlier tree stays."
+            }
+          ]
+        },
+        {
+          "h": "What no blocker can promise",
+          "blocks": [
+            {
+              "p": "No blocker stops everything. The app keeps an honest list of what can still get past, so you can close those gaps yourself."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Does Unlure block porn in incognito mode on Android?",
+          "a": "Yes. While adult blocking is on, private and incognito tabs are covered."
+        },
+        {
+          "q": "Can I uninstall Unlure during a lock?",
+          "a": "In the direct Android version, Android holds Unlure until your lock ends. Without a lock, you can turn it off at any time."
+        },
+        {
+          "q": "Does Unlure see what I browse?",
+          "a": "No. Checks happen on your phone. The sites you visit and what was closed are never sent to us."
+        },
+        {
+          "q": "Which Android phones work?",
+          "a": "Android 6 and newer, including Samsung, Pixel, Xiaomi, OnePlus and Motorola phones."
+        }
+      ],
+      "related": [
+        "how-to-block-porn",
+        "porn-blocker-extension",
+        "block-shorts-and-reels"
+      ]
+    },
+    {
+      "slug": "porn-blocker-mac",
+      "nav": "Porn blocker for Mac (coming soon)",
+      "title": "Porn Blocker for Mac · Coming Soon · Unlure",
+      "description": "Unlure for Mac is coming soon. Preview the planned system-wide filter and learn how to limit adult websites with Screen Time today.",
+      "h1": "Unlure for Mac is coming soon",
+      "lede": "The first release is for Android only. We’re working on a Mac version that will block adult sites across browsers and apps. Join the waitlist for updates.",
+      "sections": [
+        {
+          "h": "What we’re building for Mac",
+          "blocks": [
+            {
+              "ul": [
+                "<strong>Adult site blocking.</strong> A system-wide filter for browsers and apps.",
+                "<strong>Private browsing controls.</strong> An option to disable private windows in supported browsers.",
+                "<strong>Distraction rules.</strong> A schedule for blocking selected apps, sites or feeds.",
+                "<strong>Locks.</strong> A timer to keep your rules in place during the hours you choose."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Why the browser alone is not enough",
+          "blocks": [
+            {
+              "p": "A browser extension only works inside the browser where you install it. We’re building a system-wide Mac filter to cover other browsers and apps too."
+            }
+          ]
+        },
+        {
+          "h": "What you can do today with Screen Time",
+          "blocks": [
+            {
+              "p": "macOS has a built-in option: in System Settings › Screen Time › Content & Privacy, set web content to Limit Adult Websites (menu names differ a little between macOS versions). It is a good start. It relies on Apple’s list, leaves feeds and apps alone, and anyone with the password can turn it off in seconds."
+            }
+          ]
+        },
+        {
+          "h": "Privacy",
+          "blocks": [
+            {
+              "p": "The Mac version is designed to check which app is in front without recording what is in it. <a href=\"/privacy\">Read the privacy policy</a>."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "When can I download Unlure for Mac?",
+          "a": "Mac is coming soon. We haven’t announced a Mac release date yet."
+        },
+        {
+          "q": "Will it work with Safari and Chrome?",
+          "a": "We’re building a system-wide filter that will cover both browsers."
+        },
+        {
+          "q": "Will I be able to block YouTube or Reddit during work hours?",
+          "a": "We plan to let you schedule limits for whole sites or just their feeds."
+        }
+      ],
+      "related": [
+        "how-to-block-porn",
+        "porn-blocker-extension",
+        "porn-blocker-android"
+      ]
+    },
+    {
+      "slug": "porn-blocker-extension",
+      "nav": "Browser extension (coming soon)",
+      "title": "Unlure Browser Extension: Porn Blocker, Coming Soon · Unlure",
+      "description": "The Unlure browser extension is coming soon. It will block adult sites and pictures, keep SafeSearch on, and close Shorts, Reels and endless feeds.",
+      "h1": "The Unlure browser extension is coming soon",
+      "lede": "The extension will close adult sites and adult pictures in your browser, keep search results safe, and shut the endless feeds you choose. It is not out yet: join the waitlist to hear first.",
+      "sections": [
+        {
+          "h": "What it will block",
+          "blocks": [
+            {
+              "ul": [
+                "<strong>Adult sites</strong> from a list of more than 229,000.",
+                "<strong>Adult pictures</strong> on ordinary pages: when a page shows them, it closes. The check runs inside your browser.",
+                "<strong>Unsafe search results.</strong> SafeSearch stays on.",
+                "<strong>Shorts, Reels and Spotlight</strong>, and the endless home feeds of sites you choose. The rest of the site keeps working."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "When a page closes",
+          "blocks": [
+            {
+              "p": "You get a quiet page instead of the content, with a short breathing exercise and your own reason for stopping. One tap takes you back to what you were doing."
+            }
+          ]
+        },
+        {
+          "h": "Until it is out",
+          "blocks": [
+            {
+              "p": "Unlure for Android will cover browsers without an extension. The Mac app is coming soon."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "When will the extension be available?",
+          "a": "Soon. Join the waitlist and you will hear first."
+        },
+        {
+          "q": "Do I need the extension on Android or Mac?",
+          "a": "The Android app works without the extension. The upcoming Mac app is designed to work independently too."
+        }
+      ],
+      "related": [
+        "porn-blocker-mac",
+        "block-shorts-and-reels",
+        "how-to-block-porn"
+      ]
+    },
+    {
+      "slug": "how-to-block-porn",
+      "nav": "How to block porn on any device",
+      "title": "How to Block Porn on Android, iPhone, Mac and Windows · Unlure",
+      "description": "Step-by-step ways to block porn on every device: built-in settings that cost nothing, a family DNS, SafeSearch, and when a dedicated blocker is worth it.",
+      "h1": "How to block porn on any device",
+      "lede": "Start with the free controls already on your device: Private DNS on Android, Screen Time on iPhone and Mac, and Family Safety for a managed Windows family account. Add a family DNS and SafeSearch for broader coverage. Each option has limits, so choose the combination that fits your device and how hard you want it to be to switch off.",
+      "sections": [
+        {
+          "h": "1. Android: set a family DNS",
+          "blocks": [
+            {
+              "p": "On Android 9 and newer, Private DNS can use a family filter across apps and browsers. In Settings, search for <strong>Private DNS</strong>, choose <strong>Private DNS provider hostname</strong>, enter <code>family.cloudflare-dns.com</code>, then save. Google’s <a href=\"https://support.google.com/android/answer/9654714?hl=en\">Android Private DNS instructions</a> show the setting; <a href=\"https://developers.cloudflare.com/1.1.1.1/setup/\">Cloudflare lists its family DNS options</a>. On Samsung, search Settings for Private DNS if the menu path differs."
+            },
+            {
+              "p": "This blocks domains classified as adult before a connection is made. It does not inspect text or images on a page. A VPN or browser with its own encrypted DNS can bypass a network DNS filter."
+            },
+            {
+              "p": "For your home Wi-Fi, set the router’s DNS to <code>1.1.1.3</code> and <code>1.0.0.3</code> instead. That covers devices using that router, but not a phone on mobile data or another Wi-Fi network."
+            }
+          ]
+        },
+        {
+          "h": "2. Android: filter explicit sites and searches",
+          "blocks": [
+            {
+              "p": "On supported Android devices, open Settings and search for <strong>Parental controls</strong>. If <strong>Web content filters</strong> is available, turn on <strong>Block explicit sites</strong> and <strong>Filter explicit search results</strong>. Google says this filter applies to supported versions of Chrome, the Google app and Android System WebView; other apps and browsers may not use it. See <a href=\"https://support.google.com/android/answer/16766047?hl=en\">Google’s Android web content filter guide</a>."
+            }
+          ]
+        },
+        {
+          "h": "3. iPhone and iPad: use Screen Time",
+          "blocks": [
+            {
+              "p": "Open Settings → Screen Time → Content & Privacy Restrictions, then turn the restrictions on. Go to App Store, Media, Web & Games → Web Content → <strong>Limit Adult Websites</strong>. You can add specific sites under Never Allow. Apple’s <a href=\"https://support.apple.com/en-euro/guide/iphone/iph3ff83f3b1/ios\">iPhone instructions</a> cover the current menu. A Screen Time passcode adds friction; keep recovery options in mind so you do not lock yourself out."
+            }
+          ]
+        },
+        {
+          "h": "4. Mac: use Screen Time or a family DNS",
+          "blocks": [
+            {
+              "p": "On macOS, open Apple menu → System Settings → Screen Time → Content & Privacy → App Store, Media, Web & Games. Under web content, choose <strong>Limit Adult Websites</strong>; Customize lets you add allowed or restricted addresses. See <a href=\"https://support.apple.com/en-ie/guide/mac-help/mchlbcf0dfe2/mac\">Apple’s Mac Screen Time guide</a>. A router-level family DNS is another option for devices on your home Wi-Fi."
+            },
+            {
+              "p": "The built-in web filter is a starting point. It may not cover other browsers, in-app pages, adult search terms or images in social apps."
+            }
+          ]
+        },
+        {
+          "h": "5. Windows: choose the layer you need",
+          "blocks": [
+            {
+              "p": "For a Windows PC, you can configure a family DNS on the router or the network connection. Microsoft Family Safety can filter websites and searches for a managed family account when the person uses Microsoft Edge and is signed in; it does not filter every browser. Check <a href=\"https://support.microsoft.com/en-us/family-safety/filter-websites-and-searches-using-microsoft-family-safety\">Microsoft’s Family Safety instructions</a> before setting it up."
+            }
+          ]
+        },
+        {
+          "h": "6. Turn on SafeSearch and check the gaps",
+          "blocks": [
+            {
+              "p": "Turn on SafeSearch in the search engine you use. This filters search results in that service; it does not block adult websites by itself. A family DNS, device setting and SafeSearch cover different things, so test the setup in each browser and app you actually use."
+            },
+            {
+              "ul": [
+                "Try a known adult domain and check that it is blocked.",
+                "Check private browsing, a second browser and links opened inside social apps.",
+                "Remember that VPNs, secure DNS and mobile data can change which filter applies.",
+                "If you need to block images or searches inside apps, a domain filter alone is not enough."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "7. Add a blocker if you need more",
+          "blocks": [
+            {
+              "p": "A dedicated blocker can add app-level checks, picture filtering or a delay before protection settings can be changed. Compare what it checks, what data leaves your device, which browsers it covers, and how the lock can be ended. No blocker catches everything."
+            },
+            {
+              "p": "Unlure launches first on <a href=\"/porn-blocker-android\">Android</a> with checks for adult searches and pictures, an optional lock and pauses before endless feeds. The <a href=\"/porn-blocker-mac\">Mac version</a> is coming soon."
+            }
+          ]
+        },
+        {
+          "h": "Make a plan for the moment you want to switch it off",
+          "blocks": [
+            {
+              "p": "A filter creates friction; it cannot remove an urge. Decide ahead of time what you will do instead: stand up, breathe slowly for a minute, step outside or message someone you trust. Choose a lock only if you understand when and how it can be released."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "How can I block adult websites on Android without an app?",
+          "a": "On Android 9 and newer, set Private DNS to the hostname <code>family.cloudflare-dns.com</code>. On supported Android devices, also turn on Web content filters in Parental controls. These settings have limits: VPNs, other browsers or secure DNS can bypass some filters, and DNS does not inspect images or search terms."
+        },
+        {
+          "q": "How do I block adult websites on iPhone?",
+          "a": "Open Settings → Screen Time → Content & Privacy Restrictions → App Store, Media, Web & Games → Web Content, then select Limit Adult Websites. Add specific addresses under Never Allow if needed."
+        },
+        {
+          "q": "Can a porn blocker block everything?",
+          "a": "No. DNS filters, built-in device settings and blocker apps all have gaps. Combine layers where useful, test the browsers and apps you use, and choose a blocker that explains what can still get past."
+        }
+      ],
+      "related": [
+        "porn-blocker-android",
+        "porn-blocker-mac",
+        "porn-blocker-extension"
+      ]
+    },
+    {
+      "slug": "block-shorts-and-reels",
+      "nav": "Block Shorts, Reels and TikTok",
+      "title": "How to Block YouTube Shorts, Instagram Reels and TikTok · Unlure",
+      "description": "How to stop endless scrolling: hide YouTube Shorts and Instagram Reels, put a pause before TikTok, and set daily limits on Android.",
+      "h1": "How to block YouTube Shorts, Instagram Reels and TikTok",
+      "lede": "You do not have to delete YouTube or Instagram to stop scrolling. Close the endless feed, keep the parts you use, and put a short pause in front of the apps that pull you in.",
+      "shot": {
+        "shot": "wait",
+        "alt": "A rule in Unlure: When I open YouTube, I wait 10 seconds."
+      },
+      "sections": [
+        {
+          "h": "Close the feed, keep the app",
+          "blocks": [
+            {
+              "ul": [
+                "<strong>On Android:</strong> Unlure can close Shorts and Reels inside the YouTube and Instagram apps.",
+                "<strong>Mac (coming soon).</strong> We plan to let you schedule limits for individual feeds, sites or apps.",
+                "<strong>In the browser (coming soon):</strong> the Unlure extension will close Shorts, Reels and Spotlight, and can hide the home feed of sites you choose."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Put a pause before the feed",
+          "blocks": [
+            {
+              "p": "Most scrolling starts on autopilot. A wait of 10 seconds before TikTok or YouTube opens gives you time to notice. Often you close it yourself."
+            },
+            {
+              "p": "In Unlure, a rule reads like a sentence: “When I open YouTube, I wait 10 seconds.” Or: “I limit Instagram to 30 minutes a day.”"
+            }
+          ]
+        },
+        {
+          "h": "Built-in options",
+          "blocks": [
+            {
+              "ul": [
+                "<strong>Android:</strong> Digital Wellbeing sets app timers. Samsung puts it under Settings › Digital Wellbeing and parental controls.",
+                "<strong>iPhone:</strong> Screen Time › App Limits.",
+                "<strong>YouTube:</strong> turning off watch history empties the home feed on many accounts."
+              ]
+            },
+            {
+              "p": "These limits end with “ignore for today”, one tap away. That is why a pause and a lock help."
+            }
+          ]
+        },
+        {
+          "h": "Protect the hours that matter",
+          "blocks": [
+            {
+              "p": "Set quiet hours at night and work hours by day, or start a Focus session of 25, 50 or 90 minutes that closes every distraction until it ends."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Can I block YouTube Shorts but keep YouTube?",
+          "a": "Yes. Unlure closes Shorts and leaves search, subscriptions and normal videos open."
+        },
+        {
+          "q": "How do I stop doomscrolling at night?",
+          "a": "Set quiet hours: the feeds close at the time you choose and open again in the morning."
+        }
+      ],
+      "related": [
+        "porn-blocker-extension",
+        "porn-blocker-android",
+        "porn-blocker-mac"
+      ]
+    },
+    {
+      "slug": "porn-blockers-compared",
+      "nav": "Porn blockers compared",
+      "title": "Porn Blockers Compared: Unlure, Covenant Eyes, Canopy · Unlure",
+      "description": "An honest comparison of porn blockers: Unlure, Covenant Eyes and Canopy, plus free built-in settings. How each works, devices, price and who it suits.",
+      "h1": "Porn blockers compared: Unlure, Covenant Eyes and Canopy",
+      "lede": "The right porn blocker depends on what you need: blocking that holds, reports to a partner, or filtering pictures inside sites. Here is how the main options differ, written plainly, including where Unlure falls short.",
+      "sections": [
+        {
+          "h": "At a glance",
+          "blocks": [
+            {
+              "table": [
+                [
+                  "",
+                  "Unlure",
+                  "Covenant Eyes (Victory)",
+                  "Canopy"
+                ],
+                [
+                  "Main idea",
+                  "Blocks adult content and pauses endless feeds",
+                  "Accountability: a partner sees reports of screen activity",
+                  "Filters explicit images and video inside sites"
+                ],
+                [
+                  "Blocks adult sites",
+                  "Yes, 229,000+",
+                  "Yes",
+                  "Yes"
+                ],
+                [
+                  "Adult searches and pictures",
+                  "Yes, checked on the device",
+                  "Screen accountability",
+                  "Yes, real-time image filtering"
+                ],
+                [
+                  "Lock against switching off",
+                  "Optional lock; undeletable on Android while it runs",
+                  "A partner sees your activity",
+                  "Accountability partner feature"
+                ],
+                [
+                  "Endless feeds and focus",
+                  "Feed pause, limits, Focus sessions",
+                  "Not its focus",
+                  "Screen-time limits and app blocking"
+                ],
+                [
+                  "Devices",
+                  "Android at launch. Mac coming soon.",
+                  "iPhone, iPad, Android, Mac, Windows",
+                  "iPhone, Mac, Android, Windows, Chrome"
+                ],
+                [
+                  "Made for",
+                  "Yourself; for anyone",
+                  "Christians and their partners",
+                  "Families and individuals"
+                ],
+                [
+                  "Price",
+                  "Shown at the Android launch in {{launch}}",
+                  "$19 a month, unlimited devices",
+                  "From $8.33 a month, billed yearly, 1 device"
+                ]
+              ],
+              "note": "Covenant Eyes and Canopy details are from their own websites on 12 December 2026. Prices change; check their sites."
+            }
+          ]
+        },
+        {
+          "h": "Choose Unlure if…",
+          "blocks": [
+            {
+              "ul": [
+                "You want blocking that holds on hard nights, without someone watching your screen.",
+                "You also lose hours to TikTok, Shorts or Reels and want one app for both.",
+                "You want checks to stay on your own device."
+              ]
+            },
+            {
+              "p": "The first release is for Android only. It does not send activity reports to a partner."
+            }
+          ]
+        },
+        {
+          "h": "Choose Covenant Eyes if…",
+          "blocks": [
+            {
+              "p": "You want an accountability partner to see reports of what you do, and you value a Christian approach with courses and community. It covers iPhone and Windows today."
+            }
+          ]
+        },
+        {
+          "h": "Choose Canopy if…",
+          "blocks": [
+            {
+              "p": "You mainly want to filter explicit pictures inside normal sites and apps, often for a family, across iPhone and Windows too."
+            }
+          ]
+        },
+        {
+          "h": "Or start with built-in settings",
+          "blocks": [
+            {
+              "p": "Screen Time on iPhone and Mac, and a family DNS on Android, block many adult sites for no cost. They are easy to switch off and miss searches and pictures. <a href=\"/how-to-block-porn\">How to set them up</a>."
+            }
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "What is the best porn blocker?",
+          "a": "It depends on the job. For blocking that holds plus help with endless scrolling: Unlure. For accountability reports to a partner: Covenant Eyes. For filtering pictures inside sites for a family: Canopy."
+        },
+        {
+          "q": "Which porn blocker is hardest to remove?",
+          "a": "On Android, Unlure can hold itself in place until your lock ends. Accountability apps work differently: they rely on a partner seeing your activity."
+        }
+      ],
+      "related": [
+        "how-to-block-porn",
+        "porn-blocker-android",
+        "porn-blocker-mac"
+      ]
+    }
+  ]
+}

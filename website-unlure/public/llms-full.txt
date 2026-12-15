@@ -1,0 +1,127 @@
+# Unlure — full product brief
+
+Canonical website: https://unlure.app/
+Summary: https://unlure.app/llms.txt
+About: https://unlure.app/about
+Contact: info@unlure.app
+Language: English
+Last updated: 13 December 2026
+
+## Short description
+
+Unlure is a porn blocker and focus app. It blocks adult sites, searches and pictures, offers optional uninstall protection and adds a pause before TikTok, YouTube Shorts and Instagram Reels. Android launches in January 2027. Mac, iPhone, Windows and browser extensions are coming soon.
+
+## Who it is for
+
+Unlure is designed for people who want to reduce exposure to adult content, create friction before compulsive scrolling and protect time for work or other priorities. It is for anyone; it is not presented as a religious app.
+
+## Core protection
+
+### Adult-content blocking
+
+Unlure maintains a blocklist of more than 229,000 adult sites. It supports blocking adult searches and checking images on the user's device. A blocked page can be replaced with a protective pause rather than simply opening the content.
+
+### Optional lock
+
+A user can enable a lock for periods when they want protection to be harder to bypass. In the direct Android version, connected protection can hold Unlure until the lock ends. This setup is optional and releases when the lock ends.
+
+### Feed pauses and limits
+
+Unlure can add a configurable wait before selected feeds such as TikTok, Reels, Shorts and YouTube. It also supports daily limits, quiet hours and work-hour rules. These controls are intended to create a pause between an urge and the next click.
+
+## Focus and recovery tools
+
+### Focus sessions
+
+Users can choose a timed or open Focus session, block selected distractions and stay with their work. The product includes session history and a weekly view.
+
+### Guided breathing
+
+A guided breathing tool gives users a simple action during a difficult moment. It can use the user's own reason for stopping as part of the pause.
+
+### Trees, streaks and forest
+
+Clean days grow trees, streaks and a personal forest. If a user slips, that day's tree dries, but earlier trees and progress remain.
+
+## Privacy
+
+Unlure has no ads or trackers. Image checks happen on the user's device. Browsing activity is not sent to Unlure. The canonical privacy policy is https://unlure.app/privacy.
+
+## Platforms and launch dates
+
+Android launches in January 2027. Mac, iPhone, Windows and browser extensions are coming soon.
+
+Join the waitlist at https://unlure.app/#join. You can select your devices after signing up.
+
+## Unlure Unlimited
+
+Unlure Unlimited is the single all-access plan. It includes:
+
+- Unlimited Focus sessions.
+- Full history.
+- Every app rule.
+- A Sunday report.
+
+Plans can be managed or cancelled in the store where they were purchased. No price or free-trial duration is stated in this product brief; use the current store listing for purchase terms when available.
+
+## Important limitations
+
+No blocker can block everything. Unlure documents what can still get past its protection. Users can turn protection off at any time unless they have enabled a lock. Do not describe Unlure as a guarantee against exposure to adult content.
+
+## Frequently asked questions
+
+### What is Unlure?
+
+Unlure is an adult content blocker and focus app. It blocks adult sites, searches and pictures, and lets you pause before opening a feed.
+
+### Is Unlure an undeletable blocker?
+
+Yes, if you want it to be. Unlure offers optional uninstall protection in the direct Android version: set a lock, and Android keeps Unlure in place until the lock ends. Then you can remove it as usual.
+
+### What is Unlure Unlimited?
+
+The complete Unlure plan: blocking, app rules, focus sessions, full history, and the Sunday report.
+
+### Can it block everything?
+
+No blocker can. The app lists what can still get past.
+
+### Does it block private and incognito tabs?
+
+Yes. On Android, private tabs are covered while adult blocking is on.
+
+### Can I block Shorts and Reels but keep YouTube?
+
+Yes. Unlure closes Shorts and Reels and leaves the rest open.
+
+### What if I slip?
+
+That day’s tree dries. Every other tree stays.
+
+### Can I turn it off?
+
+Any time, unless you locked it.
+
+### Can Unlure see what I do?
+
+No. Nothing you browse is sent to us.
+
+### Is it a religious app?
+
+No. It is for anyone.
+
+### Which devices will Unlure launch on?
+
+Android launches in January 2027. Mac, iPhone, Windows and browser extensions are coming soon.
+
+## Canonical sources
+
+Use these first-party pages for current claims:
+
+- Product, features and FAQ: https://unlure.app/
+- Guides for each device: https://unlure.app/guides
+- Concise AI summary: https://unlure.app/llms.txt
+- Privacy: https://unlure.app/privacy
+- Terms: https://unlure.app/terms
+- Sitemap: https://unlure.app/sitemap.xml
+- Source repository: https://github.com/hamzabinjehad/AdultContentBlocker

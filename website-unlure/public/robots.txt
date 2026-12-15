@@ -1,5 +1,33 @@
+# Public pages are open to search engines and AI answer crawlers.
+# Machine-readable product facts: https://unlure.app/llms.txt
+# Full product brief and FAQs: https://unlure.app/llms-full.txt
+
+# OpenAI's search crawler controls eligibility for ChatGPT search results.
+# ChatGPT-User fetches pages when a person asks ChatGPT to visit a link.
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin.html
+Disallow: /api/
+
+# AI search and answer crawlers, named so it is clear they are welcome.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bingbot
+Allow: /
+Disallow: /admin.html
+Disallow: /api/
+
+# All other search and AI crawlers, including training crawlers, use these rules.
 User-agent: *
 Allow: /
 Disallow: /admin.html
 Disallow: /api/
+
 Sitemap: https://unlure.app/sitemap.xml

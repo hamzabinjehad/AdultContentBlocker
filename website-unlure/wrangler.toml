@@ -2,6 +2,13 @@ name = "unlure-site"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+# Serve on the domain bought in Cloudflare. Keep this above the [tables] below, or it is read as
+# part of the last table and ignored.
+routes = [
+  { pattern = "unlure.app", custom_domain = true },
+  { pattern = "www.unlure.app", custom_domain = true },
+]
+
 # Static pages and art from ./public; the Worker runs first only for the waitlist API and invite links.
 [assets]
 directory = "./public"
@@ -17,9 +24,3 @@ not_found_handling = "404-page"
 binding = "DB"
 database_name = "unlure-waitlist"
 database_id = "d8fcb72b-aa9a-4cd0-874a-5a53cd9af2da"
-
-# Serve on the domain bought in Cloudflare.
-routes = [
-  { pattern = "unlure.app", custom_domain = true },
-  { pattern = "www.unlure.app", custom_domain = true },
-]
