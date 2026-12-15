@@ -400,6 +400,18 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
         }
         refresh++
     }
+    override fun blockApp(packageName: String) {
+        val store = settings ?: return
+        try {
+            val rules = store.snapshot()
+            if (packageName in rules.blockedApps) return
+            store.update(store.domainText(), store.wordText(), rules.blockedApps + packageName, rules.scannedApps, rules.adultWordsEnabled)
+        } catch (refused: RuntimeException) {
+            toast(R.string.policy_unavailable)
+        }
+        refresh++
+    }
+
 
     private fun confirm(title: Int, short: Int, disclosure: Int, accept: Int, onAccept: () -> Unit) {
         Disclosure.show(this, title, short, disclosure, accept, onAccept)

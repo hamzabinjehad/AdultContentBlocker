@@ -1674,12 +1674,50 @@ public final class TextGuardService extends AccessibilityService {
      * a short-video page. Only the address bar's text is read, and not while it is being typed in:
      * the address counts once the page is open, not while it is being written. */
     private static boolean showsShortVideo(AccessibilityNodeInfo root, String app) {
+                else if (host != null && AddressBarQuery.query(address) == null
+                        && PageSearchBox.searchSite(host) && explicitPageSearch(root, bar)) blocked = host;
         String bar = ShortVideoSurfaces.urlBarViewId(app);
         if (bar != null) {
             java.util.List<AccessibilityNodeInfo> found = root.findAccessibilityNodeInfosByViewId(bar);
             boolean link = false;
             if (found != null) {
                 for (AccessibilityNodeInfo node : found) {
+    /** Most fields a search page's tree is walked for; a results page holds far fewer. */
+    private static final int PAGE_SEARCH_NODES = 1500;
+
+    /** The search site's own search box holds an explicit search. Samsung Internet's bar shows
+     * the host alone, so its search phrase is read here; as with the bar, a field being typed in
+     * is never judged, only the phrase the results page was opened for. */
+    private boolean explicitPageSearch(AccessibilityNodeInfo root, String barId) {
+        AdultPolicyAssets.ensureLoaded(this);
+        app.hisn.core.AdultTextPolicy adult = AdultPolicyAssets.policy();
+        if (adult == null) return false;
+        java.util.ArrayDeque<AccessibilityNodeInfo> queue = new java.util.ArrayDeque<>();
+        queue.add(AccessibilityNodeInfo.obtain(root));
+        int seen = 0;
+        boolean found = false;
+        while (!queue.isEmpty()) {
+            AccessibilityNodeInfo node = queue.poll();
+            try {
+                if (found || ++seen > PAGE_SEARCH_NODES) continue;
+                if (node.isEditable() && node.isVisibleToUser() && !node.isFocused()
+                        && !barId.equals(node.getViewIdResourceName())
+                        && (android.os.Build.VERSION.SDK_INT < 26 || !node.isShowingHintText())) {
+                    String phrase = PageSearchBox.phrase(node.getText());
+                    if (phrase != null) {
+                        try { found = adult.blocksSearch(phrase); }
+                        catch (IllegalArgumentException oversized) { /* not a typed search */ }
+                    }
+                }
+                for (int i = 0; !found && i < node.getChildCount(); i++) {
+                    AccessibilityNodeInfo child = node.getChild(i);
+                    if (child != null) queue.add(child);
+                }
+            } finally { node.recycle(); }
+        }
+        return found;
+    }
+
                     if (node.isVisibleToUser() && !node.isFocused()
                             && ShortVideoSurfaces.shortVideoLink(node.getText())) link = true;
                     node.recycle();
