@@ -146,7 +146,11 @@ check(!personDecision([fr('male', .5)], [], 'female', 100, 100).blur, 'women set
 check(personDecision([fr('male', .48)], [], 'female', 100, 100).blur, 'women setting covers a face FaceRes rates only 0.74 male');
 check(personDecision([fr('male', .36)], [], 'female', 100, 100).blur, 'women setting still covers the most man-like woman of the 2026-12-02 set (0.68)');
 check(!personDecision([fr('female', .2)], [], 'male', 100, 100).blur, 'men setting shows a face FaceRes rates 0.60 female');
-check(personDecision([fr('female', .18)], [], 'male', 100, 100).blur, 'men setting covers a face FaceRes rates 0.59 female');
+// 2026-12-13: women in niqab read 0.29 to 0.53 male; every man in the phone-test set read 0.68 or more.
+check(!personDecision([fr('male', .06)], [], 'male', 100, 100).blur, 'men setting shows a niqab-like face FaceRes rates 0.53 male');
+check(!personDecision([fr('male', .24)], [], 'male', 100, 100).blur, 'men setting shows a face FaceRes rates 0.62 male');
+check(personDecision([fr('male', .26)], [], 'male', 100, 100).blur, 'men setting covers a face FaceRes rates 0.63 male');
+check(personDecision([fr('male', .36)], [], 'male', 100, 100).blur, 'men setting covers the least man-like man of the 2026-12-13 set (0.68)');
 check(personDecision([fr('male', .1, 12)], [], 'female', 100, 100).blur, 'a small FaceRes face still needs a confident estimate to be shown');
 check(personDecision([fr('female', .9)], [], 'female', 100, 100).blur, 'a matching FaceRes face is covered');
 {

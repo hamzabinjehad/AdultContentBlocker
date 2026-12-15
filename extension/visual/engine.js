@@ -102,7 +102,12 @@ function faceSquare(bytes, width, height) {
 // Marqo's NSFW model (the second opinion, see decisions.js withSecondOpinion)
 // looks at the centre square of the picture scaled to 384px, the way timm
 // prepares it (shortest side to 384, centre crop). It scales 0..255 itself.
+// Asked on the GPU backends only: there it takes about 0.1 s a picture, on
+// WebAssembly about 37 times N017's time (6.3 s against 0.17 s, measured in
+// Helium), so Safari asks it only from its GPU worker (visual/hybrid.js),
+// never from the WebAssembly copy in the page.
 const MARQO_EDGE = 384;
+const MARQO_BACKENDS = Object.freeze(['webgl', 'webgpu']);
 function marqoSquare(bytes, width, height) {
   if (typeof OffscreenCanvas !== 'function' || typeof ImageData !== 'function') return null;
   const side = Math.min(width, height);
@@ -345,7 +350,7 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
   }
 
   function loadMarqo(expectedEpoch = epoch) {
-    if (marqo || marqoFailed) return Promise.resolve(marqo);
+    if (marqo || marqoFailed || !MARQO_BACKENDS.includes(tf.getBackend())) return Promise.resolve(marqo);
     marqoLoading ??= (async () => {
       const backendAtStart = tf.getBackend();
       try {
@@ -362,7 +367,7 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
   }
 
   async function secondOpinion(bytes, width, height, decision) {
-    if (!needsSecondOpinion(decision)) return decision;
+    if (!needsSecondOpinion(decision) || !MARQO_BACKENDS.includes(tf.getBackend())) return decision;
     const model = await loadMarqo();
     if (!model) return decision;
     const square = marqoSquare(bytes, width, height);
@@ -504,6 +509,17 @@ export function createVisualEngine({ baseURL, backend = 'auto', adultBatch = ADU
     inspect: (key, capture, preferences) => queue.submit(key, { capture, preferences }),
     cancel: key => queue.cancel(key), cancelPrefix: prefix => queue.cancelPrefix(prefix),
     disable: () => { epoch++; selected = visualPreferences(); queue.cancelAll(); },
+    // Frees the adult models (N017 or NSFWJS, Marqo) and the small gender model,
+    // for a copy of the engine that hands its work to another (Safari: the GPU
+    // worker, visual/hybrid.js). A later prepare loads them again.
+    release: () => {
+      epoch++; queue.cancelAll();
+      try { adultKind === 'nsfwjs' ? adult?.model?.dispose?.() : adult?.dispose?.(); } catch { /* already gone */ }
+      try { marqo?.dispose(); } catch { /* already gone */ }
+      try { gender?.dispose?.(); } catch { /* already gone */ }
+      adult = null; adultKind = null; marqo = null; marqoFailed = null; gender = null; groupReady = false;
+      currentState = 'loading';
+    },
     prepare,
     status: (expected = selected) => {
       const required = visualPreferences(expected);

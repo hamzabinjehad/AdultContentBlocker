@@ -56,4 +56,11 @@ for (const url of ["chrome://extensions", "chrome-extension://x/popup.html", "fi
 check(qb("https://example.com", managed).reason === "app-managed", "app-owned lists are not edited from the popup");
 check(qb("https://example.com", { ok: false }).reason === "unavailable", "no worker state, no quick block");
 check(qb("https://example.com", { ...solo, lockUntil: Date.now() + 1e6 }).ok, "adding a block stays available during a browser lock");
+const settingsPage = readFile("../unrot/settings.html");
+check(settingsPage.includes('class="unlimited-card"'), "About includes the Unlimited presentation");
+check(settingsPage.includes('href="https://unlure.app/#unlimited"'), "Unlimited links to the real website section");
+check(settingsPage.includes('target="_blank" rel="noopener noreferrer"'), "the external membership link cannot control the settings tab");
+check(settingsPage.includes('aria-label="Learn about Unlure Unlimited (opens in a new tab)"'), "the membership link explains its destination and new tab");
+check(settingsPage.includes('class="unlimited-action"'), "the membership link has a visible action");
+check(!settingsPage.includes("Unlimited is on"), "the extension never invents an entitlement state");
 print(`${checks}/${checks} settings checks passed`);

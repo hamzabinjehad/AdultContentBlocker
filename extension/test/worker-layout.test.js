@@ -24,7 +24,7 @@ const lines = (text) => text.split("\n").length;
 
 const background = source("background.js");
 const workerFiles = ["state", "scanners", "tabs", "rules", "native", "lists",
-                     "updates", "inspection"];
+                     "updates", "inspection", "meaning"];
 
 // ── the entry point is wiring ─────────────────────────────────────────────
 check(lines(background) < 320,

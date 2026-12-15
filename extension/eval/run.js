@@ -29,14 +29,28 @@
  * Starter corpus. Real coverage numbers need real labelled pages per
  * dialect, and those do not belong in a repository.
  */
-import { buildIndex, scorePage } from "../lib/score.js";
+import { buildIndex, scorePage as scoreWords } from "../lib/score.js";
+import { loadIntent, judgePage, decideText } from "../lib/intent.js";
+
+// The verdict a person gets: the word scorer and the meaning judge together
+// (lib/intent.js). `words` keeps the word scorer's own answer so the report can
+// show what the judge changed. `--words-only` as a third argument measures the
+// word scorer alone, as this file did before the judge existed.
+const wordsOnly = arguments?.[2] === "--words-only";
+const intentModel = wordsOnly ? null : loadIntent(readFile("../intent/intent.bin", "binary"));
+function scorePage(zones, index, sensitivity, options) {
+  const r = scoreWords(zones, index, sensitivity, options);
+  const verdict = decideText(r, intentModel ? judgePage(intentModel, zones) : null);
+  return { ...r, words: r.block, block: verdict.block, reason: verdict.reason };
+}
 
 const sensitivity = Number(arguments?.[0] ?? 50) || 50;
 // A second argument scores a candidate vocabulary before it ships:
 //     extension/eval/run.sh 50 /path/to/terms.json
 const termsPath = arguments?.[1] || "../seed/terms.json";
 const index = buildIndex(JSON.parse(readFile(termsPath)));
-const corpus = ["benign", "adult", "text-hardening"].flatMap((f) =>
+// corpus/intent.json: pages that TALK ABOUT adult content against pages that invite to it.
+const corpus = ["benign", "adult", "text-hardening", "intent"].flatMap((f) =>
   JSON.parse(readFile(`corpus/${f}.json`)).cases);
 
 const FILLER = ("The committee met on Tuesday to review the quarterly budget and the schedule for the "
@@ -51,7 +65,7 @@ const bump = (k, field) => {
   groups.set(k, g);
 };
 
-let benignBlocked = 0;
+let benignBlocked = 0, wordsMissed = 0, wordsFalse = 0;
 const lines = [];
 for (const c of corpus) {
   // The corpus declares each case's language, so score it the way a page with
@@ -61,9 +75,11 @@ for (const c of corpus) {
   const k = key(c);
   if (c.label === "adult") {
     bump(k, "adult");
-    if (!r.block) { bump(k, "missed"); lines.push(`  MISSED  ${c.id}  score=${r.score.toFixed(1)} density=${r.density.toFixed(0)} t=${r.threshold}`); }
+    if (!r.words) wordsMissed++;
+    if (!r.block) { bump(k, "missed"); lines.push(`  MISSED  ${c.id}  score=${r.score.toFixed(1)} density=${r.density.toFixed(0)} t=${r.threshold} (${r.reason})`); }
   } else {
     bump(k, "benign");
+    if (r.words) wordsFalse++;
     if (r.block) {
       bump(k, "fp"); benignBlocked++;
       lines.push(`  FALSE+  ${c.id}  score=${r.score.toFixed(1)} hits=${[...r.hits.keys()].slice(0, 5).join(",")}`);
@@ -80,6 +96,7 @@ const totalAdult = [...groups.values()].reduce((a, g) => a + g.adult, 0);
 const totalMissed = [...groups.values()].reduce((a, g) => a + g.missed, 0);
 const totalBenign = [...groups.values()].reduce((a, g) => a + g.benign, 0);
 print(`\n  missed blocks: ${totalMissed}/${totalAdult}   false positives: ${benignBlocked}/${totalBenign}`);
+if (!wordsOnly) print(`  the word scorer alone: missed ${wordsMissed}/${totalAdult}, false positives ${wordsFalse}/${totalBenign}`);
 if (lines.length) print("\n" + lines.join("\n"));
 
 // ── dilution ───────────────────────────────────────────────────────────────

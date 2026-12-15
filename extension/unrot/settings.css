@@ -149,6 +149,24 @@ textarea:disabled, input:disabled { opacity: .55; }
   textarea, input[type="text"], input[type="url"] { font-size: 16px; }
 }
 
+/* Unlimited: an honest link to the membership, never a guessed entitlement state. */
+.unlimited-card { position: relative; display: flex; align-items: center; gap: 16px; min-height: 120px; padding: 22px;
+                 overflow: hidden; border: 1px solid rgba(231, 198, 132, .34); border-radius: 20px; color: var(--text);
+                 text-decoration: none; background: radial-gradient(circle at 8% 20%, rgba(231, 198, 132, .13), transparent 42%), var(--card); }
+.unlimited-card > img { width: 52px; height: 52px; flex: none; object-fit: contain; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .45)); }
+.unlimited-copy { display: grid; gap: 5px; min-width: 0; }
+.unlimited-copy .u-eb { color: var(--gold-text); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.unlimited-copy b { font-size: 21px; font-weight: 400; line-height: 1.15; }
+.unlimited-copy small { max-width: 58ch; color: var(--quiet); font-size: 12px; line-height: 1.5; }
+.unlimited-action { margin-top: 4px; color: var(--gold-text); font-size: 12px; font-weight: 700; }
+.unlimited-card:hover { border-color: rgba(231, 198, 132, .62); background-color: var(--tile-a); }
+.unlimited-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .unlimited-card { align-items: flex-start; gap: 12px; padding: 18px; }
+  .unlimited-card > img { width: 40px; height: 40px; }
+  .unlimited-copy b { font-size: 19px; }
+}
+
 /* Your reason: one line, in the serif the closed page shows it in. */
 #reason { width: 100%; height: 42px; border: 0; border-radius: 11px; padding: 0 13px; background: rgba(255, 255, 255, .07); color: var(--text); font: 400 16px var(--serif); }
 #reason::placeholder { color: rgba(246, 243, 237, .38); }

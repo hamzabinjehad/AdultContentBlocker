@@ -100,7 +100,14 @@ async function engine() {
     try { savedBackend = (await api().storage.local.get(BACKEND_MEMO_KEY))?.[BACKEND_MEMO_KEY] ?? null; } catch { savedBackend = null; }
     const module = await import('./engine.bundle.js');
     const base = api().runtime.getURL('visual/'), starting = startingBackend(savedBackend, version());
-    return module.createVisualEngine({ baseURL: base, backend: base.startsWith('safari-web-extension:') ? safariBackend(starting) : starting });
+    if (!base.startsWith('safari-web-extension:')) return module.createVisualEngine({ baseURL: base, backend: starting });
+    // Safari: WebAssembly answers first; the GPU takes over from a worker once
+    // warm (visual/hybrid.js), unless this version already found it unusable.
+    const local = module.createVisualEngine({ baseURL: base, backend: safariBackend(starting) });
+    if (typeof Worker !== 'function') return local;
+    const { createHybridEngine, workerClient } = await import('./hybrid.js');
+    const gpuRefused = savedBackend?.version === version() && Array.isArray(savedBackend.refused) && savedBackend.refused.includes('webgl');
+    return createHybridEngine({ local, startWorker: () => workerClient(`${base}gpu-worker.js`), gpuRefused });
   })();
   return localEngine;
 }

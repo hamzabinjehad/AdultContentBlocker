@@ -85,6 +85,10 @@ export async function askBoth(message, appAsk, { force = false } = {}) {
     }
     case "decide":
     case "site": {
+      // Safari on iPhone without Unlimited: the page is left alone (ios/UnrotWebExtension/background.js).
+      if (typeof globalThis.UNROT_TOOLS_ON === "function" && await Promise.resolve(globalThis.UNROT_TOOLS_ON()).catch(() => true) === false) {
+        return { ok: false, reason: "unlimited" };
+      }
       // The app is asked about a host only when it listed that host itself.
       if (appHosts === null) await askBoth({ op: "watch" }, appAsk, { force });
       const host = op === "site" ? message.host : hostOf(message.url);

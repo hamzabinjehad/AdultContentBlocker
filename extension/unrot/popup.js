@@ -424,6 +424,23 @@ function peopleView() {
           note({ text: why, tone: unavailable ? "warn" : "" })];
 }
 
+/**
+ * Safari on iPhone without Unlimited (the app said so): adult checks stay on,
+ * the time tools rest. One card says which, and one button opens the app.
+ */
+const resting = () => state?.platform === "safari" && state?.unlimited === false;
+function unlimitedSection() {
+  // Help now is never held back: it is for the hard moment, Unlimited or not.
+  return [card(
+    row({ lead: obj("shield"), title: "Adult blocking stays on", sub: "Limits, Focus and calm pages need Unlimited." })),
+    h("div", { class: "btns" },
+      h("button", { type: "button", id: "open-unlimited", class: "u-btn gold shine tall", disabled: busy, onclick: () => openApp("app") },
+        "Open Unlure"),
+      h("button", { type: "button", id: "act-breathe", class: "u-btn stone tall", disabled: busy, onclick: breatheNow },
+        obj("lifebuoy"), "Help now")),
+    note(appNote)];
+}
+
 /** Today in this browser, and the app when it is there or the settings when it is not. */
 function foot() {
   return [h("div", { class: "foot" },
@@ -476,10 +493,11 @@ function render() {
     if (!reply.site.rule && kind !== "focus") parts.push(...rulesSection());
   } else {
     parts = [];
-    if (reply && web) parts.push(...siteSection(), ...calmSection());
+    if (resting()) parts.push(...unlimitedSection());
+    else if (reply && web) parts.push(...siteSection(), ...calmSection());
     if (blockNote.text) parts.push(note(blockNote));   // after a block the tab is the block page
     parts.push(...nextSection());
-    if (reply) parts.push(...focusSection());
+    if (reply && !resting()) parts.push(...focusSection());
     parts.push(...foot());
   }
   main.replaceChildren(...parts);
@@ -712,14 +730,14 @@ document.addEventListener("keydown", (event) => {
   // Keys 1 to 6 press the calm tiles on the first view.
   if (view === "main" && /^[1-6]$/.test(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey) {
     const part = calmParts()[Number(event.key) - 1];
-    if (part && calmParts().length >= 2) { event.preventDefault(); setCalm(part, reply.calm[part] !== true); }
+    if (part && calmParts().length >= 2 && !resting()) { event.preventDefault(); setCalm(part, reply.calm[part] !== true); }
   }
 });
 
 // The jar is a button: one tap starts a Focus of the chosen length.
 const jar = document.getElementById("jarBox");
 function jarReady() {
-  const can = view === "main" && !!reply && (connected() || alone()) && !reply.focus && !busy;
+  const can = view === "main" && !!reply && (connected() || alone()) && !reply.focus && !busy && !resting();
   jar.classList.toggle("tap", can);
   jar.setAttribute("aria-hidden", can ? "false" : "true");
   if (can) { jar.setAttribute("role", "button"); jar.tabIndex = 0; jar.setAttribute("aria-label", `Start Focus for ${focusMinutes} minutes`); jar.title = `Tap for ${focusMinutes} m Focus`; }

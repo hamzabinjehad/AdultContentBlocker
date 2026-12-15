@@ -163,7 +163,7 @@ export function shieldFrom(state, sites) {
   // In Safari on iPhone and iPad this extension checks the words and pictures of a page; adult
   // sites themselves are closed by the Unrot app's content blockers, which it cannot see from here.
   if (state?.platform === "safari") {
-    return { on: true, status: "applied", scope: "safari", sites: null, words: true, pictures: state.inspectVisual === true };
+    return { on: true, status: "applied", scope: "safari", sites: null, words: state.inspectText !== false, pictures: state.inspectVisual === true };
   }
   const enforcement = describeEnforcement(state);
   const on = enforcement.status === "applied" && state.siteAccess !== false;

@@ -37,6 +37,7 @@ class PrepareUnpackedTests(unittest.TestCase):
             "content/feed.js": b'globalThis.HisnFeed = {};\n', "content/scan.js": b'void 0;\n',
             "content/short-video.js": b'void 0;\n', "content/social-media.css": b'/* fixture */\n',
             "seed/terms.json": b'{"fixture":true}\n', "rules/block.json": b'[]\n',
+            "intent/intent.bin": b'HINT1-fixture\x00\xff',
             "icons/icon.png": b'PNG-fixture\x00\xff', "ui.css": b'body { color: blue; }\n',
             "popup.html": b'<link href="ui.css"><img src="icons/icon.png"><script src="popup.js"></script>',
             "popup.js": b'import "./lib/score.js";\n', "options.html": b'<script src="options.js"></script>',

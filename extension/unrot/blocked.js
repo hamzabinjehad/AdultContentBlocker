@@ -361,7 +361,58 @@ async function blockPage() {
     if (walked < 1) return;
     $("walked").textContent = walked === 1 ? t("moment.block.walked.one") : t("moment.block.walked.many", walked);
     $("walked").hidden = false;
+    // Today's walk-aways as gold beads (premium pass 5): leaving reads as a win; the newest one pops in.
+    const beads = document.createElement("span");
+    beads.className = "mo-beads";
+    beads.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < Math.min(walked, 10); i++) {
+      const b = document.createElement("i");
+      if (i === Math.min(walked, 10) - 1) b.className = "new";
+      beads.append(b);
+    }
+    $("walked").before(beads);
   });
+
+  // The pull as a wave that settles over one minute (premium pass 5): an urge rises and passes.
+  {
+    const box = document.createElement("div");
+    box.className = "mo-urge";
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 300 44");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(NS, "path");
+    svg.append(path);
+    const line = document.createElement("p");
+    line.setAttribute("role", "status");
+    box.append(svg, line);
+    $("own").after(box);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    let shown = -1;
+    const draw = (now) => {
+      const gone = Math.min(60, (now - start) / 1000);
+      const left = Math.ceil(60 - gone);
+      const calm = (60 - gone) / 60;
+      const amp = 18 * (0.08 + 0.92 * calm);
+      const phase = still ? 0 : now / 380;
+      let d = "";
+      for (let i = 0; i <= 60; i++) {
+        const x = (i / 60) * 300;
+        const y = 22 + amp * Math.sin((i / 60) * 4 * Math.PI + phase);
+        d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+      }
+      path.setAttribute("d", d);
+      if (left !== shown) {
+        shown = left;
+        line.textContent = left > 0 ? t("moment.block.urgeLeft", left) : t("moment.block.urgeDone");
+        if (left <= 0) box.classList.add("done");
+      }
+      if (gone < 60) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  }
 
   // The day's count of walked-away moments, kept exactly as Hisn's page keeps it.
   try {

@@ -454,6 +454,8 @@ export default {
   "moment.block.yourReason": "سببك",
   "moment.block.walked.one": "ابتعدتَ مرة واحدة اليوم.",
   "moment.block.walked.many": "ابتعدتَ {0} مرات اليوم.",
+  "moment.block.urgeLeft": "الرغبة تخفت. {0} ث",
+  "moment.block.urgeDone": "مرّت. وما زلت هنا.",
   "moment.block.seal": "نَفَسٌ واحد يسدّ الشقّ بالذهب.",
   "moment.block.sealed": "سُدَّ بالذهب.",
   "moment.wait.flower": "تنفّس مع الزهرة: شهيق حين تتفتّح، وزفير حين تنغلق.",

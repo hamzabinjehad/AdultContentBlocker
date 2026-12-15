@@ -332,7 +332,13 @@ globalThis.URL = class {
 };
 const seedTerms = JSON.parse(readFile("../seed/terms.json"));
 let termsFetches = 0, sessionWrites = 0;
-globalThis.fetch = async () => { termsFetches++; return { json: async () => seedTerms }; };
+// The worker also asks for the meaning judge's model (intent/intent.bin). This mock has none
+// (no `ok`), so the judge is absent here and the word verdict stands, as these checks expect.
+globalThis.fetch = async (url) => {
+  if (String(url).includes("intent/")) return { ok: false };
+  termsFetches++;
+  return { json: async () => seedTerms };
+};
 chrome.storage.session = { set: async () => { sessionWrites++; } };
 const FEED = { id: "hisnextid", url: "https://x.com/home", tab: { id: 3 }, frameId: 0 };
 state = { ...DEFAULT_STATE, customTerms: ["fixtureadult"] };

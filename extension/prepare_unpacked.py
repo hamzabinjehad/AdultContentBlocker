@@ -35,7 +35,9 @@ VISUAL_BUILD_FILES = {"visual/engine.js", "visual/build.mjs", "visual/package.js
 ANDROID_ONLY_VISUAL = set()
 SKIP_SUFFIXES = {".py", ".pyc", ".sh", ".pem", ".key", ".p12", ".pfx", ".crx", ".zip",
                  ".mobileprovision", ".provisionprofile"}
-REQUIRED_DYNAMIC = ("content/feed.js", "content/scan.js", "content/short-video.js", "content/social-media.css", "seed/terms.json")
+# intent/intent.bin: the meaning judge's model (lib/intent.js), fetched by the worker at run time.
+REQUIRED_DYNAMIC = ("content/feed.js", "content/scan.js", "content/short-video.js", "content/social-media.css", "seed/terms.json",
+                    "intent/intent.bin")
 VISUAL_REQUIRED = (
     "content/visual.js", "content/visual-effects.js", "content/visual-gate.css", "visual/capture.js", "visual/broker.js", "visual/verdict-cache.js", "visual/offscreen.html",
     "visual/offscreen.js", "visual/offscreen-sender.js", "visual/engine.bundle.js", "visual/engine.bundle.js.LEGAL.txt", "visual/assets.json",

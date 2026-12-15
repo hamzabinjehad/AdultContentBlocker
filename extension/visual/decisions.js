@@ -24,9 +24,14 @@ export const SMALL_FACE_PIXELS = 32;
 // on 40 Commons portraits, 0.80 covered 6 of 20 men (their estimates sat at
 // 0.68 to 0.78) where HaramBlur covered 2; at 0.75 it is 3, and none of the 18
 // covered women is lost (the most man-like covered woman reads 0.68). Lower
-// than 0.75 leaves no margin. The Android app still uses 0.80
+// than 0.75 leaves no margin. The Android app matches it since 2026-12-12
 // (HybridRuntime.WOMEN_SHOW_MALE).
-export const FACERES_OPPOSITE = Object.freeze({ female: 0.75, male: 0.60 });
+// 2026-12-13: the men bar went from 0.60 to 0.38 (a face is shown in the men setting when its
+// man score is under 0.62). On the 7 Dec phone-test photos every man read 0.68 or more as a man,
+// while women in niqab read 0.29 to 0.53 and some hijab faces 0.57 to 0.60: at 0.60 the men
+// setting covered most of them. At 0.38 no man is shown and women's faces covered by mistake
+// fell from 15 of 38 to 5.
+export const FACERES_OPPOSITE = Object.freeze({ female: 0.75, male: 0.38 });
 
 // Which model estimates appearance for the women/men settings. 'oarriaga' is the 64x64
 // greyscale classifier; 'faceres' is Human's HSE FaceRes description model run on Human's
@@ -244,10 +249,14 @@ export function personDecision(faces, bodies, mode, width, height) {
     // opt-in controls. It is not a full-body/identity guarantee.
     const faceres = face.appearanceModel === 'faceres';
     const opposite = faceres ? FACERES_OPPOSITE[mode] : OPPOSITE_CONFIDENCE;
+    // FaceRes is judged on the other side's probability itself, so a face can be shown even
+    // when its top guess is the selected side (the men bar sits under one half).
+    const otherSide = face.gender !== mode ? face.genderScore : 1 - face.genderScore;
     if (mode !== 'all' && (!['female', 'male'].includes(face.gender) || !Number.isFinite(face.genderScore)
         || face.genderScore < 0.50 || face.genderScore > 1
-        || (face.gender !== mode && ((face.genderScore >= opposite && face.appearanceUncertain !== true)
-          || (!faceres && Math.min(face.box?.[2], face.box?.[3]) < SMALL_FACE_PIXELS))))) continue;
+        || (faceres && otherSide >= opposite && face.appearanceUncertain !== true)
+        || (!faceres && face.gender !== mode && (face.genderScore >= opposite && face.appearanceUncertain !== true
+          || Math.min(face.box?.[2], face.box?.[3]) < SMALL_FACE_PIXELS)))) continue;
     const region = normalizedRegion(face.box, width, height);
     if (region) regions.push(region);
   }

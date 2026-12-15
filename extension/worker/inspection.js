@@ -10,7 +10,8 @@
  * product must never create.
  */
 
-import { buildIndex, scorePage, isExempt, hostInList, withoutTerms } from "../lib/score.js";
+import { buildIndex, isExempt, hostInList, withoutTerms } from "../lib/score.js";
+import { judgeText } from "./meaning.js";
 import "../content/feed.js";
 import { normalize } from "../lib/normalize.js";
 import { canonicalHost, isLocked } from "../lib/policy.js";
@@ -106,7 +107,7 @@ export async function scoreText(zones, sender) {
   }
 
   const sensitivity = state.failClosed ? 80 : (state.textSensitivity ?? 50);
-  const result = scorePage(zones, index, sensitivity);
+  const result = await judgeText(zones, index, sensitivity, state.customTerms ?? []);
 
   // The content script still receives the verdict and NOTHING else — sending
   // the matched terms into the page, the least trusted context there is, is the
@@ -160,7 +161,7 @@ export async function scoreFeedItem(zones, sender) {
     langSample: globalThis.HisnFeed.boundedText(zones?.langSample, globalThis.HisnFeed.MAX_LANGUAGE_SAMPLE),
   };
   const sensitivity = state.failClosed ? 80 : (state.textSensitivity ?? 50);
-  return { block: scorePage(itemZones, index, sensitivity).block, enabled: true };
+  return { block: (await judgeText(itemZones, index, sensitivity, state.customTerms ?? [])).block, enabled: true };
 }
 
 /** The top matched terms and their host, for the block page to show — held in

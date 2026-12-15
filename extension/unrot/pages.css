@@ -177,3 +177,15 @@ button.mo-chip:hover:not([disabled]) { background: rgba(255, 255, 255, .04); }
 .mo-stage .u-lamp { z-index: 0; }
 #caption { margin-top: calc(var(--u) * -1); position: relative; }
 .mo-btn img { width: max(20px, calc(var(--u) * 1.7)); height: max(20px, calc(var(--u) * 1.7)); object-fit: contain; margin-inline-start: calc(var(--u) * -.3); }
+
+/* Today's walk-aways as gold beads, and the urge wave (premium pass 5). */
+.mo-beads { display: flex; gap: 9px; margin: 6px 0 4px; }
+.mo-beads i { width: 11px; height: 11px; border-radius: 50%; background: var(--gold-text); box-shadow: 0 0 0 3px rgba(231,198,132,.18); }
+.mo-beads i.new { animation: mo-bead .6s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes mo-bead { from { transform: scale(0); } }
+.mo-urge { margin-top: 14px; padding: 12px 16px; border-radius: 18px; background: rgba(255,255,255,.04); }
+.mo-urge svg { display: block; width: 100%; height: 44px; }
+.mo-urge path { fill: none; stroke: var(--gold-text); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.mo-urge p { margin: 6px 0 0; font: 500 14px var(--rounded); color: rgba(255,255,255,.78); }
+.mo-urge.done p { color: var(--gold-text); }
+@media (prefers-reduced-motion: reduce) { .mo-beads i.new { animation: none; } }
