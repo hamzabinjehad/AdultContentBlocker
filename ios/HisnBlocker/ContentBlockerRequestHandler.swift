@@ -5,6 +5,8 @@ import Foundation
 /// visited URLs or browsing history are exposed to this extension.
 final class ContentBlockerRequestHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {
+        // Adult sites stay closed in Safari with or without Unlimited (owner, 15 Dec 2026):
+        // these rules never stand down for the paywall (UnlureBlockingLicense decides only Safari's time tools).
         // A verified downloaded generation wins over the rules compiled into
         // this extension. A missing or damaged generation falls through to the
         // signed bundle instead of disabling Safari blocking.

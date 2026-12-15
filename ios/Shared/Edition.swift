@@ -35,3 +35,23 @@ enum Edition {
         #endif
     }
 }
+
+/// Unlure's second language, German (2026-12-08), for words written in Swift rather than in
+/// Localizable.strings. Hisn has no German words, so it is never German there.
+enum AppLanguage {
+    static let german: Bool = {
+        #if UNROT
+        let bundle = Bundle.main
+        // An extension without its own German table follows the phone's first language.
+        if bundle.localizations.contains("de") { return bundle.preferredLocalizations.first == "de" }
+        return Locale.preferredLanguages.first?.hasPrefix("de") == true
+        #else
+        return false
+        #endif
+    }()
+}
+
+/// English or German for a line written in Swift: `lang("Skip", de: "Überspringen")`.
+func lang(_ en: String, de: @autoclosure () -> String) -> String {
+    AppLanguage.german ? de() : en
+}

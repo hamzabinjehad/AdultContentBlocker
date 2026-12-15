@@ -159,7 +159,7 @@ struct UnrotFireQuickLook: View {
             HStack(spacing: 12) {
                 FireView(look: look, size: 46)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: fire.run == 1 ? "1 day" : "\(fire.run) days")
+                    Text(verbatim: fire.run == 1 ? lang("1 day", de: "1 Tag") : lang("\(fire.run) days", de: "\(fire.run) Tage"))
                         .font(.system(size: 28, weight: .heavy, design: .rounded)).monospacedDigit()
                         .foregroundStyle(look.lit ? look.ink : FireLook.color(0x9A948D))
                     Text(verbatim: StreakFire.tierLine(run: fire.run))
@@ -171,21 +171,21 @@ struct UnrotFireQuickLook: View {
             FireWeekRow(fire: fire)
             VStack(alignment: .leading, spacing: 8) {
                 (Text(verbatim: "\(StreakFire.countsAt(dayEndHour: dayEndHour)) · ").foregroundColor(.white.opacity(0.75))
-                 + Text(verbatim: "\(StreakFire.timeLeft(from: now, to: ends)) left").bold())
+                 + Text(verbatim: lang("\(StreakFire.timeLeft(from: now, to: ends)) left", de: "noch \(StreakFire.timeLeft(from: now, to: ends))")).bold())
                     .font(.subheadline)
                 FireBar(value: 1 - ends.timeIntervalSince(now) / dayLength)
             }
             HStack {
                 HStack(spacing: 6) {
                     FireView(look: .rest, size: 16, live: false)
-                    Text(verbatim: fire.daysToRest == nil ? "One-slip grace ready" : "Stay clean \(fire.daysToRest ?? 0) more days")
+                    Text(verbatim: fire.daysToRest == nil ? lang("One-slip grace ready", de: "Schonfrist bereit") : lang("Stay clean \(fire.daysToRest ?? 0) more days", de: "Bleib noch \(fire.daysToRest ?? 0) Tage sauber"))
                         .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
                 }
                 .accessibilityElement(children: .combine)
                 Spacer()
                 Button(action: onSeeStreak) {
                     HStack(spacing: 3) {
-                        Text(verbatim: "See streak")
+                        Text(verbatim: lang("See streak", de: "Streak ansehen"))
                         Image(systemName: "chevron.right").font(.footnote.weight(.heavy))
                     }
                     .font(.subheadline.weight(.heavy)).foregroundStyle(FireLook.orange)
@@ -221,7 +221,7 @@ struct FireWeekRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "This week: \((0..<7).filter { fire.cleanDays.contains(monday + $0) }.count) clean days"))
+        .accessibilityLabel(Text(verbatim: lang("This week: \((0..<7).filter { fire.cleanDays.contains(monday + $0) }.count) clean days", de: "Diese Woche: \((0..<7).filter { fire.cleanDays.contains(monday + $0) }.count) saubere Tage")))
     }
 
     @ViewBuilder private func mark(_ day: Int) -> some View {
@@ -360,13 +360,13 @@ struct FireSettingsRows: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             rows {
-                row("Streak sounds", nil, $sounds)
+                row(lang("Streak sounds", de: "Streak-Töne"), nil, $sounds)
             }
-            Text(verbatim: "Reminders").font(.system(.title3, design: .rounded).weight(.heavy)).padding(.top, 8)
+            Text(verbatim: lang("Reminders", de: "Erinnerungen")).font(.system(.title3, design: .rounded).weight(.heavy)).padding(.top, 8)
             rows {
-                row("Evening reminder", notificationsOff ? "Notifications are off in Settings" : "Every night at 21:30", $evening)
+                row(lang("Evening reminder", de: "Abend-Erinnerung"), notificationsOff ? lang("Notifications are off in Settings", de: "Mitteilungen sind in den Einstellungen aus") : lang("Every night at 21:30", de: "Jeden Abend um 21:30"), $evening)
                 Divider().overlay(Color.white.opacity(0.12))
-                row("Fire at night", liveOff ? "Live Activities are off in Settings" : "Lock screen, 20:00 to midnight", $night)
+                row(lang("Fire at night", de: "Feuer am Abend"), liveOff ? lang("Live Activities are off in Settings", de: "Live-Aktivitäten sind in den Einstellungen aus") : lang("Lock screen, 20:00 to midnight", de: "Sperrbildschirm, 20:00 bis Mitternacht"), $night)
             }
         }
         .onChange(of: evening) { on in

@@ -118,7 +118,7 @@ final class UnrotStore: ObservableObject {
     @Published private(set) var focusRun: FocusRun?
     /// Finished sessions, newest last (at most FocusLog.keep). On the phone only.
     @Published private(set) var focusLog: [FocusLogEntry]
-    /// Saved Focus, one tap to start (FocusPresets.most).
+    /// Saved Focus, one tap to start.
     @Published private(set) var focusPresets: [FocusPreset]
     /// The pick screen opens on the last choice.
     @Published private(set) var focusLastPlan: FocusPlan
@@ -158,6 +158,8 @@ final class UnrotStore: ObservableObject {
         static let focusLog = "unrot.focus.log"
         static let focusPresets = "unrot.focus.presets"
         static let focusLastPlan = "unrot.focus.lastPlan"
+        /// Day key -> Focus sessions started that day (PlusGate's one free start a day).
+        static let focusStarts = "unrot.focus.starts"
         /// Written by the shield action: times "Back to focus" was tapped this session.
         static let focusPulls = "unrot.focus.pulls"
         /// Read by the shield (ShieldTextPolicy.focusCopy): what it is for, when it began, ∞ or not.
@@ -863,6 +865,22 @@ final class UnrotStore: ObservableObject {
         defaults.set(run.plan.kind != .minutes, forKey: Key.focusOpen)
         focusMinutes += Int(run.plan.span / 60)
         mirror(run)
+        noteFocusStart(at: Date(timeIntervalSince1970: run.start))
+    }
+
+    /// Focus sessions started on `now`'s day (the quick feed close from Help now is not counted).
+    func focusStartsToday(now: Date = Date()) -> Int {
+        (defaults.dictionary(forKey: Key.focusStarts) as? [String: Int])?[UnrotFormat.dayKey(now)] ?? 0
+    }
+
+    private func noteFocusStart(at date: Date) {
+        let today = UnrotFormat.dayKey(date)
+        var starts = (defaults.dictionary(forKey: Key.focusStarts) as? [String: Int]) ?? [:]
+        // Only today matters: older days are dropped.
+        starts = starts.filter { $0.key == today }
+        starts[today, default: 0] += 1
+        defaults.set(starts, forKey: Key.focusStarts)
+        objectWillChange.send()
     }
 
     /// Breaks, "+5 m", "Still here?" and the emergency wait change the run.
@@ -900,8 +918,8 @@ final class UnrotStore: ObservableObject {
 
     /// "Save as Study": false when one of that name is there already.
     @discardableResult
-    func saveFocusPreset(_ plan: FocusPlan) -> Bool {
-        let result = FocusPresets.saving(plan, into: focusPresets)
+    func saveFocusPreset(_ plan: FocusPlan, named name: String) -> Bool {
+        let result = FocusPresets.saving(plan, named: name, into: focusPresets)
         guard result.added else { return false }
         focusPresets = result.list
         save(focusPresets, Key.focusPresets)
@@ -926,7 +944,7 @@ final class UnrotStore: ObservableObject {
         defaults.set(focusMinutes, forKey: Key.focusMinutes)
     }
 
-    /// Screenshots: `-unrot-focus pick|breath|run|runOpen|runRounds|runLocked|break|firm|emergency|still|end|week`.
+    /// Screenshots: `-unrot-focus pick|pickLong|breath|run|runOpen|runRounds|runLocked|break|firm|emergency|still|end|week`.
     /// A week of sessions and two presets; the run screens a session 48 minutes in with two pulls held.
     private func applyFocusLaunchArguments() {
         #if DEBUG
@@ -940,11 +958,11 @@ final class UnrotStore: ObservableObject {
             (cal.date(byAdding: .day, value: offset, to: weekStart) ?? now).addingTimeInterval(Double(hour * 3600))
         }
         let samples: [(Int, String, Int, String, String, String)] = [
-            (0, "Work", 6_000, "4 × 25 · Gentle", "Chapter 3 draft", "gentle"),
-            (1, "Read", 2_700, "50 m · Gentle", "", "gentle"),
-            (2, "Family", 5_400, "90 m · Locked", "", "locked"),
-            (3, "Study", 4_320, "∞ · Firm", "Read 40 pages", "firm"),
-            (4, "Workout", 1_800, "25 m · Gentle", "", "gentle"),
+            (0, lang("Work", de: "Arbeit"), 6_000, lang("4 × 25 · Gentle", de: "4 × 25 · Sanft"), lang("Chapter 3 draft", de: "Entwurf Kapitel 3"), "gentle"),
+            (1, lang("Read", de: "Lesen"), 2_700, lang("50 m · Gentle", de: "50 Min. · Sanft"), "", "gentle"),
+            (2, lang("Family", de: "Familie"), 5_400, lang("90 m · Locked", de: "90 Min. · Gesperrt"), "", "locked"),
+            (3, lang("Study", de: "Lernen"), 4_320, lang("∞ · Firm", de: "∞ · Fest"), lang("Read 40 pages", de: "40 Seiten lesen"), "firm"),
+            (4, lang("Workout", de: "Sport"), 1_800, lang("25 m · Gentle", de: "25 Min. · Sanft"), "", "gentle"),
         ]
         focusLog = samples.enumerated().map { index, sample in
             let (offset, intention, focused, kind, note, strength) = sample
@@ -955,16 +973,18 @@ final class UnrotStore: ObservableObject {
                                  kind: kind, strength: strength, note: note, felt: nil, pulls: 1, ending: .complete,
                                  marks: focused / FocusPlan.beadLength, rounds: kind.hasPrefix("4 ×"))
         }
-        focusPresets = [FocusPreset(name: "Study", plan: FocusPlan(kind: .open, strength: .firm, closes: .all, intention: "Study")),
-                        FocusPreset(name: "Work", plan: FocusPlan(kind: .rounds, strength: .gentle, closes: .feeds, intention: "Work"))]
-        focusLastPlan = FocusPlan(kind: .open, strength: .gentle, closes: .feeds, intention: "Study")
+        focusPresets = [FocusPreset(name: lang("Study", de: "Lernen"), plan: FocusPlan(kind: .open, strength: .firm, closes: .all, intention: lang("Study", de: "Lernen"))),
+                        FocusPreset(name: lang("Work", de: "Arbeit"), plan: FocusPlan(kind: .rounds, strength: .gentle, closes: .feeds, intention: lang("Work", de: "Arbeit")))]
+        focusLastPlan = FocusPlan(kind: .open, strength: .gentle, closes: .feeds, intention: lang("Study", de: "Lernen"))
+        // `pickLong`: the pick screen on 90 minutes (with `-unrot-plus-locks`, past the free hour).
+        if screen == "pickLong" { focusLastPlan = FocusPlan(kind: .minutes, minutes: 90, intention: lang("Study", de: "Lernen")) }
         focusRun = nil
         let t = now.timeIntervalSince1970
         var plan: FocusPlan?
         switch screen {
-        case "run", "firm", "end": plan = FocusPlan(kind: .minutes, minutes: 90, strength: screen == "firm" ? .firm : .gentle, intention: "Study")
-        case "runOpen", "break", "still": plan = FocusPlan(kind: .open, strength: .gentle, intention: "Study")
-        case "runRounds": plan = FocusPlan(kind: .rounds, intention: "Work")
+        case "run", "firm", "end": plan = FocusPlan(kind: .minutes, minutes: 90, strength: screen == "firm" ? .firm : .gentle, intention: lang("Study", de: "Lernen"))
+        case "runOpen", "break", "still": plan = FocusPlan(kind: .open, strength: .gentle, intention: lang("Study", de: "Lernen"))
+        case "runRounds": plan = FocusPlan(kind: .rounds, intention: lang("Work", de: "Arbeit"))
         case "runLocked", "emergency": plan = FocusPlan(kind: .open, strength: .locked, closes: .all, intention: "Family")
         default: break
         }
@@ -1111,7 +1131,7 @@ final class UnrotStore: ObservableObject {
         let cal = Calendar.current
         answers = Answers(name: "Sam", lessOf: ["short", "feeds", "adult"], beforeMinutes: 225,
                           when: ["evening", "bed"], feel: ["tired", "behind"],
-                          reason: "I want my evenings back for reading and sleep.",
+                          reason: lang("I want my evenings back for reading and sleep.", de: "Ich will meine Abende zurück, zum Lesen und Schlafen."),
                           instead: ["read", "sleep", "outside"])
         onboarded = true
         tourSeen = true
@@ -1145,8 +1165,8 @@ final class UnrotStore: ObservableObject {
         blockedTries = [today(now): 1]
         checkIns = [:]
         let cal2 = Calendar.current
-        journal = [(0, "You'll be tired tomorrow."), (2, "Ten pages instead. It worked."),
-                   (5, "Evenings are the hard part.")].map { offset, text in
+        journal = [(0, lang("You'll be tired tomorrow.", de: "Morgen wirst du müde sein.")), (2, lang("Ten pages instead. It worked.", de: "Stattdessen zehn Seiten. Hat geklappt.")),
+                   (5, lang("Evenings are the hard part.", de: "Die Abende sind das Schwerste."))].map { offset, text in
             let d = cal2.date(byAdding: .day, value: -offset, to: now) ?? now
             return Note(text: text, day: UnrotFormat.dayKey(d), at: d)
         }
@@ -1186,9 +1206,9 @@ final class UnrotStore: ObservableObject {
             }
             defaults.set(kinds, forKey: Key.treeDayKinds)
             defaults.set("lemon", forKey: Key.treeNextSeed)
-            journal.append(Note(text: "Walked to the bakery instead of opening my phone in bed. The urge was gone before I got back.",
+            journal.append(Note(text: lang("Walked to the bakery instead of opening my phone in bed. The urge was gone before I got back.", de: "Bin zum Bäcker gelaufen, statt im Bett aufs Handy zu schauen. Der Drang war weg, bevor ich zurück war."),
                                 day: key(11), at: TreeRuns.date(ofDay: todayNumber - 11).addingTimeInterval(22 * 3600 + 48 * 60)))
-            journal.append(Note(text: "Tired, alone, phone in bed. Next time: charge it outside.",
+            journal.append(Note(text: lang("Tired, alone, phone in bed. Next time: charge it outside.", de: "Müde, allein, Handy im Bett. Nächstes Mal: draußen laden."),
                                 day: key(9), at: TreeRuns.date(ofDay: todayNumber - 9).addingTimeInterval(23 * 3600)))
             journal.sort { NotesCalendar.newestFirst(($0.day, $0.at), ($1.day, $1.at)) }
         // The streak fire: a 45-day run that went out (two rest days, then a third slip), a
@@ -1215,7 +1235,7 @@ final class UnrotStore: ObservableObject {
         // `-unrot-idea <name>` (UnrotIdeasText.swift): the note, read and train, and per idea its state.
         if let j = args.firstIndex(of: "-unrot-idea"), args.indices.contains(j + 1) {
             let idea = args[j + 1]
-            answers.reason = "Read 10 pages instead. You’ll sleep better."
+            answers.reason = lang("Read 10 pages instead. You’ll sleep better.", de: "Lies stattdessen 10 Seiten. Du schläfst besser.")
             answers.instead = ["read", "train"]
             answers.insteadOwn = ""
             defaults.removeObject(forKey: Key.noteAt)

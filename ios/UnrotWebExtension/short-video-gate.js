@@ -15,8 +15,12 @@
 (() => {
   const SHORT_VIDEO_PAGE = "blocked.html?reason=shortvideo";
 
-  /** The choice, read from the stored state; only an explicit true counts. */
-  function chosen(state) { return state?.blockShortVideo === true; }
+  /**
+   * The choice, read from the stored state; only an explicit true counts. It is a
+   * time tool, so it rests while the app says no Unlimited runs (`unrotLink.licensed`
+   * false; no answer counts as Unlimited, background.js `unlimitedNow`).
+   */
+  function chosen(state, link) { return state?.blockShortVideo === true && link?.licensed !== false; }
 
   function isTikTok(hostname) {
     const host = String(hostname || "").toLowerCase().replace(/\.$/, "");
@@ -34,11 +38,13 @@
         if (isTikTok(place.hostname)) place.replace(api.runtime.getURL(SHORT_VIDEO_PAGE));
         resolve(true);
       };
+      const read = () => Promise.resolve(api.storage.local.get(["state", "unrotLink"]))
+        .then((got) => { if (chosen(got?.state, got?.unrotLink)) go(); }, () => {});
       function changed(changes, area) {
-        if (area === "local" && chosen(changes?.state?.newValue)) go();
+        if (area === "local" && (changes?.state || changes?.unrotLink)) read();
       }
       try { api.storage.onChanged.addListener(changed); } catch { /* no live changes: the next visit reads it */ }
-      Promise.resolve(api.storage.local.get("state")).then((got) => { if (chosen(got?.state)) go(); }, () => {});
+      read();
     });
   }
 

@@ -32,12 +32,20 @@ final class UnrotPlusStore: ObservableObject {
     /// The plans of the normal paywall; the gift products show only on the gift screen.
     nonisolated static let gifts: Set<String> = [yearlyGift, monthlyGift]
 
-    /// Purchases stay closed until the app has something paid to give. iPhone has no paid
-    /// limit yet: Android's is the fourth app rule, and iPhone keeps one rule for the whole
-    /// group of picked apps (setup's "How firm", Protect's rule editor), so there is no fourth
-    /// to stop. The paywalls and the gift are built and wait behind this; turn it on with the
-    /// first gate.
+    /// Purchases stay closed until the App Store products exist. Unlure is a hard
+    /// paywall (owner, 10 Dec): once this is true, `UnlureGate` closes the whole
+    /// app behind Unlimited and Safari rests its time tools; adult blocking keeps running
+    /// (UnlureBlockingLicense). The old Basic locks stay built
+    /// (design/unlure-plus-unlimited-2026-12-08) but dormant: with the gate there
+    /// is no free account left to lock. Before release, the products above must
+    /// exist in App Store Connect, with a 3-day free-trial introductory offer on
+    /// the yearly plan; without them the paywall has nothing to sell.
+    #if UNLURE_PERSONAL
+    /// The owner's free-team build can't reach the App Store: nothing is sold, nothing locked.
     nonisolated static let selling = false
+    #else
+    nonisolated static let selling = true
+    #endif
 
     /// A subscription seen by StoreKit is trusted this long without it.
     private static let grace: TimeInterval = 3 * 24 * 3600
@@ -65,6 +73,8 @@ final class UnrotPlusStore: ObservableObject {
     #if DEBUG
     /// Screenshots: `-UnlurePaywallDemo YES` shows sample plans instead of asking the App Store.
     @Published private(set) var demoPlans: [PlusPlan] = []
+    /// Screenshots: `-unrot-plus-member` keeps a local paid member fixture; no StoreKit purchase.
+    private static var demoMember: Bool { ProcessInfo.processInfo.arguments.contains("-unrot-plus-member") }
     #endif
 
     private let defaults: UserDefaults
@@ -72,7 +82,16 @@ final class UnrotPlusStore: ObservableObject {
 
     init(defaults: UserDefaults = UserDefaults(suiteName: Edition.appGroup) ?? .standard) {
         self.defaults = defaults
+        // The extensions read the sale and the entitlement from this same group
+        // (UnlureBlockingLicense): publish what the build knows.
+        defaults.set(Self.selling, forKey: "unrot.plus.selling")
         let now = Date().timeIntervalSince1970
+        #if DEBUG
+        if Self.demoMember {
+            defaults.set(now + 3600, forKey: Key.paidUntil)
+            defaults.set(true, forKey: Key.ever)
+        }
+        #endif
         let gift = defaults.double(forKey: Key.giftUntil)
         paid = PlusGate.active(now: now, paidUntil: defaults.double(forKey: Key.paidUntil), lifetime: defaults.bool(forKey: Key.lifetime))
         active = PlusGate.active(now: now, paidUntil: defaults.double(forKey: Key.paidUntil),
@@ -92,8 +111,59 @@ final class UnrotPlusStore: ObservableObject {
     /// The App Store is asked only while selling (or when a debug launch argument shows a paywall).
     static var shopOpen: Bool { selling || UnlurePaywallDebug.forced }
 
+    /// Whether Plus locks apply at all: only while selling (or `-unrot-plus-locks` in a debug build).
+    /// With no shop nothing is locked and no key, sheet or reminder shows.
+    nonisolated static var locksApply: Bool { selling || UnlurePlusLocksDebug.on }
+
+    /// What `PlusGate` calls `plus`: true when nothing is locked (Plus on, or no shop). The debug
+    /// argument behaves as if selling were on and Plus off.
+    var unlocked: Bool {
+        if UnlurePlusLocksDebug.on { return false }
+        return !Self.selling || active
+    }
+
     func open(_ feature: PlusGate.Feature, have: Int = 0) -> Bool {
-        PlusGate.open(feature, plus: active, have: have)
+        PlusGate.open(feature, plus: unlocked, have: have)
+    }
+
+    // MARK: - The free week reminder (Today)
+
+    private enum ReminderKey {
+        static let freeChosen = "unlure.plus.freeChosen"
+        static let shownAt = "unlure.plus.reminderShown"
+        static let closedAt = "unlure.plus.reminderClosed"
+    }
+
+    /// "Continue with Free" was picked: the first time is kept.
+    func markFreeChosen(now: Date = Date()) {
+        guard defaults.double(forKey: ReminderKey.freeChosen) == 0 else { return }
+        defaults.set(now.timeIntervalSince1970, forKey: ReminderKey.freeChosen)
+    }
+
+    private var freeChosenAt: TimeInterval {
+        let at = defaults.double(forKey: ReminderKey.freeChosen)
+        #if DEBUG
+        // Screenshots: with `-unrot-plus-locks`, Free counts as picked four days ago.
+        if at == 0 && UnlurePlusLocksDebug.on { return Date().timeIntervalSince1970 - 4 * 86_400 }
+        #endif
+        return at
+    }
+
+    /// Whether Today shows "Your free week" now (PlusGate.reminderShows); notes the showing.
+    func reminderShows(now: Date, cracked: Bool) -> Bool {
+        let t = now.timeIntervalSince1970
+        let shown = defaults.double(forKey: ReminderKey.shownAt)
+        guard PlusGate.reminderShows(now: t, freeChosen: freeChosenAt, shownAt: shown,
+                                     closedAt: defaults.double(forKey: ReminderKey.closedAt),
+                                     cracked: cracked, plus: unlocked) else { return false }
+        defaults.set(PlusGate.reminderShownAt(now: t, shownAt: shown), forKey: ReminderKey.shownAt)
+        return true
+    }
+
+    /// The card was closed or opened: away for a week.
+    func closeReminder(now: Date = Date()) {
+        defaults.set(now.timeIntervalSince1970, forKey: ReminderKey.closedAt)
+        objectWillChange.send()
     }
 
     /// The plans the paywall can show, in the store's own prices.
@@ -128,6 +198,9 @@ final class UnrotPlusStore: ObservableObject {
 
     /// Ask StoreKit what is owned and write it down.
     func refresh() async {
+        #if DEBUG
+        if Self.demoMember { recompute(); return }
+        #endif
         var subscribed = false, forGood = false
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result, transaction.revocationDate == nil else { continue }
@@ -144,12 +217,19 @@ final class UnrotPlusStore: ObservableObject {
     }
 
     private func recompute() {
+        let was = active
         let now = Date().timeIntervalSince1970
         let gift = defaults.double(forKey: Key.giftUntil)
         paid = PlusGate.active(now: now, paidUntil: defaults.double(forKey: Key.paidUntil), lifetime: defaults.bool(forKey: Key.lifetime))
         active = PlusGate.active(now: now, paidUntil: defaults.double(forKey: Key.paidUntil),
                                  lifetime: defaults.bool(forKey: Key.lifetime), giftUntil: gift)
         giftUntil = gift > 0 ? Date(timeIntervalSince1970: gift) : nil
+        // A lapse arms the win-back gift (UnlureGift.armWinBack): someone who had
+        // Unlimited and let it end gets one month on us, once per install.
+        if was && !active && everHadPlus && giftUntil == nil {
+            let kind = UnlurePaywallPlacement.current(defaults: defaults).gift
+            Task { await UnlureGiftState.shared.armWinBack(kind) }
+        }
     }
 
     /// Buys a plan; true once the store says it is bought. A trial bought here gets its one reminder.
@@ -226,38 +306,54 @@ final class UnrotPlusStore: ObservableObject {
     }
 }
 
-/// The Plus page. It says what stays free before it asks for anything, because
-/// a person fighting adult content must never feel the help is behind a wall.
+/// The Unlimited page. Under the hard paywall (owner, 10 Dec) everyone here already
+/// has Unlimited — so it says what is inside, and offers Restore for a new iPhone.
 struct UnrotPlusSheet: View {
     @ObservedObject private var plus = UnrotPlusStore.shared
+    @State private var managing = false
+    @State private var restoring = false
+    @State private var restored = false
 
     var body: some View {
-        USheet(title: "u.plus.title", subtitle: plus.active ? "u.plus.owned" : "u.plus.lede", tall: true) {
-            HStack(alignment: .bottom, spacing: -14) {
-                Image("tree_cherry").resizable().scaledToFit().frame(width: 92)
-                Image("tree_maple").resizable().scaledToFit().frame(width: 128).zIndex(1)
-                Image("tree_pine").resizable().scaledToFit().frame(width: 92)
+        USheet(title: "u.plus.title", tall: true) {
+            // A member needs status and account tasks, not a second paywall. Keep one
+            // quiet mark and one status; the selling headline remains for the rare free view.
+            VStack(spacing: 8) {
+                Image("obj_key").resizable().scaledToFit().frame(width: 84, height: 84)
+                    .shadow(color: .black.opacity(0.55), radius: 8, y: 6)
+                    .background {
+                        Circle().fill(RadialGradient(colors: [UPalette.gold.opacity(0.30), .clear], center: .center,
+                                                     startRadius: 0, endRadius: 80))
+                            .frame(width: 170, height: 170)
+                    }
+                    .accessibilityHidden(true)
+                if plus.active {
+                    Text("u.plus.owned").font(.uDisplay(24, weight: .regular)).foregroundStyle(UPalette.ink)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    (Text(verbatim: BVT.plusTitleA) + Text(verbatim: BVT.plusTitleB).foregroundColor(UPalette.goldLight))
+                        .font(.uDisplay(28, weight: .regular)).foregroundStyle(UPalette.ink)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: BVT.plusFree).font(.subheadline).foregroundStyle(UPalette.dim)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity)
-            .accessibilityHidden(true)
+            .padding(.bottom, 4)
+
+            shop
 
             UCard {
                 ULabel("u.plus.with")
-                row("obj_dial", "u.plus.rules", UnrotPlusStore.selling ? "u.plus.rulesSub" : nil)
-                row("obj_heart", "u.plus.support", "u.plus.supportSub")
-                row("obj_leaf", "u.plus.soon", "u.plus.soonSub")
-            }
-            UCard {
-                ULabel("u.plus.free")
                 row("obj_shield", "u.plus.freeBlock", nil)
-                row("obj_pause", "u.plus.freeBreathe", nil)
-                row("obj_lock", "u.plus.freeLock", nil)
-                // Until iPhone has a paid limit, every app rule is free here.
-                row("obj_moon", UnrotPlusStore.selling ? "u.plus.freeRules" : "u.plus.freeRulesAll", nil)
+                row("obj_dial", "u.plus.rules", "u.plus.rulesSub")
+                row("obj_infinity", "u.plus.focus", nil)
+                row("obj_chart", "u.plus.history", nil)
+                row("obj_leaf", "u.plus.report", "u.plus.reportSub")
             }
-            shop
             legal
         }
+        .manageSubscriptionsSheet(isPresented: $managing)
         .task { await plus.load() }
     }
 
@@ -267,10 +363,32 @@ struct UnrotPlusSheet: View {
         if !UnrotPlusStore.selling {
             note("u.plus.notYet")
         } else {
-            Button("u.plus.restore") { Task { await plus.restore() } }
+            if plus.active && plus.paid {
+                UGoldButton(title: "u.plus.manage", systemImage: "creditcard", wide: true) { managing = true }
+            }
+            Button {
+                guard !restoring else { return }
+                restoring = true
+                restored = false
+                Task {
+                    await plus.restore()
+                    restoring = false
+                    restored = true
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    if restoring { ProgressView().controlSize(.small).tint(UPalette.goldLight) }
+                    Text("u.plus.restore")
+                }
                 .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
                 .frame(maxWidth: .infinity, minHeight: 44)
-            note("u.plus.note")
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(restoring)
+            .opacity(restoring ? 0.65 : 1)
+            if restored { note("u.plus.restored") }
+            note(plus.active && !plus.paid ? "u.plus.giftNote" : "u.plus.note")
         }
     }
 
@@ -300,6 +418,7 @@ struct UnrotPlusSheet: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).foregroundStyle(UPalette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let detail {
                     Text(detail).font(.caption).foregroundStyle(UPalette.dim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -308,6 +427,8 @@ struct UnrotPlusSheet: View {
             Spacer(minLength: 0)
         }
         .font(.subheadline)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -343,18 +464,27 @@ struct UnrotPlusRow: View {
 // MARK: - Plus, offered once at the end of the first run
 
 /// The offer after the seed is planted: the person's paywall arm (UnlurePaywall.swift,
-/// design/unlure-paywall-2026-12-06). Protection is already on, so nobody pays to be protected.
-/// "Continue with Free" leads to one calm screen: Free is theirs for good (design/unrot-premium-
-/// 2026-11-25, screen o_free). Only shown while `UnrotPlusStore.selling` is on.
+/// design/unlure-paywall-2026-12-06). With the hard paywall (`hard`) there is no Basic to
+/// continue with: the paywall is the last page of setup, and "open offline for a day"
+/// is the only way past it without a plan. Only shown while `UnrotPlusStore.selling` is on.
 struct UnrotPlusOffer: View {
     let minutesADay: Int
     var startOnFree = false
+    /// The hard paywall (owner, 10 Dec): no "Continue with Basic" behind the offer.
+    var hard = false
     let onDone: () -> Void
     @State private var free = false
 
     var body: some View {
         Group {
-            if free || startOnFree {
+            if hard {
+                UnlurePaywall(minutesADay: minutesADay, hard: true, onFree: {
+                    // Only reachable with no App Store connection: a day of benefit
+                    // of the doubt (UnlureGate.grantPass), then setup is done.
+                    UnlureGate.grantPass()
+                    onDone()
+                }, onDone: onDone)
+            } else if free || startOnFree {
                 ZStack {
                     UBackdrop(mood: .day)
                     ScrollView {
@@ -391,7 +521,7 @@ struct UnrotPlusOffer: View {
             .accessibilityAddTraits(.isHeader)
         UCard {
             kept("obj_hourglass", "u.plus.rules", kept: false)
-            kept("obj_leaf", "u.plus.soonSub", kept: false)
+            kept("obj_leaf", "u.plus.reportSub", kept: false)
         }
         UGoldButton(title: "u.offer.go", wide: true) { onDone() }
         if !startOnFree {
@@ -409,5 +539,189 @@ struct UnrotPlusOffer: View {
         .padding(.vertical, 5)
         .opacity(kept ? 1 : 0.62)
         .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Plus locks: the key, its sheet, the free week reminder
+
+/// Screenshots and checks only (Debug builds): `-unrot-plus-locks` makes the app behave as if Plus
+/// were on sale and off, so every key, the key sheet and the reminder can be seen in the simulator.
+enum UnlurePlusLocksDebug {
+    #if DEBUG
+    static let on = ProcessInfo.processInfo.arguments.contains("-unrot-plus-locks")
+    #else
+    static let on = false
+    #endif
+}
+
+/// The words of the locks (English only, like `PWT`; Arabic is parked).
+enum PKT {
+    static func title(_ lock: PlusGate.Lock) -> String {
+        switch lock {
+        case .focusAgain: return lang("Focus again with Unlimited", de: "Wieder Fokus mit Unlimited")
+        case .focusLonger: return lang("Longer focus is in Unlimited", de: "Längerer Fokus mit Unlimited")
+        case .focusOpen: return lang("∞ and rounds are in Unlimited", de: "∞ und Runden mit Unlimited")
+        case .focusCloses: return lang("Close more with Unlimited", de: "Mehr schließen mit Unlimited")
+        case .focusSave: return lang("Saved focus is in Unlimited", de: "Fokus speichern mit Unlimited")
+        case .history: return lang("All your history with Unlimited", de: "Dein ganzer Verlauf mit Unlimited")
+        case .recap: return lang("Your Sunday report is in Unlimited", de: "Dein Sonntagsbericht mit Unlimited")
+        }
+    }
+
+    static func line(_ lock: PlusGate.Lock) -> String {
+        switch lock {
+        case .focusAgain: return lang("Today's focus is done. Tomorrow brings another.", de: "Der Fokus für heute ist vorbei. Morgen gibt’s einen neuen.")
+        case .focusLonger, .focusOpen: return lang("Basic focus runs up to 60 minutes.", de: "Fokus in Basis läuft bis zu 60 Minuten.")
+        case .focusCloses: return lang("Basic focus closes your feeds.", de: "Fokus in Basis schließt deine Feeds.")
+        case .focusSave: return lang("One tap starts it next time.", de: "Beim nächsten Mal startet er mit einem Tipp.")
+        case .history: return lang("Basic shows this week.", de: "In Basis siehst du diese Woche.")
+        case .recap: return lang("Last week, in one look.", de: "Die letzte Woche auf einen Blick.")
+        }
+    }
+
+    static func tryFree(_ days: Int) -> String { lang("Try \(days) days", de: days == 1 ? "1 Tag testen" : "\(days) Tage testen") }
+    static let seePlus = lang("See Unlimited", de: "Unlimited ansehen")
+    static let notNow = lang("Not now", de: "Nicht jetzt")
+    static let inPlus = lang("In Unlimited", de: "Mit Unlimited")
+    static let reminderTitle = lang("Your trial", de: "Deine Testphase")
+    static func reminderSub(_ days: Int) -> String { lang("All open, \(days) days", de: (days == 1 ? "Alles offen, 1 Tag" : "Alles offen, \(days) Tage")) }
+    static let reminderSubAny = lang("All of Unlimited, while it lasts", de: "Ganz Unlimited, solange sie läuft")
+    static let reminderOpen = lang("Open", de: "Öffnen")
+    static let reminderClose = lang("Close", de: "Schließen")
+}
+
+/// The key that marks a Plus thing: the brass key object on a dark disc in a gold ring.
+struct PlusKeyBadge: View {
+    var size: CGFloat = 24
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Color(red: 0.105, green: 0.088, blue: 0.062))
+            Circle().strokeBorder(LinearGradient(colors: [UPalette.goldLight, UPalette.goldDeep], startPoint: .top, endPoint: .bottom),
+                                  lineWidth: max(1.2, size * 0.07))
+            Image("obj_key").resizable().scaledToFit().padding(size * 0.15)
+        }
+        .frame(width: size, height: size)
+        .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: PKT.inPlus))
+    }
+}
+
+/// What a tap on a key opens: the object, one title, one line, the gold button, "Not now".
+struct PlusKeySheet: View {
+    let lock: PlusGate.Lock
+    let onGo: () -> Void
+    let onNotNow: () -> Void
+    @ObservedObject private var plus = UnrotPlusStore.shared
+
+    /// The longest free trial the store offers, or 0 (then "See Plus").
+    private var trial: Int { plus.plans.filter { !$0.gift }.map(\.trialDays).max() ?? 0 }
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.090, green: 0.075, blue: 0.051).ignoresSafeArea()
+            VStack(spacing: 10) {
+                PWObject(art: "obj_key", size: 64).padding(.top, 18)
+                Text(verbatim: PKT.title(lock)).font(.uDisplay(26)).foregroundStyle(UPalette.ink)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: PKT.line(lock)).font(.subheadline).foregroundStyle(UPalette.dim)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                UGoldButtonV(title: trial > 0 ? PKT.tryFree(trial) : PKT.seePlus, action: onGo).padding(.top, 10)
+                Button(action: onNotNow) {
+                    Text(verbatim: PKT.notNow).font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.dim)
+                        .frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 22).padding(.bottom, 8)
+        }
+        .presentationDetents([.height(400)])
+        .presentationDragIndicator(.visible)
+        .preferredColorScheme(.dark)
+        .task { await plus.load() }
+    }
+}
+
+/// Hosts the key sheet and, after its gold button, the paywall (a remote one first when the build
+/// has one, else the app's own). Never attach it to Help now, Breathe, a hard moment or a block page.
+struct PlusKeyHost: ViewModifier {
+    @Binding var lock: PlusGate.Lock?
+    var minutesADay: Int = 0
+    @State private var go = false
+    @State private var paywall = false
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $lock, onDismiss: {
+                guard go else { return }
+                go = false
+                UnlureRemotePaywall.present(placement: .ruleLimit, onNative: { paywall = true }, onClosed: { _ in })
+            }) { which in
+                PlusKeySheet(lock: which, onGo: { go = true; lock = nil }, onNotNow: { lock = nil })
+            }
+            .fullScreenCover(isPresented: $paywall) {
+                UnlurePaywall(minutesADay: minutesADay, onFree: { paywall = false }, onDone: { paywall = false })
+            }
+    }
+}
+
+extension View {
+    /// The key sheet for `lock`, then the paywall.
+    func plusKey(_ lock: Binding<PlusGate.Lock?>, minutesADay: Int = 0) -> some View {
+        modifier(PlusKeyHost(lock: lock, minutesADay: minutesADay))
+    }
+}
+
+/// Today's calm reminder after "Continue with Free": at most once a week, closable, never while
+/// the glass is cracked (PlusGate.reminderShows). Nothing at all while Plus is not on sale.
+struct PlusReminderCard: View {
+    let now: Date
+    let cracked: Bool
+    var minutesADay: Int = 0
+    @ObservedObject private var plus = UnrotPlusStore.shared
+    @Environment(\.uTones) private var t
+    @State private var paywall = false
+
+    /// The longest free trial the store offers; 0 when the store was not asked yet.
+    private var trial: Int { plus.plans.filter { !$0.gift }.map(\.trialDays).max() ?? 0 }
+
+    var body: some View {
+        Group {
+            if UnrotPlusStore.locksApply && plus.reminderShows(now: now, cracked: cracked) {
+                HStack(spacing: 12) {
+                    UObjectWell(art: "obj_key", size: 40, inset: 5, corner: 11)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: PKT.reminderTitle).font(.subheadline.weight(.bold)).foregroundStyle(t.ink)
+                        Text(verbatim: trial > 0 ? PKT.reminderSub(trial) : PKT.reminderSubAny).font(.caption).foregroundStyle(t.mut)
+                    }
+                    Spacer(minLength: 0)
+                    Button {
+                        // Opened counts as closed for the week, once the paywall is gone.
+                        UnlureRemotePaywall.present(placement: .plusPage, onNative: { paywall = true },
+                                                    onClosed: { _ in withAnimation { plus.closeReminder() } })
+                    } label: {
+                        Text(verbatim: PKT.reminderOpen).font(.footnote.weight(.heavy)).foregroundStyle(UPalette.onGold)
+                            .padding(.horizontal, 16).frame(minHeight: 34)
+                            .background(UPalette.goldFill, in: Capsule())
+                    }
+                    .buttonStyle(UPressStyle())
+                    Button { withAnimation { plus.closeReminder() } } label: {
+                        Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(t.mut)
+                            .frame(width: 32, height: 32).background(Color.white.opacity(0.06), in: Circle())
+                    }
+                    .accessibilityLabel(Text(verbatim: PKT.reminderClose))
+                }
+                .padding(14)
+                .background(t.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(t.gold.opacity(0.35)) }
+                .padding(.bottom, 8)
+                .transition(.opacity)
+            }
+        }
+        .fullScreenCover(isPresented: $paywall, onDismiss: { withAnimation { plus.closeReminder() } }) {
+            UnlurePaywall(minutesADay: minutesADay, onFree: { paywall = false }, onDone: { paywall = false })
+        }
     }
 }

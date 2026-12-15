@@ -37,8 +37,8 @@ struct FirePill: View {
             .contentShape(Capsule())
         }
         .buttonStyle(UPressStyle())
-        .accessibilityLabel(Text(verbatim: fire.run == 1 ? "1 day streak" : "\(fire.run) day streak"))
-        .accessibilityHint(Text(verbatim: "Opens your streak"))
+        .accessibilityLabel(Text(verbatim: fire.run == 1 ? lang("1 day streak", de: "1 Tag in Folge") : lang("\(fire.run) day streak", de: "\(fire.run) Tage in Folge")))
+        .accessibilityHint(Text(verbatim: lang("Opens your streak", de: "Öffnet deinen Streak")))
     }
 }
 
@@ -67,7 +67,7 @@ struct UnrotStreakPage: View {
                         Image(systemName: "xmark").font(.headline).foregroundStyle(.white.opacity(0.8))
                             .frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel(Text(verbatim: "Close"))
+                    .accessibilityLabel(Text(verbatim: lang("Close", de: "Schließen")))
                     Spacer()
                     Text(verbatim: "Streak").font(.system(.headline, design: .rounded).weight(.heavy))
                     Spacer()
@@ -77,7 +77,7 @@ struct UnrotStreakPage: View {
                             .foregroundStyle(f.run > 0 ? FireLook.orange : .white.opacity(0.25))
                             .frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel(Text(verbatim: "Share"))
+                    .accessibilityLabel(Text(verbatim: lang("Share", de: "Teilen")))
                 }
                 HStack(spacing: 14) {
                     // Tapping the fire makes it jump, with the chime.
@@ -96,7 +96,7 @@ struct UnrotStreakPage: View {
                         Text(verbatim: "\(f.shown)")
                             .font(.system(size: 52, weight: .heavy, design: .rounded)).monospacedDigit()
                             .foregroundStyle(look.lit ? look.ink : FireLook.color(0x9A948D))
-                        Text(verbatim: f.run == 1 ? "day streak" : "day streak")
+                        Text(verbatim: f.run == 1 ? lang("day streak", de: "Tag in Folge") : lang("day streak", de: "Tage in Folge"))
                             .font(.system(.headline, design: .rounded).weight(.heavy))
                         Text(verbatim: tierLine(f, look)).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.62))
                     }
@@ -104,8 +104,8 @@ struct UnrotStreakPage: View {
                 .accessibilityElement(children: .combine)
                 card {
                     Picker(selection: $year) {
-                        Text(verbatim: "Month").tag(false)
-                        Text(verbatim: "Year").tag(true)
+                        Text(verbatim: lang("Month", de: "Monat")).tag(false)
+                        Text(verbatim: lang("Year", de: "Jahr")).tag(true)
                     } label: { EmptyView() }
                     .pickerStyle(.segmented)
                     if year { YearDots(fire: f) } else { MonthCalendar(fire: f) }
@@ -113,22 +113,22 @@ struct UnrotStreakPage: View {
                 card {
                     let goal = StreakFire.nextCelebration(after: f.run)
                     HStack {
-                        Text(verbatim: "Streak goal: ").foregroundColor(.white.opacity(0.8))
-                        + Text(verbatim: "\(goal) days").bold()
-                        + Text(verbatim: " · \(goal - f.run) to go").foregroundColor(.white.opacity(0.62))
+                        Text(verbatim: lang("Streak goal: ", de: "Streak-Ziel: ")).foregroundColor(.white.opacity(0.8))
+                        + Text(verbatim: lang("\(goal) days", de: "\(goal) Tage")).bold()
+                        + Text(verbatim: lang(" · \(goal - f.run) to go", de: " · noch \(goal - f.run)")).foregroundColor(.white.opacity(0.62))
                     }
                     .font(.subheadline)
                     FireBar(value: Double(f.run) / Double(max(goal, 1)))
                 }
                 HStack(spacing: 10) {
                     // A slip now: a zalla (only the day restarts) when ready, else the streak restarts.
-                    box(look: .rest, big: f.daysToRest.map { "\($0)" } ?? "✓", small: "one-slip grace",
-                        note: f.daysToRest == nil ? "ready" : "days until it’s back")
-                    box(look: .tier(StreakFire.tier(max(1, f.longest))), big: "\(f.longest)", small: "longest", note: "\(f.total) clean days")
+                    box(look: .rest, big: f.daysToRest.map { "\($0)" } ?? "✓", small: lang("one-slip grace", de: "Schonfrist"),
+                        note: f.daysToRest == nil ? lang("ready", de: "bereit") : lang("days until it’s back", de: "Tage, bis sie wieder da ist"))
+                    box(look: .tier(StreakFire.tier(max(1, f.longest))), big: "\(f.longest)", small: lang("longest", de: "längster"), note: lang("\(f.total) clean days", de: "\(f.total) saubere Tage"))
                 }
-                Text(verbatim: "Fires").font(.system(.title3, design: .rounded).weight(.heavy)).padding(.top, 6)
+                Text(verbatim: lang("Fires", de: "Feuer")).font(.system(.title3, design: .rounded).weight(.heavy)).padding(.top, 6)
                 FireLadder(run: f.run)
-                Text(verbatim: "One slip restarts only that day. A second within \(StreakFire.slipWindow) days restarts the streak.")
+                Text(verbatim: lang("One slip restarts only that day. A second within \(StreakFire.slipWindow) days restarts the streak.", de: "Ein Ausrutscher startet nur diesen Tag neu. Ein zweiter innerhalb von \(StreakFire.slipWindow) Tagen startet den Streak neu."))
                     .font(.footnote).foregroundStyle(.white.opacity(0.55)).padding(.top, 4)
                 FireSettingsRows(fire: f, dayEndHour: store.dayEndHour).padding(.top, 10).id("settings")
             }
@@ -145,13 +145,13 @@ struct UnrotStreakPage: View {
 
     private func tierLine(_ f: StreakFire.Read, _ look: FireLook) -> String {
         switch look {
-        case .rest: return "One slip: today starts over, your streak stays"
-        case .out: return "A second slip: your streak starts over"
+        case .rest: return lang("One slip: today starts over, your streak stays", de: "Ein Ausrutscher: Heute beginnt neu, dein Streak bleibt")
+        case .out: return lang("A second slip: your streak starts over", de: "Ein zweiter Ausrutscher: Dein Streak beginnt neu")
         case .tier(let t):
-            if t == .unlit { return "Your fire lights after one clean day" }
-            if let n = StreakFire.next(after: f.run) { return "\(t.name) · next: \(n.tier.name) in \(n.days) \(n.days == 1 ? "day" : "days")" }
+            if t == .unlit { return lang("Your fire lights after one clean day", de: "Dein Feuer brennt nach einem sauberen Tag") }
+            if let n = StreakFire.next(after: f.run) { return lang("\(t.name) · next: \(n.tier.name) in \(n.days) \(n.days == 1 ? "day" : "days")", de: "\(t.name) · als Nächstes: \(n.tier.name) in \(n.days) \(n.days == 1 ? "Tag" : "Tagen")") }
             let rings = f.rings
-            return "\(t.name)\(rings > 1 ? " · \(rings) rings" : "") · next ring in \(StreakFire.daysToRing(f.run)) days"
+            return lang("\(t.name)\(rings > 1 ? " · \(rings) rings" : "") · next ring in \(StreakFire.daysToRing(f.run)) days", de: "\(t.name)\(rings > 1 ? " · \(rings) Ringe" : "") · nächster Ring in \(StreakFire.daysToRing(f.run)) Tagen")
         }
     }
 
@@ -214,11 +214,11 @@ struct MonthCalendar: View {
                 Text(verbatim: first.formatted(.dateTime.month(.wide))).font(.subheadline.weight(.bold))
                 Spacer()
                 let lit = (0..<count).filter { fire.cleanDays.contains(firstDay + $0) }.count
-                Text(verbatim: "\(lit) days").font(.subheadline).foregroundStyle(.white.opacity(0.55))
+                Text(verbatim: lang("\(lit) days", de: "\(lit) Tage")).font(.subheadline).foregroundStyle(.white.opacity(0.55))
             }
             LazyVGrid(columns: cols, spacing: 6) {
                 ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { i in
-                    Text(verbatim: ["M", "T", "W", "T", "F", "S", "S"][i]).font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.5))
+                    Text(verbatim: (AppLanguage.german ? ["M", "D", "M", "D", "F", "S", "S"] : ["M", "T", "W", "T", "F", "S", "S"])[i]).font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.5))
                 }
                 ForEach(cells.indices, id: \.self) { i in
                     cell(cells[i], column: i % 7)
@@ -226,7 +226,7 @@ struct MonthCalendar: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "This month: \((0..<count).filter { fire.cleanDays.contains(firstDay + $0) }.count) clean days"))
+        .accessibilityLabel(Text(verbatim: lang("This month: \((0..<count).filter { fire.cleanDays.contains(firstDay + $0) }.count) clean days", de: "Diesen Monat: \((0..<count).filter { fire.cleanDays.contains(firstDay + $0) }.count) saubere Tage")))
     }
 
     @ViewBuilder private func cell(_ day: Int?, column: Int) -> some View {
@@ -283,7 +283,7 @@ struct YearDots: View {
             HStack {
                 Text(verbatim: "\(y)").font(.subheadline.weight(.bold))
                 Spacer()
-                Text(verbatim: "\(fire.total) clean days").font(.subheadline).foregroundStyle(.white.opacity(0.55))
+                Text(verbatim: lang("\(fire.total) clean days", de: "\(fire.total) saubere Tage")).font(.subheadline).foregroundStyle(.white.opacity(0.55))
             }
             ForEach(0..<12, id: \.self) { m in
                 let first = cal.date(from: DateComponents(year: y, month: m + 1, day: 1)) ?? todayDate
@@ -301,7 +301,7 @@ struct YearDots: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "This year: \(fire.total) clean days"))
+        .accessibilityLabel(Text(verbatim: lang("This year: \(fire.total) clean days", de: "Dieses Jahr: \(fire.total) saubere Tage")))
     }
 
     private func color(_ day: Int?) -> Color {
@@ -328,7 +328,7 @@ struct FireLadder: View {
                     Text(verbatim: "\(t.startDay)").font(.system(.headline, design: .rounded).weight(.heavy)).frame(width: 44, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: t.name).font(.subheadline.weight(.semibold))
-                        Text(verbatim: here ? "You're here" : reached ? "Reached" : "\(t.startDay - run) days to go")
+                        Text(verbatim: here ? lang("You're here", de: "Du bist hier") : reached ? lang("Reached", de: "Erreicht") : lang("\(t.startDay - run) days to go", de: "noch \(t.startDay - run) Tage"))
                             .font(.caption).foregroundStyle(.white.opacity(0.55))
                     }
                     Spacer()
@@ -342,7 +342,7 @@ struct FireLadder: View {
             }
             HStack {
                 Text(verbatim: "∞").font(.headline.weight(.heavy)).frame(width: 28)
-                Text(verbatim: "A gold ring every year after").font(.subheadline.weight(.semibold))
+                Text(verbatim: lang("A gold ring every year after", de: "Danach jedes Jahr ein goldener Ring")).font(.subheadline.weight(.semibold))
                 Spacer()
             }
             .padding(.horizontal, 10).padding(.vertical, 10)
@@ -398,14 +398,14 @@ struct UnrotFireMomentView: View {
                         .background { if celebrate && !reduceMotion { FireRays(color: look.ink) } }
                         .padding(.bottom, 8)
                     roll(from: run - 1, to: run, color: look.ink)
-                    Text(verbatim: comeback ? "day comeback!" : "day streak!")
+                    Text(verbatim: comeback ? lang("day comeback!", de: run == 1 ? "Tag zurück auf Kurs!" : "Tage zurück auf Kurs!") : lang("day streak!", de: run == 1 ? "Tag in Folge!" : "Tage in Folge!"))
                         .font(.system(.title2, design: .rounded).weight(.heavy)).foregroundStyle(look.ink)
                     Text(verbatim: line(run: run, tier: tier, newTier: newTier, comeback: comeback, longest: longest))
                         .font(.subheadline).foregroundStyle(.white.opacity(0.65)).multilineTextAlignment(.center)
                         .padding(.top, 6).padding(.horizontal, 24)
                     if comeback && longest > run {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(verbatim: "Beat your best: \(longest) days · \(longest - run) to go").font(.subheadline)
+                            Text(verbatim: lang("Beat your best: \(longest) days · \(longest - run) to go", de: "Schlag deinen Rekord: \(longest) Tage · noch \(longest - run)")).font(.subheadline)
                             FireBar(value: Double(run) / Double(longest))
                         }
                         .padding(14).overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.white.opacity(0.12), lineWidth: 2))
@@ -415,14 +415,14 @@ struct UnrotFireMomentView: View {
                     Spacer()
                     if celebrate {
                         FireShareButton(run: run) {
-                            Text(verbatim: "SHARE").fireButtonLabel()
+                            Text(verbatim: lang("SHARE", de: "TEILEN")).fireButtonLabel()
                         }
                         .buttonStyle(FireButtonStyle(fill: tier == .gold ? FireLook.gold : FireLook.orange,
                                                      edge: tier == .gold ? FireLook.color(0xC48D10) : FireLook.orangeDeep,
                                                      ink: tier == .gold ? FireLook.color(0x3A2400) : .white))
                         .padding(.horizontal, 18).padding(.bottom, 10)
                     }
-                    Button(action: onClose) { Text(verbatim: "CONTINUE").fireButtonLabel() }
+                    Button(action: onClose) { Text(verbatim: lang("CONTINUE", de: "WEITER")).fireButtonLabel() }
                         .buttonStyle(FireButtonStyle(fill: celebrate ? Color.white.opacity(0.12) : FireLook.orange,
                                                      edge: celebrate ? Color.white.opacity(0.05) : FireLook.orangeDeep, ink: .white))
                         .padding(.horizontal, 18).padding(.bottom, 18)
@@ -433,38 +433,38 @@ struct UnrotFireMomentView: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 30)
                 FireView(look: .rest, size: 140).scaleEffect(bounce ? 1 : 0.85)
-                Text(verbatim: "Day restarted").font(.system(size: 44, weight: .heavy, design: .rounded)).foregroundStyle(FireLook.ice)
-                Text(verbatim: "One slip yesterday. It doesn’t undo your \(run) days.")
+                Text(verbatim: lang("Day restarted", de: "Tag neu gestartet")).font(.system(size: 44, weight: .heavy, design: .rounded)).foregroundStyle(FireLook.ice)
+                Text(verbatim: lang("One slip yesterday. It doesn’t undo your \(run) days.", de: "Gestern ein Ausrutscher. Deine \(run) Tage bleiben trotzdem."))
                     .font(.subheadline).foregroundStyle(.white.opacity(0.65)).multilineTextAlignment(.center).padding(.horizontal, 28).padding(.top, 6)
                 HStack(spacing: 10) {
-                    pairBox("\(run)", "still safe")
-                    pairBox("\(held)", "days to stay clean")
+                    pairBox("\(run)", lang("still safe", de: "weiter sicher"))
+                    pairBox("\(held)", lang("days to stay clean", de: "Tage sauber bleiben"))
                 }
                 .padding(.horizontal, 22).padding(.top, 18)
                 WeekMarks(fire: fire, popped: popped).padding(.horizontal, 22).padding(.top, 14)
                 Spacer()
-                Button(action: onBreathe) { Text(verbatim: "BREATHE, THEN START AGAIN").fireButtonLabel() }
+                Button(action: onBreathe) { Text(verbatim: lang("BREATHE, THEN START AGAIN", de: "ATMEN, DANN NEU STARTEN")).fireButtonLabel() }
                     .buttonStyle(FireButtonStyle(fill: FireLook.ice, edge: FireLook.iceDeep, ink: .white))
                     .padding(.horizontal, 18).padding(.bottom, 10)
-                Button(action: onClose) { Text(verbatim: "Not now").font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.7)).frame(minHeight: 44) }
+                Button(action: onClose) { Text(verbatim: lang("Not now", de: "Nicht jetzt")).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.7)).frame(minHeight: 44) }
                     .padding(.bottom, 8)
             }
         case .out(let longest, let total):
             VStack(spacing: 0) {
                 Spacer(minLength: 30)
                 FireView(look: .out, size: 130, live: false)
-                Text(verbatim: "Your streak starts over").font(.system(size: 40, weight: .heavy, design: .rounded))
+                Text(verbatim: lang("Your streak starts over", de: "Dein Streak beginnt neu")).font(.system(size: 40, weight: .heavy, design: .rounded))
                     .foregroundStyle(FireLook.color(0xC9C3BC)).multilineTextAlignment(.center).padding(.horizontal, 20)
-                Text(verbatim: "A second slip within \(StreakFire.slipWindow) days is the habit, not one slip. Your record stays.")
+                Text(verbatim: lang("A second slip within \(StreakFire.slipWindow) days is the habit, not one slip. Your record stays.", de: "Ein zweiter Ausrutscher innerhalb von \(StreakFire.slipWindow) Tagen ist die Gewohnheit, nicht nur ein Ausrutscher. Dein Rekord bleibt."))
                     .font(.subheadline).foregroundStyle(.white.opacity(0.65)).multilineTextAlignment(.center).padding(.horizontal, 28).padding(.top, 6)
                 HStack(spacing: 10) {
-                    pairBox("\(longest)", "longest streak")
-                    pairBox("\(total)", "clean days")
+                    pairBox("\(longest)", lang("longest streak", de: "längster Streak"))
+                    pairBox("\(total)", lang("clean days", de: "saubere Tage"))
                 }
                 .padding(.horizontal, 22).padding(.top, 18)
                 WeekMarks(fire: fire, popped: popped).padding(.horizontal, 22).padding(.top, 14)
                 Spacer()
-                Button(action: onClose) { Text(verbatim: "START AGAIN TODAY").fireButtonLabel() }
+                Button(action: onClose) { Text(verbatim: lang("START AGAIN TODAY", de: "HEUTE NEU STARTEN")).fireButtonLabel() }
                     .buttonStyle(FireButtonStyle(fill: FireLook.orange, edge: FireLook.orangeDeep, ink: .white))
                     .padding(.horizontal, 18).padding(.bottom, 18)
             }
@@ -472,10 +472,10 @@ struct UnrotFireMomentView: View {
     }
 
     private func line(run: Int, tier: StreakFire.Tier, newTier: Bool, comeback: Bool, longest: Int) -> String {
-        if newTier { return tier == .crown ? "A full year. Your fire wears a crown." : "Your fire turned \(tier.name.lowercased().replacingOccurrences(of: " fire", with: ""))." }
-        if comeback { return "Coming back counts." }
-        if run == 1 { return "Yesterday stayed clean. Your fire is lit." }
-        return "Yesterday stayed clean. Your fire grew."
+        if newTier { return tier == .crown ? lang("A full year. Your fire wears a crown.", de: "Ein ganzes Jahr. Dein Feuer trägt eine Krone.") : lang("Your fire turned \(tier.name.lowercased().replacingOccurrences(of: " fire", with: "")).", de: "Neue Stufe für dein Feuer: \(tier.name).") }
+        if comeback { return lang("Coming back counts.", de: "Zurückkommen zählt.") }
+        if run == 1 { return lang("Yesterday stayed clean. Your fire is lit.", de: "Gestern blieb sauber. Dein Feuer brennt.") }
+        return lang("Yesterday stayed clean. Your fire grew.", de: "Gestern blieb sauber. Dein Feuer ist gewachsen.")
     }
 
     /// The number rolls from yesterday's count to today's.
@@ -524,7 +524,7 @@ struct WeekMarks: View {
         .padding(.vertical, 12).padding(.horizontal, 6)
         .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.white.opacity(0.12), lineWidth: 2))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "The last seven days"))
+        .accessibilityLabel(Text(verbatim: lang("The last seven days", de: "Die letzten sieben Tage")))
     }
 
     @ViewBuilder private func mark(_ day: Int) -> some View {

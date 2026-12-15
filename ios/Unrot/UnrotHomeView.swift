@@ -36,6 +36,9 @@ struct UnrotHomeView: View {
     /// The full tree at 6 pm (or a great tree): the full-screen celebration, once.
     @State private var celebrate: FullTreeMoment?
     @State private var visible = false
+    /// Plus locks: the recap card's key (PlusGate .weeklyRecap).
+    @ObservedObject private var plus = UnrotPlusStore.shared
+    @State private var keyLock: PlusGate.Lock?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let ticker = Timer.publish(every: 20, on: .main, in: .common).autoconnect()
 
@@ -51,26 +54,32 @@ struct UnrotHomeView: View {
     private let green = Color(red: 0.561, green: 0.827, blue: 0.604)
     /// A protection switch is still off: one slim line says so, with Fix.
     private var gap: UnrotShieldFacts.Pane? { cracked ? nil : shield.nextOpen }
+    /// Adult blocking has a gap: the title says so before anything about the tree (fixes, 14 Dec).
+    private var notProtected: Bool { gap != nil && glass.look != .broken && !forest.todayDry }
     /// The text is at an accessibility size: the title goes above the jar instead of over it.
     private var stacked: Bool { typeSize.isAccessibilitySize }
-    /// Help now, Had a hard moment and the tab bar, from the bottom of the safe area.
-    static let bottomChrome: CGFloat = 186
+    /// The tab bar with its lifebuoy, from the bottom of the safe area.
+    static let bottomChrome: CGFloat = 100
 
     var body: some View {
         GeometryReader { geo in
         ScrollViewReader { scroller in
         ScrollView {
             VStack(spacing: 0) {
-                header.id("today-top")
+                header(compact: stacked || geo.size.width < 390).id("today-top")
                 // A gift after "Continue with Free", or a no-card month's last day (UnlureGift.swift).
                 UnlureGiftCard(now: now)
+                // "Your free week": only while Plus is on sale and off, never while cracked; at the
+                // top, away from Help now.
+                PlusReminderCard(now: now, cracked: cracked, minutesADay: store.answers.beforeMinutes)
                 if stacked { stackedRoom(width: geo.size.width) } else { room(jar: jarSize(geo.size)) }
-                growLine.tourSpot(.next)
+                // While cracked: nothing is lost. Otherwise the day is the arc round the jar.
+                if cracked { growLine.tourSpot(.next) }
                 if seedPillShown { seedPill.padding(.top, 4) }
                 else if !cracked && !forest.todayDry { tomorrowLine }
                 if let goal = unlockGoal { CPUnlockStrip(goal: goal, onOpen: onProgress).padding(.top, 8) }
                 if firstDaysShown { firstDays.padding(.top, 10) }
-                if let gap { fixLine(gap).padding(.top, 10) }
+                if gap != nil { closeDoors.padding(.top, 10) }
                 tools.padding(.top, 16).tourSpot(.tools)
                 todaysThree.padding(.top, 12)
                 returnLine
@@ -78,9 +87,11 @@ struct UnrotHomeView: View {
                 if !cracked && store.eveningDue(now: now) { eveningCard.padding(.top, 10) }
                 if store.focusActive { focusLine.padding(.top, 12) }
                 if let recap = store.pendingRecap(now: now) { recapCard(recap).padding(.top, 10) }
+                // A line from a book, one a day: the book's own words, and who wrote them.
+                if !cracked { TodayBookLine(now: now).padding(.top, 10) }
             }
             .padding(.horizontal, 18)
-            .padding(.bottom, 200)
+            .padding(.bottom, 110)
             .frame(maxWidth: sizeClass == .regular ? 560 : .infinity)
             .frame(maxWidth: .infinity)
         }
@@ -118,6 +129,7 @@ struct UnrotHomeView: View {
             if !isHeld { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { checkStage() } }
         }
         .sheet(isPresented: $seedSheet) { UnrotSeedBoxSheet(store: store, now: now) }
+        .plusKey($keyLock, minutesADay: store.answers.beforeMinutes)
         .sheet(isPresented: $editingReason) { ReasonEditor(store: store) }
         .fullScreenCover(item: $celebrate) { moment in
             UnrotFullTreeView(moment: moment) { celebrate = nil }
@@ -166,45 +178,73 @@ struct UnrotHomeView: View {
 
     // MARK: - Header
 
-    /// The date, and one status word for protection. The words "Adult sites can open" belong to the
-    /// Fix line alone, so here a gap reads "Not fully protected".
-    private var header: some View {
-        // At accessibility sizes the status goes under the date, so neither is cut short.
-        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                             : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
-        return layout {
-            Text(verbatim: now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(.subheadline.weight(.medium)).foregroundStyle(t.mut).lineLimit(stacked ? 2 : 1).minimumScaleFactor(0.8)
-                .accessibilityAddTraits(.isHeader)
-            if !stacked { Spacer(minLength: 6) }
-            // The streak fire (StreakFire): always shown, from day one.
-            FirePill(fire: store.streakFire(now: now), action: onFire)
-            Button(action: onShield) {
-                HStack(spacing: 7) {
-                    // The three switches as a tiny ring (n/3), as Protect draws them large.
-                    PaneRing(closed: shield.countedClosed,
-                             next: shield.nextOpen.flatMap { UnrotShieldFacts.counted.firstIndex(of: $0) },
-                             checked: shield.checked, size: 18, line: 2.6) { EmptyView() }
-                        .accessibilityHidden(true)
-                    Group {
-                        if !shield.checked { Text("u.chip.checking") }
-                        else if shield.nextOpen == nil { Text("u.td.status.on") }
-                        else { Text("u.td.status.gap") }
+    /// The date, streak and protection state. Narrow phones put the date on its own line;
+    /// accessibility sizes stack every chip instead of squeezing or clipping German and Arabic.
+    private func header(compact: Bool) -> some View {
+        Group {
+            if compact {
+                VStack(alignment: .leading, spacing: 8) {
+                    dateLabel
+                    if stacked {
+                        VStack(alignment: .leading, spacing: 8) {
+                            FirePill(fire: store.streakFire(now: now), action: onFire)
+                            shieldButton
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            FirePill(fire: store.streakFire(now: now), action: onFire)
+                            Spacer(minLength: 4)
+                            shieldButton
+                        }
                     }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(shield.checked && shield.nextOpen == nil ? t.gold : t.ink).lineLimit(stacked ? 2 : 1)
                 }
-                .padding(.horizontal, 12).frame(minHeight: 34)
-                .background(Color.white.opacity(0.07), in: Capsule())
-                .contentShape(Capsule())
+            } else {
+                HStack(spacing: 8) {
+                    dateLabel
+                    Spacer(minLength: 6)
+                    FirePill(fire: store.streakFire(now: now), action: onFire)
+                    shieldButton
+                }
             }
-            .buttonStyle(UPressStyle())
-            .accessibilityValue(shield.checked ? Text("u.td.shieldA11y \(shield.closedCount) \(UnrotShieldFacts.counted.count)") : Text(verbatim: ""))
-            .accessibilityHint(Text("u.td.status.hint"))
         }
-        .frame(minHeight: 52)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         .padding(.top, 4)
         .zIndex(1)
+    }
+
+    private var dateLabel: some View {
+        Text(verbatim: now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+            .font(.subheadline.weight(.medium)).foregroundStyle(t.mut)
+            .lineLimit(stacked ? 2 : 1).minimumScaleFactor(0.8)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// The words "Adult sites can open" belong to the Fix line alone; this chip stays a short status.
+    private var shieldButton: some View {
+        Button(action: onShield) {
+            HStack(spacing: 7) {
+                PaneRing(closed: shield.countedClosed,
+                         next: shield.nextOpen.flatMap { UnrotShieldFacts.counted.firstIndex(of: $0) },
+                         checked: shield.checked, size: 18, line: 2.6) { EmptyView() }
+                    .accessibilityHidden(true)
+                Group {
+                    if !shield.checked { Text("u.chip.checking") }
+                    else if shield.nextOpen == nil { Text("u.td.status.on") }
+                    else if cracked { Text("u.td.status.gap") }
+                    else { Text(lang("\(shield.closedCount) of \(UnrotShieldFacts.counted.count) on",
+                                     de: "\(shield.closedCount) von \(UnrotShieldFacts.counted.count) an")) }
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(shield.checked && (shield.nextOpen == nil || !cracked) ? t.gold : t.ink)
+                .lineLimit(stacked ? 2 : 1)
+            }
+            .padding(.horizontal, 12).frame(minHeight: 34)
+            .background(Color.white.opacity(0.07), in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(UPressStyle())
+        .accessibilityValue(shield.checked ? Text("u.td.shieldA11y \(shield.closedCount) \(UnrotShieldFacts.counted.count)") : Text(verbatim: ""))
+        .accessibilityHint(Text("u.td.status.hint"))
     }
 
     // MARK: - The room: title, jar, ledge
@@ -212,24 +252,29 @@ struct UnrotHomeView: View {
     /// How large the jar can be so the first screen ends above Help now.
     private func jarSize(_ size: CGSize) -> CGFloat {
         // header, title, day line, seed pill or tomorrow, the first-days card, the Fix line, tools, help
-        let fixed: CGFloat = 56 + 112 + (cracked ? 96 : 44) + (seedPillShown ? 50 : 32)
-            + (firstDaysShown ? 144 : 0) + (gap != nil ? 88 : 0) + (unlockGoal != nil ? 62 : 0) + 96 + Self.bottomChrome
-        let fit = (size.height - fixed) / 0.775
+        let fixed: CGFloat = 56 + (size.width < 390 ? 42 : 0) + 112 + (cracked ? 96 : 8) + (seedPillShown ? 50 : 32)
+            + (firstDaysShown ? 84 : 0) + (gap != nil ? 88 : 0) + (unlockGoal != nil ? 62 : 0) + 96 + Self.bottomChrome
+        let fit = (size.height - fixed) / Self.ledgeAt
         let wide = min(size.width, sizeClass == .regular ? 560 : size.width) * 1.04
         let floor: CGFloat = size.height < 700 ? 150 : 200
         return max(floor, min(fit, wide, 440))
     }
 
+    /// The glass inside the day arc's box (the mockup's 7% inset), and where its foot stands.
+    static let glassInArc: CGFloat = 0.86
+    static let ledgeAt: CGFloat = (1 - glassInArc) / 2 + 0.885 * glassInArc
+
     private func room(jar: CGFloat) -> some View {
-        let jarTop = 84 - jar * 0.11
-        let ledgeY = jarTop + jar * 0.885
+        // The arc's box starts under the title and its line; the glass stands inside it.
+        let jarTop: CGFloat = cracked ? 84 - jar * 0.11 : 86
+        let ledgeY = jarTop + jar * (cracked ? 0.885 : Self.ledgeAt)
         return ZStack(alignment: .top) {
             Ledge(night: night)
                 .frame(height: 90)
                 .padding(.horizontal, -18)
                 .offset(y: ledgeY)
                 .allowsHitTesting(false)
-            jarButton(jar).offset(y: jarTop)
+            arcJar(jar).offset(y: jarTop)
             // The title sits over the jar's top: past xxLarge it would run into the jar, so it stops
             // growing there (larger sizes use the stacked layout instead).
             count.allowsHitTesting(false).dynamicTypeSize(...DynamicTypeSize.xxLarge).tourSpot(.number)
@@ -249,13 +294,26 @@ struct UnrotHomeView: View {
     private func stackedRoom(width: CGFloat) -> some View {
         VStack(spacing: 8) {
             count.tourSpot(.number)
-            jarButton(min(width * 0.72, 300))
+            arcJar(min(width * 0.8, 330))
             HStack(spacing: 8) {
                 if let plaque { plaqueView(plaque) } else if flash != nil { flashPlaque }
             }
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 6)
+    }
+
+    /// The jar inside the day arc; while cracked, the jar alone at full size (no clock runs then).
+    @ViewBuilder private func arcJar(_ box: CGFloat) -> some View {
+        if cracked {
+            jarButton(box)
+        } else {
+            ZStack {
+                dayArc(box)
+                jarButton(box * Self.glassInArc)
+            }
+            .frame(width: box, height: box)
+        }
     }
 
     private func jarButton(_ jar: CGFloat) -> some View {
@@ -335,7 +393,7 @@ struct UnrotHomeView: View {
         } else {
             VStack(spacing: 3) {
                 titleText
-                    .font(.uDisplay(46, weight: .light)).foregroundStyle(t.ink)
+                    .font(.uDisplay(46, weight: .light)).foregroundStyle(notProtected ? amber : t.ink)
                     .multilineTextAlignment(.center)
                     .lineLimit(stacked ? 3 : 1).minimumScaleFactor(stacked ? 1 : 0.6)
                 subText
@@ -350,6 +408,7 @@ struct UnrotHomeView: View {
     }
 
     private var titleText: Text {
+        if notProtected { return Text("u.td.np") }
         if forest.todayDry { return Text("u.tree.title.rest") }
         if stage <= 0 { return Text("u.tree.title.seed") }
         if stage >= TreeRuns.lastStage { return Text("u.tree.title.full") }
@@ -359,6 +418,9 @@ struct UnrotHomeView: View {
     /// One line: "Sprouts at 9 am · planted at midnight", "Young lemon tree · full at 6 pm",
     /// "Lemon tree · planted in 3 h 30", "A new seed at midnight".
     private var subText: Text {
+        if notProtected {
+            return Text("u.td.np.sub \(shield.closedCount) \(UnrotShieldFacts.counted.count)")
+        }
         let end = Text(uKey("u.tree.end.", store.dayEndHour))
         if forest.todayDry { return Text("u.tree.sub.rest \(end)") }
         if stage <= 0 {
@@ -390,14 +452,23 @@ struct UnrotHomeView: View {
         }
     }
 
-    /// Where now sits on the day line: seed to full tree on three quarters, then on to the day's end.
-    private var dayLinePart: Double {
-        let fullAt = Double(TreeRuns.stageHour(TreeRuns.lastStage) * 60)
-        let part = TreeRuns.dayPart(minute: store.clockMinute(now), dayEndHour: store.dayEndHour)
-        guard part >= 1 else { return 0.75 * part }
-        let toEnd = Double(store.minutesToDayEnd(now))
-        let span = Double(24 * 60 + store.dayEndHour * 60) - fullAt
-        return min(1, 0.75 + 0.25 * max(0, (span - toEnd) / span))
+    /// Where now sits on the day arc, 0 at 6 am to 1 at the day's end (midnight unless the person
+    /// moved it). Before 6 am the light waits at the start; after the end it rests at the end.
+    private var arcPart: Double {
+        let end = store.dayEndHour * 60
+        var minute = store.clockMinute(now)
+        if minute < end { minute += 24 * 60 }
+        let start = Self.arcStartHour * 60, last = 24 * 60 + end
+        return max(0, min(1, Double(minute - start) / Double(last - start)))
+    }
+
+    /// The hour the day arc starts.
+    static let arcStartHour = 6
+
+    /// Where an hour of the clock sits on the arc (hours after midnight count on: 1 am is 25).
+    private func arcPart(hour: Int) -> Double {
+        let last = 24 + store.dayEndHour
+        return Double(hour - Self.arcStartHour) / Double(last - Self.arcStartHour)
     }
 
     /// Clean time counts from the moment Unrot was set up (never from that day's midnight), or
@@ -420,7 +491,7 @@ struct UnrotHomeView: View {
 
     // MARK: - The day line
 
-    /// The day line, or while cracked: nothing is lost.
+    /// While cracked: nothing is lost (the day arc rests until the glass is sealed).
     @ViewBuilder private var growLine: some View {
         if cracked {
             Button { onTool(.breathe) } label: {
@@ -444,54 +515,34 @@ struct UnrotHomeView: View {
             }
             .buttonStyle(UPressStyle())
             .padding(.top, 4).padding(.bottom, 4)
-        } else {
-            Button(action: onProgress) {
-                dayLine
-                    .frame(maxWidth: .infinity, minHeight: 30)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.bottom, 4)
-            .accessibilityLabel(subText)
         }
     }
 
-    /// The day itself: dots at 9 am, 1 pm, 6 pm and the day's end, and a bright mark for now.
-    private var dayLine: some View {
-        let fullAt = Double(TreeRuns.stageHour(TreeRuns.lastStage))
-        let marks: [(Double, Text)] = [
-            (0.75 * Double(TreeRuns.stageHour(1)) / fullAt, Text(verbatim: hourText(TreeRuns.stageHour(1)))),
-            (0.75 * Double(TreeRuns.stageHour(3)) / fullAt, Text(verbatim: hourText(TreeRuns.stageHour(3)))),
-            (0.75, Text(verbatim: hourText(TreeRuns.stageHour(TreeRuns.lastStage)))),
-            (1, Text(uKey("u.tree.end.", store.dayEndHour)))]
-        let part = forest.todayDry ? 0 : dayLinePart
-        return GeometryReader { geo in
-            let w = geo.size.width - 16
-            ZStack(alignment: .topLeading) {
-                Capsule().fill(Color.white.opacity(0.10)).frame(width: w, height: 3).offset(x: 8, y: 5)
-                Capsule().fill(LinearGradient(colors: [t.goldBot, t.gold], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(3, w * part), height: 3).offset(x: 8, y: 5)
-                ForEach(0..<marks.count, id: \.self) { i in
-                    let x = 8 + w * marks[i].0
-                    let passed = part >= marks[i].0
-                    Circle().fill(passed ? t.gold : Color.white.opacity(0.28)).frame(width: 7, height: 7)
-                        .offset(x: x - 3.5, y: 3)
-                    marks[i].1.font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(passed ? t.ink : t.mut).fixedSize()
-                        .frame(width: 70, alignment: i == marks.count - 1 ? .trailing : .center)
-                        .offset(x: i == marks.count - 1 ? x - 66 : x - 35, y: 15)
-                }
-                if !forest.todayDry {
-                    Circle().fill(RadialGradient(colors: [Color(red: 1, green: 0.93, blue: 0.75), t.gold.opacity(0.0)],
-                                                 center: .center, startRadius: 0, endRadius: 9))
-                        .frame(width: 18, height: 18).offset(x: 8 + w * part - 9, y: -2.5)
-                    Circle().fill(Color(red: 1, green: 0.96, blue: 0.86)).frame(width: 7, height: 7)
-                        .offset(x: 8 + w * part - 3.5, y: 3)
-                }
+    /// The day as an arc round the jar: 270°, open at the bottom, from 6 am (bottom left) over the
+    /// top to the day's end (bottom right). Gold up to now, a soft light at now, a tick each hour,
+    /// a bigger one every 6 hours, and small gold dots where the tree sprouts, grows young and is full.
+    private func dayArc(_ box: CGFloat) -> some View {
+        let stages = [1, 3, TreeRuns.lastStage].map { arcPart(hour: TreeRuns.stageHour($0)) }
+        return DayArc(part: forest.todayDry ? 0 : arcPart, showNow: !forest.todayDry,
+                      hours: 24 + store.dayEndHour - Self.arcStartHour, firstHour: Self.arcStartHour,
+                      stages: stages, tones: t)
+            .frame(width: box, height: box)
+            .overlay(alignment: .bottomLeading) {
+                Text(verbatim: hourText(Self.arcStartHour)).font(.system(size: 11, weight: .semibold)).foregroundStyle(t.mut)
+                    .fixedSize().offset(x: box * 0.12, y: -box * 0.075)
             }
-        }
-        .frame(height: 30)
-        .environment(\.layoutDirection, .leftToRight)
+            .overlay(alignment: .bottomTrailing) {
+                Text(uKey("u.tree.end.", store.dayEndHour)).font(.system(size: 11, weight: .semibold)).foregroundStyle(t.mut)
+                    .fixedSize().offset(x: -box * 0.10, y: -box * 0.075)
+            }
+            .environment(\.layoutDirection, .leftToRight)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onProgress)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(subText)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onProgress() }
+            .tourSpot(.next)
     }
 
     /// "9 am" in the person's own clock style.
@@ -562,49 +613,63 @@ struct UnrotHomeView: View {
         !cracked && store.day(now) <= 3 && !(protectionDone && breathDone && whyDone)
     }
 
+    /// The first day as one card: a ring for how many of the three steps are done, and the next
+    /// step to do. Tapping it does that step.
     private var firstDays: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("u.first.title").font(.footnote.weight(.semibold)).tracking(1.1).textCase(.uppercase)
-                .foregroundStyle(t.gold).padding(.bottom, 4)
-                .accessibilityAddTraits(.isHeader)
-            firstStep("u.first.protect", done: protectionDone, action: onShield)
-            firstStep("u.first.breathe", done: breathDone) { onTool(.breathe) }
-            firstStep("u.first.why", done: whyDone) { editingReason = true }
-        }
-        .padding(.horizontal, 16).padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(t.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(t.gold.opacity(0.25), lineWidth: 1) }
-    }
-
-    private func firstStep(_ title: LocalizedStringKey, done: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
+        let steps: [(done: Bool, title: LocalizedStringKey, action: () -> Void)] = [
+            (protectionDone, "u.first.protect", onShield),
+            (breathDone, "u.first.breathe", { onTool(.breathe) }),
+            (whyDone, "u.first.why", { editingReason = true })]
+        let done = steps.filter { $0.done }.count
+        let next = steps.first { !$0.done } ?? steps[0]
+        return Button(action: next.action) {
+            HStack(spacing: 14) {
                 ZStack {
-                    Circle().strokeBorder(done ? t.gold : Color.white.opacity(0.25), lineWidth: 1.5)
-                    if done { Image("obj_tick").resizable().scaledToFit().padding(3) }
+                    Circle().stroke(Color.white.opacity(0.12), lineWidth: 4)
+                    Circle().trim(from: 0, to: CGFloat(done) / 3)
+                        .stroke(t.gold, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .shadow(color: t.gold.opacity(0.4), radius: 3)
                 }
-                .frame(width: 26, height: 26)
+                .frame(width: 46, height: 46)
                 .accessibilityHidden(true)
-                Text(title).font(.subheadline.weight(done ? .regular : .semibold))
-                    .foregroundStyle(done ? t.mut : t.ink)
-                    .strikethrough(done, color: t.mut)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if !done {
-                    Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(t.mut)
-                        .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(lang("First day · \(done) of 3", de: "Erster Tag · \(done) von 3"))
+                        .font(.caption).foregroundStyle(t.mut)
+                    Text(next.title).font(.body.weight(.medium)).foregroundStyle(t.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.forward").font(.subheadline.weight(.bold)).foregroundStyle(t.gold)
+                    .accessibilityHidden(true)
             }
-            .frame(minHeight: 44)
+            .padding(.horizontal, 16).padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(t.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(t.gold.opacity(0.28), lineWidth: 1) }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .disabled(done)
-        .accessibilityValue(done ? Text("u.done") : Text(verbatim: ""))
+        .buttonStyle(UPressStyle())
+        .accessibilityElement(children: .combine)
     }
 
-    // MARK: - One slim line when protection has a gap
+    // MARK: - One gold button when protection has a gap (fixes, 14 Dec)
+
+    private var closeDoors: some View {
+        let open = UnrotShieldFacts.counted.count - shield.closedCount
+        return Button(action: onShield) {
+            HStack(spacing: 10) {
+                Image("obj_lock").resizable().scaledToFit().frame(width: 26, height: 26).accessibilityHidden(true)
+                (open == 1 ? Text("u.td.close.one") : Text("u.td.close \(open)")).font(.system(size: 17, weight: .bold))
+            }
+            .foregroundStyle(Color(red: 0.11, green: 0.08, blue: 0.02))
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(LinearGradient(colors: [Color(red: 0.97, green: 0.91, blue: 0.75), Color(red: 0.89, green: 0.75, blue: 0.47), Color(red: 0.77, green: 0.6, blue: 0.31)],
+                                       startPoint: .top, endPoint: .bottom), in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(UPressStyle())
+    }
 
     private func fixLine(_ pane: UnrotShieldFacts.Pane) -> some View {
         Button(action: onShield) {
@@ -630,11 +695,11 @@ struct UnrotHomeView: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: - Three tools on a brass shelf
+    // MARK: - Four tools on a brass shelf
 
     private var tools: some View {
         HStack(spacing: 0) {
-            shelfTool("obj_pause", "u.tool.breathe") { onTool(.breathe) }.tourSpot(.breathe)
+            shelfTool("obj_tick", "u.tool.checkin") { onTool(.checkIn) }
             shelfTool("obj_target", "u.tool.focus", lit: store.focusActive) { onTool(.focus) }
             shelfTool("obj_notebook", "u.td.notes") { onTool(.notes) }
             shelfTool("obj_dial", "u.tool.more", action: onMore)
@@ -700,7 +765,9 @@ struct UnrotHomeView: View {
             HStack(alignment: .top, spacing: 0) {
                 threeRing("obj_tick", done: items[0].done,
                           label: items[0].done ? Text("u.td.three.checked") : Text("u.three.checkin")) { onTool(.checkIn) }
+                // Keep the legacy tour's Breathe spotlight on a real Breathe action.
                 threeRing("obj_pause", done: items[1].done, label: Text("u.td.three.pause")) { onTool(.breathe) }
+                    .tourSpot(.breathe)
                 threeRing("obj_hourglass", done: items[2].done, label: underLabel, action: onProgress)
             }
         }
@@ -835,8 +902,9 @@ struct UnrotHomeView: View {
 
     /// Early in a new week: last week in one look, until opened or put away.
     private func recapCard(_ recap: WeeklyRecap) -> some View {
-        HStack(spacing: 12) {
-            Button(action: onRecap) {
+        let keyed = !plus.open(.weeklyRecap)
+        return HStack(spacing: 12) {
+            Button { if keyed { keyLock = .recap } else { onRecap() } } label: {
                 HStack(spacing: 12) {
                     UObjectWell(art: "obj_medal", size: 36, inset: 4, corner: 10)
                     VStack(alignment: .leading, spacing: 2) {
@@ -845,7 +913,8 @@ struct UnrotHomeView: View {
                         Text("u.recap.cardSub \(given)").font(.caption).foregroundStyle(t.mut)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(t.mut)
+                    if keyed { PlusKeyBadge(size: 28) }
+                    else { Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(t.mut) }
                 }
                 .contentShape(Rectangle())
             }
@@ -874,7 +943,7 @@ struct UnrotHomeView: View {
                     Image("obj_target").resizable().scaledToFit().frame(width: 26, height: 26).accessibilityHidden(true)
                     // ∞ and rounds count up (Focus, unlimited): how long so far, not the safety end.
                     if let run = store.focusRun, run.plan.countsUp {
-                        Text(verbatim: "Focus · \(FocusText.short(seconds: run.focused(context.date.timeIntervalSince1970)))")
+                        Text(verbatim: lang("Focus · \(FocusText.short(seconds: run.focused(context.date.timeIntervalSince1970)))", de: "Fokus · \(FocusText.short(seconds: run.focused(context.date.timeIntervalSince1970)))"))
                             .font(.subheadline.weight(.bold))
                     } else {
                         Text("u.home.focusLeft \(leftText)").font(.subheadline.weight(.bold))
@@ -1160,7 +1229,8 @@ struct TreeJarPicture: View {
     var live = false
     @State private var sway = false
 
-    private static let sizes: [CGFloat] = [0.30, 0.31, 0.34, 0.37, 0.40]
+    // Every stage's painting stands on the grown tree's grass disc, so the size stays put and the plant grows in the picture.
+    private static let sizes: [CGFloat] = [0.40, 0.40, 0.40, 0.40, 0.40]
 
     /// The tree's size as a share of the jar. It grows from this stage's size toward the next
     /// one's through the stage, so nothing jumps when a stage arrives.
@@ -1212,5 +1282,96 @@ struct TreeJarPicture: View {
             .offset(x: side * (0.5 - scale / 2), y: side * (0.735 - scale))
             // its size glides to where the clock puts it
             .animation(live ? .easeInOut(duration: 1.4) : nil, value: scale)
+    }
+}
+
+/// The day arc round the jar (Today): a thin track, gold from the start to now, a tick each hour
+/// (a bigger one every 6 hours), small gold dots at the tree's stages, and a light at now that
+/// breathes softly (still under Reduce Motion). Parts run 0 (bottom left) to 1 (bottom right).
+private struct DayArc: View {
+    let part: Double
+    let showNow: Bool
+    /// Hours from the start to the day's end, and the clock hour of the start.
+    let hours: Int
+    let firstHour: Int
+    let stages: [Double]
+    let tones: UTones
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// 270° from the bottom left (135°) clockwise over the top.
+    static let startAngle = 135.0
+    static let sweep = 270.0
+
+    var body: some View {
+        GeometryReader { geo in
+            let size = min(geo.size.width, geo.size.height)
+            let c = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+            let r = size * 0.455
+            ZStack {
+                Canvas { ctx, _ in
+                    // hour ticks, outside the track
+                    for h in 0...hours {
+                        let big = (firstHour + h) % 6 == 0
+                        let a = angle(Double(h) / Double(hours))
+                        var tick = Path()
+                        tick.move(to: point(c, r + 4, a))
+                        tick.addLine(to: point(c, r + (big ? 10 : 7), a))
+                        ctx.stroke(tick, with: .color(Color.white.opacity(big ? 0.32 : 0.16)), lineWidth: big ? 1.6 : 1)
+                    }
+                    // the track
+                    var track = Path()
+                    track.addArc(center: c, radius: r, startAngle: .degrees(Self.startAngle),
+                                 endAngle: .degrees(Self.startAngle + Self.sweep), clockwise: false)
+                    ctx.stroke(track, with: .color(Color.white.opacity(0.12)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    // gold up to now
+                    if part > 0 {
+                        var fill = Path()
+                        fill.addArc(center: c, radius: r, startAngle: .degrees(Self.startAngle),
+                                    endAngle: .degrees(angle(part)), clockwise: false)
+                        ctx.addFilter(.shadow(color: tones.gold.opacity(0.5), radius: 4))
+                        ctx.stroke(fill, with: .color(tones.gold), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    }
+                }
+                // the tree's stages: sprout, young, full
+                ForEach(stages.indices, id: \.self) { i in
+                    let passed = part >= stages[i]
+                    Circle().fill(passed ? tones.goldTop : tones.gold.opacity(0.55))
+                        .frame(width: 6, height: 6)
+                        .overlay { Circle().stroke(Color.black.opacity(0.35), lineWidth: 0.5) }
+                        .position(point(c, r, angle(stages[i])))
+                }
+                if showNow {
+                    NowLight(gold: tones.gold, still: reduceMotion)
+                        .position(point(c, r, angle(part)))
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func angle(_ part: Double) -> Double { Self.startAngle + Self.sweep * max(0, min(1, part)) }
+
+    private func point(_ c: CGPoint, _ r: CGFloat, _ degrees: Double) -> CGPoint {
+        let a = degrees * .pi / 180
+        return CGPoint(x: c.x + r * CGFloat(cos(a)), y: c.y + r * CGFloat(sin(a)))
+    }
+}
+
+/// The light at now: a bright core in a soft gold glow that swells and fades every 2.4 s.
+private struct NowLight: View {
+    let gold: Color
+    let still: Bool
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { context in
+            let beat = still ? 0.5 : (sin(context.date.timeIntervalSinceReferenceDate * 2 * .pi / 2.4) + 1) / 2
+            ZStack {
+                Circle().fill(RadialGradient(colors: [gold.opacity(0.55), gold.opacity(0)], center: .center, startRadius: 0, endRadius: 14))
+                    .frame(width: 28, height: 28)
+                    .scaleEffect(0.8 + 0.35 * beat).opacity(0.6 + 0.4 * beat)
+                Circle().fill(Color(red: 1, green: 0.96, blue: 0.86)).frame(width: 9, height: 9)
+                    .shadow(color: gold, radius: 4)
+            }
+        }
     }
 }

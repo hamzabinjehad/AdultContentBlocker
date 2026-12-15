@@ -30,6 +30,8 @@ const TICK = "unrotTick";
 
 // Questions from the shared worker stay in this browser's own book; the app is reached by the link alone.
 globalThis.UNROT_NO_APP = true;
+// Without Unlimited no site is paused or closed here (worker/own.js asks before each decision).
+if (api?.storage?.local) globalThis.UNROT_TOOLS_ON = () => unlimitedNow(api.storage.local);
 
 // ── The Unlure app on this phone ─────────────────────────────────────────
 
@@ -77,7 +79,9 @@ export async function linkApp({ send, storage, access, version, now = Date.now()
   const before = stored?.[LINK_KEY] ?? {};
   const prefs = stored?.unrotPrefs && typeof stored.unrotPrefs === "object" ? stored.unrotPrefs : {};
   const reason = typeof reply.reason === "string" ? reply.reason.trim().slice(0, MAX_REASON) : "";
-  const link = { at: now, lockUntil: number(reply.lockUntil), focusUntil: number(reply.focusUntil), reason };
+  // Unlimited (the app's answer): without it the time tools stand down here; adult checks never do.
+  const link = { at: now, lockUntil: number(reply.lockUntil), focusUntil: number(reply.focusUntil), reason,
+    licensed: reply.licensed !== false };
   const writes = { [LINK_KEY]: link };
   if (reason && (!prefs.reason || prefs.reason === before.reason)) writes.unrotPrefs = { ...prefs, reason };
   await storage.set(writes);
@@ -88,6 +92,27 @@ export async function linkApp({ send, storage, access, version, now = Date.now()
 export async function lockUntil(storage) {
   try { return number((await storage.get(LINK_KEY))?.[LINK_KEY]?.lockUntil); } catch { return 0; }
 }
+
+/**
+ * Whether Unlimited runs, as the app last said (owner, 15 Dec 2026). Without it
+ * the time tools stand down in Safari: limits, pauses, closed sites, Focus, calm
+ * pages, short-video hiding. Adult checks (words, pictures, the blockers) stay on
+ * whatever the answer. No answer yet, or no app, counts as Unlimited: a missing
+ * record must never switch anything off.
+ */
+export async function unlimitedNow(storage) {
+  try { return (await storage.get(LINK_KEY))?.[LINK_KEY]?.licensed !== false; } catch { return true; }
+}
+
+/** What needs Unlimited in Safari: starting Focus, adding a rule, calm switches. Reading stays open. */
+export function needsUnlimited(message) {
+  const type = message?.type;
+  if (type === "unrotQuickRule" || type === "unrotCalmSet" || type === "unrotCalmSetMany") return true;
+  return type === "unrotOpenApp" && message.what === "focus";
+}
+
+/** The page script's answer while Unlimited is off: nothing calm, no pill, no "still need it?". */
+export const PAGE_AT_REST = Object.freeze({ ok: true, calm: {}, gray: false, pill: null, nudge: false, still: null, unlimited: false });
 
 /** The app's Focus is running in this browser: it is ended in the app, not here. */
 async function appFocusOn() {
@@ -135,13 +160,14 @@ export async function pictureCheckByDefault(storage) {
 
 /** What this extension knows of itself in Safari: its checks, and the person's viewing choices. */
 export async function safariState(storage) {
-  const [saved, lock] = await Promise.all([savedState(storage), lockUntil(storage)]);
+  const [saved, lock, unlimited] = await Promise.all([savedState(storage), lockUntil(storage), unlimitedNow(storage)]);
+  // Adult checks run with or without Unlimited (owner, 15 Dec); only the time tools wait for it.
   // The app's lock (lockUntil): the worker then refuses removing a rule, as it does on a Mac.
-  return { platform: "safari", inspectText: true, inspectVisual: saved.inspectVisual === true,
+  return { platform: "safari", inspectText: true, inspectVisual: saved.inspectVisual === true, unlimited,
            ...(lock > Date.now() ? { lockUntil: lock } : {}),
            personBlur: saved.personBlur ?? "off", personRegion: saved.personRegion ?? "full",
            personEffect: saved.personEffect ?? "solid", personMedia: saved.personMedia ?? "both",
-           blockShortVideo: saved.blockShortVideo === true };
+           blockShortVideo: unlimited && saved.blockShortVideo === true };
 }
 
 /**
@@ -230,11 +256,27 @@ export function unrotHandler(browserApi, deps = {}) {
   function handle(message, sender, respond) {
     const type = message.type;
     const kind = senderKind(sender, browserApi.runtime);
+    if (needsUnlimited(message) || type === "unrotPage") {
+      // Without Unlimited the time tools rest; the popup says so and offers the app.
+      unlimitedNow(storage).then((on) => {
+        if (on) { if (!route(message, sender, respond, kind)) respond({ ok: false, reason: "not-here" }); return; }
+        respond(type === "unrotPage" ? PAGE_AT_REST : { ok: false, reason: "unlimited" });
+      }, () => respond({ ok: false, reason: "internal-error" }));
+      return true;
+    }
+    return route(message, sender, respond, kind);
+  }
+
+  function route(message, sender, respond, kind) {
+    const type = message.type;
     let answer = null;
     if (type === "unrotOpenApp" && kind === "page") answer = openInApp(message);
     else if (type.startsWith("unrot")) answer = worker.message(message, sender, kind === "page");
     else if (kind !== "page") return false;                       // the rest is for Unlure's own pages
-    else if (type === "getState") answer = safariState(storage);
+    // The popup asks first thing: check in with the app then, so a purchase or a lapse shows at
+    // once rather than at the next minute's alarm. Never waits more than a moment for the app.
+    else if (type === "getState") answer = Promise.race([checkIn(browserApi), new Promise((resolve) => setTimeout(resolve, 1500))])
+      .then(() => safariState(storage));
     else if (MOMENT_MESSAGES.includes(type)) {
       answer = Number.isInteger(sender.tab?.id) ? moments({ type }, sender.tab.id) : Promise.resolve({ ok: false, reason: "no-tab" });
     }

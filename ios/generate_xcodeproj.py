@@ -21,23 +21,26 @@ BLOCKERS = 6
 
 
 # The Unrot (general) edition's own screens, compiled only into UnrotMobile.xcodeproj.
-UNROT_APP_SOURCES = ["Unrot/UnrotCore.swift", "Unrot/UnrotStore.swift", "Unrot/UnrotTheme.swift",
-                     "Unrot/UnrotRootView.swift", "Unrot/UnrotHomeView.swift",
+UNLURE_GERMAN = "Unrot/de.lproj/Localizable.strings"
+UNROT_APP_SOURCES = ["Unrot/UnrotLines.swift", "Unrot/UnrotLinesCore.swift", "Unrot/UnrotCore.swift", "Unrot/UnrotStore.swift", "Unrot/UnrotTheme.swift",
+                     "Unrot/UnrotRootView.swift", "Unrot/UnrotHomeView.swift", "Unrot/UnlureForestSound.swift",
                      "Unrot/UnrotSheets.swift", "Unrot/UnrotBreatheView.swift", "Unrot/UnrotShieldView.swift",
                      "Unrot/UnrotProgressView.swift", "Unrot/UnrotYouView.swift", "Unrot/UnrotOnboarding.swift",
                      "Unrot/UnrotLockView.swift", "Unrot/UnrotMoments.swift", "Unrot/UnrotReminders.swift",
                      "Unrot/UnrotDayView.swift", "Unrot/UnrotPlus.swift", "Unrot/UnrotWood.swift",
                      "Unrot/UnrotSetup3Text.swift", "Unrot/UnrotSetup3Kit.swift", "Unrot/UnrotSetupParts.swift",
                      "Unrot/UnrotSetup3PagesA.swift", "Unrot/UnrotSetup3PagesB.swift", "Unrot/UnrotSetup3PagesC.swift",
-                     "Unrot/UnlureSafariLink.swift",
+                     "Unrot/UnlureSafariLink.swift", "Unrot/UnlureGate.swift",
                      "Unrot/UnrotIdeasText.swift", "Unrot/UnrotIdeasTour.swift", "Unrot/UnrotIdeasUnlock.swift",
                      "Unrot/UnrotIdeasInstead.swift", "Unrot/UnrotIdeasNote.swift",
                      "Unrot/UnlurePaywallText.swift", "Unrot/UnlurePaywall.swift", "Unrot/UnlureGift.swift",
                      "Unrot/UnlureRemotePaywall.swift", "Unrot/UnrotFocusView.swift",
                      "Unrot/UnrotStreakFire.swift", "Unrot/UnrotStreakFireMore.swift",
-                     "Unrot/UnrotFireArt.swift", "Unrot/UnlureFireActivity.swift"]
+                     "Unrot/UnrotFireArt.swift", "Unrot/UnlureFireActivity.swift",
+                     "Unrot/UnlureCoachTeaser.swift"]
 # The streak chime (design/unlure-streak-2026-12-07/sound), an app resource.
 UNROT_CHIME = "Unrot/streak_chime.wav"
+UNROT_FOREST = "Unrot/unlure_forest.caf"
 # Superwall's remote paywalls, linked into the Unlure app target only (never Hisn, never an
 # extension). Dormant: nothing calls it unless the key below is set and Plus is on sale.
 SUPERWALL_PACKAGE = "https://github.com/superwall/Superwall-iOS"
@@ -75,6 +78,8 @@ HISN_FONTS = ["Hisn/Islamic/Fonts/NotoNaskhArabic-Bold.ttf", "Hisn/Islamic/Fonts
               "Hisn/Islamic/Fonts/Outfit-Bold.ttf",
               "Hisn/Islamic/Fonts/FontLicenses.txt"]
 UNROT_REMINDERS = "../android/app/src/general/assets/reminders/reminders.json"
+# Lines from books and one sentence about each book: Android's own files, word for word.
+UNROT_LINES = ["../android/app/src/general/assets/lines/lines.tsv", "../android/app/src/general/assets/lines/about.tsv"]
 UNROT_TEST_SOURCES = ["HisnTests/UnrotCoreTests.swift"]
 
 
@@ -138,6 +143,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
               "Shared/ListGeneration.swift", "Shared/ListGenerationStore.swift",
               "Shared/SafariGenerationRules.swift",
               "Shared/DNSFilterEngine.swift", "Shared/DNSRewrites.swift", "Shared/DNSUpstream.swift",
+              "Shared/UnlureBlockingLicense.swift",
               "../shared/apple/TextNormalizer.swift", "../shared/apple/Punycode.swift",
               "../shared/apple/AdultTldGuard.swift",
               "../shared/apple/RouterAppDomains.swift", "../shared/apple/RouterAppDomainsView.swift",
@@ -173,12 +179,14 @@ def main(safari_only: bool = False, domain_only: bool = False,
                 "Shared/EncryptedDNSProviders.swift", "Shared/DNSReplyGuard.swift",
                 "Shared/ListGeneration.swift", "Shared/ListGenerationStore.swift",
                 "Shared/DNSFilterEngine.swift", "Shared/DNSRewrites.swift", "Shared/DNSUpstream.swift",
+                "Shared/UnlureBlockingLicense.swift",
                 "../shared/apple/TextNormalizer.swift", "../shared/apple/Punycode.swift",
                 "../shared/apple/AdultTldGuard.swift",
                 "../shared/apple/CustomSitePolicy.swift", "../shared/apple/MirroredRuleStore.swift",
                 "../shared/apple/ReadinessHistory.swift"],
         **{name: ["HisnBlocker/ContentBlockerRequestHandler.swift",
-                  "Shared/SafariGenerationRules.swift", "../shared/apple/AdultTldGuard.swift"]
+                  "Shared/SafariGenerationRules.swift", "Shared/UnlureBlockingLicense.swift",
+                  "../shared/apple/AdultTldGuard.swift"]
            for name in blockers},
     }
     # Every target reads its identifiers and App Group from Edition.swift.
@@ -195,10 +203,12 @@ def main(safari_only: bool = False, domain_only: bool = False,
         sources[app] += UNROT_APP_SOURCES
         sources[monitor] += ["Unrot/UnrotCore.swift"]
         sources[widget] = ["Shared/Edition.swift", "Unrot/Widget/UnrotWidget.swift", "Unrot/UnrotCore.swift",
-                           "Unrot/Widget/UnlureFireWidget.swift", "Unrot/UnrotFireArt.swift", "Unrot/UnlureFireActivity.swift"]
+                           "Unrot/Widget/UnlureFireWidget.swift", "Unrot/UnrotFireArt.swift", "Unrot/UnlureFireActivity.swift",
+                           "Unrot/Widget/UnlureLinesWidget.swift", "Unrot/UnrotLinesCore.swift"]
         sources[tests] = UNROT_TEST_SOURCES
         # Unlure in Safari answers its extension's native messages from the app group (the link).
-        sources[scanner] = ["Shared/Edition.swift", "UnrotWebExtension/SafariWebExtensionHandler.swift",
+        sources[scanner] = ["Shared/Edition.swift", "Shared/UnlureBlockingLicense.swift",
+                            "UnrotWebExtension/SafariWebExtensionHandler.swift",
                             "Unrot/UnlureSafariLink.swift"]
     # The Safari-only candidate has no Family Controls entitlement, so it does
     # not build or embed Hisn's shield extensions.
@@ -210,12 +220,16 @@ def main(safari_only: bool = False, domain_only: bool = False,
                  monitor: [privacy], scanner: [privacy],
                  shield_config: [privacy], shield_action: [privacy], proxy: [privacy],
                  **{blocker: [privacy] for blocker in blockers}}
+    # German is Unlure's second language (2026-12-08); Hisn stays English and Arabic.
+    german = general or unrot_safari
+    if german:
+        resources[app].insert(2, UNLURE_GERMAN)
     if islamic:
         resources[app] += [HISN_ART, HISN_SAYINGS, *HISN_FONTS]
         resources[hisn_widget] = [privacy]
     if general:
-        resources[app] += ["Unrot/UnrotArt.xcassets", UNROT_REMINDERS, UNROT_CHIME]
-        resources[widget] = ["Unrot/UnrotArt.xcassets", privacy]
+        resources[app] += ["Unrot/UnrotArt.xcassets", UNROT_REMINDERS, UNROT_CHIME, UNROT_FOREST, *UNROT_LINES]
+        resources[widget] = ["Unrot/UnrotArt.xcassets", privacy, *UNROT_LINES]
     if safari_only:
         sources[app] = ["Shared/Edition.swift", "HisnSafariOnly/SafariOnlyApp.swift",
                         "../shared/apple/MobileProtectionPolicy.swift"]
@@ -234,7 +248,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
         kind = {".swift": "sourcecode.swift", ".strings": "text.plist.strings", ".json": "text.json",
                 ".xcassets": "folder.assetcatalog", ".xcprivacy": "text.xml",
                 ".txt": "text", ".tsv": "text", ".ttf": "file", ".xcconfig": "text.xcconfig",
-                ".wav": "audio.wav"}[Path(path).suffix]
+                ".wav": "audio.wav", ".caf": "file"}[Path(path).suffix]
         refs[path] = p.add(oid("ios-file", path), "PBXFileReference", {
             "lastKnownFileType": kind, "path": q(path), "sourceTree": '"<group>"',
         })
@@ -243,8 +257,8 @@ def main(safari_only: bool = False, domain_only: bool = False,
         "children": writer.plist_array([refs[path] for path in resources[app] if path.endswith(".strings")]),
         "name": "Localizable.strings", "sourceTree": '"<group>"',
     })
-    for language in ["en", "ar"]:
-        ref = refs[f"Hisn/{language}.lproj/Localizable.strings"]
+    for language in ["en", "ar", *(["de"] if german else [])]:
+        ref = refs[UNLURE_GERMAN if language == "de" else f"Hisn/{language}.lproj/Localizable.strings"]
         # The language name is required for localized variant membership.
         for index, object_text in enumerate(p.objects):
             if object_text.startswith(f"\t\t{ref} "):
@@ -320,7 +334,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
         phases = [phase(name, "PBXSourcesBuildPhase", [refs[path] for path in sources[name]]),
                   phase(name, "PBXFrameworksBuildPhase", [], linked),
                   phase(name, "PBXResourcesBuildPhase", [loc, refs["Hisn/Assets.xcassets"], refs[privacy], refs["Hisn/Notices.txt"]]
-                        + ([refs["Unrot/UnrotArt.xcassets"], refs[UNROT_REMINDERS], refs[UNROT_CHIME]] if general else [])
+                        + ([refs["Unrot/UnrotArt.xcassets"], refs[UNROT_REMINDERS], refs[UNROT_CHIME], refs[UNROT_FOREST], *[refs[f] for f in UNROT_LINES]] if general else [])
                         + ([refs["Unrot/UnrotArt.xcassets"]] if unrot_safari else [])
                         + ([refs[HISN_ART], refs[HISN_SAYINGS], *[refs[f] for f in HISN_FONTS]] if islamic else []) if name == app else
                         [loc, *[refs[path] for path in resources[name]]] if name in (widget, hisn_widget) else
@@ -453,7 +467,7 @@ def main(safari_only: bool = False, domain_only: bool = False,
             **({"packageProductDependencies": writer.plist_array(linked)} if linked else {})})
     p.add(project_id, "PBXProject", {"attributes": "{LastUpgradeCheck = 1600; BuildIndependentTargetsInParallel = 1;}",
         "buildConfigurationList": configs("project", {}), "compatibilityVersion": q("Xcode 14.0"),
-        "developmentRegion": "en", "knownRegions": "(en, ar, Base)", "hasScannedForEncodings": "0",
+        "developmentRegion": "en", "knownRegions": "(en, ar, de, Base)" if german else "(en, ar, Base)", "hasScannedForEncodings": "0",
         "mainGroup": group, "productRefGroup": product_group, "projectDirPath": '""', "projectRoot": '""',
         "targets": writer.plist_array([oid("ios-target", name) for name in names]),
         **({"packageReferences": writer.plist_array([package])} if superwall else {})})

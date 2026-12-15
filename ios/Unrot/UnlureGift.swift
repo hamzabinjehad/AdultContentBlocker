@@ -44,7 +44,7 @@ final class UnlureGiftState: ObservableObject {
         #endif
     }
 
-    /// Picks Free: the gift is armed at most once per install, and never for someone who had Plus.
+    /// Picks Basic: the gift is armed at most once per install, and never for someone who had Plus.
     func arm(_ gift: PaywallPlacement.Gift, now: Date = Date()) async {
         let plus = UnrotPlusStore.shared
         guard gift != .none, kind == nil, defaults.object(forKey: Key.kind) == nil,
@@ -55,6 +55,21 @@ final class UnlureGiftState: ObservableObject {
         kind = gift
         due = at
         await PlusNotes.scheduleGift(gift, at: at)
+    }
+
+    /// A lapsed Unlimited (owner, 10 Dec): the same gift, armed once per install for
+    /// someone who HAD Plus — the win-back. It surfaces on the lock screen's banner
+    /// (UnlureLockScreen), since Today is closed to them.
+    func armWinBack(_ gift: PaywallPlacement.Gift, now: Date = Date()) async {
+        let plus = UnrotPlusStore.shared
+        guard gift != .none, kind == nil, defaults.object(forKey: Key.kind) == nil,
+              plus.everHadPlus, !plus.active, plus.giftUntil == nil, await plus.introEligible() else { return }
+        let at = PlusGiftClock.due(chosen: now)
+        defaults.set(gift.rawValue, forKey: Key.kind)
+        defaults.set(at.timeIntervalSince1970, forKey: Key.due)
+        kind = gift
+        due = at
+        await PlusNotes.scheduleWinBack(at: at)
     }
 
     /// The card Today shows now: the gift once due, until opened or dismissed; on the no-card
@@ -114,11 +129,17 @@ enum PlusNotes {
         await add(giftID, title: PWT.giftNoteTitle, body: gift == .store ? PWT.giftNoteStore : PWT.giftNoteNoCard, at: date)
     }
 
+    /// The win-back gift's one note (UnlureGift.armWinBack), with its own words.
+    static func scheduleWinBack(at date: Date) async {
+        await add(giftID, title: PWT.winBackNoteTitle, body: PWT.winBackNoteBody, at: date)
+    }
+
     static func cancelGift() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [giftID])
     }
 
-    /// Two days before the trial ends: "Your Plus trial ends on <date>".
+    /// Shortly before the trial ends (PlusGiftClock.remindBeforeFor): "Your Unlimited
+    /// trial ends on <date>".
     static func scheduleTrialReminder(at date: Date, ends: Date) async {
         await add(trialID, title: PWT.trialNoteTitle(PW.day(ends)), body: PWT.trialNoteBody, at: date)
     }
@@ -235,7 +256,10 @@ struct UnlurePaywallDebugCover: ViewModifier {
         #if DEBUG
         content
             .fullScreenCover(item: $screen) { which in
-                UnlurePaywall(screen: which, minutesADay: 112, onFree: { screen = nil }, onDone: { screen = nil })
+                // Screenshots show the hard paywall: the product that is coming. The
+                // ship flag (UnrotPlusStore.selling) stays off until the plans exist.
+                UnlurePaywall(screen: which, minutesADay: 112, hard: true,
+                              onFree: { screen = nil }, onDone: { screen = nil })
             }
             .fullScreenCover(isPresented: $freeKept) {
                 UnrotPlusOffer(minutesADay: 112, startOnFree: true) { freeKept = false }

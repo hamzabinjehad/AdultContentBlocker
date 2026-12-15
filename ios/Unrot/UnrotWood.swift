@@ -55,13 +55,18 @@ struct WoodDay: Equatable {
 /// Week, month or all time. The chosen one is gold.
 struct ProgressRangeSwitch: View {
     @Binding var range: Int
+    /// Plus locks: whether a range carries the key; tapping it calls `onKey` instead of switching.
+    var keyed: (Int) -> Bool = { _ in false }
+    var onKey: (Int) -> Void = { _ in }
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(0..<3, id: \.self) { index in
                 let on = index == range
+                let key = keyed(index)
                 Button {
                     guard !on else { return }
+                    if key { onKey(index); return }
                     UISelectionFeedbackGenerator().selectionChanged()
                     range = index
                 } label: {
@@ -77,6 +82,9 @@ struct ProgressRangeSwitch: View {
                             }
                         }
                         .contentShape(Rectangle())
+                        .overlay(alignment: .topTrailing) {
+                            if key { PlusKeyBadge(size: 22).offset(x: 2, y: -9) }
+                        }
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? [.isSelected] : [])

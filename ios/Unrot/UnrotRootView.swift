@@ -14,15 +14,24 @@ struct UnrotRootView: View {
     @StateObject private var usage = AppUsageController()
     @StateObject private var vault = PasscodeVaultController()
     @StateObject private var lockDevice = LockConfirmationDevice()
+    /// The hard paywall's answer (UnlureGate): observed so a purchase, a lapse or
+    /// a trial's end flips the whole app between itself and the lock screen.
+    @ObservedObject private var plus = UnrotPlusStore.shared
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(MobileProtectionPolicy.lockAttestationKey) private var lockAttestationData = Data()
 
     /// Four tabs (app v2): Shield and Rules are one tab, Protect.
     enum Tab: Int, CaseIterable { case home, progress, protect, you }
-    enum Sheet: String, Identifiable { case checkIn, hard, instead, notes, focus, more, info, rule, lock, recap, helpNow, note; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case checkIn, hard, instead, notes, focus, more, info, rule, lock, recap, helpNow, note, lines; var id: String { rawValue } }
 
     @State private var tab: Tab = .home
     @State private var sheet: Sheet?
+    /// The kind a new rule starts from when it is opened from a tile on Protect.
+    @State private var ruleStart: AppUsageConfiguration.Mode?
+    #if DEBUG
+    @State private var debugPage = false
+    #endif
     @State private var breathing = false
     #if DEBUG
     /// Screenshots: `-unrot-canfocus` shows the Focus picker without chosen apps.
@@ -84,7 +93,12 @@ struct UnrotRootView: View {
     var body: some View {
         Group {
             if store.onboarded {
-                main
+                // The hard paywall: without Unlimited the app is the lock screen.
+                if UnlureGate.locked(plus: plus) {
+                    UnlureLockScreen(minutesADay: store.answers.beforeMinutes)
+                } else {
+                    main
+                }
             } else {
                 UnrotOnboarding(store: store, protection: protection, usage: usage)
             }
@@ -141,7 +155,8 @@ struct UnrotRootView: View {
             case .planted, .willow:
                 // The morning planting: yesterday's tree to the hill, today's seed into the glass.
                 UnrotMorningCeremony(moment: moment, todayKind: store.forest(now: protection.now).todayKind,
-                                     sprouted: store.treeStage(protection.now) > 0, onClose: { treeMoment = nil })
+                                     sprouted: store.treeStage(protection.now) > 0, stage: store.treeStage(protection.now),
+                                     onClose: { treeMoment = nil })
             case .dried:
             UnrotTreeMomentView(moment: moment, onClose: { treeMoment = nil },
                                 onShield: { treeMoment = nil; tab = .protect },
@@ -169,6 +184,22 @@ struct UnrotRootView: View {
                 }
             }
         }
+        #if DEBUG
+        // Screenshots: `-unrot-web-only` and `-unrot-every-check` open those Protect pages full screen.
+        .fullScreenCover(isPresented: $debugPage) {
+            NavigationStack {
+                Group {
+                    if ProcessInfo.processInfo.arguments.contains("-unrot-web-only") {
+                        UnrotWebOnlyView()
+                    } else {
+                        UnrotEveryCheck(protection: protection, usage: usage, vault: vault, lockDevice: lockDevice)
+                    }
+                }
+                .environment(\.uTones, tones)
+            }
+            .preferredColorScheme(.dark)
+        }
+        #endif
         .onOpenURL { url in
             guard let link = UnrotLink(url: url), store.onboarded else { return }
             sheet = nil
@@ -180,6 +211,10 @@ struct UnrotRootView: View {
             case .focus: tab = .home; openFocus()
             case .help: tab = .home; openHelpNow()
             case .closed: tab = .home; closedPage = true
+            case .lines:
+                // The "From a book" widget: the list, opened on the line the widget showed.
+                UnrotLinesStore.shared.openOnce = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "id" }?.value
+                tab = .home; sheet = .lines
             }
         }
         .onAppear {
@@ -191,7 +226,7 @@ struct UnrotRootView: View {
             // (UnrotStore.applyFocusLaunchArguments seeds the session, the week and two presets).
             if let i = args.firstIndex(of: "-unrot-focus"), args.indices.contains(i + 1) {
                 switch args[i + 1] {
-                case "pick": focusScreen = .pick
+                case "pick", "pickLong": focusScreen = .pick
                 case "breath": focusScreen = .breath
                 case "firm": focusScreen = .firm
                 case "emergency": focusScreen = .emergency
@@ -206,6 +241,10 @@ struct UnrotRootView: View {
                 fireMoment = nil
                 treeMoment = nil
                 focusOpen = true
+            }
+            // `-unrot-rule pause|dailyBudget|always|quietHours`: the kind `-unrot-open rule` starts from.
+            if let i = args.firstIndex(of: "-unrot-rule"), args.indices.contains(i + 1) {
+                ruleStart = AppUsageConfiguration.Mode(rawValue: args[i + 1])
             }
             if let i = args.firstIndex(of: "-unrot-open"), args.indices.contains(i + 1) {
                 if args[i + 1] == "closed" {
@@ -271,6 +310,9 @@ struct UnrotRootView: View {
                 default: break
                 }
             }
+            if args.contains("-unrot-web-only") || args.contains("-unrot-every-check") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { debugPage = true }
+            }
             if let i = args.firstIndex(of: "-unrot-tab"), args.indices.contains(i + 1),
                let next = ["home": Tab.home, "today": .home, "forest": .progress, "progress": .progress,
                            "protect": .protect, "shield": .protect, "rules": .protect, "you": .you][args[i + 1]] {
@@ -286,6 +328,8 @@ struct UnrotRootView: View {
             UnlureRemotePaywall.configureIfNeeded()
             await UnrotPlusStore.shared.refresh()
         }
+        // A purchase or a lapse: Safari's blockers re-read their rules at once.
+        .onChange(of: plus.active) { _ in Task { await protection.reloadSafari() } }
         .onChange(of: protection.checkedAt) { _ in
             usage.refresh(trustedNow: protection.trustedNow)
             // A gold ring day: the three counted panes were closed every time Unrot looked.
@@ -304,13 +348,16 @@ struct UnrotRootView: View {
         .onChange(of: store.brokenAt) { _ in publishWidget() }
         .onChange(of: store.water.total) { _ in publishWidget() }
         .onChange(of: scenePhase) { phase in if phase == .background { publishWidget() } }
+        // The quiet forest plays while Unlure is in front, setup included (UnlureForestSound.swift).
+        .onChange(of: scenePhase) { phase in UnlureForestSound.shared.setFront(phase == .active) }
+        .onAppear { UnlureForestSound.shared.setFront(scenePhase == .active) }
     }
 
     // MARK: - Main
 
     private var main: some View {
         ZStack(alignment: .bottom) {
-            tones.cv.ignoresSafeArea().animation(.easeInOut(duration: 0.45), value: tab)
+            tones.cv.ignoresSafeArea().animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: tab)
             TabView(selection: $tab) {
                 NavigationStack { home.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.home)
                 NavigationStack { progress.toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar) }.tag(Tab.progress)
@@ -321,10 +368,9 @@ struct UnrotRootView: View {
             .modifier(ClearTabBackground())
             statusScrim
             VStack(spacing: 6) {
-                if tab == .home { helpBar }
+                // Help now is the dock's lifebuoy on every tab; "Had a hard moment" is in More (fixes, 14 Dec).
                 dock
             }
-            .background { if tab == .home { helpFade } }
             if let stop = tourStop {
                 CPTourOverlay(stop: stop, rect: tourFrames.frames[stop], onNext: nextTourStop, onSkip: endTour)
                     .zIndex(2)
@@ -414,10 +460,10 @@ struct UnrotRootView: View {
             Button { sheet = .hard } label: {
                 Text("u.td.hard").font(.system(size: 14, weight: .semibold)).foregroundStyle(tones.mut)
                     .lineLimit(1).minimumScaleFactor(0.8)
-                    .padding(.horizontal, 18).frame(minHeight: 40)
+                    .padding(.horizontal, 18).frame(minHeight: 44)
                     .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
         }
         .padding(.horizontal, 18)
         .frame(maxWidth: 560)
@@ -464,8 +510,8 @@ struct UnrotRootView: View {
 
     private var home: some View {
         UnrotHomeView(store: store, shield: facts, now: protection.now,
-                      onShield: { tab = .protect }, onTool: open, onInfo: { sheet = .info },
-                      onRecap: { sheet = .recap }, onProgress: { tab = .progress },
+                      onShield: { selectTab(.protect) }, onTool: open, onInfo: { sheet = .info },
+                      onRecap: { sheet = .recap }, onProgress: { selectTab(.progress) },
                       onBroke: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { treeMoment = store.driedMoment() } },
                       onMore: { sheet = .more },
                       onFire: { fireQuick = true },
@@ -483,7 +529,7 @@ struct UnrotRootView: View {
     private var protect: some View {
         UnrotProtectPage(store: store, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice,
                          facts: facts, triesThisWeek: store.triesThisWeek(protection.now),
-                         onRule: { sheet = .rule }, onFocus: { openFocus() })
+                         onRule: { kind in ruleStart = kind; sheet = .rule }, onFocus: { openFocus() })
             .background(tones.cv.ignoresSafeArea())
     }
 
@@ -496,8 +542,9 @@ struct UnrotRootView: View {
 
     private var you: some View {
         UnrotYouView(store: store, protection: protection, usage: usage, vault: vault,
-                     lockDevice: lockDevice, language: $language, onTool: open, onHome: { tab = .home },
-                     onProtect: { tab = .protect }, onMore: { sheet = .more })
+                     lockDevice: lockDevice, language: $language, onTool: open, onHome: { selectTab(.home) },
+                     onProtect: { selectTab(.protect) }, onForest: { selectTab(.progress) },
+                     onPreviewClosed: { closedPage = true })
             .background(tones.cv.ignoresSafeArea())
     }
 
@@ -509,11 +556,12 @@ struct UnrotRootView: View {
                 ForEach(Tab.allCases, id: \.self) { item in
                     Button {
                         if tab != item { UISelectionFeedbackGenerator().selectionChanged() }
-                        tab = item
+                        selectTab(item)
                     } label: {
                         VStack(spacing: 1) {
                             Image(icon(item)).resizable().scaledToFit().frame(width: 26, height: 26)
                                 .saturation(tab == item ? 1 : 0.15).opacity(tab == item ? 1 : 0.7)
+                                .offset(y: tab == item && !reduceMotion ? -1 : 0)
                                 .accessibilityHidden(true)
                             Text(uKey("u.tab.", ["home", "progress", "protect", "you"][item.rawValue]))
                                 .font(.system(size: 10.5, weight: .semibold))
@@ -523,8 +571,9 @@ struct UnrotRootView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(tab == item ? Color.white.opacity(0.12) : .clear, in: Capsule())
                         .contentShape(Capsule())
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: tab)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(UPressStyle())
                     .accessibilityAddTraits(tab == item ? [.isSelected, .isButton] : .isButton)
                     .cpTourSpot(item == .protect ? 2 : nil)
                 }
@@ -535,7 +584,10 @@ struct UnrotRootView: View {
             .background(Color(white: 0.19).opacity(0.78), in: Capsule())
             .overlay { Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5) }
             .shadow(color: .black.opacity(0.4), radius: 15, y: 10)
-            if tab != .home { Button { openHelpNow() } label: {
+            Button {
+                // While Today's glass is cracked, the lifebuoy seals it by breathing.
+                if tab == .home && store.glass(now: protection.now).look == .cracked { breathing = true } else { openHelpNow() }
+            } label: {
                 Image("obj_lifebuoy").resizable().scaledToFit().frame(width: 36, height: 36)
                     .frame(width: 62, height: 62)
                     .background(.ultraThinMaterial, in: Circle())
@@ -544,13 +596,24 @@ struct UnrotRootView: View {
                     .shadow(color: .black.opacity(0.4), radius: 15, y: 10)
             }
             .buttonStyle(UPressStyle())
-            .accessibilityLabel(Text("u.home.helpNow")) }
+            .cpTourSpot(tab == .home ? 1 : nil)
+            .accessibilityLabel(Text("u.home.helpNow"))
         }
         .frame(maxWidth: 560)
         // Like iOS's own tab bar: labels stop growing past a size, so they never wrap.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(.horizontal, 14)
         .padding(.bottom, 2)
+    }
+
+    /// One restrained transition for the dock and every in-app link to another place.
+    private func selectTab(_ next: Tab) {
+        guard tab != next else { return }
+        if reduceMotion {
+            tab = next
+        } else {
+            withAnimation(.easeOut(duration: 0.22)) { tab = next }
+        }
     }
 
     private func icon(_ tab: Tab) -> String { ["obj_sun", "obj_sprout", "obj_shield", "obj_people"][tab.rawValue] }
@@ -567,6 +630,7 @@ struct UnrotRootView: View {
         case .hardMoment: sheet = .hard
         case .rules: sheet = .rule
         case .lock: sheet = .lock
+        case .lines: sheet = .lines
         }
     }
 
@@ -589,6 +653,7 @@ struct UnrotRootView: View {
             UnrotInsteadSheet(store: store, canClose: usage.configuration != nil,
                               onChooseApps: { sheet = .rule }) { startFocus(minutes: 15) }
         case .notes: UnrotNotesSheet(store: store, startDay: notesStart)
+        case .lines: UnrotLinesSheet()
         case .focus:
             // Focus is full screen now (UnrotFocusView.swift): any older route here hands over to it.
             Color.clear.onAppear {
@@ -596,9 +661,9 @@ struct UnrotRootView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { openFocus() }
             }
         case .more:
-            UnrotMoreSheet { tool in
+            UnrotMoreSheet(onHelpNow: { openHelpNow() }) { tool in
                 // App rules live on Protect: land there, with the rule editor open.
-                if tool == .rules { tab = .protect; sheet = .rule } else { open(tool) }
+                if tool == .rules { selectTab(.protect); sheet = .rule } else { open(tool) }
             }
         case .info: UnrotGivenBackInfo(store: store)
         case .helpNow:
@@ -611,7 +676,12 @@ struct UnrotRootView: View {
 
         case .recap:
             if let recap = store.recap(now: protection.now) {
-                UnrotWeekRecapSheet(recap: recap) { store.markRecapSeen(recap.weekKey) }
+                UnrotWeekRecapSheet(recap: recap, forest: store.forest(now: protection.now),
+                                    notes: recap.days.compactMap { UnrotFormat.date(fromKey: $0) }.reduce(0) { $0 + store.notes(on: $1).count },
+                                    onPlan: { plan in
+                                        // The plan opens the real thing: the rule editor (quiet hours) or the lock.
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sheet = plan == .quiet ? .rule : .lock }
+                                    }) { store.markRecapSeen(recap.weekKey) }
             }
         case .lock:
             NavigationStack {
@@ -622,12 +692,10 @@ struct UnrotRootView: View {
             }
             .preferredColorScheme(.dark)
         case .rule:
+            // Unlure's own editor (UnrotSheets.swift); Hisn keeps the shared one.
             NavigationStack {
-                RuleEditorView(protection: protection, usage: usage, guardMode: false)
+                UnrotRuleEditor(protection: protection, usage: usage, initialMode: ruleStart)
             }
-            // The rule kinds as Unlure's painted objects, never line symbols.
-            .environment(\.hnArt, ["pause.circle": "obj_pause", "hand.raised": "obj_hand",
-                                    "hourglass": "obj_hourglass", "moon.stars": "obj_moon"])
             .preferredColorScheme(.dark)
         }
     }
@@ -850,7 +918,7 @@ enum UnrotScreenTime {
         #if targetEnvironment(simulator)
         return false
         #else
-        let shield = focusStore.shield
+        let store = focusStore
         switch run.plan.closes {
         case .feeds:
             guard let feeds, !(feeds.applicationTokens.isEmpty && feeds.categoryTokens.isEmpty) else { return false }
@@ -861,9 +929,9 @@ enum UnrotScreenTime {
             shieldSelection(list)
         case .all:
             let basics = UnrotFocusApps.basics
-            shield.applications = nil
-            shield.applicationCategories = .all(except: basics.applicationTokens)
-            shield.webDomainCategories = .all(except: basics.webDomainTokens)
+            store.shield.applications = nil
+            store.shield.applicationCategories = .all(except: basics.applicationTokens)
+            store.shield.webDomainCategories = .all(except: basics.webDomainTokens)
         }
         guard schedule(run) else {
             focusStore.clearAllSettings()
@@ -885,10 +953,10 @@ enum UnrotScreenTime {
 
     #if !targetEnvironment(simulator)
     private static func shieldSelection(_ selection: FamilyActivitySelection) {
-        let shield = focusStore.shield
-        shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
-        shield.applicationCategories = selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
-        shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
+        let store = focusStore
+        store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
+        store.shield.applicationCategories = selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
+        store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
     }
 
     private static func schedule(_ run: FocusRun) -> Bool {

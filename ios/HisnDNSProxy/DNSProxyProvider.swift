@@ -282,6 +282,7 @@ final class DNSProxyProvider: NEDNSProxyProvider, @unchecked Sendable {
         guard let engine = currentEngine(), let question = try? DNSMessage.parseQuery(query) else {
             return nil
         }
+        // Adult blocking runs with or without Unlimited (owner, 15 Dec 2026): no paywall check here.
         let response: Data
         switch engine.decide(question, customSites: currentCustomSites(),
                              rewrites: currentRewrites()) {

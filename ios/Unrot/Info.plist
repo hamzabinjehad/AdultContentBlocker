@@ -17,6 +17,7 @@
 <key>CFBundleURLSchemes</key><array><string>unrot</string></array>
 </dict></array>
 <key>ITSAppUsesNonExemptEncryption</key><false/>
+<key>UIUserInterfaceStyle</key><string>Dark</string>
 <key>UILaunchScreen</key><dict><key>UIColorName</key><string>LaunchBackground</string></dict>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
 <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>

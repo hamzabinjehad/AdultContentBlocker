@@ -13,8 +13,8 @@ import UIKit
 
 extension S3T {
     /// iPhone: the one thing Screen Time tells an app about a picked app is that it passed a set time.
-    static let seesTenMin = "10 min"
-    static func insteadLine(_ words: String) -> String { "Instead: \(words)" }
+    static let seesTenMin = lang("10 min", de: "10 Min.")
+    static func insteadLine(_ words: String) -> String { lang("Instead: \(words)", de: "Stattdessen: \(words)") }
     /// The eighteen brass objects for an own "instead" entry (Android's S3OwnIcons, same order).
     static let ownIcons: [(key: String, art: String)] = [
         ("pencil", "obj_pencil"), ("music", "obj_music"), ("shoe", "obj_shoe"), ("leaf", "obj_leaf"), ("sun", "obj_sun"),
@@ -167,37 +167,18 @@ struct S3Hello: View {
             .accessibilityHidden(true)
 
             S3ABrand().padding(.top, 2).s3aRise(0)
-            VStack(spacing: 2) {
-                HStack(spacing: 10) {
-                    Text(verbatim: S3T.helloBlock).font(.s3Display(40, weight: .regular)).foregroundStyle(S3Color.ink)
-                    S3Coin18(size: 42)
-                }
-                Text(verbatim: S3T.helloWin).font(.s3Display(34, weight: .regular)).foregroundStyle(S3Color.gold2)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 8)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: S3T.helloSpoken))
-            .accessibilityAddTraits(.isHeader)
-            .s3aRise(1)
-            Text(verbatim: S3T.helloSide).font(.system(size: 13.5)).foregroundStyle(S3Color.ink2)
+            // One headline (onboarding detail pass, 12 Dec); the adult promise is the one line under it.
+            Text(verbatim: S3T.helloWin).font(.s3Display(40, weight: .regular)).foregroundStyle(S3Color.ink)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+                .accessibilityLabel(Text(verbatim: S3T.helloSpoken))
+                .accessibilityAddTraits(.isHeader)
+                .s3aRise(1)
+            Text(verbatim: S3T.helloP1).font(.body).foregroundStyle(S3Color.ink2)
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                .padding(.top, 8).s3aRise(2)
-            HStack(alignment: .top, spacing: 0) {
-                ForEach(Array([(String?.none, S3T.helloP1), ("obj_hourglass", S3T.helloP2), ("obj_sprout", S3T.helloP3)].enumerated()), id: \.offset) { i, item in
-                    VStack(spacing: 8) {
-                        S3Well(item.0, size: 56)
-                        Text(verbatim: item.1).font(.system(size: 12.5)).foregroundStyle(S3Color.ink2)
-                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 4)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .combine)
-                    .s3aRise(3 + i)
-                }
-            }
-            .padding(.top, 16).padding(.bottom, 4)
+                .padding(.top, 8).padding(.bottom, 18).s3aRise(2)
             S3AirBelow()
         }
         .onAppear { appeared = Date() }
@@ -775,20 +756,23 @@ struct S3Name: View {
     @Binding var name: String
     let onDone: () -> Void
     @State private var press: CGFloat = 1
+    /// The keyboard is up (it opens with the page): the jar steps aside so the plaque, where the
+    /// name appears, stays whole instead of a jar cut in half.
+    @State private var typing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var jar: CGFloat { min(240, max(170, s3aScreenHeight * 0.28)) }
+    private var jar: CGFloat { typing ? 0 : min(240, max(170, s3aScreenHeight * 0.28)) }
 
     var body: some View {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         S3Page {
             S3QuestionCount(1)
             S3Title(S3T.nameTitle, em: S3T.nameTitleEm)
-            S3Field(text: $name, label: S3T.nameLabel, onDone: onDone).padding(.top, 18)
+            S3Field(text: $name, placeholder: S3T.nameLabel, autoFocus: true, onDone: onDone).padding(.top, 18)
             S3Private(S3T.namePrivate).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
             S3AirAbove()
             VStack(spacing: 0) {
-                S3Jar("jar3_seed", size: jar).accessibilityHidden(true)
+                if !typing { S3Jar("jar3_seed", size: jar).accessibilityHidden(true).transition(.opacity) }
                 VStack(spacing: 1) {
                     Text(verbatim: trimmed.isEmpty ? S3T.namePlate : trimmed).font(.s3Display(19, weight: .medium)).tracking(0.6)
                         .foregroundStyle(S3Color.brassInk.opacity(trimmed.isEmpty ? 0.55 : 1)).lineLimit(1)
@@ -815,6 +799,12 @@ struct S3Name: View {
             .padding(.bottom, -jar * 0.10)
             .frame(maxWidth: .infinity)
             S3AirBelow()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { typing = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { typing = false }
         }
         .onChange(of: name) { [old = name] value in
             if old.isEmpty && !value.isEmpty { S3Haptic.tick() }
@@ -862,7 +852,7 @@ struct S3Goals: View {
         return Button { S3Haptic.tick(); onToggle(goal.key) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top) {
-                    S3Well(goal.art, size: 60)
+                    S3Well(goal.art, size: 76).padding(.top, 2)
                     Spacer(minLength: 4)
                     S3Seal(on: on)
                 }
@@ -872,7 +862,7 @@ struct S3Goals: View {
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             }
             .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
             .s3Lit(radius: 20, selected: on)
             .contentShape(Rectangle())
         }
@@ -932,7 +922,7 @@ struct S3When: View {
 
     var body: some View {
         S3Page {
-            S3QuestionCount(4)
+            S3QuestionCount(3)
             S3Title(S3T.whenTitle, em: S3T.whenTitleEm)
             S3AirAbove()
             VStack(spacing: 7) {
@@ -977,14 +967,16 @@ struct S3Sleep: View {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         let len = ((wake - bed) % 1440 + 1440) % 1440
         S3Page {
-            S3QuestionCount(5)
+            S3QuestionCount(4)
             S3Title(trimmed.isEmpty ? S3T.sleepTitle : S3T.sleepTitleName(trimmed), em: S3T.sleepTitleEm)
             S3AirAbove()
-            HStack(spacing: 10) {
-                clock(art: "obj_moon", label: S3T.sleepBed, value: $bed).s3aRise(0)
-                clock(art: "obj_sun", label: S3T.sleepWake, value: $wake).s3aRise(1)
+            // Apple's own time wheels, as in the Clock app's alarms (owner, 11 Dec: − / + was slow and
+            // dragging was harder; the gold ball did not read as "wake up", so the clock is an alarm clock).
+            VStack(spacing: 10) {
+                wheel(art: "obj_moon", label: S3T.sleepBed, value: $bed).s3aRise(0)
+                wheel(art: "obj_alarm", label: S3T.sleepWake, value: $wake).s3aRise(1)
             }
-            .padding(.top, 18)
+            .padding(.top, 14)
             HStack {
                 ForEach(Array(["12", "18", "00", "06", "12"].enumerated()), id: \.offset) { i, h in
                     if i > 0 { Spacer(minLength: 0) }
@@ -1002,55 +994,58 @@ struct S3Sleep: View {
         }
     }
 
-    private func clock(art: String, label: String, value: Binding<Int>) -> some View {
-        let set = { (d: Int) in value.wrappedValue = ((value.wrappedValue + d) % 1440 + 1440) % 1440 }
-        return VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(art).resizable().scaledToFit().frame(width: 30, height: 30).accessibilityHidden(true)
+    /// One time as Apple's wheel: the hour and the minute spin, like setting an alarm.
+    private func wheel(art: String, label: String, value: Binding<Int>) -> some View {
+        let date = Binding<Date>(
+            get: { Calendar.current.date(bySettingHour: value.wrappedValue / 60, minute: value.wrappedValue % 60, second: 0, of: Date()) ?? Date() },
+            set: { d in
+                let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+                let v = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+                if v != value.wrappedValue { S3Haptic.tick(); value.wrappedValue = v }
+            })
+        return HStack(spacing: 4) {
+            VStack(spacing: 6) {
+                Image(art).resizable().scaledToFit().frame(width: 38, height: 38).accessibilityHidden(true)
                 S3Label(label, color: S3Color.ink2)
             }
-            Text(verbatim: S3Date.clock(value.wrappedValue)).font(.system(size: 40, weight: .light, design: .serif))
-                .foregroundStyle(S3Color.ink).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.top, 6)
-            HStack(spacing: 8) {
-                S3Step(sign: "−", spoken: S3T.earlier) { set(-15) }
-                S3Step(sign: "+", spoken: S3T.later) { set(15) }
-            }
-            .padding(.top, 6)
+            .frame(width: 110)
+            DatePicker(label, selection: date, displayedComponents: .hourAndMinute)
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .environment(\.locale, Locale(identifier: "en_GB"))
+                .frame(width: 190, height: 116).clipped()
+                // The wheel's top and bottom rows fade out instead of being cut off.
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.28),
+                                             .init(color: .black, location: 0.72), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 10).padding(.vertical, 14)
+        .padding(.horizontal, 10).padding(.vertical, 4)
         .frame(maxWidth: .infinity)
         .s3Lit(radius: 20)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "\(label) \(S3Date.clock(value.wrappedValue))"))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: S3Haptic.tick(); set(15)
-            case .decrement: S3Haptic.tick(); set(-15)
-            @unknown default: break
-            }
-        }
     }
 
-    /// Noon to noon, so the night is one unbroken band in the middle.
+    /// Noon to noon, so the night is one unbroken band in the middle, the moon and the clock at its ends.
     private func band(len: Int) -> some View {
         let left = Double((((bed - 720) % 1440) + 1440) % 1440) / 1440
         let width = Double(len) / 1440
         return GeometryReader { geo in
             let w = geo.size.width
             ZStack(alignment: .leading) {
-                Capsule().fill(Color(red: 0.122, green: 0.122, blue: 0.141))
+                Capsule().fill(Color(red: 0.122, green: 0.122, blue: 0.141)).frame(height: 12)
                 Capsule()
                     .fill(LinearGradient(colors: [Color(red: 0.169, green: 0.227, blue: 0.420), Color(red: 0.294, green: 0.290, blue: 0.502),
                                                   Color(red: 0.427, green: 0.353, blue: 0.541), S3Color.gold], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(12, min(w * width, w - w * left)))
+                    .frame(width: max(12, min(w * width, w - w * left)), height: 12)
                     .offset(x: w * left)
+                Image("obj_moon").resizable().scaledToFit().frame(width: 24, height: 24).offset(x: w * left - 12)
+                Image("obj_alarm").resizable().scaledToFit().frame(width: 24, height: 24).offset(x: min(w - 12, w * (left + width)) - 12)
             }
+            .frame(height: 28)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: bed)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: wake)
         }
-        .frame(height: 12)
+        .frame(height: 28)
         .accessibilityHidden(true)
     }
 }
@@ -1075,20 +1070,20 @@ struct S3Feel: View {
         let words = S3T.feel.filter { feel.contains($0.key) && $0.key != "fine" }.map(\.word) + (ownWord.isEmpty ? [] : [ownWord])
         let line = words.isEmpty ? S3T.feelPauseEmpty : S3T.feelPause(words.prefix(2).joined(separator: S3T.and))
         S3Page {
-            S3QuestionCount(6)
+            S3QuestionCount(5)
             S3Title(S3T.feelTitle, em: S3T.feelTitleEm)
-            S3AirAbove()
-            S3AFlow(spacing: 10) {
+            // An even grid of two columns, as on Android (S3FeelStep): every answer the same width.
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(S3T.feel, id: \.key) { item in
-                    S3Chip(text: item.title, on: feel.contains(item.key), art: item.art, burst: true) { onToggle(item.key) }
+                    S3GridChip(text: item.title, on: feel.contains(item.key), art: item.art) { onToggle(item.key) }
                 }
                 if !ownWord.isEmpty {
-                    S3Chip(text: ownWord, on: true, art: "obj_pencil") { own = "" }
+                    S3GridChip(text: ownWord, on: true, art: "obj_pencil") { own = "" }
                 } else {
-                    S3Chip(text: S3T.ownWords, on: false, outline: true) { open.toggle() }
+                    S3GridChip(text: S3T.ownWords, on: false, outline: true) { open.toggle() }
                 }
             }
-            .padding(.top, 18)
+            .padding(.top, 20)
             if open && ownWord.isEmpty {
                 S3Field(text: $draft, placeholder: S3T.feelOwnHint, max: 40, words: false, onDone: add) {
                     S3Chip(text: S3T.add, on: true) { add() }
@@ -1096,10 +1091,11 @@ struct S3Feel: View {
                 .padding(.top, 12)
                 .transition(.opacity)
             }
+            // The pause line sits low, close to Next (the 2 Dec prototype); the chips fill the top.
+            S3AirAbove()
             S3PauseCard(line: line, live: !words.isEmpty)
                 .padding(.top, 20).padding(.bottom, 4)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: line)
-            S3AirBelow()
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: open)
     }
@@ -1150,7 +1146,7 @@ struct S3Instead: View {
         let words = S3T.instead.filter { picks.contains($0.key) }.map(\.action) + list.map { $0.lowercased() }
         let line = words.isEmpty ? S3T.insteadPauseEmpty : S3T.insteadLine(words.prefix(2).joined(separator: " · "))
         S3Page {
-            S3QuestionCount(7)
+            S3QuestionCount(5)
             S3Title(S3T.insteadTitle, em: S3T.insteadTitleEm)
             S3Sub(S3T.insteadSub).padding(.top, 6)
             S3AirAbove()
@@ -1204,9 +1200,12 @@ struct S3Instead: View {
                 .padding(.top, 16)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: line)
             S3AirBelow()
-            Text(verbatim: S3T.lastQuestion).font(.system(size: 12.5)).foregroundStyle(S3Color.ink2)
-                .multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                .padding(.top, 10).padding(.bottom, 2)
+            // Only until something is picked: then the reply line takes this place and would sit on top of it.
+            if words.isEmpty {
+                Text(verbatim: S3T.lastQuestion).font(.system(size: 12.5)).foregroundStyle(S3Color.ink2)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    .padding(.top, 10).padding(.bottom, 2)
+            }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: open)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: picks)
@@ -1311,7 +1310,7 @@ struct S3Answers: View {
                             if let art = card.art {
                                 Image(art).resizable().scaledToFit()
                             } else {
-                                S3Coin18(size: 46)
+                                S3AdultEye(size: 46)
                             }
                         }
                         .frame(width: 46, height: 46)
@@ -1513,8 +1512,9 @@ struct S3Year: View {
         let red = min(count, max(0, Int(now / interval) + 1))
         let golds = now < goldAt ? 0 : min(halfCount, Int((now - goldAt) / 30) + 1)
         return Canvas { g, _ in
-            let pick = (0..<count).map { min(364, Int((Double($0) + 0.5) * 365 / Double(count))) }
-            let goldSet = pick.enumerated().filter { $0.offset % 2 == 0 }.map(\.element).prefix(halfCount)
+            // The dots fill in order from the first day, gold as one block (onboarding detail pass).
+            let pick = Array(0..<count)
+            let goldSet = pick.prefix(halfCount)
             var state = [Int](repeating: 0, count: 365)
             for i in 0..<red { state[pick[i]] = 1 }
             for d in goldSet.prefix(golds) { state[d] = 2 }
@@ -1650,7 +1650,7 @@ struct S3Cost: View {
                 if let art = f.art {
                     Image(art).resizable().scaledToFit().frame(width: 140, height: 140)
                 } else {
-                    S3Coin18(size: 112)
+                    S3AdultEye(size: 130)
                 }
             }
             .frame(width: 168, height: 168)

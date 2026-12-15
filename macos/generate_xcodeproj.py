@@ -161,6 +161,9 @@ APP_SOURCES = SHARED + [
     "Hisn/UnrotToday.swift",
     # Unrot's one page (Now / Later / Ideas), the sidebar glass and New rule pill.
     "Hisn/UnrotHome.swift",
+    # Lock your phone: Android device owner over USB, iPhone Screen Time passcode kept here.
+    "Hisn/PhoneLock.swift",
+    "Hisn/PhoneLockView.swift",
     # Unlure in Safari: the Shield page's row and sheet for the Safari web extension.
     "Hisn/UnrotSafari.swift",
     # Progress: the week against your own before, the garden, today's hours.
@@ -202,6 +205,8 @@ RELAUNCH_SOURCES = ["Hisn/RelaunchPolicy.swift", "HisnRelaunch/main.swift"]
 # staged from the shared extension by a build phase.
 SAFARI_SOURCES = ["HisnSafariExtension/SafariWebExtensionHandler.swift"]
 TEST_SOURCES = ["HisnTests/BlocklistStoreTests.swift",
+                "HisnTests/PhoneLockTests.swift",
+                "HisnTests/PhoneLockShots.swift",
                 "HisnTests/KeywordLayerTests.swift",
                 "HisnTests/SelfReleaseTests.swift",
                 "HisnTests/InspectionTests.swift",
@@ -488,7 +493,8 @@ def main() -> int:
     project_configs = config_list("PBXProject", debug, release)
 
     app_settings = {
-        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        # Unlure has its own icon (the gold shield); Hisn keeps the fortress shield.
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "UnlureIcon" if edition == "unrot" else "AppIcon",
         "CODE_SIGN_ENTITLEMENTS": "Hisn/Hisn.entitlements",
         "CURRENT_PROJECT_VERSION": "36",
         "MARKETING_VERSION": "1.1.19",
@@ -699,7 +705,9 @@ def main() -> int:
 
     native_target(APP, "com.apple.product-type.application", APP_SOURCES,
                   app_settings,
-                  [phase_resources(APP, APP_RESOURCES), embed_sysext, embed_bridge, embed_safari,
+                  [phase_resources(APP, [r for r in APP_RESOURCES
+                                        # Hisn's Icon Composer document would win over the Unlure set.
+                                        if not (edition == "unrot" and r == "Hisn/AppIcon.icon")]), embed_sysext, embed_bridge, embed_safari,
                    embed_relaunch, copy_agent],
                   [dependency(APP, FILTER), dependency(APP, BRIDGE), dependency(APP, SAFARI),
                    dependency(APP, RELAUNCH)])

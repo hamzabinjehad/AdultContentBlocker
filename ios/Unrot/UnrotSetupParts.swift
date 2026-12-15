@@ -783,107 +783,6 @@ struct USetupStage<Content: View>: View {
     }
 }
 
-
-/// The page between two parts of the long setup (Android's S3ChapterCard): the jar in its new state
-/// under the part's soft light, the brass plaque with the person's name and the day the seed was
-/// planted, the part's title and line, and the five-part rail. It goes on by itself after 2.6 s,
-/// or at a tap; a VoiceOver user goes on with a tap, in their own time.
-struct USetupChapterMoment: View {
-    /// 1 to 5.
-    let part: Int
-    /// The person's name; part 1 shows only the date (the name is asked in part 1).
-    var name = ""
-    let onNext: () -> Void
-    @State private var shown = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-
-    /// The jar tells the story: a seed, cracked, sealed with gold, growing, a tree.
-    static let jars = ["jar3_seed", "jar3_cracked", "jar3_gold", "jar3_sapling", "jar3_tree"]
-
-    var body: some View {
-        let n = min(5, max(1, part))
-        GeometryReader { geo in
-            // 300 points where the phone is tall enough; smaller phones keep the words and the rail on screen.
-            let jar = min(300, max(170, geo.size.height - 290))
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                ZStack {
-                    TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
-                        let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-                        let breath = 0.5 + 0.5 * sin(t * .pi / 1.6)
-                        Circle().fill(RadialGradient(colors: [S3Color.lamps[n - 1].opacity(0.30 + 0.08 * breath), S3Color.lamps[n - 1].opacity(0.08), .clear],
-                                                     center: .center, startRadius: 0, endRadius: jar * 0.55))
-                            .frame(width: jar * 1.1, height: jar * 1.1)
-                            .offset(y: -CGFloat(breath - 0.5) * 6)
-                    }
-                    S3Jar(USetupChapterMoment.jars[n - 1], size: jar)
-                        .scaleEffect(shown ? 1 : 0.94).offset(y: shown ? 0 : 24)
-                }
-                .frame(height: jar * 0.9)
-                .accessibilityHidden(true)
-                S3NamePlaque(name: n == 1 ? "" : name.trimmingCharacters(in: .whitespacesAndNewlines))
-                Text(verbatim: S3T.chapterTitles[n - 1]).font(.s3Display(34, weight: .regular)).foregroundStyle(S3Color.ink)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 14)
-                    .accessibilityAddTraits(.isHeader)
-                Text(verbatim: S3T.chapterLines[n - 1]).font(.system(size: 15.5)).foregroundStyle(S3Color.ink2)
-                    .multilineTextAlignment(.center).frame(maxWidth: 280).padding(.top, 8)
-                    .fixedSize(horizontal: false, vertical: true)
-                rail(n).padding(.top, 24)
-                Text(verbatim: S3T.tapToContinue).font(.system(size: 12, weight: .medium)).foregroundStyle(S3Color.ink3).padding(.top, 22)
-                    .accessibilityHidden(true)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 24)
-            .frame(width: geo.size.width, height: geo.size.height)
-        }
-        .opacity(shown ? 1 : 0)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onNext)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(.default, onNext)
-        .task {
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.62)) { shown = true }
-            if voiceOver { return }
-            try? await Task.sleep(nanoseconds: 2_600_000_000)
-            if !Task.isCancelled { onNext() }
-        }
-    }
-
-    /// Five dots on one line: the parts behind you are gold, this one glows, the rest wait.
-    private func rail(_ now: Int) -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(1...5, id: \.self) { i in
-                VStack(spacing: 8) {
-                    Circle().fill(i <= now ? S3Color.gold : S3Color.stone)
-                        .frame(width: 13, height: 13)
-                        .overlay { if i > now { Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1.5) } }
-                        .background { if i == now { Circle().fill(S3Color.gold.opacity(0.22)).frame(width: 21, height: 21) } }
-                    Text(verbatim: S3T.rail[i - 1]).font(.system(size: 11, weight: i == now ? .semibold : .regular))
-                        .foregroundStyle(i == now ? S3Color.gold2 : (i < now ? S3Color.ink2 : S3Color.ink3))
-                        .multilineTextAlignment(.center).lineLimit(2)
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .background(alignment: .top) {
-            GeometryReader { geo in
-                let inset = geo.size.width / 10
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(Color.white.opacity(0.12))
-                    Rectangle().fill(S3Color.gold).frame(width: (geo.size.width - inset * 2) * CGFloat(now - 1) / 4)
-                }
-                .frame(height: 1.5).padding(.horizontal, inset).offset(y: 5.75)
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: S3T.railSpoken(now, 5)))
-    }
-}
-
 /// The first tree, as the old setup's last page had it: its kind (oak, pine, olive), when the
 /// person's day ends, and the evening question. Nothing is saved here: the flow saves all three
 /// when "Plant it" is pressed.
@@ -897,6 +796,8 @@ struct UnrotFirstTreePicker: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The small in-style chooser of day ends is open under the row.
     @State private var choosing = false
+    /// Day end and the evening question are shown (folded under one row until tapped).
+    @State private var settingsOpen = false
 
     var body: some View {
         let seedLayout = typeSize.isAccessibilitySize
@@ -921,7 +822,27 @@ struct UnrotFirstTreePicker: View {
             }
             Text("u.ob.first.more").font(.caption).foregroundStyle(UPalette.dim).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: 10) {
+            // Day end and the evening question fold under one row, already set (onboarding detail pass,
+            // 12 Dec): the tree kind comes first and alone; both settings still open here, in place.
+            if !settingsOpen {
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { settingsOpen = true }
+                } label: {
+                    HStack(spacing: 12) {
+                        UStoneWell(art: "obj_moon")
+                        (Text("u.dayEnd.setting") + Text(verbatim: " ") + Text(uKey("u.tree.end.", dayEnd)))
+                            .font(.subheadline).foregroundStyle(UPalette.dim)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        S3Chevron(open: false).frame(width: 10, height: 6)
+                    }
+                    .padding(14)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(UPressStyle())
+                .s3Lit(radius: 22)
+            }
+            if settingsOpen { VStack(spacing: 10) {
                 dayEndRow
                 if choosing {
                     dayEndChoices
@@ -932,7 +853,7 @@ struct UnrotFirstTreePicker: View {
                 eveningRow
             }
             .padding(14)
-            .s3Lit(radius: 22)
+            .s3Lit(radius: 22) }
         }
         .frame(maxWidth: .infinity)
     }

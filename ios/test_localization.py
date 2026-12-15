@@ -12,6 +12,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent
 STRINGS = {language: ROOT / f"Hisn/{language}.lproj/Localizable.strings" for language in ("en", "ar")}
+GERMAN = ROOT / "Unrot/de.lproj/Localizable.strings"
 # Swift sources compiled into the app (see generate_xcodeproj.py) whose literals are lookups.
 SOURCES = sorted((ROOT / "Hisn").glob("*.swift")) + sorted((ROOT / "Unrot").glob("*.swift")) + sorted((ROOT / "Unrot/Widget").glob("*.swift")) + [
     ROOT / "../shared/apple/RouterAppDomainsView.swift",
@@ -122,6 +123,17 @@ class LocalizationParityTests(unittest.TestCase):
                 if not any(name in table for name in names):
                     missing.append(f"{language}: {literal!r} ({', '.join(sorted(files))})")
         self.assertEqual(missing, [])
+
+    def test_german_matches_english(self):
+        # German is Unlure's second language (Unrot/de.lproj); Hisn does not ship it.
+        de = parse(GERMAN)
+        self.assertEqual(sorted(set(self.en) - set(de)), [], "missing from German")
+        self.assertEqual(sorted(set(de) - set(self.en)), [], "only in German")
+        for key in self.en:
+            with self.subTest(key=key):
+                self.assertTrue(de[key].strip(), "empty German value")
+                self.assertEqual(placeholders(self.en[key]), placeholders(de[key]))
+                self.assertNotIn("Hisn", de[key], "the German file is Unlure's own and names Unlure")
 
     def test_the_lookup_scan_finds_the_app_text(self):
         # Guards the scanner itself: these are looked up through each pattern it handles.

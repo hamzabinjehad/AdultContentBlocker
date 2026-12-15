@@ -8,14 +8,13 @@ import UserNotifications
  *
  *  - The flow owns every answer (`S3SetupModel`) and passes it into the page views, which live in
  *    UnrotSetup3PagesA/B/C.swift and only draw. Words: UnrotSetup3Text.swift. Kit: UnrotSetup3Kit.swift.
- *  - Five parts with a chapter card before each, a quiet top bar, the red room for part two, and one
+ *  - Four parts in a quiet top bar (no chapter cards since 11 Dec), the red room for the cost, and one
  *    living background behind every page (`S3Living`).
  *  - The short way: Hello "Short setup" -> switches -> apps -> test -> done.
  *
  * Debug launch arguments (Debug builds only; combine with `-unrot-fresh` or `-unrot-demo onboarding`):
  *   -unrot-ob-step <name or index>  open straight on a step, by its name (`hello`, `cost`, `try`, `firstDay` ...)
  *                                   or its index in `Step.allCases`
- *   -unrot-ob-moment N              show the chapter card of part N (1 to 5)
  *   -unrot-ob-sub N                 the inner page of Cost (0 to 3) or Tricks (0 to 3)
  *   -unrot-ob-picked                pre-fill believable answers: Sam; adult content and feeds; a few tries;
  *                                   late at night; asleep by 23:00; tired; read; a breath first
@@ -173,7 +172,7 @@ final class S3SetupModel: ObservableObject {
         instead = ["read"]
         guessMinutes = 225; guessSet = true
         rule = .pause
-        note = "Read 10 pages instead. You’ll sleep better."
+        note = lang("Read 10 pages instead. You’ll sleep better.", de: "Lies stattdessen 10 Seiten. Du schläfst besser.")
         pledged = false
     }
 }
@@ -212,20 +211,35 @@ struct UnrotOnboarding: View {
         /// The opening pages stand outside the five parts: no bar, no chapter.
         var opening: Bool { [.hello, .sees, .plant, .grown].contains(self) }
 
-        /// Pages kept in code but taken out of the flow on 4 Dec, because another page already shows
-        /// the same thing: "Today's seed" (the planting page and "A tree for every clean day" tell the
-        /// day), and the films of the shield and the breath ("Try it once" plays both for real).
-        static let retired: Set<Step> = [.grown, .demo1, .demo2]
+        /// Pages kept for debug deep links but omitted from the guided flow on 10 Dec: repeated
+        /// teaching, recaps and films now give way to the real switches, rule and first tree.
+        static let retired: Set<Step> = [
+            .sees, .grown, .tried, .feel, .answers, .cost, .tricks, .hard,
+            .solve, .glass, .wave, .demo0, .demo1, .demo2, .lives, .expect,
+            // Today shows the same first-day steps for the first three days (11 Dec).
+            .firstDay
+        ]
+
+        /// The bar part, 0 to 3, on the guided route (11 Dec): about you, the cost, protection, your plan.
+        /// Only parts that have pages: an empty segment would never fill. `part` still sets the light.
+        var barPart: Int {
+            if self == .unlure { return 2 }
+            return min(part, 3)
+        }
     }
 
     @StateObject private var model = S3SetupModel()
     @State private var step: Step = Self.debugStep ?? .hello
     @State private var quick = Self.debugQuick
     @State private var forward = true
-    /// The part (1 to 5) whose chapter card is showing, or 0 for none.
-    @State private var moment = Self.debugMoment
     @State private var plusOffer = Self.debugPlus
+    /// The ending was left once (its button or its own timer): the offer opens only once.
+    @State private var leaving = false
     @State private var why = false
+    @State private var saveFailed = false
+    @State private var requestingScreenTime = false
+    @State private var transitionID = UUID()
+    @State private var lastMove: TimeInterval = -.infinity
     /// On the Unlure page, once "Un" cuts the hook: the red room gives way to morning light.
     @State private var unlureCut = false
     @State private var started = false
@@ -253,7 +267,6 @@ struct UnrotOnboarding: View {
         if let n = Int(value) { return Step.allCases.indices.contains(n) ? Step.allCases[n] : nil }
         return Step.allCases.first { $0.name.lowercased() == value.lowercased() }
     }
-    private static var debugMoment: Int { argument("-unrot-ob-moment").flatMap(Int.init).map { max(0, min(5, $0)) } ?? 0 }
     private static var debugSub: Int? { argument("-unrot-ob-sub").flatMap(Int.init).map { max(0, min(3, $0)) } }
     private static var debugPlus: Bool { flag("-unrot-ob-plus") }
     private static var debugQuick: Bool { flag("-unrot-ob-quick") }
@@ -264,14 +277,11 @@ struct UnrotOnboarding: View {
         ZStack {
             UPalette.base.ignoresSafeArea()
             // One living background for the whole setup, so it never restarts between pages.
-            S3Living(part: moment != 0 ? moment - 1 : (freed ? 2 : step.part), step: step.rawValue, forward: forward)
+            S3Living(part: freed ? 2 : step.part, step: step.rawValue, forward: forward)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-            if moment != 0 {
-                USetupChapterMoment(part: moment, name: model.name) { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { moment = 0 } }
-                    .transition(.opacity)
-            } else {
+            Group {
                 wash.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
                 VStack(spacing: 0) {
                     topBar
@@ -293,9 +303,15 @@ struct UnrotOnboarding: View {
         // Setup pages are composed for the screen: text follows the person's size up to the largest standard size,
         // not the accessibility sizes, where tiles, buttons and the dial outgrew the page (checked 4 Dec).
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .alert(Text(verbatim: S3T.saveFailedTitle), isPresented: $saveFailed) {
+            Button { retrySave() } label: { Text(verbatim: S3T.saveRetry) }
+            Button { go(.done) } label: { Text(verbatim: S3T.saveLater) }
+            Button(role: .cancel) {} label: { Text(verbatim: S3T.saveEdit) }
+        } message: { Text(verbatim: S3T.notSaved) }
         .sheet(isPresented: $why) { whySheet }
         .fullScreenCover(isPresented: $plusOffer) {
-            UnrotPlusOffer(minutesADay: model.guessMinutes) { plusOffer = false; finish() }
+            // The hard paywall is setup's last page (owner, 10 Dec): no Basic afterwards.
+            UnrotPlusOffer(minutesADay: model.guessMinutes, hard: UnrotPlusStore.selling) { plusOffer = false; finish() }
         }
         .task {
             guard !started else { return }
@@ -348,15 +364,9 @@ struct UnrotOnboarding: View {
 
     @ViewBuilder private var topBar: some View {
         if step == .hello {
-            HStack {
-                Spacer()
-                Button { finish(skipped: true) } label: {
-                    Text(verbatim: S3T.skipForNow).font(.subheadline.weight(.semibold)).foregroundStyle(S3Color.ink2)
-                        .frame(minHeight: 44).padding(.horizontal, 14)
-                }
-                .buttonStyle(UPressStyle())
-            }
-            .padding(.horizontal, 8)
+            // The whole setup is never skipped (owner, 10 Dec): the plan is the product. "Short setup"
+            // under Start is the quick way in.
+            Color.clear.frame(height: 44)
         } else if step.opening || step == .firstDay || step == .unlured {
             HStack {
                 if step.opening { backButton }
@@ -377,31 +387,32 @@ struct UnrotOnboarding: View {
         .accessibilityLabel(Text(verbatim: S3T.back))
     }
 
-    /// Back, five thin segments (done ones full, this one filling), the part's name, and "Why we ask".
+    /// Count only the chapters in this route. The optional test is part of choosing apps.
     private var quietBar: some View {
-        let index = quick ? 4 : step.part
-        let fill = quick ? quickProgress : partFill
+        let parts = quick ? [S3T.parts[2], step == .test ? S3T.quickTest : S3T.quickApps] : S3T.parts
+        let index = quick ? (step == .switches ? 0 : 1) : step.barPart
+        let fill: CGFloat = quick ? (step == .apps && canTest ? 0.5 : 1) : partFill
         return HStack(spacing: 4) {
             backButton
             VStack(spacing: 8) {
                 HStack(spacing: 5) {
-                    ForEach(0..<5, id: \.self) { i in
+                    ForEach(0..<parts.count, id: \.self) { i in
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(Color.white.opacity(0.12))
+                                Capsule().fill(Color.white.opacity(0.17))
                                 Capsule().fill(S3Color.gold)
                                     .frame(width: geo.size.width * (i < index ? 1 : (i == index ? fill : 0)))
                             }
                         }
-                        .frame(height: 2)
+                        .frame(height: 4)
                     }
                 }
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.42), value: fill)
-                Text(verbatim: S3T.parts[index].uppercased()).font(.system(size: 11, weight: .semibold)).tracking(1.6)
-                    .foregroundStyle(S3Color.ink2.opacity(0.8)).lineLimit(1)
+                Text(verbatim: "\(index + 1) / \(parts.count)   ·   \(parts[index].uppercased())").font(.caption.weight(.semibold)).tracking(0.8)
+                    .foregroundStyle(S3Color.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement()
-            .accessibilityLabel(Text(verbatim: S3T.partSpoken(index + 1, 5, S3T.parts[index])))
+            .accessibilityLabel(Text(verbatim: S3T.partSpoken(index + 1, parts.count, parts[index])))
             Button { why = true } label: {
                 Text(verbatim: "?").font(.system(size: 13, weight: .medium)).foregroundStyle(S3Color.ink2)
                     .frame(width: 30, height: 30)
@@ -415,21 +426,24 @@ struct UnrotOnboarding: View {
 
     /// How full this part's segment is, 0 to 1.
     private var partFill: CGFloat {
-        let steps = Step.allCases.filter { $0.part == step.part && !$0.opening && !Step.retired.contains($0) && ![.done, .unlured, .firstDay, .test].contains($0) }
+        let steps = Step.allCases.filter { $0.barPart == step.barPart && !$0.opening && !Step.retired.contains($0) && ![.done, .unlured, .firstDay, .test].contains($0) }
         guard let at = steps.firstIndex(of: step) else { return 0 }
         return CGFloat(at + 1) / CGFloat(steps.count)
-    }
-
-    private var quickProgress: CGFloat {
-        let short: [Step] = [.switches, .apps, .test, .done]
-        return CGFloat((short.firstIndex(of: step) ?? 0) + 1) / CGFloat(short.count)
     }
 
     // MARK: - Footer
 
     private var footer: some View {
         VStack(spacing: 6) {
-            if let secondary {
+            // Hello (the 2 Dec prototype): one trust line above Start; the short way stays, quiet, under it.
+            if step == .hello {
+                HStack(spacing: 16) {
+                    ForEach(S3T.trust, id: \.self) { S3Private($0) }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 8)
+            }
+            if let secondary, step != .hello {
                 S3TextButton(secondary.0, action: secondary.1)
             }
             if step == .plant && !model.seedPlanted {
@@ -441,12 +455,20 @@ struct UnrotOnboarding: View {
             } else {
                 Color.clear.frame(height: 16)
             }
-            if step == .hello {
-                HStack(spacing: 16) {
-                    ForEach(S3T.trust, id: \.self) { S3Private($0) }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 6)
+            if step == .hello, let secondary {
+                Button(action: secondary.1) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "shield.lefthalf.filled").font(.title2).foregroundStyle(S3Color.gold)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: secondary.0).font(.subheadline.weight(.semibold)).foregroundStyle(S3Color.ink)
+                            Text(verbatim: S3T.quickHint).font(.caption).foregroundStyle(S3Color.ink2)
+                        }.multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward").foregroundStyle(S3Color.gold)
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 9)
+                    .frame(minHeight: 56).s3Lit(radius: 22)
+                }.buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 20)
@@ -486,7 +508,8 @@ struct UnrotOnboarding: View {
         case .expect: return S3T.expectGo
         case .firm: return S3T.firmRight
         case .solve: return S3T.solveGo
-        case .apps: return m.appsPicked > 0 ? S3T.appsNext(m.appsPicked) : S3T.next
+        // No Screen Time, no way on: the gold button asks for it instead (owner, 12 Dec).
+        case .apps: return !usage.authorized ? S3T.appsAllowScreenTime : (m.appsPicked > 0 ? S3T.appsNext(m.appsPicked) : S3T.next)
         case .tryIt: return S3T.tryGo
         case .note: return m.noteSaved ? S3T.next : S3T.noteSave
         case .plan: return m.liveStage == 1 ? S3T.planTurning : (m.liveStage == 2 ? S3T.planLive : S3T.planGo)
@@ -510,7 +533,9 @@ struct UnrotOnboarding: View {
                 UserDefaults.standard.set("quick", forKey: "unrot.setup.path")
                 go(.switches)
             })
-        case .name, .goals, .tried, .when, .sleep, .feel, .instead: return (S3T.skip, { next(skip: true) })
+        // The questions are answered, never skipped (owner, 10 Dec). A name is personalisation, never
+        // a requirement, so only an empty name can be skipped.
+        case .name: return model.name.trimmingCharacters(in: .whitespaces).isEmpty ? (S3T.skip, { next(skip: true) }) : nil
         case .notify: return (S3T.notifyNotNow, { if !model.notifyGoing { next(skip: true) } })
         case .hold: return model.pledged ? nil : (S3T.pledgeSkip, { go(.done) })
         case .note: return model.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? (S3T.skipForNow, { next(skip: true) }) : nil
@@ -520,9 +545,11 @@ struct UnrotOnboarding: View {
 
     private var primaryOn: Bool {
         switch step {
+        case .name: return !model.name.trimmingCharacters(in: .whitespaces).isEmpty
         case .goals: return !model.goals.isEmpty
         case .when: return !model.whens.isEmpty
         case .instead: return !model.instead.isEmpty || !model.insteadOwn.trimmingCharacters(in: .whitespaces).isEmpty
+        case .apps: return !requestingScreenTime
         case .plan: return model.liveStage != 1
         case .notify: return !model.notifyGoing
         default: return true
@@ -532,6 +559,8 @@ struct UnrotOnboarding: View {
     // MARK: - Moving
 
     private func go(_ target: Step, ahead: Bool = true) {
+        transitionID = UUID()
+        lastMove = ProcessInfo.processInfo.systemUptime
         model.reactText = ""
         model.notifyGoing = false
         if target == .plan { model.liveStage = 0; model.liveLit = 0 }
@@ -539,24 +568,25 @@ struct UnrotOnboarding: View {
             // A bedtime after midnight sets when the day ends, rounded up to the hour, as far as the tree rule allows.
             model.dayEnd = min(TreeRuns.maxDayEndHour, (model.bed + 59) / 60)
         }
-        // The long way shows a chapter card each time a new part of the story begins.
-        let newPart = (step.opening && !target.opening) || (!step.opening && target.part != step.part)
-        let showMoment = ahead && !quick && target != .done && !target.opening && newPart
         forward = ahead
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.28)) {
-            if showMoment { moment = target.part + 1 }
-            step = target
-        }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.28)) { step = target }
     }
 
     private func next(skip: Bool = false) {
+        guard ProcessInfo.processInfo.systemUptime - lastMove >= 0.30 else { return }
+        lastMove = ProcessInfo.processInfo.systemUptime
+        // The apps page cannot be passed without Screen Time: the press asks for it and stays (12 Dec).
+        if step == .apps && !usage.authorized {
+            askScreenTime()
+            return
+        }
         if quick {
             switch step {
             case .switches: go(.apps); return
             // The rule is written as soon as the apps are picked: there is no summary page to confirm.
             case .apps:
-                applyRule()
-                go(canTest ? .test : .done); return
+                saveQuickRule()
+                return
             case .test: go(.done); return
             case .done: plantFirstTree(); finish(); return
             default: break
@@ -567,14 +597,14 @@ struct UnrotOnboarding: View {
         case .hello:
             quick = false
             UserDefaults.standard.set("guided", forKey: "unrot.setup.path")
-            go(.sees)
+            go(.plant)
         case .sees: go(.plant)
         // The first press plants the seed; the second goes on.
         case .plant:
             if !m.seedPlanted { m.seedPlanted = true } else { go(.name) }
         case .grown: go(.name)
         case .name: go(.goals)
-        case .goals: go(.tried)
+        case .goals: go(.when)
         case .tried: go(.when)
         case .when: m.suggestQuiet(); go(.sleep)
         case .sleep:
@@ -585,17 +615,17 @@ struct UnrotOnboarding: View {
                 m.quietTouched = true
                 m.sleepSet = true
             }
-            go(.feel)
+            go(.instead)
         case .feel: go(.instead)
-        case .instead: go(.answers)
+        case .instead: go(.start)
         case .answers: go(.start)
         case .start: m.guessSet = true; go(.year)
-        case .year: go(.cost)
+        case .year: go(.unlure)
         case .cost: if m.costAt < costLast { m.costAt += 1 } else { go(.tricks) }
         case .tricks: if m.trickAt < 3 { m.trickAt += 1 } else { go(.hard) }
         case .hard: go(.unlure)
         case .unlure: go(.switches)
-        case .switches: go(.solve)
+        case .switches: go(.apps)
         case .solve: go(.glass)
         case .glass: go(.wave)
         case .wave: go(.demo0)
@@ -625,12 +655,16 @@ struct UnrotOnboarding: View {
             }
             m.notifyGoing = true
             if skip { m.react(S3T.notifyLater) } else { m.react(S3T.notifyOk); S3Haptic.confirm() }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if step == .notify { go(.plan) } }
+            let id = transitionID
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                if transitionID == id && step == .notify { go(.plan) }
+            }
         case .plan: makeItLive()
         case .hold: go(.done)
         case .done: plantFirstTree(); go(.unlured)
-        case .unlured: go(.firstDay)
-        case .firstDay:
+        case .unlured, .firstDay:
+            guard !leaving else { return }
+            leaving = true
             // Plus is offered once, at the very end (UnrotPlus.swift). Builds with no shop skip it.
             if UnrotPlusStore.selling && !UnrotPlusStore.shared.active {
                 // A remote paywall first when the build has one (UnlureRemotePaywall), else the app's own.
@@ -647,7 +681,7 @@ struct UnrotOnboarding: View {
             case .switches: quick = false; go(.hello, ahead: false); return
             case .apps: go(.switches, ahead: false); return
             case .test: go(.apps, ahead: false); return
-            case .done: go(canTest ? .test : .apps, ahead: false); return
+            case .done: go(model.ruleSaved && canTest ? .test : .apps, ahead: false); return
             default: break
             }
         }
@@ -659,7 +693,7 @@ struct UnrotOnboarding: View {
         case .note: go(m.picked == 0 ? .apps : (m.chosenRule == .quiet ? .quiet : .tryIt), ahead: false)
         case .plan: go(m.notificationsOn ? .note : .notify, ahead: false)
         case .hold: go(.plan, ahead: false)
-        case .done: go(.hold, ahead: false)
+        case .done: go(m.ruleTried && !m.ruleSaved ? .plan : .hold, ahead: false)
         // The first tree is planted: there is nothing behind these pages to go back to.
         case .unlured, .firstDay: return
         case .test: go(.apps, ahead: false)
@@ -667,6 +701,17 @@ struct UnrotOnboarding: View {
             var previous = Step(rawValue: step.rawValue - 1)
             while let p = previous, Step.retired.contains(p) { previous = Step(rawValue: p.rawValue - 1) }
             if let previous { go(previous, ahead: false) }
+        }
+    }
+
+    /// Apple's Screen Time request; the apps page reads the answer from `usage`.
+    private func askScreenTime() {
+        guard !requestingScreenTime else { return }
+        requestingScreenTime = true
+        Task { @MainActor in
+            defer { requestingScreenTime = false }
+            await protection.enablePersonalScreenTime()
+            usage.refresh(trustedNow: protection.trustedNow)
         }
     }
 
@@ -698,6 +743,18 @@ struct UnrotOnboarding: View {
         m.ruleSaved = usage.errorKey == nil
     }
 
+    private func saveQuickRule() {
+        model.testStarted = false
+        applyRule()
+        guard model.ruleSaved else { saveFailed = true; return }
+        go(canTest ? .test : .done)
+    }
+
+    private func retrySave() {
+        if quick && step == .apps { saveQuickRule() }
+        else if step == .plan { makeItLive() }
+    }
+
     /// "Make it live": the rule is written the moment it is pressed, then each row of the plan turns
     /// gold, one after another, and the page goes on.
     private func makeItLive() {
@@ -705,6 +762,8 @@ struct UnrotOnboarding: View {
         if m.liveStage == 2 { go(.hold); return }
         if m.liveStage == 1 { return }
         applyRule()
+        guard m.ruleSaved else { saveFailed = true; return }
+        let id = transitionID
         let rows = 1 + (m.picked > 0 ? 1 : 0) + (m.instead.isEmpty && m.ownInstead.isEmpty ? 0 : 1)
             + (m.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : 1)
         m.liveStage = 1; m.liveLit = 0
@@ -713,14 +772,15 @@ struct UnrotOnboarding: View {
                 try? await Task.sleep(nanoseconds: 250_000_000)
                 for i in 0..<rows {
                     if i > 0 { try? await Task.sleep(nanoseconds: 380_000_000) }
+                    guard transitionID == id, step == .plan else { return }
                     m.liveLit = i + 1; S3Haptic.tick()
                 }
                 try? await Task.sleep(nanoseconds: 480_000_000)
             }
-            guard step == .plan, m.liveStage == 1 else { return }
+            guard transitionID == id, step == .plan, m.liveStage == 1 else { return }
             m.liveStage = 2; S3Haptic.confirm()
             try? await Task.sleep(nanoseconds: 1_150_000_000)
-            if step == .plan && m.liveStage == 2 { go(.hold) }
+            if transitionID == id && step == .plan && m.liveStage == 2 { go(.hold) }
         }
     }
 
@@ -745,7 +805,7 @@ struct UnrotOnboarding: View {
         case .sees: S3Sees()
         case .plant: S3Plant(planted: m.seedPlanted) { m.seedPlanted = true }
         case .grown: S3Grown()
-        case .name: S3Name(name: $model.name) { next() }
+        case .name: S3Name(name: $model.name) { if !model.name.trimmingCharacters(in: .whitespaces).isEmpty { next() } }
         case .goals:
             S3Goals(goals: m.goals) { key in
                 if !m.goals.contains(key) { m.react(S3T.goalReact(key)) }
@@ -797,9 +857,7 @@ struct UnrotOnboarding: View {
         case .lives: S3Lives()
         case .expect: S3Expect()
         case .apps:
-            S3Apps(name: m.name.trimmingCharacters(in: .whitespaces), selection: $model.selection, authorized: usage.authorized) {
-                Task { await protection.enablePersonalScreenTime(); usage.refresh(trustedNow: protection.trustedNow) }
-            }
+            S3Apps(name: m.name.trimmingCharacters(in: .whitespaces), selection: $model.selection, authorized: usage.authorized)
         case .firm:
             S3Firm(rule: m.chosenRule, suggested: m.suggestedRule, limitMinutes: $model.limitMinutes,
                    quietStart: m.quietStart, quietEnd: m.quietEnd, selection: m.selection) { rule in
@@ -818,7 +876,7 @@ struct UnrotOnboarding: View {
         case .plan:
             S3Plan(name: m.name.trimmingCharacters(in: .whitespaces), rule: m.picked > 0 ? m.chosenRule : nil,
                    quietStart: m.quietStart, quietEnd: m.quietEnd, limitMinutes: m.limitMinutes, switchesOn: switchesOn,
-                   instead: insteadWords, insteadArt: insteadArt, note: m.note.trimmingCharacters(in: .whitespacesAndNewlines), answers: planAnswers,
+                   instead: insteadWords, insteadArt: insteadArt, note: m.note.trimmingCharacters(in: .whitespacesAndNewlines), steps: planSteps,
                    live: m.liveStage, lit: m.liveLit, asleepBy: m.sleepSet ? S3Date.clock(m.bed) : nil, selection: m.selection) { edit in
                 switch edit {
                 case .switches: go(.switches, ahead: false)
@@ -836,7 +894,7 @@ struct UnrotOnboarding: View {
                    dayEnd: Binding(get: { m.dayEnd }, set: { m.dayEnd = $0; m.dayEndTouched = true }),
                    evening: $model.eveningMode,
                    notSaved: m.ruleTried && m.picked > 0 && !m.ruleSaved)
-        case .unlured: S3Unlured(name: m.name.trimmingCharacters(in: .whitespaces)) { if step == .unlured { go(.firstDay) } }
+        case .unlured: S3Unlured(name: m.name.trimmingCharacters(in: .whitespaces)) { if step == .unlured { next() } }
         case .firstDay:
             S3FirstDay(switchesOn: switchesOn, appsPicked: m.picked > 0, rulePauses: m.chosenRule == .pause,
                        eveningOn: m.eveningMode != 0)
@@ -887,6 +945,32 @@ struct UnrotOnboarding: View {
     private var insteadWords: String {
         let m = model
         return (S3T.instead.filter { m.instead.contains($0.key) }.map(\.title) + m.ownInstead).prefix(2).joined(separator: " · ")
+    }
+
+    /// "Putting it together": only what the app really does or readies, in order. The list is bundled and
+    /// checked at launch (ProtectionController), Safari's rules ship with it, the apps' rule is written at
+    /// "Make it live", the note is kept with the answers, and the first seed is planted at the end.
+    private var planSteps: [String] {
+        let m = model
+        var out: [String] = []
+        if protection.listCount > 0 {
+            let f = NumberFormatter()
+            f.numberStyle = .decimal
+            f.locale = Locale(identifier: AppLanguage.german ? "de_DE" : "en_GB")
+            out.append(S3T.planStepList(f.string(from: NSNumber(value: protection.listCount)) ?? "\(protection.listCount)"))
+        } else {
+            out.append(S3T.planStepListPlain)
+        }
+        out.append(S3T.planStepSafari)
+        if !planAnswers.isEmpty { out.append(S3T.planStepAnswers(planAnswers.count)) }
+        if m.picked > 0 {
+            out.append(m.chosenRule == .quiet
+                       ? S3T.planStepQuiet(S3Date.clock(m.quietStart), S3Date.clock(m.quietEnd))
+                       : S3T.planStepPauses)
+        }
+        if !m.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { out.append(S3T.planStepNote) }
+        out.append(S3T.planStepSeed)
+        return out
     }
 
     /// Only answers that were really given, each with the rule it set.

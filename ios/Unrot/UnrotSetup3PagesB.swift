@@ -15,35 +15,35 @@ import UIKit
 // MARK: - Words only these pages use (iPhone-true)
 
 extension S3T {
-    static let trReply = "Reply"
-    static let trShare = "Share"
+    static let trReply = lang("Reply", de: "Antworten")
+    static let trShare = lang("Share", de: "Teilen")
     /// "Every hook, cut." on iPhone: a feed app is paused as a whole (it asks first); its feed cannot be closed alone.
     static let solveIOS: [(hook: String, answer: String, art: String?)] = [
-        ("Endless feeds", "Your apps ask first.", "obj_phone"),
-        ("Opening on autopilot", "A breath before they open.", "obj_pause"),
-        ("Late-night scrolling", "Quiet hours.", "obj_moon"),
-        ("Minutes become hours", "A daily limit, if you choose.", "obj_hourglass"),
-        ("Adult content, one tap away", "Adult content closed.", nil),
+        (lang("Endless feeds", de: "Endlose Feeds"), lang("Your apps ask first.", de: "Deine Apps fragen erst."), "obj_phone"),
+        (lang("Opening on autopilot", de: "Öffnen auf Autopilot"), lang("A breath before they open.", de: "Ein Atemzug, bevor sie sich öffnen."), "obj_pause"),
+        (lang("Late-night scrolling", de: "Nächtliches Scrollen"), lang("Quiet hours.", de: "Ruhezeiten."), "obj_moon"),
+        (lang("Minutes become hours", de: "Aus Minuten werden Stunden"), lang("A daily limit, if you choose.", de: "Ein Tageslimit, wenn du willst."), "obj_hourglass"),
+        (lang("Adult content, one tap away", de: "Erwachseneninhalte, ein Tipp entfernt"), lang("Adult content closed.", de: "Erwachseneninhalte gesperrt."), nil),
     ]
-    static let glDoneTitleIOS = "The feed stops. You are still here."
+    static let glDoneTitleIOS = lang("The feed stops. You are still here.", de: "Der Feed hört auf. Du bist noch da.")
     // Film 1: Unlure's closed page in Safari (ios/UnrotWebExtension/blocked.html).
-    static let film0Eyebrow = "Adult protection"
-    static let film0NoWay = "There are no extra minutes and no way through."
-    static let film0Help = "Help now"
-    static let film0Legend = ["The page never shows", "Unlure’s closed page comes up", "Nothing is saved about what it was"]
+    static let film0Eyebrow = lang("Adult protection", de: "Schutz vor Erwachseneninhalten")
+    static let film0NoWay = lang("There are no extra minutes and no way through.", de: "Es gibt keine Extraminuten und keinen Weg vorbei.")
+    static let film0Help = lang("Help now", de: "Hilfe jetzt")
+    static let film0Legend = [lang("The page never shows", de: "Die Seite erscheint nie"), lang("Unlure’s closed page comes up", de: "Die Sperrseite von Unlure erscheint"), lang("Nothing is saved about what it was", de: "Nichts darüber, was es war, wird gespeichert")]
     // Film 2: the Screen Time shield.
-    static func film1Legend(_ app: String) -> [String] { [film1Tap(app), "iPhone asks: is this important?", "You tap Close"] }
+    static func film1Legend(_ app: String) -> [String] { [film1Tap(app), lang("iPhone asks: is this important?", de: "Das iPhone fragt: Ist das wichtig?"), lang("You tap Close", de: "Du tippst auf „Schließen“")] }
     // Film 3: the breath in Unlure (ios/Hisn/PauseRuleGrantView.swift).
-    static let film2Legend = ["You tap Pause first", "Ten seconds to breathe", "Then you choose: open, or keep it closed"]
-    static let pauseBreathe = "Breathe"
-    static let pauseReady = "Choose now"
+    static let film2Legend = [lang("You tap Pause first", de: "Du tippst zuerst auf „Pause“"), lang("Ten seconds to breathe", de: "Zehn Sekunden zum Atmen"), lang("Then you choose: open, or keep it closed", de: "Dann entscheidest du: öffnen oder zu lassen")]
+    static let pauseBreathe = lang("Breathe", de: "Atmen")
+    static let pauseReady = lang("Choose now", de: "Jetzt entscheiden")
     /// The apps the films name in turn, one per loop: names only, no logos.
     static let filmApps = ["YouTube", "Instagram", "Snapchat", "TikTok"]
-    static let filmHome = ["Camera", "Messages", "Maps", "Music", "Books"]
+    static let filmHome = [lang("Camera", de: "Kamera"), lang("Messages", de: "Nachrichten"), lang("Maps", de: "Karten"), lang("Music", de: "Musik"), lang("Books", de: "Bücher")]
     // A tree for every clean day: on iPhone a slip and a stopped page are the person's own answers.
-    static let livesDrySubIOS = "Only that one, and only when you say so."
-    static let livesSealIOS = "A stopped page cracks the glass"
-    static let livesSealSubIOS = "When you tell Unlure. A breath seals it."
+    static let livesDrySubIOS = lang("Only that one, and only when you say so.", de: "Nur diesen einen, und nur, wenn du es sagst.")
+    static let livesSealIOS = lang("A stopped page cracks the glass", de: "Eine gestoppte Seite lässt das Glas springen")
+    static let livesSealSubIOS = lang("When you tell Unlure. A breath seals it.", de: "Wenn du es Unlure sagst. Ein Atemzug versiegelt es.")
 }
 
 // MARK: - Small shared pieces
@@ -561,7 +561,7 @@ private struct S3BTrickAlerts: View {
                     Text(verbatim: S3T.trCleared(clears))
                 } else {
                     TimelineView(.periodic(from: .now, by: 0.1)) { tl in
-                        Text(verbatim: S3T.trQuiet(String(format: "%.1f", max(0, tl.date.timeIntervalSince(quietFrom)))))
+                        Text(verbatim: S3T.trQuiet(String(format: "%.1f", locale: AppLanguage.german ? Locale(identifier: "de_DE") : nil, max(0, tl.date.timeIntervalSince(quietFrom)))))
                     }
                 }
             }
@@ -1750,6 +1750,7 @@ struct S3Lives: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static func hour(_ h: Int) -> String {
+        if AppLanguage.german { return "\(h % 24) Uhr" }
         let hh = h % 12 == 0 ? 12 : h % 12
         return "\(hh) \(h % 24 < 12 ? "am" : "pm")"
     }

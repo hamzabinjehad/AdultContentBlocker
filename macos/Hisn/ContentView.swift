@@ -3924,12 +3924,13 @@ struct SettingsPage: View {
     // MARK: Unrot: a short list of topics, each on its own page
 
     enum UnrotPane: String, CaseIterable, Identifiable {
-        case checking, browsers, mac, partner, gray, firm, device, language, about
+        case checking, browsers, phones, mac, partner, gray, firm, device, language, about
         var id: String { rawValue }
         var emoji: String {
             switch self {
             case .checking: return "🔎"
             case .browsers: return "🧩"
+            case .phones: return "\u{1F4F5}"
             case .mac: return "⚡️"
             case .partner: return "🤝"
             case .gray: return "🌫️"
@@ -3943,6 +3944,7 @@ struct SettingsPage: View {
             switch self {
             case .checking: return "Checking"
             case .browsers: return "Browsers"
+            case .phones: return "Lock your phone"
             case .mac: return "Works with your Mac"
             case .partner: return "Accountability partner"
             case .gray: return "Gray screen"
@@ -3960,6 +3962,7 @@ struct SettingsPage: View {
             let on = [settings.hostKeywords, settings.text, settings.visual].filter { $0 }.count
             return String(localized: "\(on) of 3 checks on · strictness \(settings.textSensitivity)")
         case .browsers: return String(localized: "Connect a browser and see which ones are covered")
+        case .phones: return String(localized: "Make Unlure impossible to delete on Android and iPhone")
         case .mac: return String(localized: "macOS Focus, Shortcuts and Spotlight")
         case .partner: return String(localized: "Someone you trust holds the way out")
         case .gray: return grayscale.isOn ? String(localized: "On") : String(localized: "Off")
@@ -4046,6 +4049,7 @@ struct SettingsPage: View {
             }
             BrowsersSection(isLocked: isLocked || managed.isManaged)
             HnCard { BrowserFirstGuide() }
+        case .phones: PhoneLockSection()
         case .mac: unrotMac
         case .partner: PartnerSection(isLocked: isLocked, managed: managed)
         case .gray: GrayscaleSection(isLocked: isLocked, managed: managed)

@@ -13,121 +13,122 @@ import UserNotifications
 
 /// The words on the Focus screens.
 enum FT {
-    static let title = "Focus"
-    static let start = "Start focus"
-    static let chooseFeeds = "Choose your feed apps"
-    static let startFailed = "Focus could not close the apps. Check Screen Time, then try again."
-    static let holdExact = "Hold a stone for an exact length"
-    static let exactTitle = "Exact length"
-    static func use(_ m: Int) -> String { "Use \(m) min" }
-    static let min = "min"
-    static let open = "Open"
-    static let rounds = "Rounds: 4 × 25 with 5 m breaks"
-    static let closes = "Closes"
-    static let toLeave = "To leave"
-    static let forRow = "For"
-    static let nothing = "Anything"
-    static let thisWeek = "This week"
-    static func weekLine(_ total: String) -> String { "\(total) of 10 h" }
-    static let runsUntilStop = "Runs until you stop it"
-    static let lockedTwelve = "Locked: ends in 12 h"
-    static func endsAt(_ time: String) -> String { "Ends at \(time)" }
+    static let title = lang("Focus", de: "Fokus")
+    static let start = lang("Start focus", de: "Fokus starten")
+    static let chooseFeeds = lang("Choose your feed apps", de: "Wähle deine Feed-Apps")
+    static let startFailed = lang("Focus could not close the apps. Check Screen Time, then try again.", de: "Fokus konnte die Apps nicht schließen. Prüfe die Bildschirmzeit und versuch es erneut.")
+    static let holdExact = lang("Hold a stone for an exact length", de: "Halte einen Stein für eine genaue Dauer")
+    static let exactTitle = lang("Exact length", de: "Genaue Dauer")
+    static func use(_ m: Int) -> String { lang("Use \(m) min", de: "\(m) Min. nehmen") }
+    static let min = lang("min", de: "Min.")
+    static let open = lang("Open", de: "Offen")
+    static let rounds = lang("Rounds: 4 × 25 with 5 m breaks", de: "Runden: 4 × 25 mit 5 Min. Pause")
+    static let closes = lang("Closes", de: "Schließt")
+    static let toLeave = lang("To leave", de: "Zum Aufhören")
+    static let forRow = lang("For", de: "Wofür")
+    static let nothing = lang("Anything", de: "Beliebig")
+    static let thisWeek = lang("This week", de: "Diese Woche")
+    static func weekLine(_ total: String) -> String { lang("\(total) of 10 h", de: "\(total) von 10 Std.") }
+    static let runsUntilStop = lang("Runs until you stop it", de: "Läuft, bis du stoppst")
+    static let lockedTwelve = lang("Locked: ends in 12 h", de: "Gesperrt: endet in 12 Std.")
+    static func endsAt(_ time: String) -> String { lang("Ends at \(time)", de: "Endet um \(time)") }
     static func lastTime(_ length: String, _ felt: String?) -> String {
-        "Last time: \(length)" + (felt.map { ", \($0.lowercased())" } ?? "")
+        lang("Last time: \(length)", de: "Letztes Mal: \(length)") + (felt.map { ", \($0.lowercased())" } ?? "")
     }
 
-    static let closesTitle = "What closes"
-    static let closesFeedsSub = "Your feed apps"
-    static let closesAllSub = "Calls, messages, maps stay"
-    static let closesListSub = "Choose apps and sites"
-    static let adultAlways = "Adult content is always closed."
-    static let basicsTitle = "Apps that stay open"
-    static func basicsCount(_ n: Int) -> String { n == 0 ? "Choose them once" : "\(n) chosen" }
-    static func listCount(_ n: Int) -> String { n == 0 ? "Choose apps" : "\(n) chosen" }
-    static let leaveTitle = "To leave early"
-    static let gentleSub = "Hold for a second"
-    static let firmSub = "Wait 30 seconds, say why"
-    static let lockedSub = "No way out until the end"
-    static let lockedNote = "Locked needs an end. ∞ with Locked becomes 12 h."
-    static let whyTitle = "What's it for?"
-    static let whyNote = "Shown when you reach for a closed app."
+    static let closesTitle = lang("What closes", de: "Was schließt")
+    static let closesFeedsSub = lang("Your feed apps", de: "Deine Feed-Apps")
+    static let closesAllSub = lang("Calls, messages, maps stay", de: "Anrufe, Nachrichten, Karten bleiben")
+    static let closesListSub = lang("Choose apps and sites", de: "Apps und Websites wählen")
+    static let adultAlways = lang("Adult content is always closed.", de: "Erwachseneninhalte sind immer gesperrt.")
+    static let basicsTitle = lang("Apps that stay open", de: "Apps, die offen bleiben")
+    static func basicsCount(_ n: Int) -> String { n == 0 ? lang("Choose them once", de: "Einmal auswählen") : lang("\(n) chosen", de: "\(n) gewählt") }
+    static func listCount(_ n: Int) -> String { n == 0 ? lang("Choose apps", de: "Apps wählen") : lang("\(n) chosen", de: "\(n) gewählt") }
+    static let leaveTitle = lang("To leave early", de: "Früher aufhören")
+    static let gentleSub = lang("Hold for a second", de: "Eine Sekunde halten")
+    static let firmSub = lang("Wait 30 seconds, say why", de: "30 Sekunden warten, Grund nennen")
+    static let lockedSub = lang("No way out until the end", de: "Kein Ausweg bis zum Ende")
+    static let lockedNote = lang("Locked needs an end. ∞ with Locked becomes 12 h.", de: "Gesperrt braucht ein Ende. ∞ mit Gesperrt wird zu 12 Std.")
+    static let whyTitle = lang("What's it for?", de: "Wofür ist es?")
+    static let whyNote = lang("Shown when you reach for a closed app.", de: "Wird gezeigt, wenn du zu einer gesperrten App greifst.")
 
-    static let breatheIn = "Breathe in"
-    static let hold = "Hold"
-    static let breatheOut = "Breathe out"
-    static let oneBreath = "One breath, then the ring starts."
-    static let skip = "Skip"
+    static let breatheIn = lang("Breathe in", de: "Einatmen")
+    static let hold = lang("Hold", de: "Halten")
+    static let breatheOut = lang("Breathe out", de: "Ausatmen")
+    static let oneBreath = lang("One breath, then the ring starts.", de: "Ein Atemzug, dann startet der Ring.")
+    static let skip = lang("Skip", de: "Überspringen")
 
-    static func closed(_ what: String) -> String { "\(what) closed" }
-    static func until(_ time: String) -> String { "until \(time)" }
-    static func roundOf(_ r: Int) -> String { "Round \(r) of 4" }
-    static let onBreak = "Break · feeds stay closed"
-    static let breakWays = [("Breathe", "In 4 · hold 2 · out 6"), ("Stand", "Reach up, then touch your toes"),
-                            ("Water", "Away from the screen")]
-    static let breakLook = "Look at something far away"
-    static func pulls(_ n: Int) -> String { n == 1 ? "1 pull held" : "\(n) pulls held" }
-    static let holdToStop = "Hold to stop"
-    static let locked = "Locked"
-    static let lockedToast = "Locked until the end. You chose this."
-    static let breakTool = "Break"
-    static let plusFive = "+5 m"
-    static let back = "Back"
-    static let fiveMore = "5 more minutes"
-    static let emergency = "Emergency"
-    static let hide = "Hide"
+    static func closed(_ what: String) -> String { lang("\(what) closed", de: "\(what) gesperrt") }
+    static func until(_ time: String) -> String { lang("until \(time)", de: "bis \(time)") }
+    static func roundOf(_ r: Int) -> String { lang("Round \(r) of 4", de: "Runde \(r) von 4") }
+    static let onBreak = lang("Break · feeds stay closed", de: "Pause · Feeds bleiben zu")
+    static let breakWays = [(lang("Breathe", de: "Atmen"), lang("In 4 · hold 2 · out 6", de: "Ein 4 · halten 2 · aus 6")), (lang("Stand", de: "Aufstehen"), lang("Reach up, then touch your toes", de: "Streck dich, dann berühr deine Zehen")),
+                            (lang("Water", de: "Wasser"), lang("Away from the screen", de: "Weg vom Bildschirm"))]
+    static let breakLook = lang("Look at something far away", de: "Schau auf etwas in der Ferne")
+    static func pulls(_ n: Int) -> String { n == 1 ? lang("1 pull held", de: "1 Drang gehalten") : lang("\(n) pulls held", de: "\(n)-mal Drang gehalten") }
+    static let holdToStop = lang("Hold to stop", de: "Zum Stoppen halten")
+    static let locked = lang("Locked", de: "Gesperrt")
+    static let lockedToast = lang("Locked until the end. You chose this.", de: "Gesperrt bis zum Ende. Das war deine Wahl.")
+    static let breakTool = lang("Break", de: "Pause")
+    static let plusFive = lang("+5 m", de: "+5 Min.")
+    static let back = lang("Back", de: "Zurück")
+    static let fiveMore = lang("5 more minutes", de: "5 Minuten mehr")
+    static let emergency = lang("Emergency", de: "Notfall")
+    static let hide = lang("Hide", de: "Ausblenden")
     static let backSymbol = "chevron.backward"
     static let hideSymbol = "chevron.down"
-    static let hintTitle = "Hold to stop"
-    static let hintBody = "It takes a full second, so it's a choice."
+    static let hintTitle = lang("Hold to stop", de: "Zum Stoppen halten")
+    static let hintBody = lang("It takes a full second, so it's a choice.", de: "Es dauert eine volle Sekunde, damit es eine Entscheidung ist.")
 
-    static let emergencyBody = "Calls and messages always work.\nTo end Locked now, wait 15 minutes."
-    static let emergencyStart = "Start the 15-minute wait"
-    static let stayLocked = "Stay locked"
+    static let emergencyBody = lang("Calls and messages always work.\nTo end Locked now, wait 15 minutes.", de: "Anrufe und Nachrichten gehen immer.\nUm Gesperrt jetzt zu beenden, warte 15 Minuten.")
+    static let emergencyStart = lang("Start the 15-minute wait", de: "15 Minuten Wartezeit starten")
+    static let stayLocked = lang("Stay locked", de: "Gesperrt bleiben")
 
-    static let stillTitle = "Still here?"
+    static let stillTitle = lang("Still here?", de: "Noch da?")
     static func stillBody(_ soFar: String, _ left: Int) -> String {
-        "\(soFar) so far. No answer ends it in \(left) m, time kept."
+        lang("\(soFar) so far. No answer ends it in \(left) m, time kept.", de: "Bisher \(soFar). Ohne Antwort endet es in \(left) Min., die Zeit zählt.")
     }
-    static let stillYes = "Yes, keep going"
-    static let endHere = "End it here"
+    static let stillYes = lang("Yes, keep going", de: "Ja, weiter")
+    static let endHere = lang("End it here", de: "Hier beenden")
 
-    static let firm = "Firm"
-    static let firmTitle = "Leaving takes 30 seconds"
-    static let emergencyTitle = "Locked ends after 15 minutes"
-    static let whyNow = "Why now?"
-    static let reasons = ["Done early", "I need an app", "Just pulled"]
-    static let stayInstead = "Stay instead"
-    static func stopIn(_ left: String) -> String { "Stop focus (in \(left))" }
-    static let stopNow = "Stop focus now"
+    static let firm = lang("Firm", de: "Fest")
+    static let firmTitle = lang("Leaving takes 30 seconds", de: "Aufhören dauert 30 Sekunden")
+    static let emergencyTitle = lang("Locked ends after 15 minutes", de: "Gesperrt endet nach 15 Minuten")
+    static let whyNow = lang("Why now?", de: "Warum jetzt?")
+    static let reasons = [lang("Done early", de: "Früher fertig"), lang("I need an app", de: "Ich brauche eine App"), lang("Just pulled", de: "Nur der Drang")]
+    static let stayInstead = lang("Stay instead", de: "Lieber bleiben")
+    static func stopIn(_ left: String) -> String { lang("Stop focus (in \(left))", de: "Fokus stoppen (in \(left))") }
+    static let stopNow = lang("Stop focus now", de: "Fokus jetzt stoppen")
 
-    static let complete = "Focus complete"
-    static let stopped = "You stopped"
-    static let byItself = "Ended by itself"
-    static func givenBack(_ t: String) -> String { "\(t) given back" }
+    static let complete = lang("Focus complete", de: "Fokus geschafft")
+    static let stopped = lang("You stopped", de: "Du hast gestoppt")
+    static let byItself = lang("Ended by itself", de: "Von selbst beendet")
+    static func givenBack(_ t: String) -> String { lang("\(t) given back", de: "\(t) zurückgewonnen") }
     static func weekAfter(_ added: String, _ left: String?) -> String {
-        "+\(added) this week" + (left.map { " · \($0) to 10 h" } ?? " · 10 h reached")
+        lang("+\(added) this week", de: "+\(added) diese Woche") + (left.map { lang(" · \($0) to 10 h", de: " · \($0) bis 10 Std.") } ?? lang(" · 10 h reached", de: " · 10 Std. erreicht"))
     }
-    static let focused = "focused"
-    static let pullsHeld = "pulls held"
-    static let beads = "beads"
-    static let roundsWord = "rounds"
-    static let notePrompt = "What got done? (optional)"
-    static let felt = ["Quieter", "A little", "Not yet"]
-    static func saveAs(_ name: String) -> String { "Save as \u{201C}\(name)\u{201D}" }
-    static let saved = "Saved. One tap starts it next time."
-    static func already(_ name: String) -> String { "\u{201C}\(name)\u{201D} is already saved." }
-    static let backToday = "Back to Today"
+    static let focused = lang("focused", de: "fokussiert")
+    static let pullsHeld = lang("pulls held", de: "Drang gehalten")
+    static let beads = lang("beads", de: "Perlen")
+    static let roundsWord = lang("rounds", de: "Runden")
+    static let notePrompt = lang("What got done? (optional)", de: "Was hast du geschafft? (optional)")
+    static let felt = [lang("Quieter", de: "Ruhiger"), lang("A little", de: "Etwas"), lang("Not yet", de: "Noch nicht")]
+    static func saveAs(_ name: String) -> String { lang("Save as \u{201C}\(name)\u{201D}", de: "Als \u{201E}\(name)\u{201C} speichern") }
+    static let saved = lang("Saved. One tap starts it next time.", de: "Gespeichert. Nächstes Mal startet es mit einem Tipp.")
+    static func already(_ name: String) -> String { lang("\u{201C}\(name)\u{201D} is already saved.", de: "\u{201E}\(name)\u{201C} ist schon gespeichert.") }
+    static let backToday = lang("Back to Today", de: "Zurück zu Heute")
 
     static func weekSub(_ total: String, _ sessions: Int) -> String {
-        "\(total) focused · \(sessions) session" + (sessions == 1 ? "" : "s")
+        lang("\(total) focused · \(sessions) session" + (sessions == 1 ? "" : "s"), de: "\(total) fokussiert · \(sessions) " + (sessions == 1 ? "Sitzung" : "Sitzungen"))
     }
-    static let weekGoal = "Week goal 10 h"
-    static func toGo(_ t: String) -> String { "\(t) to go" }
-    static let reached = "Reached"
-    static let noSessions = "No focus yet this week."
-    static let dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    static let weekGoal = lang("Week goal 10 h", de: "Wochenziel 10 Std.")
+    static func toGo(_ t: String) -> String { lang("\(t) to go", de: "noch \(t)") }
+    static let reached = lang("Reached", de: "Erreicht")
+    static func weekPace(_ left: String, _ pace: String) -> String { lang("\(left) to go · \(pace) a day gets you there", de: "noch \(left) · \(pace) am Tag reichen") }
+    static let noSessions = lang("No focus yet this week.", de: "Diese Woche noch kein Fokus.")
+    static let dayNames = AppLanguage.german ? ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"] : ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
-    static let stillNoticeBody = "Open Unlure to keep your focus going."
+    static let stillNoticeBody = lang("Open Unlure to keep your focus going.", de: "Öffne Unlure, damit dein Fokus weiterläuft.")
 
     /// A painted object per intention (never emoji, never line symbols).
     static func art(_ intention: String?) -> String {
@@ -236,6 +237,9 @@ struct UnrotFocusView: View {
     @State private var firmFrom = Date()
     @State private var reason: String?
     @State private var breakPick: String?
+    @State private var namingPreset = false
+    @State private var presetName = ""
+    @State private var removingPreset: FocusPreset?
     @State private var note = ""
     @State private var felt: String?
     @State private var pickingBasics = false
@@ -244,6 +248,9 @@ struct UnrotFocusView: View {
     @State private var myList = UnrotFocusApps.list
     @State private var weekBack: Screen = .pick
     @AppStorage("unrot.focus.hinted") private var hinted = false
+    /// Plus locks (PlusGate): what the key sheet is about, or nil.
+    @ObservedObject private var plus = UnrotPlusStore.shared
+    @State private var keyLock: PlusGate.Lock?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum PickSheet: String, Identifiable { case closes, leave, why, dial, emergency; var id: String { rawValue } }
@@ -281,6 +288,7 @@ struct UnrotFocusView: View {
         .preferredColorScheme(.dark)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: screen)
         .sheet(item: $sheet) { which in sheetView(which) }
+        .plusKey($keyLock, minutesADay: store.answers.beforeMinutes)
         .familyActivityPicker(headerText: FT.basicsTitle, isPresented: $pickingBasics, selection: $basics)
         .familyActivityPicker(isPresented: $pickingList, selection: $myList)
         .onChange(of: basics) { value in
@@ -299,6 +307,14 @@ struct UnrotFocusView: View {
                 screen = run.emergencyFrom > 0 ? .emergency : .run
             }
             if screen == .firm { firmFrom = Date() }
+            #if DEBUG
+            // Screenshots: `-unrot-plus-key focusLonger` (any PlusGate.Lock) opens the key sheet.
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-unrot-plus-key"), args.indices.contains(i + 1),
+               let lock = PlusGate.Lock(rawValue: args[i + 1]) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { keyLock = lock }
+            }
+            #endif
         }
     }
 
@@ -321,14 +337,15 @@ struct UnrotFocusView: View {
                 VStack(spacing: 14) {
                     if !store.focusPresets.isEmpty { presetsRow }
                     weekRow
-                    FocusJar(art: FocusGrowth.jarArt(focused: 0), size: 110)
-                    stones
-                    Button { sheet = .dial } label: {
-                        Text(verbatim: customMinutes.map { "\($0) \(FT.min) · " + FT.holdExact } ?? FT.holdExact)
-                            .font(.caption).foregroundStyle(UPalette.dim)
+                    // The ring round the jar: drag the bead for any length, 5 to 240 in fives.
+                    FocusRingDial(plan: $plan, freeUpTo: keysShown ? PlusGate.freeFocusMinutes : nil)
+                    VStack(spacing: 2) {
+                        Text(verbatim: lengthLine).font(.uDisplay(30)).monospacedDigit().foregroundStyle(UPalette.ink)
+                            .contentTransition(.numericText())
+                        Text(verbatim: pickFootnote).font(.footnote).foregroundStyle(UPalette.dim)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: FT.exactTitle))
+                    .accessibilityElement(children: .combine)
+                    stones
                     roundsSwitch
                     VStack(spacing: 8) {
                         optionRow(art: FT.closesArt(plan.closes), label: FT.closes, value: closesValue) { sheet = .closes }
@@ -349,9 +366,10 @@ struct UnrotFocusView: View {
                     UGoldButtonV(title: FT.chooseFeeds) { onChooseApps() }
                 } else {
                     UGoldButtonV(title: FT.start) { tryStart() }
+                        .overlay(alignment: .trailing) {
+                            if startLock != nil { PlusKeyBadge(size: 30).padding(.trailing, 12).allowsHitTesting(false) }
+                        }
                 }
-                Text(verbatim: pickFootnote).font(.footnote).foregroundStyle(UPalette.dim)
-                    .multilineTextAlignment(.center)
                 if let last = store.lastFocus {
                     Text(verbatim: FT.lastTime(FocusText.short(seconds: last.focused), last.felt))
                         .font(.caption).foregroundStyle(UPalette.dim.opacity(0.8))
@@ -365,8 +383,21 @@ struct UnrotFocusView: View {
 
     private var needsFeedApps: Bool { plan.closes == .feeds && !canCloseFeeds }
 
-    private var customMinutes: Int? {
-        plan.kind == .minutes && !FocusPlan.stones.contains(plan.minutes) ? plan.minutes : nil
+    /// Keys show only while Plus locks apply and Plus is off (never in a build with no shop).
+    private var keysShown: Bool { !plus.unlocked }
+
+    /// Why Start would open the key sheet instead, or nil.
+    private var startLock: PlusGate.Lock? {
+        PlusGate.focusLock(plan, startsToday: store.focusStartsToday(), plus: plus.unlocked)
+    }
+
+    /// The length under the ring: "45 min", "∞" or "4 × 25".
+    private var lengthLine: String {
+        switch plan.kind {
+        case .minutes: return "\(plan.minutes) \(FT.min)"
+        case .open: return "∞"
+        case .rounds: return "4 × 25"
+        }
     }
 
     private var closesValue: String {
@@ -388,14 +419,14 @@ struct UnrotFocusView: View {
 
     private var presetsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(store.focusPresets) { preset in
-                    Button { plan = preset.plan; tryStart() } label: {
+            LazyHStack(spacing: 8) {
+                ForEach(store.focusPresets.reversed()) { preset in
+                    Button { plan = preset.plan; tryStart(saved: true) } label: {
                         HStack(spacing: 10) {
                             Image(FT.art(preset.plan.intention)).resizable().scaledToFit().frame(width: 34, height: 34)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: preset.name).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
+                                Text(verbatim: preset.name).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink).lineLimit(1).frame(maxWidth: 200, alignment: .leading)
                                 Text(verbatim: preset.plan.summary).font(.caption).foregroundStyle(UPalette.dim).lineLimit(1)
                             }
                             Image(systemName: "play.fill").font(.caption.weight(.bold)).foregroundStyle(UPalette.onGold)
@@ -409,14 +440,21 @@ struct UnrotFocusView: View {
                     }
                     .buttonStyle(UPressStyle())
                     .contextMenu {
-                        Button(role: .destructive) { store.removeFocusPreset(preset.name) } label: {
-                            Text(verbatim: "Remove")
+                        Button(role: .destructive) { removingPreset = preset } label: {
+                            Text(verbatim: lang("Remove", de: "Entfernen"))
                         }
                     }
-                    .accessibilityLabel(Text(verbatim: "\(preset.name), \(preset.plan.summary). Start"))
+                    .accessibilityLabel(Text(verbatim: lang("\(preset.name), \(preset.plan.summary). Start", de: "\(preset.name), \(preset.plan.summary). Starten")))
                 }
             }
             .padding(.horizontal, 20)
+        }
+        .frame(height: 60)
+        .alert(item: $removingPreset) { preset in
+            Alert(title: Text(verbatim: lang("Remove “\(preset.name)”?", de: "„\(preset.name)“ entfernen?")),
+                  primaryButton: .destructive(Text(verbatim: lang("Remove", de: "Entfernen"))) {
+                      store.removeFocusPreset(preset.name)
+                  }, secondaryButton: .cancel(Text(verbatim: lang("Cancel", de: "Abbrechen"))))
         }
         .padding(.horizontal, -20)
     }
@@ -456,6 +494,11 @@ struct UnrotFocusView: View {
                     else { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(UPalette.card) }
                 }
                 .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(on ? .clear : UPalette.cardLine) }
+                .overlay(alignment: .topTrailing) {
+                    if keysShown && (value == 0 || !PlusGate.lengthOpen(minutes: value, plus: false)) {
+                        PlusKeyBadge(size: 22).offset(x: 5, y: -6).allowsHitTesting(false)
+                    }
+                }
                 .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .onTapGesture { pickStone(value) }
                 .onLongPressGesture(minimumDuration: 0.5) {
@@ -464,7 +507,7 @@ struct UnrotFocusView: View {
                     sheet = .dial
                 }
                 .accessibilityElement()
-                .accessibilityLabel(Text(verbatim: value == 0 ? "Open, no end" : "\(value) minutes"))
+                .accessibilityLabel(Text(verbatim: value == 0 ? lang("Open, no end", de: "Offen, ohne Ende") : lang("\(value) minutes", de: "\(value) Minuten")))
                 .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction { pickStone(value) }
             }
@@ -491,6 +534,7 @@ struct UnrotFocusView: View {
                 }
                 Text(verbatim: FT.rounds).font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.ink)
                 Spacer(minLength: 0)
+                if keysShown { PlusKeyBadge(size: 24) }
             }
             .padding(.horizontal, 12).frame(minHeight: 46)
         }
@@ -514,8 +558,13 @@ struct UnrotFocusView: View {
         .buttonStyle(UPressStyle())
     }
 
-    private func tryStart() {
+    private func tryStart(saved: Bool = false) {
         failed = false
+        // Plus locks: the second start of a day, past 60 minutes, ∞ or rounds, more than the feeds.
+        if let lock = PlusGate.focusLock(plan, startsToday: store.focusStartsToday(), plus: plus.unlocked, saved: saved) {
+            keyLock = lock
+            return
+        }
         if plan.closes == .feeds && !canCloseFeeds { onChooseApps(); return }
         if plan.closes == .all && !UnrotFocusApps.hasBasics { pickingBasics = true; return }
         if plan.closes == .list && UnrotFocusApps.count(myList) == 0 { pickingList = true; return }
@@ -542,15 +591,17 @@ struct UnrotFocusView: View {
                 choice(art: FT.closesArt(.feeds), title: plan.closesTextFor(.feeds), sub: FT.closesFeedsSub, on: plan.closes == .feeds) {
                     plan.closes = .feeds; sheet = nil
                 }
-                choice(art: FT.closesArt(.all), title: "All but the basics", sub: FT.closesAllSub, on: plan.closes == .all) {
+                choice(art: FT.closesArt(.all), title: lang("All but the basics", de: "Alles außer Basics"), sub: FT.closesAllSub, on: plan.closes == .all, key: keysShown) {
                     sheet = nil
+                    if keysShown { lockAfterSheet(.focusCloses); return }
                     if UnrotFocusApps.hasBasics { plan.closes = .all } else {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { pickingBasics = true }
                     }
                 }
-                choice(art: FT.closesArt(.list), title: "My list", sub: UnrotFocusApps.count(myList) == 0 ? FT.closesListSub : FT.listCount(UnrotFocusApps.count(myList)),
-                       on: plan.closes == .list) {
+                choice(art: FT.closesArt(.list), title: lang("My list", de: "Meine Liste"), sub: UnrotFocusApps.count(myList) == 0 ? FT.closesListSub : FT.listCount(UnrotFocusApps.count(myList)),
+                       on: plan.closes == .list, key: keysShown) {
                     sheet = nil
+                    if keysShown { lockAfterSheet(.focusCloses); return }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { pickingList = true }
                 }
                 if plan.closes == .all || UnrotFocusApps.hasBasics {
@@ -613,7 +664,13 @@ struct UnrotFocusView: View {
         }
     }
 
-    private func choice(art: String, title: String, sub: String, on: Bool, action: @escaping () -> Void) -> some View {
+    /// The key sheet once the open sheet has gone.
+    private func lockAfterSheet(_ lock: PlusGate.Lock) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { keyLock = lock }
+    }
+
+    private func choice(art: String, title: String, sub: String, on: Bool, key: Bool = false,
+                        action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Image(art).resizable().scaledToFit().frame(width: 38, height: 38).accessibilityHidden(true)
@@ -622,6 +679,7 @@ struct UnrotFocusView: View {
                     Text(verbatim: sub).font(.footnote).foregroundStyle(UPalette.dim)
                 }
                 Spacer()
+                if key { PlusKeyBadge(size: 26) }
                 Circle().strokeBorder(on ? UPalette.gold : Color.white.opacity(0.25), lineWidth: on ? 6 : 1.5)
                     .frame(width: 22, height: 22)
             }
@@ -695,7 +753,7 @@ struct UnrotFocusView: View {
             }
             .padding(.top, 10)
             .accessibilityElement()
-            .accessibilityLabel(Text(verbatim: run.plan.kind == .rounds ? "\(n) of 4 rounds" : "\(n) beads"))
+            .accessibilityLabel(Text(verbatim: run.plan.kind == .rounds ? lang("\(n) of 4 rounds", de: "\(n) von 4 Runden") : lang("\(n) beads", de: "\(n) Perlen")))
             if onBreak { breakWays.padding(.top, 12) }
             Group {
                 if pulls > 0 {
@@ -864,7 +922,7 @@ struct UnrotFocusView: View {
             let total = emergency ? FocusPlan.emergencyWait : FocusPlan.firmWait
             let left = emergency ? (store.focusRun?.emergencyLeft(now) ?? 0)
                 : max(0, FocusPlan.firmWait - Int(context.date.timeIntervalSince(firmFrom)))
-            let leftText = emergency ? FocusClock.text(seconds: left) : "\(left) s"
+            let leftText = emergency ? FocusClock.text(seconds: left) : lang("\(left) s", de: "\(left) Sek.")
             VStack(spacing: 0) {
                 topBar(back: false) { onClose() }
                 Text(verbatim: emergency ? FT.emergency : FT.firm).font(.footnote.weight(.bold)).foregroundStyle(UPalette.gold)
@@ -954,10 +1012,31 @@ struct UnrotFocusView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             VStack(spacing: 4) {
-                UGoldButtonV(title: FT.saveAs(name)) {
-                    var plan = store.focusLastPlan
-                    if plan.intention == nil { plan.intention = entry.intention }
-                    say(store.saveFocusPreset(plan) ? FT.saved : FT.already(name))
+                UGoldButtonV(title: lang("Save preset", de: "Vorlage speichern")) {
+                    if !PlusGate.saveOpen(have: store.focusPresets.count, plus: plus.unlocked) { keyLock = .focusSave; return }
+                    presetName = name
+                    namingPreset = true
+                }
+                .alert(Text(verbatim: lang("Save preset", de: "Vorlage speichern")), isPresented: $namingPreset) {
+                    TextField(lang("Preset name", de: "Name der Vorlage"), text: $presetName)
+                        .onChange(of: presetName) { value in
+                            if value.count > 80 { presetName = String(value.prefix(80)) }
+                        }
+                    Button(lang("Save", de: "Speichern")) {
+                        guard PlusGate.saveOpen(have: store.focusPresets.count, plus: plus.unlocked) else {
+                            keyLock = .focusSave
+                            return
+                        }
+                        var savedPlan = store.focusLastPlan
+                        if savedPlan.intention == nil { savedPlan.intention = entry.intention }
+                        say(store.saveFocusPreset(savedPlan, named: presetName) ? FT.saved : FT.already(presetName))
+                    }.disabled(!FocusPresets.available(presetName, in: store.focusPresets))
+                    Button(lang("Cancel", de: "Abbrechen"), role: .cancel) {}
+                } message: {
+                    Text(verbatim: lang("Choose a unique name, up to 80 characters.", de: "Wähle einen eindeutigen Namen mit bis zu 80 Zeichen."))
+                }
+                .overlay(alignment: .trailing) {
+                    if keysShown { PlusKeyBadge(size: 30).padding(.trailing, 12).allowsHitTesting(false) }
                 }
                 ghost(FT.backToday) { onClose() }
             }
@@ -977,60 +1056,142 @@ struct UnrotFocusView: View {
 
     // MARK: - Week
 
+    /// The week (design/unlure-rules-2026-12-08): the 10-hour ring large with what is left and the pace
+    /// that gets there, three numbers, the days as bars with that pace as a dashed line, the sessions,
+    /// and one gold way back to start another.
     private var weekScreen: some View {
         let week = store.focusWeek()
-        let tallest = max(3600, week.days.map(\.seconds).max() ?? 0)
+        let now = Date()
+        let left = max(0, FocusWeek.goal - week.total)
+        let todayIndex = week.days.firstIndex(where: \.today) ?? 0
+        let pace = left / max(1, week.days.count - todayIndex)
+        let tallest = max(3600, week.days.map(\.seconds).max() ?? 0, pace)
+        let longest = week.sessions.map(\.focused).max() ?? 0
+        let row = Self.daysInRow(store.focusLog, now: now)
+        let barMax: CGFloat = 96
+        let card = RoundedRectangle(cornerRadius: 24, style: .continuous)
         return VStack(spacing: 0) {
             topBar(back: true, title: FT.thisWeek) { screen = weekBack == .week ? .pick : weekBack }
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(verbatim: FT.weekSub(FocusText.short(seconds: week.total), week.sessions.count))
-                        .font(.subheadline).foregroundStyle(UPalette.dim)
-                        .frame(maxWidth: .infinity)
-                    HStack(alignment: .bottom, spacing: 10) {
-                        ForEach(Array(week.days.enumerated()), id: \.offset) { _, day in
-                            VStack(spacing: 6) {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(day.today ? AnyShapeStyle(UPalette.goldFill) : AnyShapeStyle(UPalette.gold.opacity(day.seconds > 0 ? 0.55 : 0.12)))
-                                    .frame(height: max(6, 110 * CGFloat(day.seconds) / CGFloat(tallest)))
-                                Text(verbatim: day.letter).font(.caption.weight(day.today ? .bold : .regular))
-                                    .foregroundStyle(day.today ? UPalette.goldLight : UPalette.dim)
+                VStack(alignment: .leading, spacing: 10) {
+                    VStack(spacing: 4) {
+                        ZStack {
+                            Circle().stroke(Color.white.opacity(0.08), lineWidth: 14)
+                            Circle().trim(from: 0, to: max(0.001, week.goalPart))
+                                .stroke(UPalette.goldFill, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .shadow(color: UPalette.gold.opacity(0.45), radius: 8)
+                            VStack(spacing: 2) {
+                                Text(verbatim: FocusText.short(seconds: week.total)).font(.uDisplay(38, weight: .regular)).foregroundStyle(UPalette.ink)
+                                    .lineLimit(1).minimumScaleFactor(0.6)
+                                Text(verbatim: lang("of 10 h", de: "von 10 Std.")).font(.footnote).foregroundStyle(UPalette.dim)
                             }
-                            .frame(maxWidth: .infinity)
-                            .accessibilityElement()
-                            .accessibilityLabel(Text(verbatim: "\(day.letter): \(FocusText.short(seconds: day.seconds))"))
+                            .padding(.horizontal, 26)
+                        }
+                        .frame(width: 164, height: 164)
+                        .padding(.top, 8)
+                        .accessibilityElement(children: .combine)
+                        Text(verbatim: left > 0 ? FT.weekPace(FocusText.short(seconds: left), FocusText.short(seconds: pace)) : FT.reached)
+                            .font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                            .multilineTextAlignment(.center).padding(.top, 6)
+                    }
+                    .frame(maxWidth: .infinity)
+                    HStack(spacing: 8) {
+                        weekStat("\(week.sessions.count)", week.sessions.count == 1 ? lang("session", de: "Einheit") : lang("sessions", de: "Einheiten"))
+                        weekStat("\(row)", row == 1 ? lang("day in a row", de: "Tag in Folge") : lang("days in a row", de: "Tage in Folge"))
+                        weekStat(FocusText.short(seconds: longest), lang("longest", de: "längste"))
+                    }
+                    .padding(.top, 6)
+                    // The days: bars to scale, today marked in gold, and the pace still needed as a dashed line.
+                    ZStack(alignment: .bottom) {
+                        if left > 0 {
+                            VStack(alignment: .trailing, spacing: 3) {
+                                Text(verbatim: lang("daily pace", de: "Tagestempo")).font(.caption2).foregroundStyle(UPalette.dim)
+                                PaceLine().stroke(UPalette.gold.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4])).frame(height: 1.5)
+                            }
+                            .padding(.bottom, 30 + max(8, barMax * CGFloat(pace) / CGFloat(tallest)) + 3)
+                            .accessibilityHidden(true)
+                        }
+                        HStack(alignment: .bottom, spacing: 8) {
+                            ForEach(Array(week.days.enumerated()), id: \.offset) { _, day in
+                                let h = max(8, barMax * CGFloat(day.seconds) / CGFloat(tallest))
+                                let inside = day.seconds > 0 && h >= 34
+                                VStack(spacing: 6) {
+                                    if day.seconds > 0 && !inside {
+                                        Text(verbatim: FocusText.short(seconds: day.seconds)).font(.caption2.weight(.semibold)).foregroundStyle(UPalette.ink)
+                                            .lineLimit(1).fixedSize()
+                                    }
+                                    UnevenBar()
+                                        .fill(day.seconds > 0 ? AnyShapeStyle(UPalette.goldFill) : AnyShapeStyle(Color.white.opacity(0.08)))
+                                        .frame(height: h)
+                                        .overlay(alignment: .top) {
+                                            if inside {
+                                                Text(verbatim: FocusText.short(seconds: day.seconds)).font(.caption2.weight(.semibold))
+                                                    .foregroundStyle(UPalette.onGold).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 6).padding(.horizontal, 2)
+                                            }
+                                        }
+                                    Text(verbatim: day.letter).font(.caption.weight(.semibold))
+                                        .foregroundStyle(day.today ? UPalette.onGold : UPalette.dim)
+                                        .frame(width: 24, height: 24)
+                                        .background { if day.today { Circle().fill(UPalette.gold) } }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .accessibilityElement()
+                                .accessibilityLabel(Text(verbatim: "\(day.letter): \(FocusText.short(seconds: day.seconds))"))
+                            }
                         }
                     }
-                    .frame(height: 140, alignment: .bottom)
-                    .padding(14)
-                    .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .frame(height: barMax + 62, alignment: .bottom)
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .background(UPalette.card, in: card)
+                    .overlay { card.strokeBorder(UPalette.cardLine) }
                     if week.sessions.isEmpty {
-                        Text(verbatim: FT.noSessions).font(.subheadline).foregroundStyle(UPalette.dim)
-                    }
-                    VStack(spacing: 0) {
-                        ForEach(week.sessions) { s in
-                            sessionRow(s)
-                            if s.id != week.sessions.last?.id { Divider().overlay(Color.white.opacity(0.06)) }
+                        Text(verbatim: FT.noSessions).font(.subheadline).foregroundStyle(UPalette.dim).padding(.top, 6)
+                    } else {
+                        Text(verbatim: lang("Sessions", de: "Einheiten")).font(.caption.weight(.medium)).textCase(.uppercase).tracking(1.6)
+                            .foregroundStyle(UPalette.dim).padding(.leading, 4).padding(.top, 8)
+                            .accessibilityAddTraits(.isHeader)
+                        VStack(spacing: 0) {
+                            ForEach(week.sessions) { s in
+                                sessionRow(s)
+                                if s.id != week.sessions.last?.id { Divider().overlay(Color.white.opacity(0.06)) }
+                            }
                         }
+                        .background(UPalette.card, in: card)
+                        .overlay { card.strokeBorder(UPalette.cardLine) }
                     }
-                    .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 .padding(.horizontal, 20).padding(.bottom, 12)
             }
-            HStack(spacing: 14) {
-                FocusGoalRing(part: week.goalPart, hours: week.total / 3600, size: 58, line: 7)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: FT.weekGoal).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
-                    Text(verbatim: week.total >= FocusWeek.goal ? FT.reached : FT.toGo(FocusText.short(seconds: FocusWeek.goal - week.total)))
-                        .font(.footnote).foregroundStyle(UPalette.goldLight)
-                }
-                Spacer()
-            }
-            .padding(14)
-            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(UPalette.cardLine) }
-            .padding(.horizontal, 20).padding(.bottom, 10)
+            UGoldButtonV(title: lang("Focus now", de: "Jetzt fokussieren")) { screen = .pick }
+                .padding(.horizontal, 20).padding(.bottom, 10)
         }
+    }
+
+    private func weekStat(_ number: String, _ label: String) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: number).font(.uDisplay(23, weight: .regular)).foregroundStyle(UPalette.goldLight).lineLimit(1).minimumScaleFactor(0.7)
+            Text(verbatim: label).font(.caption).foregroundStyle(UPalette.dim).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(UPalette.card, in: shape)
+        .overlay { shape.strokeBorder(UPalette.cardLine) }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Days in a row with any focus, counted back from today (or from yesterday while today is still empty).
+    static func daysInRow(_ log: [FocusLogEntry], now: Date, calendar: Calendar = .current) -> Int {
+        let days = Set(log.filter { $0.focused > 0 }.map(\.day))
+        var date = now
+        if !days.contains(UnrotFormat.dayKey(date, calendar: calendar)) { date = calendar.date(byAdding: .day, value: -1, to: date) ?? date }
+        var n = 0
+        while days.contains(UnrotFormat.dayKey(date, calendar: calendar)), n < 400 {
+            n += 1
+            date = calendar.date(byAdding: .day, value: -1, to: date) ?? date.addingTimeInterval(-86_400)
+        }
+        return n
     }
 
     private func sessionRow(_ s: FocusLogEntry) -> some View {
@@ -1039,7 +1200,7 @@ struct UnrotFocusView: View {
             Image(FT.art(s.intention)).resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: s.intention ?? FT.title).font(.subheadline.weight(.bold)).foregroundStyle(UPalette.ink)
-                Text(verbatim: s.note.isEmpty ? day : "\u{201C}\(s.note)\u{201D}").font(.caption).foregroundStyle(UPalette.dim)
+                Text(verbatim: s.note.isEmpty ? day : lang("\u{201C}\(s.note)\u{201D}", de: "\u{201E}\(s.note)\u{201C}")).font(.caption).foregroundStyle(UPalette.dim)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -1222,7 +1383,7 @@ struct FocusDialSheet: View {
             }
             .frame(width: 150, height: 150)
             .accessibilityElement()
-            .accessibilityLabel(Text(verbatim: "\(minutes) minutes"))
+            .accessibilityLabel(Text(verbatim: lang("\(minutes) minutes", de: "\(minutes) Minuten")))
             .accessibilityAdjustableAction { d in
                 switch d {
                 case .increment: step(5)
@@ -1252,7 +1413,7 @@ struct FocusDialSheet: View {
                 .overlay { Circle().strokeBorder(UPalette.cardLine) }
         }
         .buttonStyle(UPressStyle())
-        .accessibilityLabel(Text(verbatim: d < 0 ? "5 minutes less" : "5 minutes more"))
+        .accessibilityLabel(Text(verbatim: d < 0 ? lang("5 minutes less", de: "5 Minuten weniger") : lang("5 minutes more", de: "5 Minuten mehr")))
     }
 }
 
@@ -1345,12 +1506,36 @@ struct FocusGoalRing: View {
                 .rotationEffect(.degrees(-90))
             HStack(alignment: .firstTextBaseline, spacing: 1) {
                 Text(verbatim: "\(hours)").font(.uDisplay(size * 0.34)).foregroundStyle(UPalette.ink)
-                Text(verbatim: "h").font(.system(size: size * 0.18, weight: .semibold)).foregroundStyle(UPalette.dim)
+                Text(verbatim: lang("h", de: "Std.")).font(.system(size: size * 0.18, weight: .semibold)).foregroundStyle(UPalette.dim)
             }
         }
         .frame(width: size, height: size)
         .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "\(hours) of 10 hours this week"))
+        .accessibilityLabel(Text(verbatim: lang("\(hours) of 10 hours this week", de: "\(hours) von 10 Stunden diese Woche")))
+    }
+}
+
+/// A straight line across its frame, for the dashed pace line.
+private struct PaceLine: Shape {
+    func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: 0, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
+}
+
+/// A bar with a rounder top than bottom.
+private struct UnevenBar: Shape {
+    func path(in r: CGRect) -> Path {
+        let top = min(9, r.width / 2, r.height / 2), bottom = min(4, r.height / 2)
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.maxY - bottom))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + top))
+        p.addQuadCurve(to: CGPoint(x: r.minX + top, y: r.minY), control: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - top, y: r.minY))
+        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY + top), control: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - bottom))
+        p.addQuadCurve(to: CGPoint(x: r.maxX - bottom, y: r.maxY), control: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX + bottom, y: r.maxY))
+        p.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY - bottom), control: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
     }
 }
 
@@ -1365,6 +1550,7 @@ struct FocusHoldButton: View {
     var body: some View {
         Text(verbatim: title).font(.subheadline.weight(.bold))
             .foregroundStyle(locked ? UPalette.dim : UPalette.ink)
+            .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 10)
             .frame(width: 150, height: 56)
             .background(UPalette.toolFill, in: Capsule())
             .overlay {
@@ -1421,5 +1607,90 @@ struct FocusTopCorners: Shape {
     func path(in rect: CGRect) -> Path {
         Path(UIBezierPath(roundedRect: rect, byRoundingCorners: [.topLeft, .topRight],
                           cornerRadii: CGSize(width: radius, height: radius)).cgPath)
+    }
+}
+
+/// The ring round the jar on the pick screen: a gold arc from the top, a bead to drag in 5-minute
+/// steps from 5 to 240 (a full turn is 240), the jar in the middle. With `freeUpTo` (Plus locks on)
+/// the ring past that length is dotted. ∞ and rounds dim the arc; dragging picks a length again.
+struct FocusRingDial: View {
+    @Binding var plan: FocusPlan
+    var freeUpTo: Int?
+    var size: CGFloat = 236
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let full = 240.0
+    private let line: CGFloat = 6
+
+    var body: some View {
+        let timed = plan.kind == .minutes
+        let part = Double(plan.minutes) / Self.full
+        let free = freeUpTo.map { Double($0) / Self.full }
+        let radius = size / 2 - 16
+        ZStack {
+            // The track: solid while free, dotted past the free length.
+            Circle().stroke(Color.white.opacity(0.08), lineWidth: line).padding(16)
+            if let free {
+                Circle().trim(from: free, to: 1)
+                    .stroke(UPalette.gold.opacity(0.45), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [0.5, 9]))
+                    .rotationEffect(.degrees(-90)).padding(16)
+            }
+            // The chosen length.
+            Circle().trim(from: 0, to: min(part, free ?? 1))
+                .stroke(UPalette.gold.opacity(timed ? 1 : 0.25), style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .rotationEffect(.degrees(-90)).padding(16)
+            if let free, part > free {
+                Circle().trim(from: free, to: part)
+                    .stroke(UPalette.goldLight.opacity(timed ? 0.95 : 0.25), style: StrokeStyle(lineWidth: line, lineCap: .round, dash: [0.5, 11]))
+                    .rotationEffect(.degrees(-90)).padding(16)
+            }
+            FocusJar(art: FocusGrowth.jarArt(focused: 0), size: size * 0.62)
+            // The bead.
+            let angle = part * 2 * .pi - .pi / 2
+            Circle().fill(UPalette.goldFill)
+                .overlay { Circle().strokeBorder(Color.white.opacity(0.7), lineWidth: 1.5) }
+                .frame(width: 26, height: 26)
+                .shadow(color: UPalette.gold.opacity(timed ? 0.7 : 0), radius: 8)
+                .opacity(timed ? 1 : 0.55)
+                .offset(x: cos(angle) * radius, y: sin(angle) * radius)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: plan.minutes)
+                .accessibilityHidden(true)
+        }
+        .frame(width: size, height: size)
+        .contentShape(Circle())
+        .gesture(DragGesture(minimumDistance: 0).onChanged { drag(to: $0.location) })
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: lang("Length", de: "Dauer")))
+        .accessibilityValue(Text(verbatim: timed ? lang("\(plan.minutes) minutes", de: "\(plan.minutes) Minuten") : plan.kind == .open ? lang("Open, no end", de: "Offen, ohne Ende") : lang("Rounds", de: "Runden")))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: set(plan.minutes + 5)
+            case .decrement: set(plan.minutes - 5)
+            @unknown default: break
+            }
+        }
+    }
+
+    private func drag(to point: CGPoint) {
+        let dx = point.x - size / 2, dy = point.y - size / 2
+        guard dx * dx + dy * dy > 30 * 30 else { return }
+        // Clockwise from the top, 0 to 1.
+        var turn = (atan2(dy, dx) + .pi / 2) / (2 * .pi)
+        if turn < 0 { turn += 1 }
+        var minutes = FocusPlan.exact(Int((turn * Self.full).rounded()))
+        // No jump across the top: from a long length it stops at 240, from a short one at 5.
+        if plan.kind == .minutes {
+            if plan.minutes >= 200 && minutes <= 40 { minutes = 240 }
+            if plan.minutes <= 40 && minutes >= 200 { minutes = 5 }
+        }
+        set(minutes)
+    }
+
+    private func set(_ minutes: Int) {
+        let m = FocusPlan.exact(minutes)
+        guard m != plan.minutes || plan.kind != .minutes else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        plan.kind = .minutes
+        plan.minutes = m
     }
 }

@@ -43,6 +43,8 @@ globalThis.chrome = {
 };
 
 const B = await import("./background.js");
+load("./content/short-video-gate.js");
+const G0 = globalThis.UnlureShortVideoGate;
 const handler = B.unrotHandler(globalThis.chrome);
 const page = (name) => ({ id: "unrot-safari", url: `safari-web-extension://unrot/${name}` });
 function ask(message, sender) {
@@ -150,7 +152,8 @@ check(Object.keys(chrome.storage.local.data).every((key) => ["unrotOwn", "unrotP
     app.heard.push(message);
     if (message.op !== "link") return { ok: false, reason: "unknown-op" };
     return { ok: true, focusUntil: app.focusUntil > Date.now() ? app.focusUntil : 0, lockUntil: app.lockUntil,
-             ...(app.reason ? { reason: app.reason } : {}), ...(app.since ? { since: app.since } : {}) };
+             ...(app.reason ? { reason: app.reason } : {}), ...(app.since ? { since: app.since } : {}),
+             ...(app.licensed === false ? { licensed: false } : {}) };
   };
   const linked = B.unrotHandler(globalThis.chrome);
   const askLinked = (message, sender = page("unrot/popup.html")) =>
@@ -204,6 +207,31 @@ check(Object.keys(chrome.storage.local.data).every((key) => ["unrotOwn", "unrotP
   await B.linkApp({ send, storage, access: "all", version: "1.2.0" });
   check((await askLinked({ type: "unrotOwnRuleRemove", rule })).ok === true, "after the lock, rules can be removed again");
 
+  // No Unlimited (the app says so): adult checks stay on, the time tools rest.
+  app.licensed = false;
+  await B.linkApp({ send, storage, access: "all", version: "1.2.0" });
+  const resting = await askLinked({ type: "getState" });
+  check(resting.unlimited === false && resting.inspectText === true, "without Unlimited the words check stays on");
+  check(resting.inspectVisual === (storage.data.state?.inspectVisual === true), "and pictures follow the person's own choice");
+  storage.data.state = { ...storage.data.state, blockShortVideo: true };
+  check((await askLinked({ type: "getState" })).blockShortVideo === false, "short videos are a time tool and rest");
+  check(!G0.chosen(storage.data.state, storage.data.unrotLink), "the short-video gate stays shut");
+  check((await askLinked({ type: "unrotQuickRule", host: "news.example.org", kind: "limit", minutes: 30, own: true })).reason === "unlimited", "a new rule waits for Unlimited");
+  check((await askLinked({ type: "unrotOpenApp", what: "focus", minutes: 25 })).reason === "unlimited", "so does a Focus started here");
+  check((await askLinked({ type: "unrotCalmSet", host: "www.reddit.com", part: "feed", on: true })).reason === "unlimited", "and a calm switch");
+  const tabSender = { id: "unrot-safari", url: "https://www.reddit.com/r/all", tab: { id: 7, url: "https://www.reddit.com/r/all" } };
+  const restingPage = await askLinked({ type: "unrotPage", url: "https://www.reddit.com/r/all" }, tabSender);
+  check(restingPage.ok === true && restingPage.unlimited === false && restingPage.pill === null && restingPage.still === null, "pages get no pill, no calm, no nudge");
+  const Own = await import("./worker/own.js");
+  check((await Own.askBoth({ op: "decide", url: "https://www.reddit.com/r/all" }, async () => null)).reason === "unlimited", "and no site is paused or closed");
+  check((await askLinked({ type: "unrotOpenApp", what: "app" })).ok === true && created.at(-1) === "unrot://home", "Open Unlure still opens the app, where Unlimited is");
+  app.licensed = true;
+  await B.linkApp({ send, storage, access: "all", version: "1.2.0" });
+  check((await askLinked({ type: "getState" })).unlimited === true, "Unlimited back: the tools are back");
+  check(G0.chosen(storage.data.state, storage.data.unrotLink), "short videos too");
+  check((await Own.askBoth({ op: "decide", url: "https://www.reddit.com/r/all" }, async () => null)).reason !== "unlimited", "and decisions are made again");
+  storage.data.state = { ...storage.data.state, blockShortVideo: false };
+
   // The app gone again: Safari carries on alone.
   const quiet = await B.linkApp({ send: async () => { throw new Error("no handler"); }, storage, access: "all", version: "1.2.0" });
   check(quiet === null && storage.data.unrotLink.lockUntil === 0, "an app that does not answer changes nothing");
@@ -227,6 +255,7 @@ check(typeof globalThis.HisnShortVideoGate === "function" && globalThis.HisnShor
 check(replaced.length === 0 && styles.length === 0 && listeners.length === 0, "off: a Short plays, nothing is hidden or watched");
 const changed = storageListeners.slice(before);
 check(changed.length === 1, "the gate listens for the choice");
+chrome.storage.local.data.state = { ...chrome.storage.local.data.state, blockShortVideo: true };
 changed[0]({ state: { newValue: { blockShortVideo: true } } }, "local");
 await settle();
 check(replaced.length === 1 && replaced[0] === "safari-web-extension://unrot/blocked.html?reason=shortvideo", "on: the Short gives way to the closed page at once");

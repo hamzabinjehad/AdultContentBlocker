@@ -123,7 +123,7 @@ struct UnrotLockView: View {
         let until = Calendar.current.date(byAdding: .day, value: days, to: vault.now) ?? vault.now
         return VStack(alignment: .leading, spacing: 12) {
             VStack(spacing: 6) {
-                Image("obj_lock").resizable().scaledToFit().frame(width: 56, height: 56).accessibilityHidden(true)
+                S3Brass("obj_lock", size: 84).padding(.bottom, 4)
                 Group { if days == 1 { Text("u.lk.forOne") } else { Text("u.lk.for \(days)") } }.font(.system(size: 18, weight: .bold)).foregroundStyle(t.ink)
                 Text("u.lk.until \(until.formatted(date: .complete, time: .omitted))")
                     .font(.subheadline).foregroundStyle(t.mut).multilineTextAlignment(.center)
@@ -171,7 +171,7 @@ struct UnrotLockView: View {
 
     private func infoRow(_ art: String, _ title: LocalizedStringKey, _ body: LocalizedStringKey) -> some View {
         HStack(spacing: 12) {
-            UObjectWell(art: art, size: 30, inset: 3, corner: 8)
+            S3Brass(art, size: 36)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(t.ink)
                 Text(body).font(.system(size: 13)).foregroundStyle(t.mut).fixedSize(horizontal: false, vertical: true)
@@ -302,8 +302,7 @@ struct UnrotLockView: View {
             }
             .padding(.top, 12)
             HStack(spacing: 12) {
-                Image(systemName: "person.2.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(t.goldInk)
-                    .frame(width: 46, height: 46).background(t.goldFill, in: Circle())
+                S3Brass("obj_people", size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("u.lock.guardian").font(.system(size: 17, weight: .bold)).foregroundStyle(t.ink)
                     Text("u.lock.guardianBody").font(.system(size: 13)).foregroundStyle(t.mut)

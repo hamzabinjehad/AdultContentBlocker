@@ -10,7 +10,8 @@ import SwiftUI
 enum UnlurePaywallPlacement {
     private enum Key {
         static let roll = "unlure.paywall.roll"
-        static let design = "unlure.paywall.design"
+        // ".f": a new key, so test phones that stored an old design see F too (11 Dec).
+        static let design = "unlure.paywall.design.f"
         static let plans = "unlure.paywall.plans"
         static let gift = "unlure.paywall.gift"
     }
@@ -94,7 +95,8 @@ struct PlusPlan: Identifiable, Equatable {
         case UnrotPlusStore.weekly: kind = .weekly
         default: kind = .lifetime
         }
-        self.displayPrice = displayPrice
+        // A German reader sees the store's amount and currency written the German way ("29,99 €").
+        self.displayPrice = AppLanguage.german ? price.formatted(format.locale(Locale(identifier: "de_DE"))) : displayPrice
         self.price = price
         self.format = format
         self.trialDays = trialDays
@@ -104,7 +106,7 @@ struct PlusPlan: Identifiable, Equatable {
     static func == (a: PlusPlan, b: PlusPlan) -> Bool { a.id == b.id && a.trialDays == b.trialDays && a.displayPrice == b.displayPrice }
 
     /// The price split `parts` ways (a year in 12 months or 52 weeks), in the store's currency.
-    func share(_ parts: Int) -> String { (price / Decimal(parts)).formatted(format) }
+    func share(_ parts: Int) -> String { (price / Decimal(parts)).formatted(AppLanguage.german ? format.locale(Locale(identifier: "de_DE")) : format) }
 
     var name: String {
         switch kind {
@@ -138,7 +140,7 @@ struct PlusPlan: Identifiable, Equatable {
     var terms: String {
         if kind == .lifetime { return PWT.termsOnce(displayPrice) }
         guard trialDays > 0 else { return PWT.termsNow(priceWithPeriod) }
-        let free = kind == .weekly && trialDays == 7 && !gift ? PWT.firstWeek : PWT.nDays(trialDays)
+        let free = kind == .weekly && trialDays == 7 && !gift ? PWT.firstWeek : PWT.daysFree(trialDays)
         return PWT.termsTrial(free, priceWithPeriod)
     }
 
@@ -150,7 +152,7 @@ struct PlusPlan: Identifiable, Equatable {
             let value = Decimal(string: price) ?? 0
             return PlusPlan(id: id, displayPrice: value.formatted(euro), price: value, format: euro, trialDays: trial, product: nil)
         }
-        return [plan(UnrotPlusStore.yearly, "29.99", trial: 7), plan(UnrotPlusStore.monthly, "4.99", trial: 7),
+        return [plan(UnrotPlusStore.yearly, "29.99", trial: 3), plan(UnrotPlusStore.monthly, "4.99", trial: 3),
                 plan(UnrotPlusStore.weekly, "1.25", trial: 7), plan(UnrotPlusStore.lifetime, "59.99", trial: 0),
                 plan(UnrotPlusStore.yearlyGift, "29.99", trial: 30), plan(UnrotPlusStore.monthlyGift, "4.99", trial: 30)]
     }()
@@ -248,17 +250,28 @@ enum PW {
         return Text(full[..<range.lowerBound]) + Text(full[range]).italic().foregroundColor(gold2) + Text(full[range.upperBound...])
     }
 
-    static func day(_ date: Date) -> String { date.formatted(.dateTime.day().month(.abbreviated)) }
+    static func day(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).locale(AppLanguage.german ? Locale(identifier: "de_DE") : .current))
+    }
 }
 
-/// The page behind every paywall: near black with a brass light from above.
+/// The page behind every paywall: near black with a brass light from above that
+/// slowly breathes, so the premium page never feels frozen.
 struct PWBackdrop: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var breathe = false
+
     var body: some View {
         ZStack {
             UPalette.base
-            RadialGradient(colors: [PW.gold.opacity(0.13), .clear], center: UnitPoint(x: 0.5, y: -0.05), startRadius: 0, endRadius: 420)
+            RadialGradient(colors: [PW.gold.opacity(breathe ? 0.17 : 0.10), .clear], center: UnitPoint(x: 0.5, y: -0.05), startRadius: 0, endRadius: 420)
+            RadialGradient(colors: [PW.gold.opacity(breathe ? 0.05 : 0.015), .clear], center: UnitPoint(x: 0.5, y: 1.1), startRadius: 0, endRadius: 320)
         }
         .ignoresSafeArea()
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 5.5).repeatForever(autoreverses: true)) { breathe = true }
+        }
     }
 }
 
@@ -296,19 +309,97 @@ struct PWLine: View {
     }
 }
 
-/// A brass object in its own soft glow.
+/// A brass object in its own soft glow. Unless it carries its own motion (`calm`),
+/// it floats gently and its glow breathes — the small life a premium page has.
 struct PWObject: View {
     let art: String
     var size: CGFloat = 62
+    /// The gift's swing and the key's turn animate themselves; they stay calm here.
+    var calm = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var drift = false
+
     var body: some View {
         ZStack {
-            Circle().fill(RadialGradient(colors: [PW.gold.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: size * 1.4))
+            Circle().fill(RadialGradient(colors: [PW.gold.opacity(calm ? 0.22 : (drift ? 0.30 : 0.20)), .clear], center: .center, startRadius: 0, endRadius: size * 1.4))
                 .frame(width: size * 2.8, height: size * 2.8)
             Image(art).resizable().scaledToFit().frame(width: size, height: size)
                 .shadow(color: .black.opacity(0.6), radius: 8, y: 8)
+                .offset(y: calm ? 0 : (drift ? -4 : 4))
         }
         .frame(height: size * 1.25)
         .accessibilityHidden(true)
+        .onAppear {
+            guard !calm, !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) { drift = true }
+        }
+    }
+}
+
+/// A soft band of light that sweeps across a gold surface every few seconds —
+/// the paywall's quiet shimmer. The caller clips it to its own shape.
+struct PWShimmerBand: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var sweep = false
+
+    var body: some View {
+        GeometryReader { geo in
+            Rectangle()
+                .fill(LinearGradient(colors: [.clear, Color.white.opacity(0.28), .clear], startPoint: .leading, endPoint: .trailing))
+                .frame(width: max(geo.size.width * 0.5, 56))
+                .rotationEffect(.degrees(18))
+                .offset(x: sweep ? geo.size.width : -geo.size.width)
+        }
+        .allowsHitTesting(false)
+        .task {
+            guard !reduceMotion else { return }
+            // Out at both ends: resetting to the start is invisible, so the sweep
+            // can pause and always run the same way.
+            while !Task.isCancelled {
+                withAnimation(.easeInOut(duration: 1.2)) { sweep = true }
+                try? await Task.sleep(nanoseconds: 1_300_000_000)
+                sweep = false
+                try? await Task.sleep(nanoseconds: 3_400_000_000)
+            }
+        }
+    }
+}
+
+/// Sections rise and fade in one after another when the page opens.
+struct PWRise: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let index: Int
+    let shown: Bool
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 14)
+            .animation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.92).delay(min(Double(index) * 0.08, 0.56)), value: shown)
+    }
+}
+
+extension View {
+    func pwRise(_ index: Int, _ shown: Bool) -> some View { modifier(PWRise(index: index, shown: shown)) }
+}
+
+/// One quiet burst of gold rings, played once behind the key when Plus comes on.
+struct PWBloom: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bloom = false
+
+    var body: some View {
+        ZStack {
+            ForEach(0 ..< 3, id: \.self) { i in
+                Circle()
+                    .strokeBorder(PW.gold.opacity(0.45), lineWidth: 2)
+                    .frame(width: 90, height: 90)
+                    .scaleEffect(bloom ? CGFloat(2.0 + Double(i) * 0.55) : 0.4)
+                    .opacity(bloom ? 0 : 0.7)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 1.5).delay(Double(i) * 0.18), value: bloom)
+            }
+        }
+        .allowsHitTesting(false)
+        .onAppear { bloom = true }
     }
 }
 
@@ -329,7 +420,12 @@ struct PWButton: View {
             }
             .foregroundStyle(PW.goldInk)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(PW.cta, in: Capsule())
+            .background {
+                Capsule()
+                    .fill(PW.cta)
+                    .overlay { if !busy { PWShimmerBand() } }
+                    .clipShape(Capsule())
+            }
             .overlay { Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.5), .clear], startPoint: .top, endPoint: .center)) }
             .shadow(color: PW.gold.opacity(0.45), radius: 14, y: 8)
         }
@@ -399,6 +495,8 @@ struct PWPlanCard: View {
                 RoundedRectangle(cornerRadius: 17, style: .continuous)
                     .strokeBorder(selected ? PW.gold.opacity(0.85) : PW.edge, lineWidth: selected ? 1.5 : 1)
             }
+            .shadow(color: PW.gold.opacity(selected ? 0.22 : 0), radius: 10, y: 4)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: selected)
             .contentShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
         }
         .buttonStyle(UPressStyle())
@@ -407,54 +505,93 @@ struct PWPlanCard: View {
     }
 }
 
-/// What Plus holds today, and only that (BUILD.md): every app rule. What is coming sits on one
-/// small line with no date, and is never the reason to pay.
-struct PWFeatures: View {
+/// A plan as a tile, for two side by side (design F): the badge on the edge, the price large,
+/// what it is a week under it.
+struct PWPlanTile: View {
+    let plan: PlusPlan
+    let sub: String
+    let badge: String?
+    let selected: Bool
+    let action: () -> Void
+
     var body: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 10) {
-                Image("obj_hourglass").resizable().scaledToFit().frame(width: 38, height: 38)
-                    .shadow(color: .black.opacity(0.6), radius: 4, y: 3).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(PWT.featRules).font(.callout.weight(.medium)).foregroundStyle(PW.ink)
-                    Text(PWT.featRulesSub(PlusGate.freeRules)).font(.caption).foregroundStyle(PW.ink3)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(plan.name).font(.caption.weight(.semibold)).tracking(0.6).textCase(.uppercase).foregroundStyle(selected ? PW.gold2 : PW.ink3)
+                Text(plan.displayPrice).font(.title3.weight(.semibold)).foregroundStyle(PW.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(sub).font(.caption).foregroundStyle(PW.ink3).lineLimit(2)
+            }
+            .padding(.horizontal, 14).padding(.top, badge == nil ? 16 : 22).padding(.bottom, 16)
+            .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
+            .background {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(selected ? AnyShapeStyle(LinearGradient(colors: [Color(red: 0.16, green: 0.135, blue: 0.09), Color(red: 0.09, green: 0.08, blue: 0.07)], startPoint: .top, endPoint: .bottom))
+                                   : AnyShapeStyle(PW.card))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(selected ? PW.gold : PW.edge, lineWidth: selected ? 2 : 1)
+            }
+            .overlay(alignment: .topLeading) {
+                if let badge {
+                    Text(badge).font(.caption2.weight(.bold)).tracking(0.5).foregroundStyle(PW.goldInk)
+                        .padding(.horizontal, 9).padding(.vertical, 4)
+                        .background(PW.gold, in: Capsule())
+                        .offset(x: 12, y: -10)
                 }
             }
-            .accessibilityElement(children: .combine)
-            PWComing()
+            .shadow(color: PW.gold.opacity(selected ? 0.25 : 0), radius: 12, y: 6)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: selected)
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .frame(maxWidth: .infinity)
+        .buttonStyle(UPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
     }
 }
 
-struct PWComing: View {
+/// What Unlimited holds today on iPhone, and only that: unlimited Focus, all your history and
+/// the Sunday report. Every benefit on this screen is a working part of the product.
+struct PWFeatures: View {
+    /// The hard paywall has no free tier, so the "Basic: …" notes stay off it.
+    var hard = false
+
     var body: some View {
-        HStack(spacing: 7) {
-            Text(PWT.coming).font(.system(size: 10.5, weight: .semibold)).tracking(0.6).foregroundStyle(PW.gold2)
-                .padding(.horizontal, 6).padding(.vertical, 3)
-                .background(PW.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-            item("obj_chat", PWT.comingCoach)
-            item("obj_people", PWT.comingCommunity)
-            item("obj_globe", PWT.comingDevices)
+        VStack(spacing: 12) {
+            VStack(spacing: 0) {
+                row("obj_infinity", PWT.featFocus, hard ? nil : PWT.featFocusSub)
+                Divider().overlay(PW.edge)
+                row("obj_chart", PWT.featHistory, hard ? nil : PWT.featHistorySub)
+                Divider().overlay(PW.edge)
+                row("obj_bell", PWT.featReport, nil)
+            }
+            .padding(.horizontal, 14)
+            .background(PW.lit, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(PW.edge) }
         }
-        .font(.caption.weight(.medium)).foregroundStyle(PW.ink2)
-        .lineLimit(1).minimumScaleFactor(0.75)
         .frame(maxWidth: .infinity)
+    }
+
+    private func row(_ art: String, _ title: String, _ free: String?) -> some View {
+        HStack(spacing: 12) {
+            Image(art).resizable().scaledToFit().frame(width: 32, height: 32)
+                .shadow(color: .black.opacity(0.6), radius: 4, y: 3).accessibilityHidden(true)
+            Text(title).font(.callout.weight(.medium)).foregroundStyle(PW.ink)
+            Spacer(minLength: 8)
+            if let free { Text(free).font(.caption).foregroundStyle(PW.ink3) }
+        }
+        .frame(minHeight: 48)
         .accessibilityElement(children: .combine)
     }
-
-    private func item(_ art: String, _ text: String) -> some View {
-        HStack(spacing: 3) {
-            Image(art).resizable().scaledToFit().frame(width: 22, height: 22).accessibilityHidden(true)
-            Text(text)
-        }
-    }
 }
 
-/// A day-by-day line: a brass mark per stop, joined by a gold thread.
+/// A day-by-day line: a brass mark per stop, joined by a gold thread. The first
+/// stop — today — carries a slow pulse, a quiet "you are here".
 struct PWTimeline: View {
     struct Stop: Identifiable { let art: String; let title: String; let sub: String; var id: String { title } }
     let stops: [Stop]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulse = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -463,6 +600,12 @@ struct PWTimeline: View {
                     ZStack {
                         Circle().fill(Color(red: 0.141, green: 0.122, blue: 0.082))
                         Circle().strokeBorder(PW.gold.opacity(0.75), lineWidth: 1.5)
+                        if index == 0, !reduceMotion {
+                            Circle().strokeBorder(PW.gold.opacity(0.8), lineWidth: 1.5)
+                                .scaleEffect(pulse ? 1.9 : 1)
+                                .opacity(pulse ? 0 : 0.7)
+                                .animation(.easeOut(duration: 1.6).repeatForever(autoreverses: false), value: pulse)
+                        }
                         Image(stop.art).resizable().scaledToFit().padding(5)
                     }
                     .frame(width: 28, height: 28)
@@ -485,6 +628,7 @@ struct PWTimeline: View {
         .padding(16)
         .background(PW.lit, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(PW.edge) }
+        .onAppear { if !reduceMotion { pulse = true } }
     }
 }
 
@@ -515,12 +659,15 @@ struct PWLinks: View {
 /// screens (`Screen`), which share its plans, its button and "Plus is on".
 struct UnlurePaywall: View {
     enum Screen: Equatable { case paywall, giftStore, giftNoCard, giftEnd }
-    enum Overlay: Equatable { case exit, all }
+    enum Overlay: Equatable { case exit, all, cantPay }
 
     var screen: Screen = .paywall
     /// The person's own feed minutes a day, for "N days a year"; 0 when unknown.
     var minutesADay: Int = 0
-    /// "Continue with Free" or "Keep Free".
+    /// The hard paywall (owner, 10 Dec): no "Continue with Basic" anywhere. The only
+    /// quiet way out is the offline pass, and only while the App Store cannot be reached.
+    var hard = false
+    /// "Continue with Basic" or "Keep Basic" — the offline pass in a hard paywall.
     let onFree: () -> Void
     /// Closed after Plus came on, or "Not now".
     let onDone: () -> Void
@@ -537,6 +684,8 @@ struct UnlurePaywall: View {
     @State private var busy = false
     @State private var note: String?
     @State private var shown = false
+    /// The store has not answered for a while (design F says so and offers to ask again).
+    @State private var stalled = false
 
     // MARK: Plans
 
@@ -623,6 +772,8 @@ struct UnlurePaywall: View {
             case .b: designB(title: PWT.bTitle, em: PWT.bTitleEm, go: PWT.next)
             case .c: if page == 0 { designC } else { designB(title: PWT.cTitle2, em: PWT.cTitle2Em, go: PWT.cGo) }
             case .d: designD
+            case .e: designE
+            case .f: designF
             }
         case .giftStore: giftStore
         case .giftNoCard: giftNoCard
@@ -630,49 +781,56 @@ struct UnlurePaywall: View {
         }
     }
 
-    /// A · Table: what Free keeps and what Plus adds, from the person's own feed time.
+    /// A · Table: what stays locked and what Unlimited opens, from the person's own feed time.
     @ViewBuilder private var designA: some View {
         Group {
-            if days > 0 { PWTitle(text: PWT.aTitle(days), em: PWT.aTitleEm(days)) }
-            else { PWTitle(text: PWT.aTitlePlain, em: PWT.aTitlePlainEm) }
+            if days > 0 {
+                hard ? PWTitle(text: PWT.aHardTitle(days), em: PWT.aHardTitleEm(days))
+                     : PWTitle(text: PWT.aTitle(days), em: PWT.aTitleEm(days))
+            } else {
+                hard ? PWTitle(text: PWT.aHardTitlePlain, em: PWT.aHardTitlePlainEm)
+                     : PWTitle(text: PWT.aTitlePlain, em: PWT.aTitlePlainEm)
+            }
         }
         .padding(.top, 34)
-        table.padding(.top, 18)
-        planList.padding(.top, 14)
+        .pwRise(0, shown)
+        table.padding(.top, 18).pwRise(1, shown)
+        planList.padding(.top, 14).pwRise(2, shown)
         Spacer(minLength: 18)
-        buyButton(trial > 0 ? PWT.tryFree(trial) : PWT.next, chevron: false)
-        footer(allPlans: false)
+        buyButton(trial > 0 ? PWT.tryFree(trial) : PWT.next, chevron: false).pwRise(3, shown)
+        footer(allPlans: false).pwRise(4, shown)
     }
 
     /// B · Simple list (and C's second page): the key, every rule, the coming line, the plans.
     private func designB(title: String, em: String, go: String) -> some View {
         VStack(spacing: 0) {
-            PWObject(art: "obj_key", size: 62).padding(.top, 30)
-            PWTitle(text: title, em: em).padding(.top, 8)
-            PWFeatures().padding(.top, 18)
+            PWObject(art: "obj_key", size: 62).padding(.top, 30).pwRise(0, shown)
+            PWTitle(text: title, em: em).padding(.top, 8).pwRise(1, shown)
+            PWFeatures().padding(.top, 18).pwRise(2, shown)
             if screen == .paywall && placement.design == .b {
-                PWLine(text: PWT.adultFree).padding(.top, 14)
+                PWLine(text: hard ? PWT.hardLine : PWT.adultFree).padding(.top, 14).pwRise(3, shown)
             }
             Spacer(minLength: 18)
-            planList
+            planList.pwRise(4, shown)
             if placement.design == .b {
                 (Text(Image(systemName: "checkmark")) + Text(verbatim: " ") + Text(PWT.noCommitment)).font(.subheadline).foregroundStyle(PW.gold2)
-                    .padding(.top, 12).padding(.bottom, 2)
+                    .padding(.top, 12).padding(.bottom, 2).pwRise(5, shown)
             }
-            buyButton(go, chevron: true).padding(.top, 10)
-            footer(allPlans: placement.design == .b)
+            buyButton(go, chevron: true).padding(.top, 10).pwRise(6, shown)
+            footer(allPlans: placement.design == .b).pwRise(7, shown)
         }
     }
 
     /// C · Your 30 days, page 1: today's seed to a great tree, on real dates.
     private var designC: some View {
         VStack(spacing: 0) {
-            PWEyebrow(text: PWT.cEyebrow).padding(.top, 22).padding(.horizontal, 40)
+            PWEyebrow(text: PWT.cEyebrow).padding(.top, 22).padding(.horizontal, 40).pwRise(0, shown)
             Group {
                 if days > 0 { PWTitle(text: PWT.cTitle(days), em: PWT.cTitleEm(days)) }
                 else { PWTitle(text: PWT.cTitlePlain, em: PWT.cTitlePlainEm) }
             }
             .padding(.top, 8)
+            .pwRise(1, shown)
             VStack(spacing: 10) {
                 stop(0, "tree_sapling", PWT.cToday, PWT.cStop1, plus: PWT.cStop1Plus)
                 stop(1, "tree_olive", PWT.cDay(PW.day(dayAfter(6)), 7), PWT.cStop2)
@@ -683,6 +841,7 @@ struct UnlurePaywall: View {
             Spacer(minLength: 18)
             PWButton(title: PWT.next, chevron: true) { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { page = 1 } }
                 .padding(.bottom, 14)
+                .pwRise(5, shown)
         }
     }
 
@@ -703,33 +862,183 @@ struct UnlurePaywall: View {
 
     /// D · Try it first: the whole trial on one screen, with its one reminder.
     @ViewBuilder private var designD: some View {
-        PWObject(art: "obj_bell", size: 84).padding(.top, 40)
-        PWTitle(text: PWT.dTitle, em: PWT.dTitleEm).padding(.top, 10)
-        PWLine(text: PWT.dSub).padding(.top, 6)
+        PWObject(art: "obj_bell", size: 84).padding(.top, 40).pwRise(0, shown)
+        PWTitle(text: PWT.dTitle(trial), em: PWT.dTitleEm(trial)).padding(.top, 10).pwRise(1, shown)
+        PWLine(text: PWT.dSub).padding(.top, 6).pwRise(2, shown)
         if let chosen, trial > 0 {
-            trialTimeline(chosen, remindDay: trial - PlusGiftClock.remindBefore, endDay: trial).padding(.top, 18)
+            trialTimeline(chosen, remindDay: trial - PlusGiftClock.remindBeforeFor(trial), endDay: trial).padding(.top, 18).pwRise(3, shown)
         } else {
-            PWFeatures().padding(.top, 18)
+            PWFeatures().padding(.top, 18).pwRise(3, shown)
         }
         Spacer(minLength: 18)
         if let chosen {
             if trial > 0 {
                 (Text(Image(systemName: "checkmark.circle.fill")).foregroundColor(PW.gold2) + Text(verbatim: " ") + Text(PWT.dNoPayment))
                     .font(.callout).foregroundStyle(PW.ink)
+                    .pwRise(4, shown)
                 Text(PWT.dAfter(chosen.priceWithPeriod, trial)).font(.subheadline.weight(.semibold)).foregroundStyle(PW.ink)
-                    .padding(.top, 4)
+                    .padding(.top, 4).pwRise(5, shown)
             }
             Button { overlay = .all } label: {
                 Text(PWT.otherPlans).font(.subheadline).underline().foregroundStyle(PW.gold2)
                     .frame(minHeight: 34)
             }
             .buttonStyle(.plain)
-            buyButton(trial > 0 ? PWT.tryFree(trial) : PWT.next, chevron: true).padding(.top, 6)
+            .pwRise(6, shown)
+            buyButton(trial > 0 ? PWT.tryFree(trial) : PWT.next, chevron: true).padding(.top, 6).pwRise(7, shown)
         } else {
             storeState
         }
-        PWQuiet(title: PWT.free) { chooseFree() }
-        PWLinks(restore: restore)
+        freeExit.pwRise(8, shown)
+        PWLinks(restore: restore).pwRise(9, shown)
+    }
+
+    /// "Continue with Basic" — or, in the hard paywall, the offline pass. Shown only where it applies.
+    @ViewBuilder private var freeExit: some View {
+        if !hard {
+            PWQuiet(title: PWT.free) { chooseFree() }
+        } else if !plus.reachable {
+            PWQuiet(title: PWT.offline) { chooseFree() }
+        }
+    }
+
+    /// E · The hybrid (owner, 10 Dec 2026, design/unlure-paywall-2026-12-06/RESEARCH.md): A's own
+    /// number in the headline, D's trial timeline and "no payment due now", B's short list — every
+    /// piece one the other arms already show.
+    /// F · Hero (owner, 11 Dec, after the competitor's green paywall, in Unlure's dark and gold):
+    /// the tree under glass as the picture, one title, what Unlimited really gives as cards to
+    /// swipe (no invented ratings or reviews), two plans side by side, one big button, and a
+    /// quiet "Can't pay right now?" for anyone money would keep out.
+    @ViewBuilder private var designF: some View {
+        ZStack {
+            Circle().fill(RadialGradient(colors: [PW.gold.opacity(0.32), .clear], center: .center, startRadius: 4, endRadius: 170))
+                .frame(width: 340, height: 340)
+            Image("jar3_tree").resizable().scaledToFit().frame(height: 190)
+                // The painting's dark ground melts into the page: no square edge.
+                .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 98))
+        }
+        .frame(maxWidth: .infinity).frame(height: 196).padding(.top, 8)
+        .accessibilityHidden(true)
+        .pwRise(0, shown)
+        PWTitle(text: PWT.fTitle, em: PWT.fTitleEm, size: 30).padding(.top, 2).pwRise(1, shown)
+        if days > 0 { PWLine(text: PWT.fBack(max(1, days / 2))).padding(.top, 6).pwRise(1, shown) }
+        // What the person pays for, all of it, each with why it matters (owner, 11 Dec: "show what
+        // we give and why the user should pay"). Every row is a working part of the iPhone app.
+        VStack(alignment: .leading, spacing: 0) {
+            Text(PWT.fIncludedLabel).font(.caption.weight(.semibold)).tracking(1.2).textCase(.uppercase)
+                .foregroundStyle(PW.gold2).padding(.bottom, 6)
+            ForEach(Array(PWT.fIncluded.enumerated()), id: \.offset) { i, item in
+                HStack(alignment: .center, spacing: 12) {
+                    Image(item.art).resizable().scaledToFit().frame(width: 34, height: 34)
+                        .shadow(color: .black.opacity(0.6), radius: 4, y: 3).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.title).font(.callout.weight(.semibold)).foregroundStyle(PW.ink)
+                        Text(item.line).font(.caption).foregroundStyle(PW.ink3).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 9)
+                .overlay(alignment: .top) { if i > 0 { PW.edge.frame(height: 1) } }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .background(PW.lit, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(PW.edge) }
+        .padding(.top, 18)
+        .pwRise(2, shown)
+        planTiles.padding(.top, 18).pwRise(3, shown)
+        Spacer(minLength: 16)
+        Group {
+            if let chosen {
+                PWFine(text: chosen.terms).padding(.bottom, 8)
+                PWButton(title: PWT.next, busy: busy) { buy(chosen) }
+            }
+            PWQuiet(title: PWT.cantPay) { withAnimation(.easeOut(duration: 0.25)) { overlay = .cantPay } }
+            footer(allPlans: false)
+        }
+        .pwRise(4, shown)
+    }
+
+    /// The two plans side by side, the first picked; greyed shapes while the store answers, and
+    /// a way to ask again if it never does (never an empty page).
+    @ViewBuilder private var planTiles: some View {
+        if rows.isEmpty {
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    ForEach(0..<2, id: \.self) { _ in
+                        RoundedRectangle(cornerRadius: 20, style: .continuous).fill(PW.card).frame(height: 108)
+                            .overlay { PWShimmerBand().opacity(0.2).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)) }
+                    }
+                }
+                .accessibilityHidden(true)
+                if stalled || !plus.reachable {
+                    PWLine(text: PWT.fStalled)
+                    PWQuiet(title: PWT.fTryAgain) { stalled = false; Task { await plus.load(); await stallWatch() } }
+                } else {
+                    PWLine(text: PWT.loading, color: PW.ink3)
+                }
+            }
+            .task { await stallWatch() }
+        } else {
+            let week = rows.first { $0.plan.kind == .weekly }?.plan
+            HStack(spacing: 10) {
+                ForEach(rows) { row in
+                    let save = row.plan.kind == .yearly ? week.map { PlusPrices.savePercent(longer: row.plan.price, shorter: $0.price, periods: 52) } ?? 0 : 0
+                    PWPlanTile(plan: row.plan, sub: row.plan.kind == .yearly ? PWT.aWeek(row.plan.share(52)) : PWT.fBilledWeekly,
+                               badge: save > 0 ? PWT.fSave(save) : nil, selected: row.plan.id == chosen?.id) { picked = row.plan.id }
+                }
+            }
+        }
+    }
+
+    /// Eight seconds without prices: say so and offer to ask again.
+    private func stallWatch() async {
+        try? await Task.sleep(nanoseconds: 8_000_000_000)
+        if rows.isEmpty { stalled = true }
+    }
+
+    /// "Can't pay right now?": nobody is kept from protection by money. One honest way in: ask
+    /// us, by email, for a pass; we answer with a store offer code. Nothing is sent by the app.
+    @ViewBuilder private var cantPaySheet: some View {
+        PWObject(art: "obj_heart", size: 52)
+        PWTitle(text: PWT.cantPayTitle, em: PWT.cantPayTitleEm).padding(.top, 6)
+        PWLine(text: PWT.cantPayBody).padding(.top, 8)
+        PWButton(title: PWT.cantPayAsk) {
+            if let mail = URL(string: "mailto:info@unlure.app?subject=" + (PWT.cantPaySubject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")) {
+                UIApplication.shared.open(mail)
+            }
+            withAnimation(.easeOut(duration: 0.25)) { overlay = nil }
+        }
+        .padding(.top, 16)
+        PWFine(text: PWT.cantPayFine).padding(.top, 10)
+        PWQuiet(title: PWT.close) { withAnimation(.easeOut(duration: 0.25)) { overlay = nil } }
+    }
+
+    @ViewBuilder private var designE: some View {
+        PWObject(art: "obj_key", size: 62).padding(.top, 30).pwRise(0, shown)
+        Group {
+            if days > 0 {
+                hard ? PWTitle(text: PWT.aHardTitle(days), em: PWT.aHardTitleEm(days))
+                     : PWTitle(text: PWT.aTitle(days), em: PWT.aTitleEm(days))
+            } else {
+                hard ? PWTitle(text: PWT.aHardTitlePlain, em: PWT.aHardTitlePlainEm)
+                     : PWTitle(text: PWT.bTitle, em: PWT.bTitleEm)
+            }
+        }
+        .padding(.top, 8).pwRise(1, shown)
+        if let chosen, trial > 0 {
+            trialTimeline(chosen, remindDay: trial - PlusGiftClock.remindBeforeFor(trial), endDay: trial).padding(.top, 16).pwRise(2, shown)
+        }
+        PWFeatures(hard: hard).padding(.top, 16).pwRise(3, shown)
+        Spacer(minLength: 18)
+        planList.pwRise(4, shown)
+        if trial > 0 {
+            (Text(Image(systemName: "checkmark")) + Text(verbatim: " ") + Text(PWT.dNoPayment)).font(.subheadline).foregroundStyle(PW.gold2)
+                .padding(.top, 12).padding(.bottom, 2).pwRise(5, shown)
+        }
+        buyButton(trial > 0 ? PWT.tryFree(trial) : PWT.next, chevron: true).padding(.top, 10).pwRise(6, shown)
+        footer(allPlans: true).pwRise(7, shown)
     }
 
     private func trialTimeline(_ plan: PlusPlan, remindDay: Int, endDay: Int) -> some View {
@@ -744,60 +1053,62 @@ struct UnlurePaywall: View {
 
     /// H · a month free through the store, then the plan they pick.
     @ViewBuilder private var giftStore: some View {
-        gift(size: 70).padding(.top, 30)
-        PWTitle(text: PWT.giftHTitle, em: PWT.giftHTitleEm).padding(.top, 8)
+        gift(size: 70).padding(.top, 30).pwRise(0, shown)
+        PWTitle(text: PWT.giftHTitle, em: PWT.giftHTitleEm).padding(.top, 8).pwRise(1, shown)
         if let chosen, chosen.trialDays > 0 {
             PWTimeline(stops: [
                 .init(art: "obj_key", title: PWT.cToday, sub: PWT.dToday),
-                .init(art: "obj_bell", title: PWT.cDay(PW.day(dayAfter(chosen.trialDays - PlusGiftClock.remindBefore - 1)), chosen.trialDays - PlusGiftClock.remindBefore),
+                .init(art: "obj_bell", title: PWT.cDay(PW.day(dayAfter(chosen.trialDays - PlusGiftClock.remindBeforeFor(chosen.trialDays) - 1)), chosen.trialDays - PlusGiftClock.remindBeforeFor(chosen.trialDays)),
                       sub: PWT.giftHRemind),
                 .init(art: "obj_star", title: PWT.cDay(PW.day(dayAfter(chosen.trialDays - 1)), chosen.trialDays), sub: PWT.giftHStarts),
             ])
             .padding(.top, 16)
+            .pwRise(2, shown)
         }
         Spacer(minLength: 18)
-        planList
-        buyButton(chosen?.gift == true ? PWT.giftHGo : trial > 0 ? PWT.tryFree(trial) : PWT.next, chevron: true).padding(.top, 10)
-        PWQuiet(title: PWT.giftNotNow) { notNow() }
-        PWLinks(restore: restore)
+        planList.pwRise(3, shown)
+        buyButton(chosen?.gift == true ? PWT.giftHGo : trial > 0 ? PWT.tryFree(trial) : PWT.next, chevron: true).padding(.top, 10).pwRise(4, shown)
+        PWQuiet(title: PWT.giftNotNow) { notNow() }.pwRise(5, shown)
+        PWLinks(restore: restore).pwRise(6, shown)
     }
 
     /// I · a month of Plus with no card: nothing is bought, it ends by itself.
     @ViewBuilder private var giftNoCard: some View {
-        gift(size: 90).padding(.top, 40)
-        PWEyebrow(text: PWT.giftEyebrow).padding(.top, 6)
-        PWTitle(text: PWT.giftITitle, em: PWT.giftITitleEm).padding(.top, 6)
-        PWLine(text: PWT.giftISub).padding(.top, 6)
-        PWFeatures().padding(.top, 20)
+        gift(size: 90).padding(.top, 40).pwRise(0, shown)
+        PWEyebrow(text: PWT.giftEyebrow).padding(.top, 6).pwRise(1, shown)
+        PWTitle(text: PWT.giftITitle, em: PWT.giftITitleEm).padding(.top, 6).pwRise(2, shown)
+        PWLine(text: PWT.giftISub).padding(.top, 6).pwRise(3, shown)
+        PWFeatures().padding(.top, 20).pwRise(4, shown)
         Spacer(minLength: 18)
         PWButton(title: PWT.giftIGo, chevron: true) {
             plus.startGiftMonth()
             UnlureGiftState.shared.markCardDone()
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) { on = true }
         }
+        .pwRise(5, shown)
         if let end = Calendar.current.date(byAdding: .day, value: PlusGiftClock.monthDays, to: Date()) {
-            PWFine(text: PWT.giftIEnds(PW.day(end))).padding(.top, 8)
+            PWFine(text: PWT.giftIEnds(PW.day(end))).padding(.top, 8).pwRise(6, shown)
         }
-        PWQuiet(title: PWT.giftNotNow) { notNow() }
+        PWQuiet(title: PWT.giftNotNow) { notNow() }.pwRise(7, shown)
     }
 
     /// Day 30 of a no-card month: the normal plans, and what keeps working either way.
     @ViewBuilder private var giftEnd: some View {
         if let until = plus.giftUntil {
-            PWEyebrow(text: PWT.cDay(PW.day(until), PlusGiftClock.monthDays)).padding(.top, 30)
+            PWEyebrow(text: PWT.cDay(PW.day(until), PlusGiftClock.monthDays)).padding(.top, 30).pwRise(0, shown)
         }
-        PWObject(art: "tree_oak", size: 96).padding(.top, 10)
-        PWTitle(text: PWT.giftEndTitle, em: PWT.giftEndTitleEm).padding(.top, 10)
-        PWLine(text: PWT.giftEndSub).padding(.top, 6)
+        PWObject(art: "tree_oak", size: 96).padding(.top, 10).pwRise(1, shown)
+        PWTitle(text: PWT.giftEndTitle, em: PWT.giftEndTitleEm).padding(.top, 10).pwRise(2, shown)
+        PWLine(text: PWT.giftEndSub).padding(.top, 6).pwRise(3, shown)
         Spacer(minLength: 18)
-        planList
-        buyButton(PWT.giftEndKeep, chevron: true).padding(.top, 10)
-        PWQuiet(title: PWT.giftNotNow) { UnlureGiftState.shared.markEndSeen(); onDone() }
-        PWLinks(restore: restore)
+        planList.pwRise(4, shown)
+        buyButton(PWT.giftEndKeep, chevron: true).padding(.top, 10).pwRise(5, shown)
+        PWQuiet(title: PWT.giftNotNow) { UnlureGiftState.shared.markEndSeen(); onDone() }.pwRise(6, shown)
+        PWLinks(restore: restore).pwRise(7, shown)
     }
 
     private func gift(size: CGFloat) -> some View {
-        PWObject(art: "obj_gift", size: size)
+        PWObject(art: "obj_gift", size: size, calm: true)
             .rotationEffect(.degrees(shown && !reduceMotion ? 2 : -2))
             .offset(y: shown && !reduceMotion ? -4 : 0)
             .animation(reduceMotion ? nil : .easeInOut(duration: 2).repeatForever(autoreverses: true), value: shown)
@@ -805,14 +1116,16 @@ struct UnlurePaywall: View {
 
     // MARK: Shared parts
 
-    /// A · the comparison: protection is ticked in both columns, it is never for sale.
+    /// A · the comparison: in the soft paywall protection is ticked in both columns; in the
+    /// hard one the first column is "Locked" and every tick belongs to Unlimited.
     private var table: some View {
         VStack(spacing: 0) {
-            tableRow(nil, free: PWT.aFree, plus: PWT.aPlus, head: true)
-            tableRow(PWT.aRowAdult, free: "✓", plus: "✓")
-            tableRow(PWT.aRowHelp, free: "✓", plus: "✓")
-            tableRow(PWT.aRowRules, free: "\(PlusGate.freeRules)", plus: PWT.aRowAll, lit: true)
-            tableRow(PWT.aRowComing, free: "–", plus: PWT.aComing, lit: true, small: true)
+            tableRow(nil, free: hard ? PWT.aHardFree : PWT.aFree, plus: PWT.aPlus, head: true)
+            tableRow(PWT.aRowAdult, free: hard ? "–" : "✓", plus: "✓")
+            tableRow(PWT.aRowHelp, free: hard ? "–" : "✓", plus: "✓")
+            tableRow(PWT.aRowFocus, free: hard ? "–" : "\(PlusGate.freeFocusStarts)", plus: "∞", lit: true)
+            tableRow(PWT.aRowHistory, free: hard ? "–" : PWT.aRowWeek, plus: PWT.aRowAll, lit: true)
+            tableRow(PWT.aRowReport, free: "–", plus: "✓", lit: true)
         }
         .padding(.horizontal, 14).padding(.vertical, 4)
         .background(PW.lit, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -858,7 +1171,13 @@ struct UnlurePaywall: View {
     }
 
     @ViewBuilder private func footer(allPlans: Bool) -> some View {
-        PWQuiet(title: PWT.free) { chooseFree() }
+        if !hard {
+            PWQuiet(title: PWT.free) { chooseFree() }
+        } else if !plus.reachable {
+            // No App Store at all: nobody pays to leave, and nobody is locked out
+            // of a phone that cannot pay (UnlureGate.grantPass).
+            PWQuiet(title: PWT.offline) { chooseFree() }
+        }
         PWLinks(allPlans: allPlans ? { overlay = .all } : nil, restore: restore)
     }
 
@@ -874,6 +1193,7 @@ struct UnlurePaywall: View {
                 switch which {
                 case .exit: exitSheet
                 case .all: allSheet
+                case .cantPay: cantPaySheet
                 }
             }
             .padding(.horizontal, 22).padding(.top, 10).padding(.bottom, 18)
@@ -886,23 +1206,31 @@ struct UnlurePaywall: View {
     }
 
     /// The exit sheet (✕): a smaller step, never a fake discount. Yearly first → a month;
-    /// a month first → a week; week pairs → Free with nothing lost.
+    /// a month first → a week; week pairs → the quiet fallback (Basic in the soft paywall,
+    /// just the way back in the hard one).
     @ViewBuilder private var exitSheet: some View {
         let step: PlusPlan.Kind? = placement.plans == .ym ? .monthly : placement.plans == .my ? .weekly : nil
         if let step, screen == .paywall, let row = allRows.first(where: { $0.plan.kind == step }) {
             PWTitle(text: step == .monthly ? PWT.exitYear : PWT.exitMonth, em: step == .monthly ? PWT.exitYearEm : PWT.exitMonthEm)
-            PWLine(text: step == .monthly ? PWT.exitYearSub : PWT.exitMonthSub).padding(.top, 6)
+            PWLine(text: hard ? (step == .monthly ? PWT.exitYearSubHard : PWT.exitMonthSubHard)
+                              : (step == .monthly ? PWT.exitYearSub : PWT.exitMonthSub)).padding(.top, 6)
             PWPlanCard(row: PlanRow(plan: row.plan, sub: row.sub, badge: nil), selected: true) {}.padding(.vertical, 14)
             let go = row.plan.trialDays > 0 ? (step == .monthly ? PWT.exitMonthGo : PWT.exitWeekGo) : PWT.next
             PWButton(title: go, busy: busy) { buy(row.plan) }
             PWFine(text: row.plan.terms).padding(.top, 8)
-            PWQuiet(title: PWT.exitStay) { overlay = nil; chooseFree() }
+            PWQuiet(title: hard ? PWT.exitHardStay : PWT.exitStay) {
+                if hard { overlay = nil } else { overlay = nil; chooseFree() }
+            }
         } else {
             PWObject(art: "obj_shield", size: 70)
-            PWTitle(text: PWT.exitFree, em: PWT.exitFreeEm).padding(.top, 4)
-            PWLine(text: PWT.exitFreeSub).padding(.top, 6).padding(.bottom, 18)
-            PWButton(title: PWT.keepFree) { overlay = nil; chooseFree() }
-            PWQuiet(title: PWT.backToPlus) { withAnimation(.easeOut(duration: 0.25)) { overlay = nil } }
+            PWTitle(text: hard ? PWT.exitHard : PWT.exitFree, em: hard ? PWT.exitHardEm : PWT.exitFreeEm).padding(.top, 4)
+            PWLine(text: hard ? PWT.exitHardSub : PWT.exitFreeSub).padding(.top, 6).padding(.bottom, 18)
+            if hard {
+                PWButton(title: PWT.backToPlus) { withAnimation(.easeOut(duration: 0.25)) { overlay = nil } }
+            } else {
+                PWButton(title: PWT.keepFree) { overlay = nil; chooseFree() }
+                PWQuiet(title: PWT.backToPlus) { withAnimation(.easeOut(duration: 0.25)) { overlay = nil } }
+            }
         }
     }
 
@@ -924,13 +1252,17 @@ struct UnlurePaywall: View {
 
     // MARK: Plus is on
 
-    /// Right after paying: the key turns, the reminder date is set, one next step.
+    /// Right after paying: the key turns over a burst of gold rings, the reminder
+    /// date is set, one next step.
     private var plusOn: some View {
         VStack(spacing: 0) {
             Spacer()
-            PWObject(art: "obj_key", size: 120)
-                .rotationEffect(.degrees(on || reduceMotion ? 0 : -35))
-                .animation(reduceMotion ? nil : .spring(response: 0.8, dampingFraction: 0.55), value: on)
+            ZStack {
+                PWBloom()
+                PWObject(art: "obj_key", size: 120, calm: true)
+                    .rotationEffect(.degrees(on || reduceMotion ? 0 : -35))
+                    .animation(reduceMotion ? nil : .spring(response: 0.8, dampingFraction: 0.55), value: on)
+            }
             PWTitle(text: PWT.onTitle, size: 30).padding(.top, 18)
             PWLine(text: onLine).padding(.top, 8).padding(.horizontal, 10)
             Spacer()
@@ -993,7 +1325,12 @@ struct UnlurePaywall: View {
     }
 
     private func chooseFree() {
+        // The hard paywall reaches here only for the offline pass: no Basic exists
+        // to mark, no gift to arm; the caller grants the pass (UnlureGate.grantPass).
+        if hard { onFree(); return }
         let gift = placement.gift
+        // Today's "Your trial" reminder counts from here (PlusGate.reminderShows).
+        plus.markFreeChosen()
         Task { await UnlureGiftState.shared.arm(gift) }
         onFree()
     }

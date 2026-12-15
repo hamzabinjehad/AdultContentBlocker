@@ -130,6 +130,14 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertFalse(TodaysThree.items(checkedIn: false, pauses: 1, usedToday: nil, beforeMinutes: 120)[2].done)
     }
 
+    func testNotesSearchMatchesEveryWordWithoutCaseOrAccents() {
+        let note = "Café walks helped when I felt TIRED at night"
+        XCTAssertTrue(NotesSearch.matches(note, query: "cafe tired"))
+        XCTAssertTrue(NotesSearch.matches(note, query: "  NIGHT   walks  "))
+        XCTAssertTrue(NotesSearch.matches(note, query: ""))
+        XCTAssertFalse(NotesSearch.matches(note, query: "cafe worried"))
+    }
+
     func testShieldChipOrder() {
         XCTAssertEqual(ShieldSummary.chip(openPanes: 2, setupLeft: 1, quietNow: true), .steps(1))
         XCTAssertEqual(ShieldSummary.chip(openPanes: 2, setupLeft: 0, quietNow: true), .open(2))
@@ -329,7 +337,7 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertEqual(snapshot.glass(at: change).look, .clear)
         let fields = Set(Mirror(reflecting: snapshot).children.compactMap(\.label))
         XCTAssertEqual(fields, ["givenBack", "water", "day", "crackedAt", "sealedAt", "brokenAt", "sealedDay", "night", "updated",
-                                "kind", "planted", "dayEnd"])
+                                "kind", "planted", "dayEnd", "fireRun", "fireDay", "fireToday"])
         // Today's tree follows the clock: a seed before 9, a full tree from 6 pm; nothing about a dry day.
         var tree = snapshot
         tree.dayEnd = 2
@@ -652,7 +660,20 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertEqual(list.first?.plan, study)
         XCTAssertEqual(FocusPresets.saving(FocusPlan(), into: list).list.last?.name, "Focus")
         for name in FocusPlan.intentions { list = FocusPresets.saving(FocusPlan(intention: name), into: list).list }
-        XCTAssertEqual(list.count, FocusPresets.most)
+        XCTAssertEqual(list.count, FocusPlan.intentions.count)
+        XCTAssertEqual(list.first?.plan, study)
+        for i in 1...100 {
+            (list, added) = FocusPresets.saving(study, named: " Morning \(i) ", into: list)
+            XCTAssertTrue(added)
+        }
+        XCTAssertEqual(list.count, FocusPlan.intentions.count + 100)
+        XCTAssertEqual(list.first?.plan, study)
+        XCTAssertEqual(list.last?.name, "Morning 100")
+        XCTAssertEqual(list.last?.plan.intention, "Study")
+        XCTAssertFalse(FocusPresets.saving(study, named: "MORNING 1 ", into: list).added)
+        XCTAssertFalse(FocusPresets.saving(study, named: "  ", into: list).added)
+        XCTAssertEqual(FocusPresets.cleanName(String(repeating: "🌱", count: 81)).count, 80)
+        XCTAssertEqual(FocusPresets.removing("morning 1", from: list).count, list.count - 1)
         XCTAssertTrue(FocusPresets.removing("CREATE", from: list).allSatisfy { $0.name != "Create" })
     }
 
@@ -723,14 +744,70 @@ final class UnrotCoreTests: XCTestCase {
 
     // MARK: - Unrot Plus (matches Android's PlusGateTest)
 
-    func testPlusGateKeepsThreeRulesAndTwoWoodsFree() {
-        XCTAssertTrue(PlusGate.open(.moreRules, plus: false, have: 2))
-        XCTAssertFalse(PlusGate.open(.moreRules, plus: false, have: 3))
+    func testPlusGateKeepsOneRuleFree() {
+        XCTAssertTrue(PlusGate.open(.moreRules, plus: false, have: 0))
+        XCTAssertFalse(PlusGate.open(.moreRules, plus: false, have: 1))
         XCTAssertTrue(PlusGate.open(.moreRules, plus: true, have: 40))
-        XCTAssertTrue(PlusGate.open(.moreWoods, plus: false, have: 1))
-        XCTAssertFalse(PlusGate.open(.moreWoods, plus: false, have: 2))
-        XCTAssertFalse(PlusGate.open(.treeKinds, plus: false))
-        XCTAssertTrue(PlusGate.open(.seasons, plus: true))
+        XCTAssertFalse(PlusGate.open(.longHistory, plus: false))
+        XCTAssertFalse(PlusGate.open(.weeklyRecap, plus: false))
+        XCTAssertTrue(PlusGate.open(.weeklyRecap, plus: true))
+    }
+
+    func testPlusGateFocusFreePart() {
+        // One free start a day, any exact length from 5 to 60 minutes, closing the feeds.
+        XCTAssertNil(PlusGate.focusLock(FocusPlan(minutes: 25), startsToday: 0, plus: false))
+        XCTAssertNil(PlusGate.focusLock(FocusPlan(minutes: 60), startsToday: 0, plus: false))
+        XCTAssertNil(PlusGate.focusLock(FocusPlan(minutes: 5), startsToday: 0, plus: false))
+        XCTAssertEqual(PlusGate.focusLock(FocusPlan(minutes: 65), startsToday: 0, plus: false), .focusLonger)
+        XCTAssertEqual(PlusGate.focusLock(FocusPlan(minutes: 90), startsToday: 0, plus: false), .focusLonger)
+        XCTAssertEqual(PlusGate.focusLock(FocusPlan(minutes: 25), startsToday: 1, plus: false), .focusAgain)
+        XCTAssertEqual(PlusGate.focusLock(FocusPlan(kind: .open), startsToday: 0, plus: false), .focusOpen)
+        XCTAssertEqual(PlusGate.focusLock(FocusPlan(kind: .rounds), startsToday: 0, plus: false), .focusOpen)
+        XCTAssertEqual(PlusGate.focusLock(FocusPlan(minutes: 25, closes: .all), startsToday: 0, plus: false), .focusCloses)
+        XCTAssertEqual(PlusGate.focusLock(FocusPlan(minutes: 25, closes: .list), startsToday: 0, plus: false), .focusCloses)
+        // Every way to leave is free, Locked included.
+        XCTAssertNil(PlusGate.focusLock(FocusPlan(minutes: 45, strength: .locked), startsToday: 0, plus: false))
+        XCTAssertNil(PlusGate.focusLock(FocusPlan(minutes: 45, strength: .firm), startsToday: 0, plus: false))
+        // A focus saved while Plus was on keeps working; only the day's count still applies.
+        XCTAssertNil(PlusGate.focusLock(FocusPlan(kind: .open, closes: .all), startsToday: 0, plus: false, saved: true))
+        XCTAssertEqual(PlusGate.focusLock(FocusPlan(kind: .open), startsToday: 1, plus: false, saved: true), .focusAgain)
+        // Plus (or a build with no shop) locks nothing.
+        XCTAssertNil(PlusGate.focusLock(FocusPlan(kind: .open, minutes: 240, closes: .list), startsToday: 9, plus: true))
+        XCTAssertTrue(PlusGate.lengthOpen(minutes: 60, plus: false))
+        XCTAssertFalse(PlusGate.lengthOpen(minutes: 65, plus: false))
+        XCTAssertTrue(PlusGate.lengthOpen(minutes: 240, plus: true))
+    }
+
+    func testPlusGateSavedFocusesAndHistory() {
+        XCTAssertFalse(PlusGate.saveOpen(have: 0, plus: false))
+        XCTAssertTrue(PlusGate.saveOpen(have: 6, plus: true))
+        XCTAssertTrue(PlusGate.rangeOpen(0, plus: false))
+        XCTAssertFalse(PlusGate.rangeOpen(1, plus: false))
+        XCTAssertFalse(PlusGate.rangeOpen(2, plus: false))
+        XCTAssertTrue(PlusGate.rangeOpen(2, plus: true))
+    }
+
+    func testPlusGateFreeWeekReminder() {
+        let day: TimeInterval = 86_400, free: TimeInterval = 1_000_000
+        func shows(_ now: TimeInterval, shown: TimeInterval = 0, closed: TimeInterval = 0, cracked: Bool = false, plus: Bool = false) -> Bool {
+            PlusGate.reminderShows(now: now, freeChosen: free, shownAt: shown, closedAt: closed, cracked: cracked, plus: plus)
+        }
+        XCTAssertFalse(PlusGate.reminderShows(now: free + 9 * day, freeChosen: 0, shownAt: 0, closedAt: 0, cracked: false, plus: false))
+        XCTAssertFalse(shows(free + 2 * day))
+        XCTAssertTrue(shows(free + 3 * day))
+        XCTAssertFalse(shows(free + 3 * day, cracked: true))
+        XCTAssertFalse(shows(free + 3 * day, plus: true))
+        // Once it appears it stays that day, then waits out the week.
+        let first = free + 3 * day
+        XCTAssertTrue(shows(first + 0.5 * day, shown: first))
+        XCTAssertFalse(shows(first + 2 * day, shown: first))
+        XCTAssertTrue(shows(first + 7 * day, shown: first))
+        // Closed: hidden for a week from then.
+        XCTAssertFalse(shows(first + 0.2 * day, shown: first, closed: first + 0.1 * day))
+        XCTAssertTrue(shows(first + 7.2 * day, shown: first, closed: first + 0.1 * day))
+        XCTAssertEqual(PlusGate.reminderShownAt(now: first + 100, shownAt: first), first)
+        XCTAssertEqual(PlusGate.reminderShownAt(now: first + 7 * day, shownAt: first), first + 7 * day)
+        XCTAssertEqual(PlusGate.reminderShownAt(now: first, shownAt: 0), first)
     }
 
     func testPlusIsOnWhileASubscriptionRunsOrForGood() {
@@ -745,16 +822,16 @@ final class UnrotCoreTests: XCTestCase {
     // MARK: - Plus paywall placement, prices and the gift (BUILD.md, 6 Dec)
 
     func testLocalSplitCoversEveryDesignAndGiftEvenly() {
-        var designs: [PaywallPlacement.Design: Int] = [:], gifts: [PaywallPlacement.Gift: Int] = [:]
+        // 11 Dec: everyone sees design F with yearly + weekly; only the gift is split.
+        var gifts: [PaywallPlacement.Gift: Int] = [:]
         for roll in UInt32(0)..<1200 {
             let p = PaywallPlacement.local(roll: roll)
-            XCTAssertEqual(p.plans, .ym)
-            designs[p.design, default: 0] += 1
+            XCTAssertEqual(p.design, .f)
+            XCTAssertEqual(p.plans, .yw)
             gifts[p.gift, default: 0] += 1
         }
-        XCTAssertEqual(designs.values.sorted(), [300, 300, 300, 300])
         XCTAssertEqual(gifts.values.sorted(), [400, 400, 400])
-        XCTAssertEqual(PaywallPlacement.local(roll: 5), PaywallPlacement(design: .b, plans: .ym, gift: .store))
+        XCTAssertEqual(PaywallPlacement.local(roll: 5), PaywallPlacement(design: .f, plans: .yw, gift: .nocard))
     }
 
     func testRemoteMetadataWinsKeyByKey() {
@@ -789,6 +866,11 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertEqual(PlusGiftClock.trialReminder(start: at(6, 14), days: 7, calendar: calendar), at(10, 14))
         XCTAssertEqual(PlusGiftClock.trialReminder(start: at(6, 23), days: 30, calendar: calendar), calendar.date(from: DateComponents(year: 2027, month: 1, day: 3, hour: 9))!)
         XCTAssertNil(PlusGiftClock.trialReminder(start: at(6, 14), days: 0, calendar: calendar))
+        // The hard paywall's 3-day introductory offer: reminded on day 2, one day before the end.
+        XCTAssertEqual(PlusGiftClock.remindBeforeFor(3), 1)
+        XCTAssertEqual(PlusGiftClock.remindBeforeFor(7), 2)
+        XCTAssertEqual(PlusGiftClock.trialReminder(start: at(6, 14), days: 3, calendar: calendar), at(7, 14))
+        XCTAssertNil(PlusGiftClock.trialReminder(start: at(6, 14), days: 1, calendar: calendar))
     }
 
     // MARK: - Your wood (same layout as Android's placeTrees)
@@ -938,7 +1020,8 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertEqual(TreeRuns.dayPart(minute: 9 * 60, dayEndHour: 0), 0.5); XCTAssertEqual(TreeRuns.dayPart(minute: 60, dayEndHour: 2), 1)
         XCTAssertEqual([9, 10, 30, 365].map(TreeRuns.level), [0, 1, 2, 4])
         XCTAssertEqual(TreeRuns.nextLevelAt(18), 30); XCTAssertNil(TreeRuns.nextLevelAt(400))
-        XCTAssertEqual(TreeRuns.treeArt(kind: "lemon", stage: 0), "tree_soil"); XCTAssertEqual(TreeRuns.treeArt(kind: "lemon", stage: 3), "tree_sapling")
+        XCTAssertEqual(TreeRuns.treeArt(kind: "lemon", stage: 0), "tree_lemon_seed"); XCTAssertEqual(TreeRuns.treeArt(kind: "lemon", stage: 3), "tree_lemon_young")
+        XCTAssertEqual(TreeRuns.treeArt(kind: "willow", stage: 1), "tree_willow_sprout"); XCTAssertEqual(TreeRuns.treeArt(kind: "nope", stage: 2), "tree_oak_sapling")
         XCTAssertEqual(TreeRuns.treeArt(kind: "lemon", stage: 4), "tree_lemon"); XCTAssertEqual(TreeRuns.treeArt(kind: "lemon", stage: 4, dry: true), "tree_dry")
     }
 
@@ -950,6 +1033,163 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertEqual(TreeRuns.nextSeed(givenBack: 0), "cherry"); XCTAssertEqual(TreeRuns.nextSeed(givenBack: 400), "lemon")
         XCTAssertNil(TreeRuns.nextSeed(givenBack: 720))
         XCTAssertEqual(TreeRuns.kind(2), "olive"); XCTAssertEqual(TreeRuns.kind(3), "oak")
+    }
+
+    // MARK: - Forest prizes and ranges, as Android's ForestPrizesTest and ForestRangeTest
+
+    private func prize(_ prizes: [ForestPrizes.Prize], _ kind: ForestPrizes.Kind) -> ForestPrizes.Prize {
+        prizes.first { $0.kind == kind }!
+    }
+
+    func testForestPrizesAreEarnedOnlyByWhatHappened() {
+        let d0 = 20_000
+        // An empty forest: nothing earned, the 7 comes next, a whole week to go.
+        let none = ForestPrizes.of(TreeRuns.read(startDay: d0, today: d0, brokenDays: []))
+        XCTAssertEqual(ForestPrizes.earnedCount(none), 0)
+        XCTAssertEqual(ForestPrizes.next(none)?.kind, .row7); XCTAssertEqual(ForestPrizes.next(none)?.toGo, 7)
+        XCTAssertNil(prize(none, .firstTree).earnedDay)
+        XCTAssertEqual(prize(none, .goldSeal).toGo, 0, "the gold seal is not a streak")
+        // 7 clean, a dry day, 7 clean, a dry day, then 8 clean; one crack sealed with gold on day 3.
+        let twice = TreeRuns.read(startDay: d0, today: d0 + 24, brokenDays: [d0 + 7, d0 + 15], sealedDays: [d0 + 3])
+        XCTAssertEqual(twice.inARow, 8, "the run ending yesterday is eight")
+        let p = ForestPrizes.of(twice)
+        XCTAssertTrue(prize(p, .firstTree).earned); XCTAssertEqual(prize(p, .firstTree).earnedDay, d0)
+        XCTAssertEqual(prize(p, .row7).earnedDay, d0 + 6, "the 7 on the seventh clean day")
+        XCTAssertFalse(prize(p, .row14).earned); XCTAssertEqual(prize(p, .row14).toGo, 6)
+        XCTAssertEqual(prize(p, .row14).part, 8.0 / 14, accuracy: 1e-9)
+        XCTAssertEqual(prize(p, .goldSeal).earnedDay, d0 + 3)
+        XCTAssertEqual(ForestPrizes.next(p)?.kind, .row14)
+        XCTAssertEqual(ForestPrizes.earnedCount(p), 3)
+        XCTAssertTrue(ForestPrizes.earnedNames(p).contains("ROW_7")); XCTAssertFalse(ForestPrizes.earnedNames(p).contains("ROW_14"))
+        // A hundred clean days earn every streak up to 90, and the great tree on the thirtieth.
+        let long100 = ForestPrizes.of(TreeRuns.read(startDay: d0, today: d0 + 100, brokenDays: []))
+        for kind in [ForestPrizes.Kind.row7, .row14, .row30, .row60, .row90, .greatTree] {
+            XCTAssertTrue(prize(long100, kind).earned, kind.rawValue)
+        }
+        XCTAssertEqual(prize(long100, .row90).earnedDay, d0 + 89)
+        XCTAssertFalse(prize(long100, .row365).earned); XCTAssertEqual(prize(long100, .row365).toGo, 265)
+        XCTAssertEqual(ForestPrizes.next(long100)?.kind, .row365)
+        // A dry day never takes a prize back.
+        let after = ForestPrizes.of(TreeRuns.read(startDay: d0, today: d0 + 12, brokenDays: [d0 + 10]))
+        XCTAssertTrue(prize(after, .row7).earned); XCTAssertFalse(prize(after, .row14).earned)
+        XCTAssertEqual(prize(after, .row7).part, 1, "an earned prize is full")
+        // A dry today has already broken the run: the next streak prize counts from 0 again.
+        let dryToday = TreeRuns.read(startDay: d0, today: d0 + 10, brokenDays: [d0 + 10])
+        XCTAssertTrue(dryToday.todayDry); XCTAssertEqual(dryToday.inARow, 10)
+        let dried = ForestPrizes.of(dryToday)
+        XCTAssertTrue(prize(dried, .row7).earned)
+        XCTAssertEqual(prize(dried, .row14).toGo, 14); XCTAssertEqual(prize(dried, .row14).part, 0)
+        // Every streak earned: nothing comes next.
+        XCTAssertNil(ForestPrizes.next(ForestPrizes.of(TreeRuns.read(startDay: d0, today: d0 + 370, brokenDays: []))))
+        XCTAssertEqual(ForestPrizes.Kind.allCases.map(\.art).count, Set(ForestPrizes.Kind.allCases.map(\.art)).count)
+    }
+
+    func testANewPrizeIsRevealedOnceAndNeverOnTheFirstLook() {
+        let d0 = 20_000
+        let week = ForestPrizes.of(TreeRuns.read(startDay: d0, today: d0 + 8, brokenDays: []))
+        let first = ForestPrizes.reveal(week, seen: nil)
+        XCTAssertNil(first.prize, "updating never shows a pile of old prizes")
+        XCTAssertEqual(Set(first.seen), ["FIRST_TREE", "ROW_7"])
+        XCTAssertNil(ForestPrizes.reveal(week, seen: first.seen).prize, "nothing new, nothing shown")
+        let twoWeeks = ForestPrizes.of(TreeRuns.read(startDay: d0, today: d0 + 14, brokenDays: []))
+        let fresh = ForestPrizes.reveal(twoWeeks, seen: first.seen)
+        XCTAssertEqual(fresh.prize?.kind, .row14)
+        XCTAssertNil(ForestPrizes.reveal(twoWeeks, seen: fresh.seen).prize, "shown once")
+        // The 30th clean day brings 30 in a row and the great tree together: one reveal, both remembered.
+        let month = ForestPrizes.of(TreeRuns.read(startDay: d0, today: d0 + 30, brokenDays: []))
+        let both = ForestPrizes.reveal(month, seen: fresh.seen)
+        XCTAssertEqual(both.prize?.kind, .greatTree)
+        XCTAssertTrue(both.seen.contains("ROW_30") && both.seen.contains("GREAT_TREE"))
+    }
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    private func dayNumber(_ year: Int, _ month: Int, _ day: Int) -> Int {
+        TreeRuns.dayNumber(utc.date(from: DateComponents(year: year, month: month, day: day))!, calendar: utc)
+    }
+
+    func testForestRangesCountOnlyFinishedDays() {
+        let cal = utc
+        // Two finished days and today growing: 2 · 2 in a row · 2 of 2.
+        let sun = dayNumber(2026, 12, 13)
+        let two = TreeRuns.read(startDay: sun - 2, today: sun, brokenDays: [])
+        let week2 = ForestRange.days(two, range: ForestRange.week, monthOf: sun, calendar: cal)
+        XCTAssertEqual(week2.count, 2); XCTAssertEqual(ForestRange.clean(week2), 2); XCTAssertEqual(two.inARow, 2)
+        XCTAssertTrue(ForestRange.hasToday(two, range: ForestRange.week, monthOf: sun, calendar: cal), "today's tree stands in the week")
+        XCTAssertEqual(ForestRange.clean(ForestRange.days(two, range: ForestRange.all, monthOf: sun, calendar: cal)), two.planted)
+        // A month and more: started 20 Nov, a dry day on 27 Nov and on 5 Dec, today 13 Dec.
+        let f = TreeRuns.read(startDay: dayNumber(2026, 11, 20), today: sun, brokenDays: [dayNumber(2026, 11, 27), dayNumber(2026, 12, 5)])
+        // Week: the 7 dates ending today, so the 6 finished ones, 7 Dec to 12 Dec; a perfect week reads 6.
+        let week = ForestRange.days(f, range: ForestRange.week, monthOf: sun, calendar: cal)
+        XCTAssertEqual(week.count, 6); XCTAssertEqual(week.first?.day, sun - 6); XCTAssertEqual(week.last?.day, sun - 1)
+        XCTAssertEqual(ForestRange.clean(week), 6, "a perfect week reads 6")
+        XCTAssertEqual(ForestRange.span(f, range: ForestRange.week, monthOf: sun, calendar: cal), (sun - 6)...sun)
+        // Month: 1 Dec to 12 Dec finished, one dry.
+        let dec = ForestRange.days(f, range: ForestRange.month, monthOf: sun, calendar: cal)
+        XCTAssertEqual(dec.count, 12); XCTAssertEqual(ForestRange.clean(dec), 11)
+        XCTAssertTrue(ForestRange.hasToday(f, range: ForestRange.month, monthOf: sun, calendar: cal))
+        // An earlier month: every day finished, today not in it.
+        let nov = dayNumber(2026, 11, 5)
+        let novDays = ForestRange.days(f, range: ForestRange.month, monthOf: nov, calendar: cal)
+        XCTAssertEqual(novDays.count, 11); XCTAssertEqual(ForestRange.clean(novDays), 10)
+        XCTAssertFalse(ForestRange.hasToday(f, range: ForestRange.month, monthOf: nov, calendar: cal))
+        XCTAssertEqual(ForestRange.monthFirst(sun, adding: -1, calendar: cal), dayNumber(2026, 11, 1))
+        // All: every finished day; the months for the bars.
+        let all = ForestRange.days(f, range: ForestRange.all, monthOf: sun, calendar: cal)
+        XCTAssertEqual(all.count, 23); XCTAssertEqual(ForestRange.clean(all), 21); XCTAssertEqual(f.planted, 21)
+        XCTAssertEqual(ForestRange.months(f, calendar: cal), [ForestRange.Month(first: dayNumber(2026, 11, 1), clean: 10, finished: 11),
+                                                             ForestRange.Month(first: dayNumber(2026, 12, 1), clean: 11, finished: 12)])
+        // A long forest: the hill shows the newest 30 only.
+        let longer = TreeRuns.read(startDay: sun - 120, today: sun, brokenDays: [])
+        let hill = ForestRange.hill(ForestRange.days(longer, range: ForestRange.all, monthOf: sun, calendar: cal))
+        XCTAssertEqual(hill.count, ForestRange.hillMax); XCTAssertEqual(hill.last?.day, sun - 1)
+        // Day one: nothing finished, nothing counted, today stands alone.
+        let first = TreeRuns.read(startDay: sun, today: sun, brokenDays: [])
+        XCTAssertTrue(ForestRange.days(first, range: ForestRange.week, monthOf: sun, calendar: cal).isEmpty)
+        XCTAssertTrue(ForestRange.months(first, calendar: cal).isEmpty)
+        // Locked ranges fall back to Week.
+        XCTAssertEqual(ForestRange.clamp(ForestRange.month, longHistoryOpen: false), ForestRange.week)
+        XCTAssertEqual(ForestRange.clamp(ForestRange.all, longHistoryOpen: true), ForestRange.all)
+        XCTAssertEqual(ForestRange.clamp(7, longHistoryOpen: true), ForestRange.week)
+        // The 1st of a month: Month has no finished day yet (the tab shows no big 0), Week still has six.
+        let jan1 = dayNumber(2027, 1, 1)
+        let newYear = TreeRuns.read(startDay: dayNumber(2026, 11, 20), today: jan1, brokenDays: [])
+        XCTAssertTrue(ForestRange.days(newYear, range: ForestRange.month, monthOf: jan1, calendar: cal).isEmpty)
+        XCTAssertEqual(ForestRange.days(newYear, range: ForestRange.week, monthOf: jan1, calendar: cal).count, 6)
+    }
+
+    func testForestHillKeepsThePathClear() {
+        for count in [1, 4, 5, 10, 11, 18, 19, 31] {
+            let spots = ForestHill.spots(count: count)
+            XCTAssertEqual(spots.count, count)
+            for spot in spots {
+                let x = spot.x * 360
+                XCTAssertFalse(x > 152.5 && x < 227.5, "a tree stands on the path at \(x) for \(count) trees")
+                XCTAssertTrue(spot.y > 0.35 && spot.y < 0.8)
+            }
+            XCTAssertEqual(spots.map(\.scale).max(), spots.last?.scale, "the newest row is the nearest and largest")
+        }
+        XCTAssertTrue(ForestHill.spots(count: 0).isEmpty)
+        // As Android's ForestHillTest: no two trees of a row share a place, none stands straight in
+        // front of one in the row behind, and today's stands front right.
+        for count in 2...31 {
+            let spots = ForestHill.spots(count: count)
+            let rows = (spots.last?.row ?? 0) + 1
+            for r in 0..<rows {
+                let row = spots.filter { $0.row == r }.map { $0.x * 360 }
+                for i in row.indices { for j in row.indices where j > i { XCTAssertGreaterThanOrEqual(abs(row[i] - row[j]), 24, "\(count): row \(r)") } }
+                if r > 0 {
+                    let behind = spots.filter { $0.row == r - 1 }.map { $0.x * 360 }
+                    for x in row { for b in behind { XCTAssertGreaterThanOrEqual(abs(x - b), 12, "\(count): row \(r) at \(x)") } }
+                }
+            }
+            XCTAssertEqual(spots.last?.row, rows - 1)
+            XCTAssertGreaterThan((spots.last?.x ?? 0) * 360, ForestHill.rightFrom - 0.01)
+        }
     }
 
     func testFullnessIsMeasuredAgainstTheOwnUsualDay() {
@@ -1011,6 +1251,24 @@ final class UnrotCoreTests: XCTestCase {
         XCTAssertEqual(later?["focusUntil"] as? Double, 0)
         XCTAssertEqual(later?["lockUntil"] as? Double, 0)
     }
+
+    #if UNROT
+    /// Safari's time tools follow Unlimited (owner, 15 Dec 2026): the link says whether it runs,
+    /// and the lock screen's offline pass counts, since the app itself is open then.
+    func testLinkSaysWhetherUnlimitedRuns() {
+        let defaults = linkDefaults()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        defaults.set(true, forKey: "unrot.plus.selling")
+        XCTAssertEqual(UnlureSafariLink.answer(["op": "link"], defaults: defaults, now: now)?["licensed"] as? Bool, false)
+        UnlureGate.grantPass(now: now, defaults: defaults)
+        XCTAssertEqual(UnlureSafariLink.answer(["op": "link"], defaults: defaults, now: now)?["licensed"] as? Bool, true,
+                       "the offline pass opens Safari's tools with the app")
+        XCTAssertEqual(UnlureSafariLink.answer(["op": "link"], defaults: defaults,
+                                               now: now.addingTimeInterval(25 * 3600))?["licensed"] as? Bool, false)
+        defaults.set(now.timeIntervalSince1970 + 86400 * 30, forKey: "unrot.plus.paidUntil")
+        XCTAssertEqual(UnlureSafariLink.answer(["op": "link"], defaults: defaults, now: now)?["licensed"] as? Bool, true)
+    }
+    #endif
 
     func testLinkRecordsCheckInsAndWatersOncePerWalkAway() {
         let defaults = linkDefaults()
@@ -1209,5 +1467,33 @@ final class UnrotCoreTests: XCTestCase {
         let old = try! JSONEncoder().encode(WidgetSnapshot(givenBack: 0, day: 1, crackedAt: 0, sealedAt: 0, brokenAt: 0,
                                                            sealedDay: nil, night: false, updated: Date()))
         XCTAssertNil(try! JSONDecoder().decode(WidgetSnapshot.self, from: old).fireRun)
+    }
+
+    // MARK: - Lines from books
+
+    func testBookLinesChooseAndKeepPrivate() throws {
+        let tsv = "#unlure-lines\t1\n"
+            + "B\tletters\tMoral Letters to Lucilius\tSeneca\tRichard M. Gummere\t1917\twikisource:x\n"
+            + "Q\tletters\tLetter 1\ttime\tNothing, Lucilius, is ours, except time.\n"
+            + "Q\tletters\tLetter 51\turge\tAbove all, drive pleasures from your sight.\n"
+            + "Q\tletters\tLetter 116\tself\tIt is because we are in love with our vices; we uphold them.\n"
+            + "Q\tletters\tLetter 2\tfocus\tEverywhere means nowhere.\n"
+        let lib = try XCTUnwrap(BookLines.parse(tsv, about: "#about\nletters\tLetters from an old Roman.\n"))
+        XCTAssertEqual(lib.all.count, 4)
+        XCTAssertEqual(lib.about["letters"], "Letters from an old Roman.")
+        // The same id as Android's String.hashCode, so both phones mean the same line.
+        XCTAssertEqual(lib.all[1].id, "ca90668a")
+        XCTAssertEqual(lib.filter(topic: "", query: "lucilius EVERYWHERE").map(\.index), [3])
+        XCTAssertEqual(lib.filter(topic: "urge", query: "", hidden: [lib.all[1].id]).count, 0)
+        // Home Screen: never a line about urges, never a private word, never a hidden line.
+        XCTAssertTrue(lib.isPublic(lib.all[0]) && lib.isPublic(lib.all[3]))
+        XCTAssertFalse(lib.isPublic(lib.all[1]) || lib.isPublic(lib.all[2]))
+        for day in 0..<20 {
+            let line = try XCTUnwrap(lib.forWidget(epochDay: day, maxLength: 150))
+            XCTAssertTrue(lib.isPublic(line))
+            XCTAssertNotEqual(lib.forWidget(epochDay: day, maxLength: 150, hidden: [lib.all[0].id])?.id, lib.all[0].id)
+            XCTAssertNotEqual(lib.daily(epochDay: day, hidden: [lib.all[1].id])?.id, lib.all[1].id)
+        }
+        XCTAssertNil(lib.forWidget(epochDay: 1, maxLength: 10))
     }
 }

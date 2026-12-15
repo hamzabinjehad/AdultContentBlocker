@@ -70,7 +70,7 @@ struct UnlureFireWidgetView: View {
             .widgetURL(UnrotLink.home.url)
             .modifier(FireWidgetBackground(clear: true))
         case .accessoryInline:
-            Text(verbatim: entry.run > 0 ? StreakFire.daysStrong(entry.run) : "Light your fire")
+            Text(verbatim: entry.run > 0 ? StreakFire.daysStrong(entry.run) : lang("Light your fire", de: "Entfache dein Feuer"))
                 .widgetURL(UnrotLink.home.url)
                 .modifier(FireWidgetBackground(clear: true))
         default:
@@ -80,7 +80,7 @@ struct UnlureFireWidgetView: View {
                     .font(.system(size: 34, weight: .heavy, design: .rounded)).monospacedDigit()
                     .foregroundStyle(ink)
                     .minimumScaleFactor(0.5).lineLimit(1)
-                Text(verbatim: entry.known ? tierName : "Open Unlure")
+                Text(verbatim: entry.known ? tierName : lang("Open Unlure", de: "Unlure öffnen"))
                     .font(.caption2.weight(.heavy)).textCase(.uppercase)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1).minimumScaleFactor(0.7)
@@ -94,8 +94,8 @@ struct UnlureFireWidgetView: View {
 
     private var tierName: String {
         switch look {
-        case .rest: return "Rest day"
-        case .out: return "Goes out tonight"
+        case .rest: return lang("Rest day", de: "Ruhetag")
+        case .out: return lang("Goes out tonight", de: "Erlischt heute Nacht")
         case .tier(let t): return t.name
         }
     }
@@ -124,8 +124,8 @@ struct UnlureFireWidget: Widget {
         StaticConfiguration(kind: "UnlureFire", provider: UnlureFireProvider()) { entry in
             UnlureFireWidgetView(entry: entry)
         }
-        .configurationDisplayName(Text(verbatim: "Streak fire"))
-        .description(Text(verbatim: "Your fire and your days."))
+        .configurationDisplayName(Text(verbatim: lang("Streak fire", de: "Streak-Feuer")))
+        .description(Text(verbatim: lang("Your fire and your days.", de: "Dein Feuer und deine Tage.")))
         .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryInline])
     }
 }
@@ -148,7 +148,7 @@ struct UnlureFireLiveWidget: Widget {
                     FireView(look: look, size: 40, live: false).padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(verbatim: s.run == 1 ? "1 day" : "\(s.run) days")
+                    Text(verbatim: s.run == 1 ? lang("1 day", de: "1 Tag") : lang("\(s.run) days", de: "\(s.run) Tage"))
                         .font(.system(size: 24, weight: .heavy, design: .rounded)).monospacedDigit()
                         .foregroundStyle(FireLiveLockView.ink(look))
                 }
@@ -190,7 +190,7 @@ struct FireLiveLockView: View {
             HStack(spacing: 12) {
                 FireView(look: look, size: 40, live: false)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: state.run == 1 ? "1 day" : "\(state.run) days")
+                    Text(verbatim: state.run == 1 ? lang("1 day", de: "1 Tag") : lang("\(state.run) days", de: "\(state.run) Tage"))
                         .font(.system(size: 24, weight: .heavy, design: .rounded)).monospacedDigit()
                         .foregroundStyle(Self.ink(look))
                     Text(verbatim: StreakFire.countsInLine(run: state.run, today: StreakFire.Today(rawValue: state.today) ?? .clean))
@@ -216,6 +216,7 @@ struct UnrotWidgets: WidgetBundle {
     var body: some Widget {
         UnrotWidget()
         UnlureFireWidget()
+        UnlureLinesWidget()
         #if canImport(ActivityKit)
         if #available(iOS 16.1, *) {
             UnlureFireLiveWidget()

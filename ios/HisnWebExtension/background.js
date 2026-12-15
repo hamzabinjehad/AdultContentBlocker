@@ -4,6 +4,7 @@
  * states, rather than interpreting a missing response as a clean verdict.
  */
 import { buildIndex, scorePage, isExempt } from "./lib/score.js";
+import { loadIntent, judgePage, decideText } from "./lib/intent.js";
 import { handleVisualMessage, getVisualStatus, disableVisualEngine, cancelVisualTab } from "./visual/broker.js";
 import { visualPreferences, presentationPreferences, PERSON_MODES } from "./visual/decisions.js";
 import "./content/feed.js";
@@ -18,6 +19,7 @@ const LANGUAGE_TAGS = ["htmlLang", "metaContentLanguage", "ogLocale", "navigator
 const MAX_LANGUAGE_SAMPLE = 4_000;
 const SENSITIVITY = 50;
 let indexPromise;
+let intentPromise;
 
 const VISUAL_CONTENT_MESSAGES = ["getVisualSettings", "inspectVisualMedia", "cancelVisualMedia", "visualPageAdult"];
 const VISUAL_PAGE_MESSAGES = ["getVisualStatus", "saveVisualSettings"];
@@ -147,6 +149,21 @@ async function bundledIndex(api) {
   return indexPromise;
 }
 
+/** The meaning judge's model, read once; null when it cannot be read, and the word
+ * verdict then stands alone (lib/intent.js decideText). */
+async function bundledIntent(api) {
+  if (intentPromise === undefined) {
+    intentPromise = (async () => {
+      try {
+        const response = await fetch(api.runtime.getURL("intent/intent.bin"));
+        if (!response.ok) return null;
+        return loadIntent(new Uint8Array(await response.arrayBuffer()));
+      } catch { return null; }
+    })();
+  }
+  return intentPromise;
+}
+
 /** The page scanner guards route changes itself. This fallback guards again
  * before the extension changes a top-frame tab, never carrying an old verdict
  * onto a new route. Individual feed verdicts never call this function.
@@ -165,7 +182,7 @@ async function replaceBlockedPage(api, sender) {
   await api.tabs.remove(sender.tab.id);
 }
 
-export function messageHandler(api, getIndex = () => bundledIndex(api)) {
+export function messageHandler(api, getIndex = () => bundledIndex(api), getIntent = () => bundledIntent(api)) {
   return (message, sender, respond) => {
     const request = checkedRequest(message, sender, api.runtime.id);
     if (!request) return false;
@@ -176,7 +193,9 @@ export function messageHandler(api, getIndex = () => bundledIndex(api)) {
           respond({ block: false, enabled: false });
           return;
         }
-        const verdict = scorePage(request.zones, index, SENSITIVITY);
+        const intent = await getIntent();
+        const verdict = decideText(scorePage(request.zones, index, SENSITIVITY),
+          intent ? judgePage(intent, request.zones) : null);
         respond({ block: verdict.block, enabled: true });
         if (verdict.block && !request.item) {
           // Native Safari tab API is only a fallback; the shared content

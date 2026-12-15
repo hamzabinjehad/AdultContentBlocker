@@ -48,6 +48,9 @@ enum UnlureSafariLink {
         case "link":
             record(message, defaults: defaults, now: now)
             var reply: [String: Any] = ["ok": true, "focusUntil": ms(focusUntil), "lockUntil": ms(lockEnd(defaults, now: now))]
+            // Whether Unlimited runs (UnlureBlockingLicense): Safari's time tools follow it;
+            // its adult checks never do.
+            reply["licensed"] = UnlureBlockingLicense.licensed(now: now, defaults: defaults)
             if let reason = reason(defaults) { reply["reason"] = reason }
             if let started = defaults.object(forKey: startedKey) as? Date, started <= now { reply["since"] = ms(started) }
             return reply

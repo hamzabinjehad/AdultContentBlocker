@@ -16,84 +16,86 @@ import UIKit
 
 extension S3T {
     // Doors
-    static let doorBlockersHeader = "Allow these content blockers"
+    static let doorBlockersHeader = lang("Allow these content blockers", de: "Diese Inhaltsblocker erlauben")
     static func doorBlocker(_ n: Int) -> String { "Unlure \(n)" }
-    static let doorSafariSpoken = "A drawing of Safari’s extensions in Settings, with the Unlure blockers switching on."
+    static let doorSafariSpoken = lang("A drawing of Safari’s extensions in Settings, with the Unlure blockers switching on.", de: "Eine Zeichnung der Safari-Erweiterungen in den Einstellungen, in der sich die Unlure-Blocker einschalten.")
     static let doorSettingsBack = "‹ Safari"
-    static let doorExtensions = "Extensions"
-    static let doorStAsk = "“Unlure” Would Like to Access Screen Time"
-    static let doorStContinue = "Continue"
-    static let doorStDeny = "Don’t Allow"
-    static let doorScreenTimeSpoken = "A drawing of Apple’s Screen Time request, with Continue lit."
-    static let swRowOpen = "Opens its screen"
+    static let doorExtensions = lang("Extensions", de: "Erweiterungen")
+    static let doorStAsk = lang("“Unlure” Would Like to Access Screen Time", de: "„Unlure“ möchte auf Bildschirmzeit zugreifen")
+    static let doorStContinue = lang("Continue", de: "Fortfahren")
+    static let doorStDeny = lang("Don’t Allow", de: "Nicht erlauben")
+    static let doorScreenTimeSpoken = lang("A drawing of Apple’s Screen Time request, with Continue lit.", de: "Eine Zeichnung von Apples Bildschirmzeit-Anfrage, „Fortfahren“ ist hervorgehoben.")
+    static let swRowOpen = lang("Opens its screen", de: "Öffnet die Seite dazu")
 
     // Apps
-    static let appsLine = "Apple’s own list opens. Unlure never sees the names."
-    static let appsWhy = "First allow Screen Time. It is how iPhone lets Unlure pause apps."
-    static let appsChangeShort = "Change"
-    static let appsCardLabel = "Your apps"
+    static let appsLine = lang("Apple’s own list opens. Unlure never sees the names.", de: "Apples eigene Liste öffnet sich. Unlure sieht die Namen nie.")
+    static let appsChangeShort = lang("Change", de: "Ändern")
+    static let appsCardLabel = lang("Your apps", de: "Deine Apps")
 
     // How firm (one rule for the group)
-    static let firmLabel = "How firm"
-    static let firmRuleLabel = "The rule for your apps"
-    static let ruleLinePause = "A breath before they open"
-    static func ruleLineLimit(_ minutes: Int) -> String { "\(minutes) minutes a day, then closed" }
-    static let ruleLineClosed = "Closed"
+    static let firmLabel = lang("How firm", de: "Wie streng")
+    static let firmRuleLabel = lang("The rule for your apps", de: "Die Regel für deine Apps")
+    static let ruleLinePause = lang("A breath before they open", de: "Ein Atemzug, bevor sie sich öffnen")
+    static func ruleLineLimit(_ minutes: Int) -> String { lang("\(minutes) minutes a day, then closed", de: "\(minutes) Minuten am Tag, dann gesperrt") }
+    static let ruleLineClosed = lang("Closed", de: "Gesperrt")
     static func firmMore(_ n: Int) -> String { "+\(n)" }
-    static let limitLess = "15 minutes less"
-    static let limitMore = "15 minutes more"
-    static func limitValue(_ minutes: Int) -> String { "\(minutes) min a day" }
+    static let limitLess = lang("15 minutes less", de: "15 Minuten weniger")
+    static let limitMore = lang("15 minutes more", de: "15 Minuten mehr")
+    static func limitValue(_ minutes: Int) -> String { lang("\(minutes) min a day", de: "\(minutes) Min. am Tag") }
 
     // Try it once (the real shield and pause, ios/Shared/ShieldTextPolicy.swift, PauseRuleGrantView)
-    static let tryCaptionIOS = "iPhone · the real screens, drawn"
-    static let tryAgain = "Again"
-    static let tryOpensLeft = " · 2 of 3 opens left today"
-    static let tryLimitTitle = "Today’s time is used"
-    static let tryLimitSub = "This app stays shielded until the next daily interval begins."
-    static let tryClosedTitle = "Unlure is protecting this app"
-    static let tryClosedSub = "This app is blocked by your saved rule. Open Unlure to review it when you are ready."
+    static let tryCaptionIOS = lang("iPhone · the real screens, drawn", de: "iPhone · die echten Bildschirme, gezeichnet")
+    static let tryAgain = lang("Again", de: "Nochmal")
+    static let tryOpensLeft = lang(" · 2 of 3 opens left today", de: " · heute noch 2 von 3 Öffnungen")
+    static let tryLimitTitle = lang("Today’s time is used", de: "Die Zeit für heute ist um")
+    static let tryLimitSub = lang("This app stays shielded until the next daily interval begins.", de: "Diese App bleibt gesperrt, bis der nächste Tageszeitraum beginnt.")
+    static let tryClosedTitle = lang("Unlure is protecting this app", de: "Unlure schützt diese App")
+    static let tryClosedSub = lang("This app is blocked by your saved rule. Open Unlure to review it when you are ready.", de: "Diese App ist durch deine gespeicherte Regel gesperrt. Öffne Unlure, um sie anzusehen, wenn du bereit bist.")
     static let tryOK = "OK"
-    static let tryWhenPause = "Each time you open it"
-    static func tryWhenLimit(_ minutes: Int) -> String { "After \(minutes) minutes in a day" }
-    static let tryWhenQuiet = "In your quiet hours"
-    static let tryWhenClosed = "Every time you open it"
-    static let tryBreathe = "Breathe"
-    static let tryChoose = "Choose now"
-    static let tryStayed = "It stayed closed."
-    static func tryOpened(_ minutes: Int) -> String { "Open for \(minutes) minutes. Then the shield returns." }
-    static let tryPhoneSpoken = "A drawing of the screen iPhone shows when you open one of your apps."
+    static let tryWhenPause = lang("Each time you open it", de: "Jedes Mal, wenn du sie öffnest")
+    static func tryWhenLimit(_ minutes: Int) -> String { lang("After \(minutes) minutes in a day", de: "Nach \(minutes) Minuten am Tag") }
+    static let tryWhenQuiet = lang("In your quiet hours", de: "In deinen Ruhezeiten")
+    static let tryWhenClosed = lang("Every time you open it", de: "Immer, wenn du sie öffnest")
+    static let tryBreathe = lang("Breathe", de: "Atmen")
+    static let tryChoose = lang("Choose now", de: "Jetzt entscheiden")
+    static let tryStayed = lang("It stayed closed.", de: "Sie ist zu geblieben.")
+    static func tryOpened(_ minutes: Int) -> String { lang("Open for \(minutes) minutes. Then the shield returns.", de: "\(minutes) Minuten offen. Dann kommt die Sperre zurück.") }
+    static let tryPhoneSpoken = lang("A drawing of the screen iPhone shows when you open one of your apps.", de: "Eine Zeichnung des Bildschirms, den das iPhone zeigt, wenn du eine deiner Apps öffnest.")
 
     // Quiet hours
     static func quietLength(_ minutes: Int) -> String {
-        minutes % 60 == 0 ? "\(minutes / 60) quiet hours" : "\(minutes / 60) h \(minutes % 60) m quiet"
+        if AppLanguage.german {
+            return minutes % 60 == 0 ? (minutes / 60 == 1 ? "1 Ruhestunde" : "\(minutes / 60) Ruhestunden") : "\(minutes / 60) Std. \(minutes % 60) Min. Ruhe"
+        }
+        return minutes % 60 == 0 ? "\(minutes / 60) quiet hours" : "\(minutes / 60) h \(minutes % 60) m quiet"
     }
-    static func quietDialSpoken(_ start: String, _ end: String) -> String { "Quiet hours, \(start) to \(end)" }
-    static let quietStartEarlier = "Start earlier"
-    static let quietStartLater = "Start later"
-    static let quietEndEarlier = "End earlier"
-    static let quietEndLater = "End later"
+    static func quietDialSpoken(_ start: String, _ end: String) -> String { lang("Quiet hours, \(start) to \(end)", de: "Ruhezeiten, \(start) bis \(end)") }
+    static let quietStartEarlier = lang("Start earlier", de: "Früher beginnen")
+    static let quietStartLater = lang("Start later", de: "Später beginnen")
+    static let quietEndEarlier = lang("End earlier", de: "Früher enden")
+    static let quietEndLater = lang("End later", de: "Später enden")
 
     // Note (iPhone: Apple's shield cannot show it; Unlure shows it on its closed page and in help)
-    static let noteWhereIOS = "You’ll read it in Unlure when a page closes, or in Help now."
-    static let notePreviewTitle = "This page is closed"
-    static let notePreviewLabel = "Your reason"
+    static let noteWhereIOS = lang("Shown when a page closes.", de: "Erscheint, wenn eine Seite gesperrt wird.")
+    static let notePreviewTitle = lang("This page is closed", de: "Diese Seite ist gesperrt")
+    static let notePreviewLabel = lang("Your reason", de: "Dein Grund")
 
     // Notify (the three kinds iPhone really sends: ReminderPlan, the pause hand-off, layer alerts in a lock)
     static let notifyKindsIOS: [(art: String, title: String)] = [
-        ("obj_moon", "Before your hard hour"),
-        ("obj_pause", "When you pause an app"),
-        ("obj_shield", "If protection stops while locked"),
+        ("obj_moon", lang("Before your hard hour", de: "Vor deiner schweren Stunde")),
+        ("obj_pause", lang("When you pause an app", de: "Wenn du eine App pausierst")),
+        ("obj_shield", lang("If protection stops while locked", de: "Wenn der Schutz während einer Sperre stoppt")),
     ]
 
     // Plan
-    static let planApps = "Your apps"
+    static let planApps = lang("Your apps", de: "Deine Apps")
 
     // Test (short way)
-    static let testTitleIOS = "Go on. Open it."
-    static let testLineIOS = "Open one of the apps you picked, then come back."
-    static let testAsked = "It asked me first"
-    static let testNothing = "Nothing happened"
-    static let testHelp = "Check it is one of the apps you picked, then look at its rule in Protect."
+    static let testTitleIOS = lang("Go on. Open it.", de: "Los. Öffne sie.")
+    static let testLineIOS = lang("Open one of the apps you picked, then come back.", de: "Öffne eine der Apps, die du gewählt hast, und komm dann zurück.")
+    static let testAsked = lang("It asked me first", de: "Sie hat zuerst gefragt")
+    static let testNothing = lang("Nothing happened", de: "Nichts ist passiert")
+    static let testHelp = lang("Check it is one of the apps you picked, then look at its rule in Protect.", de: "Prüfe, ob es eine der gewählten Apps ist, und sieh dir dann ihre Regel unter „Schutz“ an.")
 }
 
 // MARK: - Small shared pieces of this file
@@ -213,7 +215,7 @@ struct S3Switches: View {
         guard protection.listCount > 0 else { return nil }
         let f = NumberFormatter()
         f.numberStyle = .decimal
-        f.locale = Locale(identifier: "en_GB")
+        f.locale = Locale(identifier: AppLanguage.german ? "de_DE" : "en_GB")
         return f.string(from: NSNumber(value: protection.listCount))
     }
 
@@ -287,7 +289,7 @@ struct S3Switches: View {
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: on[i])
             }
             .padding(11)
-            S3Coin18(size: 68).scaleEffect(coin)
+            S3AdultEye(size: 80).scaleEffect(coin)
         }
         .frame(width: 150, height: 150)
         .frame(maxWidth: .infinity)
@@ -398,7 +400,7 @@ struct S3DoorSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 12)
                 // iOS 26.2 opens Safari's Extensions list on the Unlure blockers; older iOS opens Unlure's page, so the line still says where to go.
-                S3Cta(door == .safari ? "Open Settings" : S3T.doorOpen) {
+                S3Cta(door == .safari ? lang("Open Settings", de: "Einstellungen öffnen") : S3T.doorOpen) {
                     if door == .safari {
                         UnrotSafariExtension.openSafariExtensions(MobileProtectionPolicy.blockerIdentifiers)
                     } else {
@@ -537,37 +539,30 @@ struct CScreenTimePicture: View {
 // MARK: - Which apps
 
 /// "Which apps take more than they give?": Apple's own picker only (names are never readable by
-/// Unlure; tokens may be drawn with `Label(token)`), no suggested apps. Without Screen Time it first
-/// asks for it.
+/// Unlure; tokens may be drawn with `Label(token)`), no suggested apps. Without Screen Time the flow's
+/// gold button asks for it, and the page cannot be passed until it is allowed (12 Dec).
 /// Ports Android `AppsStep` (UnrotSetup3Round4B.kt) the iPhone way.
 /// - name: for the title; may be empty.
 /// - selection: the picked apps, categories and sites.
 /// - authorized: Screen Time is allowed (always false in the simulator).
-/// - askScreenTime: asks for Screen Time.
 struct S3Apps: View {
     let name: String
     @Binding var selection: FamilyActivitySelection
     let authorized: Bool
-    let askScreenTime: () -> Void
     @State private var picking = false
 
     var body: some View {
         let count = selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count
         S3Page(spacing: 12) {
             S3Title(name.isEmpty ? S3T.appsTitle : S3T.appsTitleNamed(name), em: S3T.appsEm)
-            S3Sub(S3T.appsSub)
-            S3AirAbove()
+            // The card sits right under the title (the 2 Dec "Who gets what"), no gap above it.
             if count > 0 {
                 pickedCard(count)
             } else {
                 emptyCard
             }
-            if !authorized {
-                Text(verbatim: S3T.appsWhy).font(.system(size: 14)).foregroundStyle(S3Color.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                COutlinePill(S3T.appsAllowScreenTime, action: askScreenTime)
-            } else if count == 0 {
+            // Without Screen Time the flow's own gold button is "Allow Screen Time" (12 Dec): no Next past it.
+            if authorized && count == 0 {
                 COutlinePill(S3T.appsPick) { picking = true }
             }
             S3AirBelow()
@@ -1324,7 +1319,7 @@ struct S3Note: View {
                 Text(verbatim: S3T.noteWords)
             }
             .lineLimit(2...3)
-            .font(.s3Display(19, weight: .regular))
+            .font(.s3Display(22, weight: .regular))
             .foregroundStyle(S3Color.ink)
             .tint(S3Color.gold)
             .textInputAutocapitalization(.sentences)
@@ -1336,8 +1331,9 @@ struct S3Note: View {
                 if value.count > 80 { note = String(value.prefix(80)) }
             }
         }
-        .padding(.leading, 18).padding(.trailing, 14).padding(.top, 11).padding(.bottom, 12)
-        .s3Lit()
+        .padding(.leading, 18).padding(.trailing, 14).padding(.top, 12).padding(.bottom, 14)
+        // Gold-edged, as the 2 Dec prototype's note box.
+        .s3Lit(selected: true)
     }
 
     /// Unlure's closed page in small (UnrotClosedView): the shield, "This page is closed", the note.
@@ -1475,7 +1471,9 @@ struct S3Plan: View {
     /// The brass object of the first thing picked to do instead (an own entry's chosen object); nil shows the star.
     var insteadArt: String? = nil
     let note: String
-    let answers: [S3PlanAnswer]
+    /// What "Putting it together" shows, one line at a time, each ticked: only what the app really does
+    /// or readies (the flow's `planSteps`).
+    let steps: [String]
     let live: Int
     let lit: Int
     let asleepBy: String?
@@ -1483,11 +1481,12 @@ struct S3Plan: View {
     let onEdit: (S3PlanEdit) -> Void
     @State private var built: Bool?
     @State private var shown = 0
+    @State private var active = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
-            if built ?? answers.isEmpty {
+            if built ?? steps.isEmpty {
                 plan
             } else {
                 building
@@ -1495,47 +1494,58 @@ struct S3Plan: View {
         }
         .task {
             guard built == nil else { return }
-            if reduceMotion || answers.isEmpty || live > 0 { built = true; shown = answers.count; return }
+            if reduceMotion || steps.isEmpty || live > 0 { built = true; shown = steps.count; return }
             built = false
-            try? await Task.sleep(nanoseconds: 400_000_000)
-            while shown < answers.count, built == false {
-                withAnimation(.easeOut(duration: 0.55)) { shown += 1 }
+            // About ten seconds in all, whatever the number of lines (owner, 12 Dec: it was too short).
+            let each = UInt64(max(1.5, min(2.6, 10.0 / Double(steps.count))) * 1_000_000_000)
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            while shown < steps.count, built == false {
+                withAnimation(.easeOut(duration: 0.4)) { active = shown }
+                try? await Task.sleep(nanoseconds: each)
+                guard built == false else { return }
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { shown += 1 }
                 S3Haptic.tick()
-                try? await Task.sleep(nanoseconds: 900_000_000)
             }
-            try? await Task.sleep(nanoseconds: 700_000_000)
+            try? await Task.sleep(nanoseconds: 900_000_000)
             if built == false { withAnimation(.easeInOut(duration: 0.4)) { built = true } }
         }
         .onChange(of: live) { value in if value > 0 { built = true } }
     }
 
-    // First the person's own answers arrive one at a time and turn into rules; a tap skips it.
+    // The plan's real steps arrive one at a time, each ticked when done; a tap skips it.
     private var building: some View {
         S3Page(spacing: 0) {
             S3AirAbove()
-            S3Label(S3T.planAnswers).frame(maxWidth: .infinity)
             S3Title(name.isEmpty ? S3T.planBuilding : S3T.planBuildingName(name), center: true, size: 28).padding(.top, 6)
-            VStack(spacing: 10) {
-                ForEach(Array(answers.enumerated()), id: \.offset) { i, a in
-                    HStack(spacing: 12) {
-                        S3Well(a.art, size: 56)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: a.said).font(.system(size: 13)).foregroundStyle(S3Color.ink3)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(verbatim: "→ \(a.rule)").font(.s3Display(17, weight: .regular)).foregroundStyle(S3Color.gold2)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .opacity(shown > i ? 1 : 0).offset(x: shown > i ? 0 : -8)
-                                .animation(reduceMotion ? nil : .easeOut(duration: 0.45).delay(0.35), value: shown)
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(Array(steps.enumerated()), id: \.offset) { i, line in
+                    let done = shown > i
+                    let now = !done && active == i
+                    HStack(spacing: 14) {
+                        ZStack {
+                            Circle().strokeBorder(done ? S3Color.gold : Color.white.opacity(0.18), lineWidth: 1.5)
+                                .background(Circle().fill(done ? S3Color.gold.opacity(0.18) : .clear))
+                            if done {
+                                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(S3Color.gold2)
+                                    .transition(.scale.combined(with: .opacity))
+                            } else if now {
+                                ProgressView().controlSize(.small).tint(S3Color.gold2)
+                            }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(width: 26, height: 26)
+                        Text(verbatim: line).font(.system(size: 16, weight: done || now ? .medium : .regular))
+                            .foregroundStyle(done ? S3Color.ink : (now ? S3Color.gold2 : S3Color.ink3))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .opacity(shown > i ? 1 : 0).offset(y: shown > i ? 0 : 14)
+                    .opacity(done || now ? 1 : 0.45)
                     .accessibilityElement(children: .combine)
+                    .accessibilityValue(Text(verbatim: done ? S3T.on : ""))
                 }
             }
-            .padding(.top, 22)
+            .padding(.top, 28).padding(.horizontal, 6)
             Text(verbatim: S3T.planSkip).font(.system(size: 12.5)).foregroundStyle(S3Color.ink3)
-                .frame(maxWidth: .infinity).padding(.top, 24)
+                .frame(maxWidth: .infinity).padding(.top, 28)
                 .accessibilityHidden(true)
             S3AirBelow()
         }
@@ -1551,10 +1561,12 @@ struct S3Plan: View {
     private var plan: some View {
         S3Page(spacing: 0) {
             S3Title(name.isEmpty ? S3T.planTitle : S3T.planTitleName(name), em: S3T.planTitleEm).padding(.top, 10)
-            HStack(spacing: 9) {
-                Image("tree_pine").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
-                S3Title(S3T.planGreat(greatDay), em: greatDay, size: 15.5)
+            // The first great tree's day as the hero (onboarding detail pass, 12 Dec).
+            VStack(spacing: 4) {
+                Image("tree_pine").resizable().scaledToFit().frame(width: 84, height: 84).accessibilityHidden(true)
+                S3Title(S3T.planGreat(greatDay), em: greatDay, center: true, size: 21)
             }
+            .frame(maxWidth: .infinity)
             .padding(.top, 8)
             .accessibilityElement(children: .combine)
             S3AirAbove()
@@ -1600,7 +1612,7 @@ struct S3Plan: View {
         let hasInstead = !instead.trimmingCharacters(in: .whitespaces).isEmpty
         let hasNote = !note.isEmpty
         CPlanRow(index: 0, lit: lit, live: live, title: S3T.anAdult, sub: adultLine, warn: switchesOn == 0, line: rule == .quiet,
-                 action: { onEdit(.switches) }) { S3Coin18(size: 36) }
+                 action: { onEdit(.switches) }) { S3AdultEye(size: 38) }
         if let rule, hasApps {
             CPlanRow(index: 1, lit: lit, live: live, title: S3T.planApps,
                      sub: cRuleLine(rule, limit: limitMinutes, quietStart: quietStart, quietEnd: quietEnd), warn: false, line: true,

@@ -12,10 +12,9 @@ enum UnlureLinks {
     static func url(_ link: String) -> URL? { link.isEmpty ? nil : URL(string: link) }
 }
 
-/// You (design/unrot-app-v2-2026-11-29, screen 07): the person and their reason in their own
-/// words, then three short groups. This week; Your day (when the day ends, the evening
-/// question, notes); More (Plus, privacy and help, every tool, share, and the settings page that
-/// holds everything else, one level down).
+/// You: the person and their reason in their own words, then three short groups. This week opens
+/// Forest; Your day holds its boundary, evening question and notes; More keeps Unlimited, privacy
+/// and help, and the settings page with everything else one level down.
 struct UnrotYouView: View {
     @ObservedObject var store: UnrotStore
     @ObservedObject var protection: ProtectionController
@@ -26,7 +25,9 @@ struct UnrotYouView: View {
     let onTool: (UnrotTool) -> Void
     var onHome: () -> Void = {}
     var onProtect: () -> Void = {}
-    var onMore: () -> Void = {}
+    var onForest: () -> Void = {}
+    /// Shows the app's closed page with this reason on it; opening it records nothing.
+    var onPreviewClosed: () -> Void = {}
 
     @State private var showingPlus = false
     /// While Plus is on sale and not owned, the Plus row opens the person's paywall (UnlurePaywall.swift).
@@ -35,6 +36,7 @@ struct UnrotYouView: View {
     @State private var showingPrivacy = false
     @State private var showingNote = false
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
@@ -45,6 +47,7 @@ struct UnrotYouView: View {
                 thisWeek
                 group("u.you.yourDay")
                 yourDay
+                plusPlate
                 group("u.you.more")
                 // A gift kept for later ("Not now" on the gift screen) waits here.
                 UnlureGiftRow()
@@ -73,6 +76,10 @@ struct UnrotYouView: View {
             if ProcessInfo.processInfo.arguments.contains("-unrot-privacy") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showingPrivacy = true }
             }
+            // `-unrot-plus` opens the Plus page.
+            if ProcessInfo.processInfo.arguments.contains("-unrot-plus") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showingPlus = true }
+            }
             #endif
         }
     }
@@ -80,32 +87,70 @@ struct UnrotYouView: View {
     private var profile: some View {
         let f = store.forest()
         return UCard {
-            HStack(spacing: 14) {
-                // Today's tree in its jar, as the avatar.
-                TreeJarPicture(tree: .init(kind: f.todayKind, stage: store.treeStage()))
-                    .frame(width: 84, height: 84)
-                    .frame(width: 64, height: 64)
-                    .background(RadialGradient(colors: [Color(red: 0.23, green: 0.16, blue: 0.07), Color(red: 0.07, green: 0.05, blue: 0.02)],
-                                               center: .center, startRadius: 0, endRadius: 40))
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(.white.opacity(0.1), lineWidth: 1))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    (store.answers.name.isEmpty ? Text("u.you.gardener") : Text(verbatim: store.answers.name))
-                        .font(.uDisplay(24)).foregroundStyle(UPalette.ink)
-                    let day = store.day()
-                    Group {
-                        if day <= 1 { Text("u.you.sinceToday") } else { Text("u.you.dayN \(day)") }
-                    }
-                    .font(.footnote).foregroundStyle(UPalette.dim)
-                }
+            // Today's tree as a portrait medallion, this week as seven beads over it (premium pass 3):
+            // gold for a day that grew a tree, a ring for today, faint for the rest.
+            let week: [Int] = (0..<7).map { i in
+                let d = f.today - 6 + i
+                if d == f.today { return 2 }
+                return f.trees.contains { $0.day == d && !$0.dry } ? 1 : 0
             }
+            let grew = week.filter { $0 == 1 }.count
+            VStack(spacing: 4) {
+                ZStack {
+                    Canvas { ctx, size in
+                        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+                        let r = min(size.width, size.height) / 2 - 6
+                        func at(_ i: Int) -> CGPoint {
+                            let a = (-195.0 + Double(i) * 35.0) * .pi / 180
+                            return CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a))
+                        }
+                        var arc = Path()
+                        arc.addArc(center: c, radius: r, startAngle: .degrees(-195), endAngle: .degrees(15), clockwise: false)
+                        ctx.stroke(arc, with: .color(Color(red: 0.24, green: 0.22, blue: 0.18)), lineWidth: 1)
+                        for (i, v) in week.enumerated() {
+                            let p = at(i)
+                            func dot(_ rr: CGFloat) -> Path { Path(ellipseIn: CGRect(x: p.x - rr, y: p.y - rr, width: rr * 2, height: rr * 2)) }
+                            switch v {
+                            case 1:
+                                ctx.fill(dot(7), with: .color(UPalette.gold.opacity(0.3)))
+                                ctx.fill(dot(4.5), with: .color(UPalette.gold))
+                            case 2:
+                                ctx.fill(dot(6), with: .color(Color(red: 0.08, green: 0.08, blue: 0.07)))
+                                ctx.stroke(dot(6), with: .color(UPalette.gold), lineWidth: 1.6)
+                            default:
+                                ctx.fill(dot(4.5), with: .color(Color(red: 0.08, green: 0.08, blue: 0.07)))
+                                ctx.stroke(dot(4.5), with: .color(.white.opacity(0.14)), lineWidth: 1)
+                            }
+                        }
+                    }
+                    TreeJarPicture(tree: .init(kind: f.todayKind, stage: store.treeStage()))
+                        .frame(width: 132, height: 132)
+                        .frame(width: 104, height: 104)
+                        .background(RadialGradient(colors: [Color(red: 0.23, green: 0.16, blue: 0.07), Color(red: 0.07, green: 0.05, blue: 0.02)],
+                                                   center: .center, startRadius: 0, endRadius: 56))
+                        .clipShape(Circle())
+                        .overlay(Circle().strokeBorder(LinearGradient(colors: [UPalette.gold.opacity(0.55), .white.opacity(0.05)],
+                                                                      startPoint: .top, endPoint: .bottom), lineWidth: 1.2))
+                        .background(Circle().fill(RadialGradient(colors: [UPalette.gold.opacity(0.26), .clear], center: .center, startRadius: 0, endRadius: 90)).frame(width: 180, height: 180))
+                }
+                .frame(width: 148, height: 148)
+                .accessibilityElement()
+                .accessibilityLabel(Text(verbatim: lang("This week: \(grew) days grew a tree", de: "Diese Woche: \(grew) Tage mit Baum")))
+                (store.answers.name.isEmpty ? Text("u.you.gardener") : Text(verbatim: store.answers.name))
+                    .font(.uDisplay(24)).foregroundStyle(UPalette.ink).multilineTextAlignment(.center)
+                let day = store.day()
+                Group {
+                    if day <= 1 { Text("u.you.sinceToday") } else { Text("u.you.dayN \(day)") }
+                }
+                .font(.footnote).foregroundStyle(UPalette.dim)
+            }
+            .frame(maxWidth: .infinity)
             if let note = store.futureNote {
                 // The note to future you: its notebook opens in a sheet (UnrotIdeasNote.swift).
                 Button { showingNote = true } label: {
                     HStack(spacing: 12) {
                         Image("obj_notebook").resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true)
-                        Text(verbatim: "“\(note)”").font(.uDisplay(.body, weight: .regular)).italic().foregroundStyle(UPalette.goldLight)
+                        Text(verbatim: lang("“\(note)”", de: "„\(note)“")).font(.uDisplay(.body, weight: .regular)).italic().foregroundStyle(UPalette.goldLight)
                             .lineLimit(2).multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(UPalette.dim)
@@ -113,9 +158,18 @@ struct UnrotYouView: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(UPressStyle())
                 .accessibilityElement(children: .combine)
                 .accessibilityHint(Text(verbatim: CPT.noteRowTitle))
+            }
+            if !store.answers.reason.isEmpty || store.futureNote != nil {
+                // See how the reason greets you when a page is closed (premium pass 3). Counts nothing.
+                Button(action: onPreviewClosed) {
+                    Text(verbatim: lang("See it on the block page", de: "So sieht es auf der Sperrseite aus"))
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                        .frame(maxWidth: .infinity).padding(.vertical, 8).contentShape(Rectangle())
+                }
+                .buttonStyle(UPressStyle())
             }
         }
     }
@@ -128,11 +182,32 @@ struct UnrotYouView: View {
         let days = Set(UnrotFormat.lastDays(7, now: Date()).map { UnrotFormat.dayKey($0) })
         let given = days.reduce(0) { $0 + (store.gains[$1] ?? 0) }
         let notes = store.journal.filter { days.contains($0.day) }.count
-        return HStack(spacing: 8) {
-            weekTile("\(trees)", trees == 1 ? "u.you.weekTree" : "u.you.weekTrees")
-            weekTile(UnrotFormat.short(minutes: given), "u.you.weekGiven")
-            weekTile("\(notes)", notes == 1 ? "u.you.weekNote" : "u.you.weekNotes")
+        return Button(action: onForest) {
+            VStack(spacing: 8) {
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        VStack(spacing: 8) { tiles(trees: trees, given: given, notes: notes) }
+                    } else {
+                        HStack(spacing: 8) { tiles(trees: trees, given: given, notes: notes) }
+                    }
+                }
+                HStack(spacing: 6) {
+                    Text("u.you.openForest").font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                    Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(UPalette.dim)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+            }
         }
+        .buttonStyle(UPressStyle())
+        .accessibilityHint(Text("u.tab.progress"))
+    }
+
+    @ViewBuilder private func tiles(trees: Int, given: Int, notes: Int) -> some View {
+        weekTile("\(trees)", trees == 1 ? "u.you.weekTree" : "u.you.weekTrees")
+        weekTile(UnrotFormat.short(minutes: given), "u.you.weekGiven")
+        weekTile("\(notes)", notes == 1 ? "u.you.weekNote" : "u.you.weekNotes")
     }
 
     private func weekTile(_ value: String, _ label: LocalizedStringKey) -> some View {
@@ -141,7 +216,7 @@ struct UnrotYouView: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
             Text(label).font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.horizontal, 14).padding(.vertical, 12)
         .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
@@ -189,7 +264,7 @@ struct UnrotYouView: View {
             Button { onTool(.notes) } label: {
                 YouRow(icon: "book.closed", title: "u.notes.title", detail: notesDetail)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
         }
     }
 
@@ -198,35 +273,52 @@ struct UnrotYouView: View {
         return count == 1 ? Text("u.you.notesOne") : Text("u.you.notesCount \(count)")
     }
 
+    // MARK: - Unlimited plate
+
+    /// Unlimited as an engraved brass plate (premium pass 3): the key floats, the name is cut in gold.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var keyUp = false
+    private var plusPlate: some View {
+        Button {
+            if UnrotPlusStore.selling && !plus.active {
+                // A remote paywall first when the build has one (UnlureRemotePaywall), else the app's own.
+                UnlureRemotePaywall.present(placement: .plusPage, onNative: { showingPaywall = true }, onClosed: { _ in })
+            } else { showingPlus = true }
+        } label: {
+            HStack(spacing: 14) {
+                Image("obj_key").resizable().scaledToFit().frame(width: 52, height: 52)
+                    .offset(y: reduceMotion ? 0 : (keyUp ? -3 : 3))
+                    .rotationEffect(.degrees(reduceMotion ? 0 : (keyUp ? -6 : 6)))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("u.plus.title").font(.uDisplay(21)).foregroundStyle(UPalette.goldLight)
+                        .shadow(color: .black.opacity(0.6), radius: 1.5, y: 1)
+                    Text("u.plus.rowSub").font(.footnote).foregroundStyle(UPalette.dim)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(UPalette.dim).accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 14)
+            .background(LinearGradient(colors: [Color(red: 0.17, green: 0.14, blue: 0.09), Color(red: 0.09, green: 0.08, blue: 0.06), Color(red: 0.14, green: 0.12, blue: 0.07)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [UPalette.gold.opacity(0.65), UPalette.gold.opacity(0.15)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(UPressStyle())
+        .padding(.top, 22)
+        .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) { keyUp = true } } }
+    }
+
     // MARK: - More
 
     private var more: some View {
-        let share = ShareCard.image(store: store, locale: Locale(identifier: language.isEmpty || language == "system" ? Locale.current.identifier : language))
-        return UCard(padding: 14) {
-            Button {
-                if UnrotPlusStore.selling && !plus.active {
-                    // A remote paywall first when the build has one (UnlureRemotePaywall), else the app's own.
-                    UnlureRemotePaywall.present(placement: .plusPage, onNative: { showingPaywall = true }, onClosed: { _ in })
-                } else { showingPlus = true }
-            } label: {
-                YouRow(icon: "plus", title: "u.plus.title", detail: Text("u.plus.rowSub"))
-            }
-            .buttonStyle(.plain)
-            Divider().overlay(UPalette.cardLine)
+        UCard(padding: 14) {
             Button { showingPrivacy = true } label: {
                 YouRow(icon: "privacy", title: "u.privacy.title", detail: Text("u.privacy.row"))
             }
-            .buttonStyle(.plain)
-            Divider().overlay(UPalette.cardLine)
-            Button(action: onMore) {
-                YouRow(icon: "tools", title: "u.more.title", detail: Text("u.more.row"))
-            }
-            .buttonStyle(.plain)
-            Divider().overlay(UPalette.cardLine)
-            ShareLink(item: share, preview: SharePreview(Text("u.you.share"), image: share)) {
-                YouRow(icon: "share", title: "u.you.share", detail: Text("u.you.shareSub"))
-            }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
             Divider().overlay(UPalette.cardLine)
             NavigationLink {
                 UnrotSettingsPage(store: store, protection: protection, usage: usage, vault: vault, lockDevice: lockDevice,
@@ -234,7 +326,7 @@ struct UnrotYouView: View {
             } label: {
                 YouRow(icon: "ellipsis.circle", title: "u.you.settings", detail: Text("u.you.settingsRow"))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
         }
     }
 
@@ -291,6 +383,7 @@ struct YouRow: View {
 /// Everything that used to sit under You's long lists and More, one level down: your plan, what
 /// keeps Unlure on, reminders, language, every other setting, help, the tour and the welcome.
 struct UnrotSettingsPage: View {
+    @AppStorage(UnlureForestSound.key) private var forestOn = true
     @ObservedObject var store: UnrotStore
     @ObservedObject var protection: ProtectionController
     @ObservedObject var usage: AppUsageController
@@ -353,22 +446,22 @@ struct UnrotSettingsPage: View {
             NavigationLink { UnrotLockView(protection: protection, vault: vault, lockDevice: lockDevice) } label: {
                 YouRow(icon: "lock.shield", title: "u.lock.row")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
             Divider().overlay(UPalette.cardLine)
             NavigationLink { CommitmentSetupView(protection: protection, usage: usage, vault: vault).unrotRoom() } label: {
                 YouRow(icon: "lock", title: "u.you.commitment", value: protection.commitmentActive ? Text("u.pane.on") : nil)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
             Divider().overlay(UPalette.cardLine)
             NavigationLink { VaultSetupView(protection: protection, vault: vault, lockDevice: lockDevice).unrotRoom() } label: {
                 YouRow(icon: "key", title: "u.you.vault")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
             Divider().overlay(UPalette.cardLine)
             NavigationLink { BlockingLayersSetupView(protection: protection).unrotRoom() } label: {
                 YouRow(icon: "checkmark.shield", title: "u.you.layers")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
         }
     }
 
@@ -392,6 +485,19 @@ struct UnrotSettingsPage: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Divider().overlay(UPalette.cardLine)
+            Toggle(isOn: Binding(get: { forestOn }, set: { forestOn = $0; UnlureForestSound.shared.setOn($0) })) {
+                HStack(spacing: 12) {
+                    YouIcon(name: "share")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("u.sound.title").foregroundStyle(UPalette.ink)
+                        Text("u.sound.detail").font(.caption).foregroundStyle(UPalette.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .tint(UPalette.gold)
+            .font(.subheadline)
+            Divider().overlay(UPalette.cardLine)
             HStack(spacing: 12) {
                 YouIcon(name: "globe")
                 Text("u.you.language").foregroundStyle(UPalette.ink)
@@ -411,7 +517,7 @@ struct UnrotSettingsPage: View {
             } label: {
                 YouRow(icon: "ellipsis.circle", title: "u.you.everything")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
             Divider().overlay(UPalette.cardLine)
             row("questionmark.circle", "u.help.title", value: nil) { showingHelp = true }
             Divider().overlay(UPalette.cardLine)
@@ -434,7 +540,7 @@ struct UnrotSettingsPage: View {
 
     private func row(_ icon: String, _ title: LocalizedStringKey, value: String?, action: @escaping () -> Void) -> some View {
         Button(action: action) { YouRow(icon: icon, title: title, value: value.map { Text(verbatim: $0) }) }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
     }
 }
 
@@ -462,14 +568,14 @@ struct UnrotPrivacyPage: View {
                     Button { showingHelp = true } label: {
                         YouRow(icon: "questionmark.circle", title: "u.help.title", detail: Text("u.help.sub"))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(UPressStyle())
                     if let url = UnlureLinks.url(UnlureLinks.privacy) {
                         Divider().overlay(UPalette.cardLine)
-                        Link(destination: url) { YouRow(icon: "link", title: "u.privacy.policy") }.buttonStyle(.plain)
+                        Link(destination: url) { YouRow(icon: "link", title: "u.privacy.policy") }.buttonStyle(UPressStyle())
                     }
                     if let url = UnlureLinks.url(UnlureLinks.support) {
                         Divider().overlay(UPalette.cardLine)
-                        Link(destination: url) { YouRow(icon: "link", title: "u.privacy.support") }.buttonStyle(.plain)
+                        Link(destination: url) { YouRow(icon: "link", title: "u.privacy.support") }.buttonStyle(UPressStyle())
                     }
                 }
             }
@@ -520,15 +626,32 @@ struct BeforeEditor: View {
 
 /// Your reason, in your own words: shown on Home, in Breathe and on the pledge.
 struct ReasonEditor: View {
+    static let maxLetters = 80
     @ObservedObject var store: UnrotStore
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
 
     var body: some View {
         USheet(title: "u.you.reason", subtitle: "u.ob.reason.sub") {
-            TextField("u.ob.reason.placeholder", text: $text, axis: .vertical)
-                .lineLimit(3...6)
-                .font(.uDisplay(20)).foregroundStyle(UPalette.ink)
+            // The brass pencil, and a ring that fills as the line nears its 80 letters (premium pass 3; Android's limit).
+            HStack(alignment: .top, spacing: 12) {
+                Image("obj_pencil").resizable().scaledToFit().frame(width: 30, height: 30).accessibilityHidden(true)
+                TextField("u.ob.reason.placeholder", text: $text, axis: .vertical)
+                    .lineLimit(3...6)
+                    .font(.uDisplay(20)).foregroundStyle(UPalette.ink)
+                    .onChange(of: text) { new in if new.count > Self.maxLetters { text = String(new.prefix(Self.maxLetters)) } }
+                let part = min(1, Double(text.count) / Double(Self.maxLetters))
+                ZStack {
+                    Circle().stroke(Color.white.opacity(0.12), lineWidth: 2.5)
+                    Circle().trim(from: 0, to: part)
+                        .stroke(Self.maxLetters - text.count <= 10 ? Color(red: 0.9, green: 0.56, blue: 0.48) : UPalette.gold,
+                                style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 22, height: 22)
+                .accessibilityElement()
+                .accessibilityLabel(Text(verbatim: "\(text.count) / \(Self.maxLetters)"))
+            }
                 .padding(16)
                 .background(UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(UPalette.gold.opacity(0.7)) }

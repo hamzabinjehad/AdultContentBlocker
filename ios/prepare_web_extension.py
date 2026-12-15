@@ -40,7 +40,10 @@ RESOURCES = {
     "visual/verdict-cache.js": "extension/visual/verdict-cache.js",
     "visual/decisions.js": "extension/visual/decisions.js",
     "visual/queue.js": "extension/visual/queue.js",
+    "visual/hybrid.js": "extension/visual/hybrid.js",
+    "visual/gpu-worker.js": "extension/visual/gpu-worker.js",
     "lib/score.js": "extension/lib/score.js",
+    "lib/intent.js": "extension/lib/intent.js",
     "lib/language.js": "extension/lib/language.js",
     "lib/normalize.js": "extension/lib/normalize.js",
     "icons/icon-32.png": "extension/icons/icon-32.png",
@@ -184,7 +187,8 @@ VISUAL_ASSETS = frozenset({
     # N017, the adult-picture model (Wingman Jr., Apache-2.0), half precision, about 19 MB.
     "models/n017/model.json", "notices/wingman-n017-Apache-2.0.md",
     *(f"models/n017/group1-shard{i}of5.bin" for i in range(1, 6)),
-    # Marqo, the second opinion on borderline pictures (Apache-2.0), half precision, about 11 MB.
+    # Marqo, the second opinion on borderline pictures (Apache-2.0), about 11 MB. Safari runs it
+    # only in the GPU worker (visual/hybrid.js); WebAssembly is far too slow for it.
     "models/marqo/model.json", "notices/marqo-nsfw-Apache-2.0.md",
     *(f"models/marqo/group1-shard{i}of3.bin" for i in range(1, 4)),
 })
@@ -285,6 +289,30 @@ def verified_terms(repo: Path = ROOT) -> tuple[bytes, int]:
     return content, version
 
 
+INTENT_MAX_BYTES = 64 * 1024 * 1024
+
+
+def verified_intent(repo: Path = ROOT) -> bytes:
+    """The meaning judge's model (extension/lib/intent.js), checked against its recorded hash.
+
+    Like the visual assets, extension/intent/intent.json is repository build metadata:
+    the check detects staging drift, not a malicious source change.
+    """
+    try:
+        info = json.loads(read_small(repo / "extension/intent/intent.json"))
+    except (ValueError, UnicodeError) as error:
+        raise Rejected("invalid intent model record") from error
+    if (not isinstance(info, dict) or type(info.get("bytes")) is not int
+            or not isinstance(info.get("sha256"), str) or len(info["sha256"]) != 64):
+        raise Rejected("malformed intent model record")
+    content = read_small(repo / "extension/intent/intent.bin", INTENT_MAX_BYTES)
+    if len(content) != info["bytes"] or hashlib.sha256(content).hexdigest() != info["sha256"]:
+        raise Rejected("intent model hash or byte count mismatch")
+    if content[:5] != b"HINT1":
+        raise Rejected("intent model has an unknown format")
+    return content
+
+
 def edition_resources(edition: str = "hisn") -> dict[str, str]:
     """Every staged file and where it comes from, for one edition."""
     if edition not in EDITIONS:
@@ -303,6 +331,7 @@ def stage(output: Path, repo: Path = ROOT, edition: str = "hisn") -> dict:
                 for name, source in edition_resources(edition).items()}
     contents.update(verified_visual_resources(repo))
     contents["seed/terms.json"] = terms
+    contents["intent/intent.bin"] = verified_intent(repo)
     output.mkdir(parents=True, exist_ok=True)
     for name, raw in contents.items():
         destination = output / name

@@ -317,18 +317,275 @@ enum TreeRuns {
         [(0.621, 0.468), (0.588, 0.488)],
     ]
 
-    /// The painting for a tree at a stage: soil for a seed, the sapling until it is full, then its kind.
+    /// Kinds that have their own growing paintings (seed, sprout, sapling, young tree).
+    static let growKinds: Set<String> = ["oak", "pine", "olive", "cherry", "maple", "lemon", "willow"]
+
+    /// The painting for a tree at a stage (design/unlure-forest-ux-2026-12-13): every kind grows its
+    /// own way, from its seed through sprout, sapling and young tree to its own grown tree. All stages
+    /// stand on the grown trees' grass disc.
     static func treeArt(kind: String, stage: Int, dry: Bool = false) -> String {
         if dry { return "tree_dry" }
-        if stage <= 0 { return "tree_soil" }
-        if stage < lastStage { return "tree_sapling" }
-        return "tree_\(kind)"
+        if stage >= lastStage { return "tree_\(kind)" }
+        let k = growKinds.contains(kind) ? kind : "oak"
+        let names = ["seed", "sprout", "sapling", "young"]
+        return "tree_\(k)_\(names[max(0, min(names.count - 1, stage))])"
     }
 
     /// A whole-day number for a date, for `read`.
     static func dayNumber(_ date: Date, calendar: Calendar = .current) -> Int {
         let origin = calendar.date(from: DateComponents(year: 2020, month: 1, day: 1)) ?? Date(timeIntervalSince1970: 0)
         return calendar.dateComponents([.day], from: calendar.startOfDay(for: origin), to: calendar.startOfDay(for: date)).day ?? 0
+    }
+}
+
+/// app.hisn.core.ForestPrizes: the Forest's nine prizes (design/unlure-forest-ux-2026-12-13): the
+/// first tree, 7, 14, 30, 60 and 90 clean days in a row, the first gold seal, the first great tree
+/// and 365 in a row. Only what really happened is earned, with the day it happened; nothing is
+/// projected and nothing can be lost. The streak prizes also say how far today's run is from them.
+enum ForestPrizes {
+    /// The prizes, in shelf order. The raw values are Android's names, so both phones remember alike.
+    enum Kind: String, CaseIterable {
+        case firstTree = "FIRST_TREE", row7 = "ROW_7", row14 = "ROW_14", row30 = "ROW_30", row60 = "ROW_60",
+             row90 = "ROW_90", goldSeal = "GOLD_SEAL", greatTree = "GREAT_TREE", row365 = "ROW_365"
+
+        /// Clean days in a row a streak prize needs; 0 for the others.
+        var need: Int {
+            switch self {
+            case .row7: return 7
+            case .row14: return 14
+            case .row30: return 30
+            case .row60: return 60
+            case .row90: return 90
+            case .row365: return 365
+            default: return 0
+            }
+        }
+
+        var isStreak: Bool { need > 0 }
+
+        /// Its brass painting (UnrotArt.xcassets).
+        var art: String {
+            switch self {
+            case .firstTree: return "prize_first"
+            case .row7: return "prize_row7"
+            case .row14: return "prize_row14"
+            case .row30: return "prize_row30"
+            case .row60: return "prize_row60"
+            case .row90: return "prize_row90"
+            case .goldSeal: return "prize_seal"
+            case .greatTree: return "prize_great"
+            case .row365: return "prize_year"
+            }
+        }
+    }
+
+    /// One prize and where it stands.
+    struct Prize: Equatable, Identifiable {
+        let kind: Kind
+        let earned: Bool
+        /// The day it was earned (a TreeRuns day number), or nil while not earned.
+        let earnedDay: Int?
+        /// A streak prize not yet earned: clean days still to go from today's run; else 0.
+        let toGo: Int
+        /// A streak prize not yet earned: today's run as a share of what it needs (0 to 1); 1 when earned.
+        let part: Double
+        var id: Kind { kind }
+    }
+
+    /// The nine prizes from the forest's finished days. A run counts clean days on following days;
+    /// a dry day or a missing day ends it. Today's run is `Forest.inARow` (clean days in a row ending
+    /// yesterday), or 0 once today has dried: the same number the Forest shows.
+    static func of(_ forest: TreeRuns.Forest) -> [Prize] {
+        var firstTree: Int?, firstSeal: Int?, firstGreat: Int?
+        var reached: [Kind: Int] = [:]
+        var run = 0
+        var last: Int?
+        for tree in forest.trees.sorted(by: { $0.day < $1.day }) {
+            if tree.dry { run = 0 } else { run = last.map { tree.day == $0 + 1 } == true ? run + 1 : 1 }
+            last = tree.day
+            if !tree.dry && firstTree == nil { firstTree = tree.day }
+            if tree.sealed && !tree.dry && firstSeal == nil { firstSeal = tree.day }
+            if tree.great && firstGreat == nil { firstGreat = tree.day }
+            for kind in Kind.allCases where kind.isStreak && run >= kind.need && reached[kind] == nil { reached[kind] = tree.day }
+        }
+        // today's run: clean days in a row up to yesterday, or none once today has dried (as Today counts it)
+        let now = forest.todayDry ? 0 : max(0, forest.inARow)
+        return Kind.allCases.map { kind in
+            let day: Int?
+            switch kind {
+            case .firstTree: day = firstTree
+            case .goldSeal: day = firstSeal
+            case .greatTree: day = firstGreat
+            default: day = reached[kind]
+            }
+            let earned = day != nil, need = kind.need
+            return Prize(kind: kind, earned: earned, earnedDay: day,
+                         toGo: !earned && need > 0 ? max(1, need - now) : 0,
+                         part: earned ? 1 : need > 0 ? min(1, Double(now) / Double(need)) : 0)
+        }
+    }
+
+    /// The first streak prize in shelf order that is not earned yet, or nil when all are.
+    static func next(_ prizes: [Prize]) -> Prize? { prizes.first { $0.kind.isStreak && !$0.earned } }
+
+    static func earnedCount(_ prizes: [Prize]) -> Int { prizes.filter(\.earned).count }
+
+    /// Names of earned prizes, for remembering which ones have been shown.
+    static func earnedNames(_ prizes: [Prize]) -> [String] { prizes.filter(\.earned).map(\.kind.rawValue) }
+
+    /// The prize to reveal now and the names to remember as seen. The first look ever (`seen` nil)
+    /// reveals nothing and remembers every prize already earned, so nobody meets a pile of them on
+    /// updating. After that, a newly earned prize is revealed once (the latest one when several came
+    /// together) and every earned prize is remembered.
+    static func reveal(_ prizes: [Prize], seen: [String]?) -> (prize: Prize?, seen: [String]) {
+        let earned = earnedNames(prizes)
+        guard let seen else { return (nil, earned) }
+        let fresh = prizes.filter { $0.earned && !seen.contains($0.kind.rawValue) }
+        let pick = fresh.max { a, b in
+            let da = a.earnedDay ?? 0, db = b.earnedDay ?? 0
+            return da != db ? da < db : Kind.allCases.firstIndex(of: a.kind)! < Kind.allCases.firstIndex(of: b.kind)!
+        }
+        return (pick, Array(Set(seen).union(earned)).sorted())
+    }
+}
+
+/// app.hisn.core.ForestRange: which of the forest's days each Forest range shows
+/// (design/unlure-forest-ux-2026-12-13). The hill, the big number and the calendar all read their
+/// days from here, so they always agree.
+///
+/// Today's tree is drawn but never counted: a day counts once it has ended, as the days in a row,
+/// the prizes and the calendar's "N of M" do. A perfect week therefore reads 6, with today's tree
+/// growing beside them. Week is the 7 dates ending today, so it never empties on a Monday. Month is
+/// a calendar month up to today; All is every finished day.
+enum ForestRange {
+    static let week = 0, month = 1, all = 2
+    /// The hill holds at most this many finished trees, the newest of the range; today's stands in front.
+    static let hillMax = 30
+
+    /// A range that is not open (Month and All without Unlimited) falls back to Week.
+    static func clamp(_ range: Int, longHistoryOpen: Bool) -> Int {
+        guard (week...all).contains(range) else { return week }
+        return range > week && !longHistoryOpen ? week : range
+    }
+
+    /// The first and last day the range covers (day numbers, both included; the last may be today).
+    /// `monthOf` is any day in the month to show; it only matters for Month.
+    static func span(_ forest: TreeRuns.Forest, range: Int, monthOf: Int, calendar: Calendar = .current) -> ClosedRange<Int> {
+        switch range {
+        case month:
+            let first = monthFirst(monthOf, calendar: calendar)
+            let last = min(monthFirst(first, adding: 1, calendar: calendar) - 1, forest.today)
+            return first...max(first, last)
+        case all:
+            return min(forest.trees.first?.day ?? forest.today, forest.today)...forest.today
+        default:
+            return (forest.today - 6)...forest.today
+        }
+    }
+
+    /// The range's finished days, oldest first. Today is never among them.
+    static func days(_ forest: TreeRuns.Forest, range: Int, monthOf: Int, calendar: Calendar = .current) -> [TreeRuns.Tree] {
+        let span = span(forest, range: range, monthOf: monthOf, calendar: calendar)
+        return forest.trees.filter { span.contains($0.day) && $0.day < forest.today }
+    }
+
+    /// Clean days among them: the big number.
+    static func clean(_ days: [TreeRuns.Tree]) -> Int { days.filter { !$0.dry }.count }
+
+    /// Whether today's growing tree belongs to the range (Week and All always; Month only for today's month).
+    static func hasToday(_ forest: TreeRuns.Forest, range: Int, monthOf: Int, calendar: Calendar = .current) -> Bool {
+        span(forest, range: range, monthOf: monthOf, calendar: calendar).contains(forest.today)
+    }
+
+    /// The finished trees the hill shows: the newest `hillMax` of the range.
+    static func hill(_ days: [TreeRuns.Tree]) -> [TreeRuns.Tree] { Array(days.suffix(hillMax)) }
+
+    /// One month of the forest, for All's bars: its first day, its clean days and its finished days.
+    struct Month: Equatable {
+        let first: Int
+        let clean: Int
+        let finished: Int
+    }
+
+    /// Every month that has a finished day, oldest first.
+    static func months(_ forest: TreeRuns.Forest, calendar: Calendar = .current) -> [Month] {
+        var out: [Month] = []
+        var first: Int?, clean = 0, finished = 0
+        for tree in forest.trees where tree.day < forest.today {
+            let m = monthFirst(tree.day, calendar: calendar)
+            if m != first {
+                if let first { out.append(Month(first: first, clean: clean, finished: finished)) }
+                first = m; clean = 0; finished = 0
+            }
+            finished += 1
+            if !tree.dry { clean += 1 }
+        }
+        if let first { out.append(Month(first: first, clean: clean, finished: finished)) }
+        return out
+    }
+
+    /// The first day of the month that holds `day`, moved by `adding` months.
+    static func monthFirst(_ day: Int, adding months: Int = 0, calendar: Calendar = .current) -> Int {
+        let origin = calendar.startOfDay(for: calendar.date(from: DateComponents(year: 2020, month: 1, day: 1)) ?? Date(timeIntervalSince1970: 0))
+        let date = calendar.date(byAdding: .day, value: day, to: origin) ?? origin
+        let start = calendar.date(from: calendar.dateComponents([.year, .month], from: date)) ?? date
+        return TreeRuns.dayNumber(calendar.date(byAdding: .month, value: months, to: start) ?? start, calendar: calendar)
+    }
+}
+
+/// Where the Forest's trees stand on the painted hill (premium Forest, design/unlure-forest-ux-2026-12-13),
+/// in the painting's own 360 × 300 units: the same rule as Android's `app.hisn.core.ForestHill`.
+/// Up to four rows with depth, fewer trees at the back, the oldest at the back and the newest in front
+/// (today's last, front right). Trees stand on the two grass banks only, so the path stays clear. Each
+/// bank has fixed columns: the front row stands centred in them and the row behind half a column toward
+/// the bank's outer edge, so no tree stands straight in front of one in the row behind.
+enum ForestHill {
+    struct Spot: Equatable { let x: Double; let y: Double; let scale: Double; var row: Int = 0 }
+
+    static let leftFrom = 40.0, leftTo = 152.0, rightFrom = 228.0, rightTo = 326.0
+
+    /// The crest of the painted hill, in the picture's own units.
+    static func crest(_ x: Double) -> Double { 104 + 34 * pow((x - 180) / 180, 2) }
+
+    /// Trees of a row on the left bank, by each bank's width (the rest stand on the right).
+    private static func leftOf(_ m: Int) -> Int {
+        Int((Double(m) * (leftTo - leftFrom) / ((leftTo - leftFrom) + (rightTo - rightFrom)) + 0.5).rounded(.down))
+    }
+
+    static func spots(count n: Int) -> [Spot] {
+        guard n > 0 else { return [] }
+        // one place alone (day one) stands on the open grass right of the path
+        if n == 1 { return [Spot(x: 292 / 360, y: (crest(292) + 62) / 300, scale: 1.5, row: 0)] }
+        let rows = n <= 4 ? 1 : n <= 10 ? 2 : n <= 18 ? 3 : 4
+        let offsets: [Double] = [[62], [22, 78], [16, 48, 86], [10, 34, 60, 88]][rows - 1]
+        let front: Double = [1.5, 1.38, 1.1, 0.92][rows - 1]
+        var per: [Int] = [], left = n
+        for r in 0..<rows {
+            let c = Int((Double(left) / Double(rows - r) + 0.5).rounded(.down))
+            per.append(c); left -= c
+        }
+        per.sort()
+        let kLeft = max(1, per.map(leftOf).max() ?? 1)
+        let kRight = max(1, per.map { $0 - leftOf($0) }.max() ?? 1)
+        var spots: [Spot] = []
+        for (r, count) in per.enumerated() {
+            let stagger = (rows - 1 - r) % 2 == 1
+            let onLeft = leftOf(count), onRight = count - onLeft
+            let t = rows == 1 ? 1 : Double(r) / Double(rows - 1)
+            let scale = front * (0.66 + 0.34 * t)
+            for i in 0..<onLeft {
+                let slot = Int(((Double(i) + 0.5) * Double(kLeft) / Double(onLeft)).rounded(.down))
+                let x = leftFrom + (leftTo - leftFrom) * (Double(slot) + (stagger ? 0 : 0.5)) / Double(kLeft)
+                spots.append(Spot(x: x / 360, y: (crest(x) + offsets[r]) / 300, scale: scale, row: r))
+            }
+            for i in 0..<onRight {
+                // mirrored, so a short row on the right sits mid-bank, as on the left
+                let slot = kRight - 1 - Int(((Double(onRight - 1 - i) + 0.5) * Double(kRight) / Double(onRight)).rounded(.down))
+                let x = rightFrom + (rightTo - rightFrom) * (Double(slot) + (stagger ? 1 : 0.5)) / Double(kRight)
+                spots.append(Spot(x: x / 360, y: (crest(x) + offsets[r]) / 300, scale: scale, row: r))
+            }
+        }
+        return spots
     }
 }
 
@@ -477,7 +734,7 @@ enum UnrotFormat {
     /// "1 h 06", "45 m".
     static func short(minutes: Int) -> String {
         let m = max(0, minutes)
-        return m >= 60 ? String(format: "%d h %02d", m / 60, m % 60) : "\(m) m"
+        return m >= 60 ? String(format: lang("%d h %02d", de: "%d:%02d Std."), m / 60, m % 60) : lang("\(m) m", de: "\(m) Min.")
     }
 
     /// "6:49" for a countdown.
@@ -570,6 +827,20 @@ enum NotesCalendar {
     }
 }
 
+/// Private, on-device journal search. Every word must occur somewhere in the note;
+/// matching ignores case and accents so an older thought is easy to find again.
+enum NotesSearch {
+    static func terms(_ query: String) -> [String] {
+        query.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).map(String.init)
+    }
+
+    static func matches(_ text: String, query: String) -> Bool {
+        terms(query).allSatisfy { term in
+            text.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+    }
+}
+
 /// The week's check-ins in one line: the most common pull, if any day named one.
 enum MoodWeek {
     static func topPull(_ pulls: [String]) -> String? {
@@ -581,7 +852,7 @@ enum MoodWeek {
 
 /// Unrot's own links (widgets, Shortcuts): unrot://breathe, unrot://notes, unrot://home.
 enum UnrotLink: String, CaseIterable {
-    case home, breathe, notes, checkin, focus, help, closed
+    case home, breathe, notes, checkin, focus, help, closed, lines
     static let scheme = "unrot"
     var url: URL { URL(string: "\(Self.scheme)://\(rawValue)")! }
     init?(url: URL) {
@@ -921,7 +1192,7 @@ struct FocusPlan: Codable, Equatable {
 
     var lengthText: String {
         switch kind {
-        case .minutes: return "\(minutes) m"
+        case .minutes: return lang("\(minutes) m", de: "\(minutes) Min.")
         case .open: return "∞"
         case .rounds: return "\(Self.roundCount) × 25"
         }
@@ -929,17 +1200,17 @@ struct FocusPlan: Codable, Equatable {
 
     var strengthText: String {
         switch strength {
-        case .gentle: return "Gentle"
-        case .firm: return "Firm"
-        case .locked: return "Locked"
+        case .gentle: return lang("Gentle", de: "Sanft")
+        case .firm: return lang("Firm", de: "Fest")
+        case .locked: return lang("Locked", de: "Gesperrt")
         }
     }
 
     var closesText: String {
         switch closes {
         case .feeds: return "Feeds"
-        case .all: return "All but basics"
-        case .list: return "My list"
+        case .all: return lang("All but basics", de: "Alles außer Basics")
+        case .list: return lang("My list", de: "Meine Liste")
         }
     }
 
@@ -1160,7 +1431,7 @@ struct FocusWeek: Equatable {
             let key = UnrotFormat.dayKey(date, calendar: calendar)
             keys.insert(key)
             let seconds = log.filter { $0.day == key }.reduce(0) { $0 + $1.focused }
-            let symbols = ["S", "M", "T", "W", "T", "F", "S"]
+            let symbols = AppLanguage.german ? ["S", "M", "D", "M", "D", "F", "S"] : ["S", "M", "T", "W", "T", "F", "S"]
             let letter = symbols[(calendar.component(.weekday, from: date) - 1) % 7]
             days.append(Day(key: key, letter: letter, seconds: seconds, today: key == todayKey))
         }
@@ -1177,15 +1448,23 @@ struct FocusPreset: Codable, Equatable, Identifiable {
 }
 
 enum FocusPresets {
-    static let most = 6
+    static func cleanName(_ raw: String) -> String {
+        String(raw.split(whereSeparator: { $0.isNewline }).joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)).trimmingCharacters(in: .whitespaces)
+    }
 
-    static func name(for plan: FocusPlan) -> String { plan.intention ?? "Focus" }
+    static func available(_ raw: String, in list: [FocusPreset]) -> Bool {
+        let candidate = cleanName(raw)
+        return !candidate.isEmpty && !list.contains { $0.name.caseInsensitiveCompare(candidate) == .orderedSame }
+    }
+
+    static func name(for plan: FocusPlan) -> String { plan.intention ?? lang("Focus", de: "Fokus") }
 
     /// Adds one unless a preset of that name is there already (then nothing changes).
-    static func saving(_ plan: FocusPlan, into list: [FocusPreset]) -> (list: [FocusPreset], added: Bool) {
-        let name = name(for: plan)
-        guard !list.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { return (list, false) }
-        return (Array((list + [FocusPreset(name: name, plan: plan)]).suffix(most)), true)
+    static func saving(_ plan: FocusPlan, named customName: String? = nil, into list: [FocusPreset]) -> (list: [FocusPreset], added: Bool) {
+        let label = cleanName(customName ?? name(for: plan))
+        guard available(label, in: list) else { return (list, false) }
+        return (list + [FocusPreset(name: label, plan: plan)], true)
     }
 
     static func removing(_ name: String, from list: [FocusPreset]) -> [FocusPreset] {
@@ -1197,9 +1476,9 @@ enum FocusPresets {
 enum FocusText {
     static func short(seconds: Int) -> String {
         let s = max(0, seconds)
-        if s < 60 { return "<1 m" }
+        if s < 60 { return lang("<1 m", de: "<1 Min.") }
         let h = s / 3600, m = (s % 3600) / 60
-        return h > 0 ? "\(h) h \(m) m" : "\(m) m"
+        return h > 0 ? lang("\(h) h \(m) m", de: "\(h) Std. \(m) Min.") : lang("\(m) m", de: "\(m) Min.")
     }
 
     /// "1:12" for the End card's focused stat.
@@ -1333,29 +1612,107 @@ enum UnrotMood: String, Equatable {
 // MARK: - Unrot Plus
 
 /// What Unrot Plus sells, and what it never does. One table, so the line between
-/// free and paid is decided in one place. Same numbers as Android's `PlusGate`.
+/// free and paid is decided in one place. Same numbers as Android's `PlusGate`
+/// (design/unlure-plus-unlimited-2026-12-08/BUILD.md, "The free part").
 ///
-/// Never sold: blocking adult content (every pane), Breathe and Help now, the
-/// glass, the lock, quiet hours, and the clean wood with its earned trees.
+/// Never sold: blocking adult content (every pane), Help now, Breathe, the hard moment, the
+/// glass and today's tree, the streak, seeds, notes, the lock, guardian, quiet hours, and every
+/// way of leaving Focus (Gentle, Firm and Locked: safety is never sold).
+///
+/// `plus` here means "nothing is locked": callers pass true while Plus is on AND whenever the
+/// build has no shop (iPhone while `UnrotPlusStore.selling` is false), so such a build locks nothing.
 enum PlusGate {
-    /// Time rules a free account can keep (the adult filter is not counted).
-    static let freeRules = 3
-    /// Woods a free account can keep: the clean wood and one more.
-    static let freeWoods = 2
-    /// Days of history a free account can look back over.
-    static let freeHistoryDays = 14
+    /// Timed app rules a free account can keep (the adult filter is not counted). Android only:
+    /// iPhone keeps one rule for the whole group of picked apps, so it has no count to limit.
+    static let freeRules = 1
+    /// Focus starts a free account gets each day.
+    static let freeFocusStarts = 1
+    /// The longest free Focus, in minutes (any exact length from 5 up to this).
+    static let freeFocusMinutes = 60
+    /// Saved focuses a free account can add.
+    static let freeSavedFocuses = 0
 
-    enum Feature { case moreRules, moreWoods, treeKinds, seasons, woodWidget, longHistory }
+    enum Feature { case moreRules, longHistory, weeklyRecap }
 
-    /// Whether `feature` is open. `have` is how many the person already keeps
-    /// (rules or woods); it is ignored for features that are simply on or off.
+    /// Whether `feature` is open. `have` is how many the person already keeps (rules); it is
+    /// ignored for features that are simply on or off.
     static func open(_ feature: Feature, plus: Bool, have: Int = 0) -> Bool {
         if plus { return true }
         switch feature {
         case .moreRules: return have < freeRules
-        case .moreWoods: return have < freeWoods
-        default: return false
+        case .longHistory, .weeklyRecap: return false
         }
+    }
+
+    /// Why something is behind the key: each one has its own sheet title and line.
+    enum Lock: String, Identifiable, CaseIterable {
+        /// The day's free Focus was already started.
+        case focusAgain
+        /// A timed Focus longer than `freeFocusMinutes`.
+        case focusLonger
+        /// ∞ Open, or rounds.
+        case focusOpen
+        /// Closing all apps or My list (free closes the feeds).
+        case focusCloses
+        /// Saving a focus for one tap.
+        case focusSave
+        /// Forest's Month and All.
+        case history
+        /// Last week's recap, the Sunday report.
+        case recap
+        var id: String { rawValue }
+    }
+
+    /// A timed length is free up to `freeFocusMinutes`.
+    static func lengthOpen(minutes: Int, plus: Bool) -> Bool { plus || minutes <= freeFocusMinutes }
+
+    /// What the plan itself needs (length, ∞ / rounds, what closes), or nil when it is free.
+    static func planLock(_ plan: FocusPlan, plus: Bool) -> Lock? {
+        if plus { return nil }
+        switch plan.kind {
+        case .open, .rounds: return .focusOpen
+        case .minutes: if !lengthOpen(minutes: plan.minutes, plus: false) { return .focusLonger }
+        }
+        return plan.closes == .feeds ? nil : .focusCloses
+    }
+
+    /// Why Start cannot start now, or nil. A saved focus (made while Plus was on) keeps working
+    /// as it was saved: only the day's start count still applies to it.
+    static func focusLock(_ plan: FocusPlan, startsToday: Int, plus: Bool, saved: Bool = false) -> Lock? {
+        if plus { return nil }
+        if startsToday >= freeFocusStarts { return .focusAgain }
+        return saved ? nil : planLock(plan, plus: false)
+    }
+
+    /// Whether one more focus may be saved; `have` saved already. Plus keeps every explicitly saved preset.
+    static func saveOpen(have: Int, plus: Bool) -> Bool { plus || have < freeSavedFocuses }
+
+    /// Forest's range switch: 0 week (free), 1 month, 2 all.
+    static func rangeOpen(_ range: Int, plus: Bool) -> Bool { range == 0 || open(.longHistory, plus: plus) }
+
+    // MARK: The free week reminder on Today
+
+    /// First shown this long after "Continue with Free".
+    static let reminderFirst: TimeInterval = 3 * 86_400
+    /// At most once in this long; closing it (or opening it) also hides it this long.
+    static let reminderEvery: TimeInterval = 7 * 86_400
+    /// Once it appears it stays for the rest of a day.
+    static let reminderStays: TimeInterval = 86_400
+
+    /// Whether Today shows "Your free week". `freeChosen` is when Free was picked (0: never),
+    /// `shownAt` when the card last appeared, `closedAt` when it was last closed or opened.
+    /// Never while the glass is cracked, never with Plus on (or no shop).
+    static func reminderShows(now: TimeInterval, freeChosen: TimeInterval, shownAt: TimeInterval,
+                              closedAt: TimeInterval, cracked: Bool, plus: Bool) -> Bool {
+        guard !plus, !cracked, freeChosen > 0, now >= freeChosen + reminderFirst else { return false }
+        if closedAt > 0 && now < closedAt + reminderEvery { return false }
+        if shownAt > 0 && now >= shownAt + reminderStays && now < shownAt + reminderEvery { return false }
+        return true
+    }
+
+    /// The new "appeared at" once the card shows at `now`: kept while it is the same showing.
+    static func reminderShownAt(now: TimeInterval, shownAt: TimeInterval) -> TimeInterval {
+        shownAt > 0 && now < shownAt + reminderStays ? shownAt : now
     }
 
     /// Plus is on while a subscription runs, for good after a one-time purchase, or while a
@@ -1369,8 +1726,10 @@ enum PlusGate {
 /// fixed for good the first time the app needs them, the same keys and values as Android's.
 /// Nothing about blocking is ever part of it.
 struct PaywallPlacement: Equatable {
-    /// The paywall's look: A table, B list, C journey (two pages), D try it first.
-    enum Design: String, CaseIterable { case a = "A", b = "B", c = "C", d = "D" }
+    /// The paywall's look: A table, B list, C journey (two pages), D try it first —
+    /// E the hybrid (owner, 10 Dec 2026): A's own number, D's trial timeline, B's short list.
+    /// F the hero (owner, 11 Dec): the tree as the picture, cards to swipe, two plans side by side.
+    enum Design: String, CaseIterable { case a = "A", b = "B", c = "C", d = "D", e = "E", f = "F" }
     /// Which two plans, the first one picked: yearly + monthly, week first, month first, yearly + weekly.
     enum Plans: String, CaseIterable { case ym, wy, my, yw }
     /// What happens hours after "Continue with Free": nothing, a month free through the store, or a month of Plus with no card.
@@ -1380,11 +1739,11 @@ struct PaywallPlacement: Equatable {
     var plans: Plans
     var gift: Gift
 
-    /// The local split (round 1), from an anonymous number made once per install and never sent
-    /// anywhere: the design and the gift evenly and independently, plans always yearly + monthly.
+    /// The local default, from an anonymous number made once per install and never sent anywhere:
+    /// everyone sees F with yearly + weekly (owner, 11 Dec: the old designs were "real bad"); the
+    /// gift is split evenly. Remote metadata can still pick any design for an A/B test.
     static func local(roll: UInt32) -> PaywallPlacement {
-        PaywallPlacement(design: Design.allCases[Int(roll % 4)], plans: .ym,
-                         gift: Gift.allCases[Int((roll / 4) % 3)])
+        PaywallPlacement(design: .f, plans: .yw, gift: Gift.allCases[Int(roll % UInt32(Gift.allCases.count))])
     }
 
     /// RevenueCat's offering metadata (`design`, `plans`, `gift`) where it has a valid value,
@@ -1413,14 +1772,18 @@ enum PlusPrices {
     }
 }
 
-/// When the gift after "Continue with Free" comes, and when a trial's one reminder is sent.
+/// When the gift after "Continue with Basic" comes, and when a trial's one reminder is sent.
 enum PlusGiftClock {
-    /// The gift is due this long after Free was picked.
+    /// The gift is due this long after Basic was picked.
     static let delay: TimeInterval = 3 * 3600
     /// A gift month, and the store gift's free month, in days.
     static let monthDays = 30
-    /// A trial's reminder goes out this many days before it ends.
+    /// A long trial's reminder goes out this many days before it ends.
     static let remindBefore = 2
+
+    /// How many days before its end a trial of `days` is reminded: one day for a
+    /// short trial (the 3-day introductory offer), `remindBefore` for longer ones.
+    static func remindBeforeFor(_ days: Int) -> Int { days <= 3 ? 1 : remindBefore }
 
     /// `date`, unless it falls in the night (22:00–06:00): then 09:00 that morning.
     static func awake(_ date: Date, calendar: Calendar = .current) -> Date {
@@ -1430,15 +1793,16 @@ enum PlusGiftClock {
         return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: morning) ?? date
     }
 
-    /// When the gift is due after Free was picked at `chosen`.
+    /// When the gift is due after Basic was picked at `chosen`.
     static func due(chosen: Date, calendar: Calendar = .current) -> Date {
         awake(chosen.addingTimeInterval(delay), calendar: calendar)
     }
 
-    /// The reminder before a trial of `days` started at `start` ends (day 5 of 7, day 28 of 30);
-    /// nil when the trial is too short to remind before it.
+    /// The reminder before a trial of `days` started at `start` ends (day 2 of 3,
+    /// day 5 of 7, day 28 of 30); nil when the trial is too short to remind before it.
     static func trialReminder(start: Date, days: Int, calendar: Calendar = .current) -> Date? {
-        guard days > remindBefore + 1, let at = calendar.date(byAdding: .day, value: days - remindBefore - 1, to: start) else { return nil }
+        let before = remindBeforeFor(days)
+        guard days > before + 1, let at = calendar.date(byAdding: .day, value: days - before - 1, to: start) else { return nil }
         return awake(at, calendar: calendar)
     }
 }
@@ -1535,9 +1899,9 @@ enum StreakFire {
         static func < (a: Tier, b: Tier) -> Bool { a.rawValue < b.rawValue }
         /// The first day of the run that reaches this tier.
         var startDay: Int { [0, 1, 7, 30, 100, 200, 365][rawValue] }
-        var name: String { ["Not lit", "Spark", "Flame", "Gold fire", "Blue fire", "Violet fire", "Crown"][rawValue] }
+        var name: String { [lang("Not lit", de: "Nicht entfacht"), lang("Spark", de: "Funke"), lang("Flame", de: "Flamme"), lang("Gold fire", de: "Goldfeuer"), lang("Blue fire", de: "Blaues Feuer"), lang("Violet fire", de: "Violettes Feuer"), lang("Crown", de: "Krone")][rawValue] }
         /// The colour alone, for short lines ("Flame · Gold in 7 days").
-        var shortName: String { ["Not lit", "Spark", "Flame", "Gold", "Blue", "Violet", "Crown"][rawValue] }
+        var shortName: String { [lang("Not lit", de: "Nicht entfacht"), lang("Spark", de: "Funke"), lang("Flame", de: "Flamme"), lang("Gold", de: "Gold"), lang("Blue", de: "Blau"), lang("Violet", de: "Violett"), lang("Crown", de: "Krone")][rawValue] }
     }
 
     static func tier(_ run: Int) -> Tier {
@@ -1649,29 +2013,29 @@ extension StreakFire {
     static func timeLeft(from now: Date, to end: Date) -> String {
         let minutes = max(0, Int((end.timeIntervalSince(now) / 60).rounded(.up)))
         let h = minutes / 60, m = minutes % 60
-        if h >= 3 { return "\(h) h" }
-        if h == 0 { return "\(m) m" }
-        return m == 0 ? "\(h) h" : "\(h) h \(m) m"
+        if h >= 3 { return lang("\(h) h", de: "\(h) Std.") }
+        if h == 0 { return lang("\(m) m", de: "\(m) Min.") }
+        return m == 0 ? lang("\(h) h", de: "\(h) Std.") : lang("\(h) h \(m) m", de: "\(h) Std. \(m) Min.")
     }
 
     /// "Today counts at midnight" (or at the hour the person's day ends).
     static func countsAt(dayEndHour: Int) -> String {
-        dayEndHour <= 0 ? "Today counts at midnight" : "Today counts at \(String(format: "%02d:00", min(TreeRuns.maxDayEndHour, dayEndHour)))"
+        dayEndHour <= 0 ? lang("Today counts at midnight", de: "Heute zählt um Mitternacht") : lang("Today counts at \(String(format: "%02d:00", min(TreeRuns.maxDayEndHour, dayEndHour)))", de: "Heute zählt um \(String(format: "%02d:00", min(TreeRuns.maxDayEndHour, dayEndHour))) Uhr")
     }
 
     /// The quick look's line under the number: "Flame · Gold in 7 days"; once crowned, the next ring.
     static func tierLine(run: Int) -> String {
-        guard run > 0 else { return "Light your fire" }
+        guard run > 0 else { return lang("Light your fire", de: "Entfache dein Feuer") }
         let t = tier(run)
-        if let n = next(after: run) { return "\(t.name) · \(n.tier.shortName) in \(n.days) \(n.days == 1 ? "day" : "days")" }
+        if let n = next(after: run) { return lang("\(t.name) · \(n.tier.shortName) in \(n.days) \(n.days == 1 ? "day" : "days")", de: "\(t.name) · \(n.tier.shortName) in \(n.days) \(n.days == 1 ? "Tag" : "Tagen")") }
         let left = daysToRing(run)
-        return "\(t.name) · next ring in \(left) \(left == 1 ? "day" : "days")"
+        return lang("\(t.name) · next ring in \(left) \(left == 1 ? "day" : "days")", de: "\(t.name) · nächster Ring in \(left) \(left == 1 ? "Tag" : "Tagen")")
     }
 
     /// "23 days strong" (1: "1 day strong"). Only the number: never what is blocked.
-    static func daysStrong(_ run: Int) -> String { run == 1 ? "1 day strong" : "\(run) days strong" }
+    static func daysStrong(_ run: Int) -> String { run == 1 ? lang("1 day strong", de: "1 Tag durchgehalten") : lang("\(run) days strong", de: "\(run) Tage durchgehalten") }
     /// The words under the story card's number.
-    static func storyWords(_ run: Int) -> String { run == 1 ? "day strong" : "days strong" }
+    static func storyWords(_ run: Int) -> String { run == 1 ? lang("day strong", de: "Tag durchgehalten") : lang("days strong", de: "Tage durchgehalten") }
     /// The plain text shared with the story card.
     static func shareText(_ run: Int) -> String { "\(daysStrong(run)). unlure.app" }
 
@@ -1700,9 +2064,9 @@ extension StreakFire {
 
     /// Tonight's line with the number; later nights' lines without it (the app rewrites them each open).
     static func eveningBody(run: Int?) -> String {
-        guard let run else { return "Keep your fire burning tonight." }
-        if run <= 0 { return "Light your fire tonight." }
-        return "\(run) \(run == 1 ? "day" : "days")! Keep your fire burning tonight."
+        guard let run else { return lang("Keep your fire burning tonight.", de: "Halte dein Feuer heute Abend am Brennen.") }
+        if run <= 0 { return lang("Light your fire tonight.", de: "Entfache heute Abend dein Feuer.") }
+        return lang("\(run) \(run == 1 ? "day" : "days")! Keep your fire burning tonight.", de: "\(run) \(run == 1 ? "Tag" : "Tage")! Halte dein Feuer heute Abend am Brennen.")
     }
 
     /// One line a night at 21:30 for the next `days` nights. Not tonight once the app was opened
@@ -1737,9 +2101,9 @@ extension StreakFire {
     /// "Day 24 counts in": the day that ends at midnight is the run's next one.
     static func countsInLine(run: Int, today: Today) -> String {
         switch today {
-        case .clean: return "Day \(run + 1) counts in"
-        case .rest: return "Rest day in"
-        case .out: return "Goes out in"
+        case .clean: return lang("Day \(run + 1) counts in", de: "Tag \(run + 1) zählt in")
+        case .rest: return lang("Rest day in", de: "Ruhetag in")
+        case .out: return lang("Goes out in", de: "Erlischt in")
         }
     }
 }

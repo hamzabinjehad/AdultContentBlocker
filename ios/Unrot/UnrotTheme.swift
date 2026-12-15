@@ -45,6 +45,7 @@ extension Font {
 /// Focus, ember while the glass is cracked, indigo at night, grey after a slip.
 struct UBackdrop: View {
     var mood: Mood = .day
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     enum Mood: Equatable { case day, night, wilt, warn, growing, working, slip }
 
     init(mood: Mood = .day) { self.mood = mood }
@@ -69,7 +70,7 @@ struct UBackdrop: View {
             }
         }
         .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.9), value: mood)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: mood)
     }
 
     /// The light of the moment: all that changes with the mood on the onyx ground.
@@ -167,10 +168,15 @@ struct UCard<Content: View>: View {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(UPalette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background {
+                LinearGradient(colors: [Color.white.opacity(0.025), .clear], startPoint: .top, endPoint: .bottom)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .strokeBorder(highlight ?? UPalette.cardLine, lineWidth: 1)
             }
+            .shadow(color: .black.opacity(0.16), radius: 12, y: 6)
     }
 }
 
@@ -249,7 +255,7 @@ struct UPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
             .opacity(configuration.isPressed ? 0.9 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.78), value: configuration.isPressed)
     }
 }
 
@@ -310,8 +316,9 @@ struct USheet<Content: View>: View {
                         Button { dismiss() } label: {
                             Image(systemName: "xmark").font(.footnote.weight(.bold))
                                 .foregroundStyle(UPalette.ink)
-                                .frame(width: 34, height: 34)
+                                .frame(width: 44, height: 44)
                                 .background(Color.white.opacity(0.12), in: Circle())
+                                .contentShape(Circle())
                         }
                         .accessibilityLabel(Text("u.close"))
                     }

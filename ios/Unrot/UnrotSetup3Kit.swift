@@ -48,12 +48,12 @@ enum S3Haptic {
 enum S3Date {
     private static func formatter(_ format: String) -> DateFormatter {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_GB")
+        f.locale = Locale(identifier: AppLanguage.german ? "de_DE" : "en_GB")
         f.dateFormat = format
         return f
     }
-    private static let shortFormat = formatter("d MMM")
-    private static let longFormat = formatter("d MMMM")
+    private static let shortFormat = formatter(AppLanguage.german ? "d. MMM" : "d MMM")
+    private static let longFormat = formatter(AppLanguage.german ? "d. MMMM" : "d MMMM")
     /// "3 Dec".
     static func short(_ date: Date = Date()) -> String { shortFormat.string(from: date) }
     /// "3 December".
@@ -223,11 +223,13 @@ struct S3Changes: View {
     var empty = ""
 
     var body: some View {
+        // Nothing picked yet: no card. The button already says "Pick at least one" (11 Dec, less text).
+        if !(lines.isEmpty && !empty.isEmpty) { card }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 6) {
             S3Label(S3T.changes)
-            if lines.isEmpty && !empty.isEmpty {
-                Text(verbatim: empty).font(.s3Display(16, weight: .regular)).foregroundStyle(S3Color.ink2)
-            }
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 HStack(alignment: .top, spacing: 8) {
                     S3Tick().frame(width: 13, height: 13).padding(.top, 4)
@@ -280,26 +282,56 @@ struct S3Coin18: View {
     }
 }
 
-/// A brass object on its lit stone plate, or the 18+ coin on the same plate when `art` is nil.
+/// A brass object shown whole and free-standing (no tile, aspect kept), with a soft shadow and a gold
+/// floor glow; when `art` is nil, the brass eye crossed by a gold strike (adult content, closed).
+/// Matches the 2 Dec setup prototype's `glyph()`.
 struct S3Well: View {
     let art: String?
     var size: CGFloat = 56
     init(_ art: String?, size: CGFloat = 56) { self.art = art; self.size = size }
 
     var body: some View {
-        if let art {
-            UStoneWell(art: art, size: size)
-        } else {
-            S3Coin18(size: size * 0.66)
-                .frame(width: size, height: size)
-                .background {
-                    RoundedRectangle(cornerRadius: size * 0.31, style: .continuous)
-                        .fill(LinearGradient(colors: [Color(red: 0.173, green: 0.169, blue: 0.161), Color(red: 0.086, green: 0.086, blue: 0.090),
-                                                      Color(red: 0.063, green: 0.063, blue: 0.067)], startPoint: .top, endPoint: .bottom))
-                        .shadow(color: .black.opacity(0.7), radius: 8, y: 6)
-                }
-                .accessibilityHidden(true)
+        if let art { S3Brass(art, size: size) } else { S3AdultEye(size: size) }
+    }
+}
+
+/// One brass object, whole: fitted with its own proportions, soft drop shadow, gold glow on the floor.
+struct S3Brass: View {
+    let art: String
+    var size: CGFloat
+    init(_ art: String, size: CGFloat) { self.art = art; self.size = size }
+
+    var body: some View {
+        Image(art).resizable().scaledToFit()
+            .shadow(color: .black.opacity(0.55), radius: size * 0.07, y: size * 0.07)
+            .frame(width: size, height: size)
+            .background(alignment: .bottom) {
+                Ellipse().fill(RadialGradient(colors: [S3Color.gold.opacity(0.22), .clear], center: .center,
+                                              startRadius: 0, endRadius: size * 0.42))
+                    .frame(width: size * 0.95, height: size * 0.26)
+                    .offset(y: size * 0.06)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Adult content: the brass "18+" coin with its inlaid brass bar (the problem, closed). Painted 12 Dec;
+/// it replaced the crossed-out eye, which did not read as adult content. Shown whole, aspect kept.
+struct S3AdultEye: View {
+    var size: CGFloat
+    init(size: CGFloat) { self.size = size }
+
+    var body: some View {
+        Image("obj_adult18").resizable().scaledToFit()
+            .shadow(color: .black.opacity(0.55), radius: size * 0.07, y: size * 0.07)
+            .frame(width: size, height: size)
+        .background(alignment: .bottom) {
+            Ellipse().fill(RadialGradient(colors: [S3Color.gold.opacity(0.22), .clear], center: .center,
+                                          startRadius: 0, endRadius: size * 0.42))
+                .frame(width: size * 0.95, height: size * 0.26)
+                .offset(y: size * 0.06)
         }
+        .accessibilityHidden(true)
     }
 }
 
@@ -423,24 +455,64 @@ struct S3Chip: View {
     var art: String? = nil
     var outline = false
     var burst = false
+    /// Larger chips (the feel question, as the 2 Dec prototype: chips that fill the page).
+    var large = false
     let action: () -> Void
 
     var body: some View {
         Button { S3Haptic.tick(); action() } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: large ? 10 : 8) {
                 if let art {
-                    Image(art).resizable().scaledToFit().frame(width: 30, height: 30).accessibilityHidden(true)
+                    Image(art).resizable().scaledToFit().frame(width: large ? 36 : 30, height: large ? 36 : 30).accessibilityHidden(true)
                 }
-                Text(verbatim: text).font(.system(size: 16)).foregroundStyle(on || outline ? S3Color.gold2 : S3Color.ink).lineLimit(1)
+                Text(verbatim: text).font(.system(size: large ? 17.5 : 16, weight: large ? .medium : .regular))
+                    .foregroundStyle(on || outline ? S3Color.gold2 : S3Color.ink).lineLimit(1)
             }
-            .padding(.leading, art != nil ? 9 : 18).padding(.trailing, 18).padding(.vertical, 8)
-            .frame(minHeight: 48)
+            .padding(.leading, art != nil ? 9 : 18).padding(.trailing, large ? 20 : 18).padding(.vertical, 8)
+            .frame(minHeight: large ? 56 : 48)
             .background(Capsule().fill(outline ? Color.clear : (on ? S3Color.gold.opacity(0.2) : Color(red: 0.114, green: 0.114, blue: 0.125))))
             .overlay(Capsule().strokeBorder(on ? S3Color.gold.opacity(0.9) : (outline ? S3Color.gold.opacity(0.45) : S3Color.edge), lineWidth: 1.5))
             .s3PickBurst(on: on, enabled: burst)
             .contentShape(Capsule())
         }
         .buttonStyle(UPressStyle())
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// One cell of an even answer grid (the feel question): the brass object, then words that shrink a little
+/// or wrap to two short lines on a narrow phone. Ports Android `S3GridChip` (UnrotSetup3Questions.kt).
+struct S3GridChip: View {
+    let text: String
+    let on: Bool
+    var art: String? = nil
+    var outline = false
+    let action: () -> Void
+
+    var body: some View {
+        Button { S3Haptic.tick(); action() } label: {
+            HStack(spacing: 8) {
+                if let art {
+                    Image(art).resizable().scaledToFit().frame(width: 36, height: 36).accessibilityHidden(true)
+                } else {
+                    Text(verbatim: "+").font(.system(size: 20)).foregroundStyle(S3Color.gold2).accessibilityHidden(true)
+                }
+                Text(verbatim: text.replacingOccurrences(of: "＋ ", with: "").replacingOccurrences(of: "+ ", with: ""))
+                    .font(.system(size: 16.5, weight: .medium))
+                    .foregroundStyle(on || outline ? S3Color.gold2 : S3Color.ink)
+                    .lineLimit(2).minimumScaleFactor(0.85)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.leading, art != nil ? 8 : 18).padding(.trailing, 12)
+            .frame(maxWidth: .infinity).frame(height: 58)
+            .background(Capsule().fill(outline ? Color.clear : (on ? S3Color.gold.opacity(0.2) : Color(red: 0.114, green: 0.114, blue: 0.125))))
+            .overlay(Capsule().strokeBorder(on ? S3Color.gold.opacity(0.9) : (outline ? S3Color.gold.opacity(0.45) : S3Color.edge), lineWidth: 1.5))
+            .s3PickBurst(on: on, enabled: !outline)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(UPressStyle())
+        .accessibilityLabel(Text(verbatim: text))
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -454,7 +526,10 @@ struct S3Field<Trailing: View>: View {
     /// Capitalise each word (names) instead of sentences.
     var words = true
     var onDone: () -> Void = {}
+    /// Opens the keyboard as the page arrives (owner, 11 Dec: the name page asks for words at once).
+    var autoFocus = false
     @ViewBuilder var trailing: Trailing
+    @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -468,6 +543,7 @@ struct S3Field<Trailing: View>: View {
                 .tint(S3Color.gold)
                 .textInputAutocapitalization(words ? .words : .sentences)
                 .submitLabel(.done)
+                .focused($focused)
                 .onSubmit(onDone)
                 .onChange(of: text) { value in
                     let clean = value.replacingOccurrences(of: "\n", with: "")
@@ -478,12 +554,19 @@ struct S3Field<Trailing: View>: View {
         }
         .padding(.leading, 18).padding(.trailing, 10).padding(.vertical, 11)
         .s3Lit()
+        .task {
+            // After the page's slide-in, so the keyboard does not fight the transition.
+            guard autoFocus else { return }
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            focused = true
+        }
     }
 }
 
 extension S3Field where Trailing == EmptyView {
-    init(text: Binding<String>, label: String = "", placeholder: String = "", max: Int = 24, words: Bool = true, onDone: @escaping () -> Void = {}) {
-        self.init(text: text, label: label, placeholder: placeholder, max: max, words: words, onDone: onDone) { EmptyView() }
+    init(text: Binding<String>, label: String = "", placeholder: String = "", max: Int = 24, words: Bool = true,
+         autoFocus: Bool = false, onDone: @escaping () -> Void = {}) {
+        self.init(text: text, label: label, placeholder: placeholder, max: max, words: words, onDone: onDone, autoFocus: autoFocus) { EmptyView() }
     }
 }
 
@@ -616,11 +699,12 @@ struct S3Step: View {
     }
 }
 
-/// The one strip over every question: "Question 3 of 7" and a dot for each.
+/// The one strip over every question: "Question 3 of 5" and a dot for each. The guided route asks
+/// five since 10 Dec: name, goals, when, sleep, instead (Tried and Feel are debug pages only).
 struct S3QuestionCount: View {
     let n: Int
-    var of = 7
-    init(_ n: Int, of: Int = 7) { self.n = n; self.of = of }
+    var of = 5
+    init(_ n: Int, of: Int = 5) { self.n = n; self.of = of }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {

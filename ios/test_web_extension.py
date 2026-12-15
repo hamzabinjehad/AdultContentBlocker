@@ -68,18 +68,37 @@ class SafariWebExtensionTests(unittest.TestCase):
                 self.fixture(root, dict(valid, **patch))
                 with self.assertRaises(Rejected): scanner.verified_terms(root)
 
+    def test_intent_model_is_staged_only_when_it_matches_its_record(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "extension/intent").mkdir(parents=True)
+            model = b"HINT1" + b"\x00" * 64
+            (root / "extension/intent/intent.bin").write_bytes(model)
+            record = {"sha256": hashlib.sha256(model).hexdigest(), "bytes": len(model)}
+            (root / "extension/intent/intent.json").write_text(json.dumps(record))
+            self.assertEqual(scanner.verified_intent(root), model)
+            (root / "extension/intent/intent.bin").write_bytes(model + b"\x00")
+            with self.assertRaises(Rejected): scanner.verified_intent(root)
+            other = b"OTHER" + b"\x00" * 64
+            (root / "extension/intent/intent.bin").write_bytes(other)
+            (root / "extension/intent/intent.json").write_text(json.dumps(
+                {"sha256": hashlib.sha256(other).hexdigest(), "bytes": len(other)}))
+            with self.assertRaises(Rejected): scanner.verified_intent(root)
+            (root / "extension/intent/intent.json").write_text("{}")
+            with self.assertRaises(Rejected): scanner.verified_intent(root)
+
     def test_staged_resources_equal_canonical_sources_and_metadata(self):
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary)
             metadata = scanner.stage(output)
             visual = scanner.verified_visual_resources()
-            self.assertEqual(set(metadata["resources"]), set(scanner.RESOURCES) | {"seed/terms.json"} | set(visual))
+            self.assertEqual(set(metadata["resources"]), set(scanner.RESOURCES) | {"seed/terms.json", "intent/intent.bin"} | set(visual))
             for name, entry in metadata["resources"].items():
                 raw = (output / name).read_bytes()
                 self.assertGreater(len(raw), 0)
                 self.assertEqual(len(raw), entry["bytes"])
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), entry["sha256"])
-                source = scanner.RESOURCES.get(name, f"extension/{name}" if name.startswith("visual/") else "seed/terms.json")
+                source = scanner.RESOURCES.get(name, f"extension/{name}" if name.startswith(("visual/", "intent/")) else "seed/terms.json")
                 self.assertEqual(raw, (scanner.ROOT / source).read_bytes())
             self.assertFalse((output / "rules").exists())
             self.assertFalse((output / "public_key.hex").exists())
@@ -95,7 +114,7 @@ class SafariWebExtensionTests(unittest.TestCase):
             metadata = scanner.stage(output, edition="unrot")
             resources = scanner.edition_resources("unrot")
             visual = scanner.verified_visual_resources()
-            self.assertEqual(set(metadata["resources"]), set(resources) | {"seed/terms.json"} | set(visual))
+            self.assertEqual(set(metadata["resources"]), set(resources) | {"seed/terms.json", "intent/intent.bin"} | set(visual))
             for name, source in resources.items():
                 self.assertEqual((output / name).read_bytes(), (scanner.ROOT / source).read_bytes(), name)
             # The scanner is Hisn's own background, byte for byte, and the edition is Unrot.
@@ -287,16 +306,6 @@ class SafariWebExtensionTests(unittest.TestCase):
             raw = json.dumps({"weightsManifest": [{"paths": ["https://example.com/n017.bin"]}]}).encode()
             (folder / "models/n017/model.json").write_bytes(raw)
             metadata["artifacts"]["models/n017/model.json"] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
-            (folder / "assets.json").write_text(json.dumps(metadata))
-            with self.assertRaises(Rejected): scanner.verified_visual_resources(root)
-
-    def test_marqo_manifest_cannot_fetch_unbundled_shards(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            folder, metadata = self.visual_fixture(root)
-            raw = json.dumps({"weightsManifest": [{"paths": ["https://example.com/marqo.bin"]}]}).encode()
-            (folder / "models/marqo/model.json").write_bytes(raw)
-            metadata["artifacts"]["models/marqo/model.json"] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
             (folder / "assets.json").write_text(json.dumps(metadata))
             with self.assertRaises(Rejected): scanner.verified_visual_resources(root)
 

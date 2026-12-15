@@ -341,6 +341,18 @@
 			path = Pause.swift;
 			sourceTree = "<group>";
 		};
+		512770F31207B0759B033716 /* PhoneLock.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = PhoneLock.swift;
+			sourceTree = "<group>";
+		};
+		CC688AE09C22AB19D18EC168 /* PhoneLockView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = PhoneLockView.swift;
+			sourceTree = "<group>";
+		};
 		0E75CDFA3B3510AD8AFAB3D9 /* PolicyAuthority.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -719,6 +731,18 @@
 			path = PauseTests.swift;
 			sourceTree = "<group>";
 		};
+		36F52D32D79FC01CDE973CB4 /* PhoneLockShots.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = PhoneLockShots.swift;
+			sourceTree = "<group>";
+		};
+		65DC212D08DBD16C8D927978 /* PhoneLockTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = PhoneLockTests.swift;
+			sourceTree = "<group>";
+		};
 		51108B83C7EFBA266DC5773F /* PolicyAuthorityTests.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -929,6 +953,8 @@
 				256824293978001618E4571E,
 				0DDFAADBE7361D65F79BE5B5,
 				F1F3ABF175AE23E6BFC6A001,
+				512770F31207B0759B033716,
+				CC688AE09C22AB19D18EC168,
 				0E75CDFA3B3510AD8AFAB3D9,
 				83E018455448F5648D06E04D,
 				4A10C00F6A373FD534F725A3,
@@ -1027,6 +1053,8 @@
 				EF920FDECFFF8044B3915C6D,
 				93F61A60BC5B807E6CE6E78F,
 				708E2F63E584E40A388AE0EC,
+				36F52D32D79FC01CDE973CB4,
+				65DC212D08DBD16C8D927978,
 				51108B83C7EFBA266DC5773F,
 				C15C5BA8E7F3C7A5B3CC9BFB,
 				304B590C73D8453EC7F4F5A2,
@@ -2117,10 +2145,6 @@
 			isa = PBXBuildFile;
 			fileRef = F80A8B5D8F63FE7ADB74A193;
 		};
-		10477D2365ED64C6DA83289A /* AppIcon.icon in Resources */ = {
-			isa = PBXBuildFile;
-			fileRef = 9C216322626B1D2E4CDE23CB;
-		};
 		2633003E1538D81A7D23C6F4 /* Notices.txt in Resources */ = {
 			isa = PBXBuildFile;
 			fileRef = 256824293978001618E4571E;
@@ -2147,7 +2171,6 @@
 			files = (
 				BDF8914226C025CC49ED6309,
 				91B0E4A037ED6B45D67BDE50,
-				10477D2365ED64C6DA83289A,
 				2633003E1538D81A7D23C6F4,
 				DC4A2A3B3CD93E2826593AF1,
 				D825E56C2D5EE5C5A74CBB2D,
@@ -2448,6 +2471,14 @@
 			isa = PBXBuildFile;
 			fileRef = 682EF52430662F1D2F50C39D;
 		};
+		93044DA7FA07BDDE03FC72E3 /* PhoneLock.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 512770F31207B0759B033716;
+		};
+		47294CEDB3E5FC3C1247D25C /* PhoneLockView.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = CC688AE09C22AB19D18EC168;
+		};
 		ECECA956E972BACFC5750AF7 /* UnrotSafari.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = E81944C08FF4225062E94DC8;
@@ -2553,6 +2584,8 @@
 				DC67A3792F70722526135DDA,
 				416C3E9C915B4730F22C32F4,
 				B0630BA27060BA20544EF773,
+				93044DA7FA07BDDE03FC72E3,
+				47294CEDB3E5FC3C1247D25C,
 				ECECA956E972BACFC5750AF7,
 				5EBDECDF4703BBB5FA5C2F3F,
 				3A8E60C8F4893E2AF6A71FD2,
@@ -2596,7 +2629,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = UnlureIcon;
 				CODE_SIGN_ENTITLEMENTS = Hisn/Hisn.entitlements;
 				CURRENT_PROJECT_VERSION = 36;
 				MARKETING_VERSION = 1.1.19;
@@ -2633,7 +2666,7 @@
 				ENABLE_NS_ASSERTIONS = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = UnlureIcon;
 				CODE_SIGN_ENTITLEMENTS = Hisn/Hisn.entitlements;
 				CURRENT_PROJECT_VERSION = 36;
 				MARKETING_VERSION = 1.1.19;
@@ -2670,7 +2703,7 @@
 				ENABLE_NS_ASSERTIONS = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = UnlureIcon;
 				CODE_SIGN_ENTITLEMENTS = Hisn/Hisn.DeveloperID.entitlements;
 				CURRENT_PROJECT_VERSION = 36;
 				MARKETING_VERSION = 1.1.19;
@@ -2789,6 +2822,14 @@
 		48F8CCB2379E4EC0B604E88F /* BlocklistStoreTests.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 80C98DE5808DA52CC4D9E0DD;
+		};
+		F4EA20DC6F72BDD0AEE83EB6 /* PhoneLockTests.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 65DC212D08DBD16C8D927978;
+		};
+		F6704DD03AC07A4682B8D804 /* PhoneLockShots.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 36F52D32D79FC01CDE973CB4;
 		};
 		95881FC5B9EAEA94A10AD1F6 /* KeywordLayerTests.swift in Sources */ = {
 			isa = PBXBuildFile;
@@ -2927,6 +2968,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				48F8CCB2379E4EC0B604E88F,
+				F4EA20DC6F72BDD0AEE83EB6,
+				F6704DD03AC07A4682B8D804,
 				95881FC5B9EAEA94A10AD1F6,
 				237E5EDAD182DF94956C861A,
 				3407C1010A2C1472162620AB,

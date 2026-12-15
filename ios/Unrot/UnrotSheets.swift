@@ -3,6 +3,7 @@ import FamilyControls
 import ManagedSettings
 import SafariServices
 import SwiftUI
+import UserNotifications
 
 /// The daily check-in: mood and what pulls. Only on this phone.
 struct UnrotCheckInSheet: View {
@@ -14,6 +15,7 @@ struct UnrotCheckInSheet: View {
     @State private var mood: Int?
     @State private var pull: String?
     @State private var next: CheckInNext?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Each mood is a painted object, from the heavy moon to the bright star.
     static let moods: [(String, LocalizedStringKey)] = [("obj_moon", "u.mood.0"), ("obj_wave", "u.mood.1"),
@@ -62,7 +64,7 @@ struct UnrotCheckInSheet: View {
                 guard let mood else { return }
                 store.checkIn(mood: mood, pull: pull ?? "none")
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                withAnimation(.snappy) { next = CheckInNext.suggest(mood: mood, pull: pull ?? "none") }
+                withAnimation(reduceMotion ? nil : .snappy) { next = CheckInNext.suggest(mood: mood, pull: pull ?? "none") }
             }
             .disabled(mood == nil)
             .opacity(mood == nil ? 0.5 : 1)
@@ -259,49 +261,116 @@ struct UnrotNotesSheet: View {
     @State private var month = Date()
     @State private var selected = Date()
     @State private var draft = ""
+    @State private var query = ""
     /// The note being changed, and its words while they change.
     @State private var editing: UUID?
     @State private var editText = ""
     @FocusState private var focused: Bool
     @FocusState private var editFocused: Bool
     @Environment(\.calendar) private var calendar
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var todayKey: String { UnrotFormat.dayKey(Date()) }
     private var selectedKey: String { UnrotFormat.dayKey(selected) }
     private var canWrite: Bool { selectedKey <= todayKey }
+    private var searching: Bool { !NotesSearch.terms(query).isEmpty }
+    private var searchResults: [UnrotStore.Note] {
+        store.journal.filter { NotesSearch.matches($0.text, query: query) }
+    }
 
     var body: some View {
         USheet(title: "u.notes.title", subtitle: "u.notes.body", tall: true) {
-            calendarCard
-                .onAppear {
-                    if let startDay { selected = startDay; month = startDay }
+            searchField
+            if searching {
+                searchResultsView
+            } else {
+                calendarCard
+                    .onAppear {
+                        if let startDay { selected = startDay; month = startDay }
+                    }
+                dayHeader
+                if canWrite { composer }
+                let notes = store.notes(on: selected)
+                if notes.isEmpty {
+                    Text(canWrite ? "u.notes.emptyDay" : "u.notes.future").font(.footnote).foregroundStyle(UPalette.dim)
                 }
-            dayHeader
-            if canWrite { composer }
-            let notes = store.notes(on: selected)
-            if notes.isEmpty {
-                Text(canWrite ? "u.notes.emptyDay" : "u.notes.future").font(.footnote).foregroundStyle(UPalette.dim)
+                ForEach(notes) { note in
+                    if editing == note.id { editor(note) } else { noteCard(note) }
+                }
             }
-            ForEach(notes) { note in
-                if editing == note.id { editor(note) } else { noteCard(note) }
+        }
+        .onChange(of: query) { _ in editing = nil }
+    }
+
+    /// Finds words across the whole journal without replacing the familiar day view.
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(UPalette.dim).accessibilityHidden(true)
+            TextField("u.notes.search", text: $query)
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
+                .foregroundStyle(UPalette.ink)
+                .accessibilityIdentifier("notes-search")
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                    editText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(UPalette.dim)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(UPressStyle())
+                .accessibilityLabel(Text("u.notes.clearSearch"))
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, query.isEmpty ? 14 : 2)
+        .frame(maxWidth: .infinity, minHeight: 50)
+        .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(UPalette.cardLine) }
+    }
+
+    @ViewBuilder private var searchResultsView: some View {
+        HStack {
+            Group {
+                if searchResults.count == 1 { Text("u.notes.resultOne") }
+                else { Text("u.notes.results \(searchResults.count)") }
+            }
+            .font(.uDisplay(20)).foregroundStyle(UPalette.ink)
+            .accessibilityAddTraits(.isHeader)
+            Spacer()
+        }
+        if searchResults.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Image(systemName: "magnifyingglass").font(.title2).foregroundStyle(UPalette.goldLight).accessibilityHidden(true)
+                Text("u.notes.noResults").font(.subheadline).foregroundStyle(UPalette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        } else {
+            ForEach(searchResults) { note in
+                if editing == note.id { editor(note) } else { noteCard(note, showDay: true) }
             }
         }
     }
 
-    /// A note: tap it to change its words.
-    private func noteCard(_ note: UnrotStore.Note) -> some View {
+    /// A note: tap it to change its words. Search results also name their day.
+    private func noteCard(_ note: UnrotStore.Note, showDay: Bool = false) -> some View {
         Button {
             editText = note.text
-            withAnimation(.easeInOut(duration: 0.2)) { editing = note.id }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { editFocused = true }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { editing = note.id }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.3)) { editFocused = true }
         } label: {
             UCard(padding: 14) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: "“\(note.text)”").font(.uDisplay(.body)).foregroundStyle(UPalette.ink)
+                    Text(verbatim: lang("“\(note.text)”", de: "„\(note.text)“")).font(.uDisplay(.body)).foregroundStyle(UPalette.ink)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack {
-                        Text(note.at.formatted(date: .omitted, time: .shortened))
+                        Text(note.at.formatted(date: showDay ? .abbreviated : .omitted, time: .shortened))
                         Spacer()
                         Text("u.notes.edit").fontWeight(.semibold).foregroundStyle(UPalette.goldLight)
                     }
@@ -309,7 +378,7 @@ struct UnrotNotesSheet: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(UPressStyle())
         .accessibilityHint(Text("u.notes.editHint"))
     }
 
@@ -337,7 +406,7 @@ struct UnrotNotesSheet: View {
                 .font(.subheadline.weight(.bold)).foregroundStyle(UPalette.goldLight)
                 .disabled(editText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .frame(minHeight: 36)
+            .frame(minHeight: 44)
         }
     }
 
@@ -515,43 +584,89 @@ struct UnrotGivenBackInfo: View {
     }
 }
 
-/// Every tool in one place, as the old grid drew it: eight painted objects, four to a row.
+/// Every tool in one place, as the 25 Nov "More" sheet: Help now and Hard moment on top, then three
+/// labelled shelves of brass objects shown whole, each with a one-word name.
 /// Rules opens Protect, where the feeds' rule lives.
 struct UnrotMoreSheet: View {
+    /// Help now (the gold card); nil hides it.
+    var onHelpNow: (() -> Void)? = nil
     let onPick: (UnrotTool) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private static let shelves: [(String, [UnrotTool])] = [
+        (BVT.shelfKeepOut, [.rules, .lock]),
+        (BVT.shelfTime, [.breathe, .focus, .instead]),
+        (BVT.shelfGrow, [.notes, .checkIn, .lines]),
+    ]
+
     var body: some View {
-        USheet(title: "u.more.title") {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 2 : 4),
-                      spacing: 14) {
-                ForEach(UnrotTool.allCases) { tool in
-                    Button {
-                        dismiss()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { onPick(tool) }
-                    } label: {
-                        VStack(spacing: 7) {
-                            Image(tool.art).resizable().scaledToFit().frame(width: 40, height: 40)
-                                .shadow(color: .black.opacity(0.5), radius: 2, y: 3)
-                                .frame(maxWidth: .infinity, minHeight: 62)
-                                .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(UPalette.cardLine) }
-                                .accessibilityHidden(true)
-                            Text(tool.title).font(.caption.weight(.semibold)).foregroundStyle(UPalette.ink)
-                                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
-                        }
-                        .contentShape(Rectangle())
+        USheet(title: "u.tool.more") {
+            HStack(spacing: 10) {
+                if let onHelpNow {
+                    top(art: "obj_lifebuoy", title: "u.home.helpNow", gold: true) { onHelpNow() }
+                }
+                top(art: UnrotTool.hardMoment.art, title: UnrotTool.hardMoment.title, gold: false) { onPick(.hardMoment) }
+            }
+            ForEach(Self.shelves, id: \.0) { shelf in
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(verbatim: shelf.0.uppercased()).font(.caption.weight(.semibold)).tracking(1.4)
+                        .foregroundStyle(UPalette.dim)
+                        .accessibilityAddTraits(.isHeader)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 2 : 4),
+                              alignment: .leading, spacing: 12) {
+                        ForEach(shelf.1) { tool in object(tool) }
                     }
-                    .buttonStyle(UPressStyle())
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    private func go(_ work: @escaping () -> Void) {
+        dismiss()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+    }
+
+    private func top(art: String, title: LocalizedStringKey, gold: Bool, action: @escaping () -> Void) -> some View {
+        Button { go(action) } label: {
+            HStack(spacing: 10) {
+                Image(art).resizable().scaledToFit().frame(width: 38, height: 38)
+                    .shadow(color: .black.opacity(0.45), radius: 3, y: 2).accessibilityHidden(true)
+                Text(title).font(.headline).foregroundStyle(gold ? Color(red: 0.16, green: 0.11, blue: 0.03) : UPalette.ink)
+                    .lineLimit(2).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 72)
+            .background {
+                if gold {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous).fill(UPalette.goldFill)
+                } else {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous).fill(UPalette.card)
+                        .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(UPalette.cardLine) }
                 }
             }
         }
+        .buttonStyle(UPressStyle())
+    }
+
+    private func object(_ tool: UnrotTool) -> some View {
+        Button { go { onPick(tool) } } label: {
+            VStack(spacing: 6) {
+                S3Brass(tool.art, size: 58)
+                Text(tool.title).font(.caption.weight(.semibold)).foregroundStyle(UPalette.ink)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(UPressStyle())
     }
 }
 
 enum UnrotTool: String, CaseIterable, Identifiable {
-    case breathe, focus, notes, instead, checkIn, hardMoment, rules, lock
+    case breathe, focus, notes, instead, checkIn, hardMoment, rules, lock, lines
     var id: String { rawValue }
     var title: LocalizedStringKey {
         switch self {
@@ -563,6 +678,7 @@ enum UnrotTool: String, CaseIterable, Identifiable {
         case .hardMoment: return "u.tool.hard"
         case .rules: return "u.tool.rules"
         case .lock: return "u.tool.lock"
+        case .lines: return LocalizedStringKey(LinesT.title)
         }
     }
     var icon: String { Self.icons[self] ?? "circle" }
@@ -577,11 +693,12 @@ enum UnrotTool: String, CaseIterable, Identifiable {
         case .hardMoment: return "obj_heart"
         case .rules: return "obj_dial"
         case .lock: return "obj_lock"
+        case .lines: return "obj_book"
         }
     }
     private static let icons: [UnrotTool: String] = [.breathe: "wind", .focus: "scope", .notes: "book.closed",
         .instead: "lightbulb", .checkIn: "checkmark.circle", .hardMoment: "heart",
-        .rules: "slider.horizontal.3", .lock: "lock"]
+        .rules: "slider.horizontal.3", .lock: "lock", .lines: "book"]
 }
 
 /// Help and questions: short, honest answers about what Unrot can and cannot do on iPhone.
@@ -623,12 +740,22 @@ struct UnrotHelpSheet: View {
     }
 }
 
-/// Last week in one look: what came back, how the feed time moved, and the
-/// small things that held it. Opening it marks the week as seen.
+/// Last week in one look, as the 28 Nov Sunday review: the week as seven trees, three numbers
+/// (trees, time given back, notes), what helped (the lightest day and the check-in tiles), and one
+/// small plan for next week with a single gold "Keep this plan". Opening it marks the week as seen.
 struct UnrotWeekRecapSheet: View {
     let recap: WeeklyRecap
+    /// The forest, for the seven trees (nil shows none).
+    var forest: TreeRuns.Forest? = nil
+    /// Notes written in the week.
+    var notes = 0
+    /// The plan kept for next week; nil hides the plan.
+    var onPlan: ((Plan) -> Void)? = nil
     let onSeen: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var plan: Plan = .quiet
+
+    enum Plan: CaseIterable { case quiet, lock }
 
     private var range: String {
         guard let firstKey = recap.days.first, let lastKey = recap.days.last,
@@ -637,43 +764,106 @@ struct UnrotWeekRecapSheet: View {
         return (first..<last).formatted(.interval.month(.abbreviated).day())
     }
 
-    var body: some View {
-        USheet(title: "u.recap.title", subtitle: LocalizedStringKey(range), tall: true) {
-            VStack(spacing: 4) {
-                HStack(spacing: 10) {
-                    Text(verbatim: "❦").foregroundStyle(UPalette.gold).scaleEffect(x: -1)
-                    Text(verbatim: UnrotFormat.short(minutes: recap.stats.givenBack))
-                        .font(.uDisplay(44)).foregroundStyle(UPalette.ink).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(verbatim: "❦").foregroundStyle(UPalette.gold)
-                }
-                Text("u.recap.given").font(.caption.weight(.heavy)).tracking(1.2).textCase(.uppercase)
-                    .foregroundStyle(UPalette.goldLight)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .accessibilityElement(children: .combine)
+    /// The week's days: weekday letter and tree picture (nil before the first day or for today on).
+    private var week: [(letter: String, art: String?)] {
+        recap.days.map { key in
+            guard let date = UnrotFormat.date(fromKey: key) else { return ("", nil) }
+            let letter = String(date.formatted(.dateTime.weekday(.narrow)))
+            guard let forest, let tree = forest.trees.first(where: { $0.day == TreeRuns.dayNumber(date) }) else { return (letter, nil) }
+            return (letter, TreeRuns.treeArt(kind: tree.kind, stage: TreeRuns.lastStage, dry: tree.dry))
+        }
+    }
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                tile(recap.stats.average.map { UnrotFormat.short(minutes: $0) } ?? "—", "u.recap.average", change)
-                tile("\(recap.stats.underBefore)/\(recap.stats.measuredDays)", "u.recap.under", nil)
-                tile("\(recap.pauses)", "u.recap.pauses", nil)
-                tile("\(recap.checkIns)/7", "u.recap.checkins",
-                     mostly)
-            }
-            if let lightest = recap.stats.lightest, let date = UnrotFormat.date(fromKey: lightest.key) {
-                HStack {
-                    Image("obj_leaf").resizable().scaledToFit().frame(width: 24, height: 24).accessibilityHidden(true)
-                    let day = date.formatted(.dateTime.weekday(.wide))
-                    let minutes = UnrotFormat.short(minutes: lightest.minutes)
-                    Text("u.recap.lightest \(day) \(minutes)").font(.subheadline).foregroundStyle(UPalette.ink)
-                    Spacer()
+    var body: some View {
+        let days = week
+        let trees = days.filter { $0.art != nil && $0.art != "tree_dry" }.count
+        USheet(title: "u.recap.title", subtitle: LocalizedStringKey(range), tall: true) {
+            HStack(spacing: 2) {
+                ForEach(days.indices, id: \.self) { i in
+                    VStack(spacing: 4) {
+                        Group {
+                            if let art = days[i].art {
+                                Image(art).resizable().scaledToFit().shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+                            } else {
+                                Ellipse().fill(Color.white.opacity(0.08)).frame(width: 26, height: 7)
+                                    .frame(maxHeight: .infinity, alignment: .bottom)
+                            }
+                        }
+                        .frame(height: 46)
+                        Text(verbatim: days[i].letter).font(.caption2.weight(.semibold)).foregroundStyle(UPalette.dim)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(14)
-                .background(UPalette.leaf.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: BVT.weekTreesSpoken(trees)))
+
+            HStack(spacing: 8) {
+                number("\(trees)", BVT.weekTrees)
+                number(UnrotFormat.short(minutes: recap.stats.givenBack), BVT.weekGiven)
+                number("\(notes)", BVT.weekNotes)
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text(verbatim: BVT.weekHelped).font(.uDisplay(19, weight: .regular)).foregroundStyle(UPalette.ink)
+                if let lightest = recap.stats.lightest, let date = UnrotFormat.date(fromKey: lightest.key) {
+                    HStack(spacing: 10) {
+                        Image("obj_leaf").resizable().scaledToFit().frame(width: 24, height: 24).accessibilityHidden(true)
+                        let day = date.formatted(.dateTime.weekday(.wide))
+                        let minutes = UnrotFormat.short(minutes: lightest.minutes)
+                        Text("u.recap.lightest \(day) \(minutes)").font(.subheadline).foregroundStyle(UPalette.dim)
+                    }
+                }
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                    tile(recap.stats.average.map { UnrotFormat.short(minutes: $0) } ?? "—", "u.recap.average", change)
+                    tile("\(recap.stats.underBefore)/\(recap.stats.measuredDays)", "u.recap.under", nil)
+                    tile("\(recap.pauses)", "u.recap.pauses", nil)
+                    tile("\(recap.checkIns)/7", "u.recap.checkins", mostly)
+                }
+            }
+            .padding(16)
+            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(UPalette.cardLine) }
+
+            if onPlan != nil {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(verbatim: BVT.weekPlan).font(.uDisplay(19, weight: .regular)).foregroundStyle(UPalette.ink)
+                    ForEach(Plan.allCases, id: \.self) { p in
+                        Button { plan = p; UISelectionFeedbackGenerator().selectionChanged() } label: {
+                            HStack(spacing: 12) {
+                                Image(p == .quiet ? "obj_moon" : "obj_lock").resizable().scaledToFit()
+                                    .frame(width: 34, height: 34).shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+                                    .accessibilityHidden(true)
+                                Text(verbatim: p == .quiet ? BVT.weekPlanQuiet : BVT.weekPlanLock)
+                                    .font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.ink)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 14).padding(.vertical, 10)
+                            .background(Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .strokeBorder(plan == p ? UPalette.gold : UPalette.cardLine, lineWidth: plan == p ? 1.5 : 1)
+                            }
+                        }
+                        .buttonStyle(UPressStyle())
+                        .accessibilityAddTraits(plan == p ? .isSelected : [])
+                    }
+                }
+                .padding(16)
+                .background(UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(UPalette.cardLine) }
             }
             Text("u.recap.private").font(.caption).foregroundStyle(UPalette.dim)
                 .fixedSize(horizontal: false, vertical: true)
-            UGoldButton(title: "u.done", wide: true) { dismiss() }
+            if let onPlan {
+                UGoldButton(title: LocalizedStringKey(BVT.weekKeep), wide: true) {
+                    let chosen = plan
+                    dismiss()
+                    onPlan(chosen)
+                }
+            } else {
+                UGoldButton(title: "u.done", wide: true) { dismiss() }
+            }
         }
         .onAppear(perform: onSeen)
     }
@@ -691,16 +881,27 @@ struct UnrotWeekRecapSheet: View {
                      : Text("u.recap.up \(amount)").foregroundColor(UPalette.warn)
     }
 
-    private func tile(_ value: String, _ label: LocalizedStringKey, _ detail: Text?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: value).font(.uDisplay(26)).foregroundStyle(UPalette.ink).lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(.caption).foregroundStyle(UPalette.dim)
-            if let detail { detail.font(.caption.weight(.semibold)) }
+    private func number(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: value).font(.uDisplay(24, weight: .regular)).foregroundStyle(UPalette.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(verbatim: label).font(.caption).foregroundStyle(UPalette.dim)
         }
-        .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-        .padding(14)
-        .background(UPalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(UPalette.cardLine) }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(UPalette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(UPalette.cardLine) }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func tile(_ value: String, _ label: LocalizedStringKey, _ detail: Text?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: value).font(.uDisplay(19)).foregroundStyle(UPalette.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.caption2).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+            if let detail { detail.font(.caption2.weight(.semibold)) }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(10)
+        .background(Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -745,6 +946,11 @@ struct UnrotHelpNowSheet: View {
 
     var body: some View {
         USheet(title: "u.now.title", subtitle: "u.now.sub") {
+            // The one red thing in the app (owner, 14 Dec): the urge right now, same as Android.
+            USosButton {
+                dismiss()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { onBreathe() }
+            }
             VStack(spacing: 8) {
                 ForEach(ways, id: \.self) { w in row(w) }
             }
@@ -764,7 +970,7 @@ struct UnrotHelpNowSheet: View {
                     .padding(.vertical, 4)
                     .transition(.opacity)
             } else if way == .reason, let reason {
-                Text(verbatim: "“\(reason)”")
+                Text(verbatim: lang("“\(reason)”", de: "„\(reason)“"))
                     .font(.uDisplay(19, weight: .regular)).foregroundStyle(UPalette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(14)
@@ -777,7 +983,7 @@ struct UnrotHelpNowSheet: View {
                 VStack(alignment: .leading, spacing: 6) {
                     let when = (UnrotFormat.date(fromKey: note.day) ?? note.at).formatted(.dateTime.day().month(.abbreviated))
                     Text(verbatim: when).font(.caption.weight(.semibold)).foregroundStyle(UPalette.goldLight)
-                    Text(verbatim: "“\(note.text)”")
+                    Text(verbatim: lang("“\(note.text)”", de: "„\(note.text)“"))
                         .font(.uDisplay(19, weight: .regular)).foregroundStyle(UPalette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -795,10 +1001,20 @@ struct UnrotHelpNowSheet: View {
                 dismiss()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onHard() }
             } label: {
-                Text("u.td.hard").font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.dim)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                HStack(spacing: 12) {
+                    Image("obj_heart").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: lang("It already happened", de: "Es ist schon passiert"))
+                            .font(.body.weight(.semibold)).foregroundStyle(UPalette.ink)
+                        Text(verbatim: lang("Say what happened", de: "Sag, was passiert ist"))
+                            .font(.footnote).foregroundStyle(UPalette.dim)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 58)
+                .background(UPalette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(UPressStyle())
         }
     }
 
@@ -850,6 +1066,48 @@ struct UnrotHelpNowSheet: View {
     }
 }
 
+
+/// The red hard-moment button: a softly breathing red glow, the only red button in the app.
+struct USosButton: View {
+    let action: () -> Void
+    @State private var glow = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private static let red = Color(red: 0.90, green: 0.28, blue: 0.30)
+
+    var body: some View {
+        Button(action: {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            action()
+        }) {
+            HStack(spacing: 16) {
+                Image("obj_lifebuoy").resizable().scaledToFit().frame(width: 48, height: 48).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: lang("Hard moment", de: "Schwerer Moment"))
+                        .font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+                    Text(verbatim: lang("Ride out the urge now", de: "Den Drang jetzt überstehen"))
+                        .font(.subheadline).foregroundStyle(.white.opacity(0.88))
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: 88)
+            .background(LinearGradient(colors: [Color(red: 1, green: 0.48, blue: 0.44), Self.red, Color(red: 0.70, green: 0.15, blue: 0.17)],
+                                       startPoint: .top, endPoint: .bottom),
+                        in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1) }
+            .background {
+                RoundedRectangle(cornerRadius: 32, style: .continuous).fill(Self.red.opacity(glow ? 0.30 : 0.16))
+                    .padding(glow ? -14 : -6)
+            }
+        }
+        .buttonStyle(UPressStyle())
+        .padding(.vertical, 8)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { glow = true }
+        }
+    }
+}
 
 /// Leaving on purpose: hold for a moment while the ring fills, so a reflex tap
 /// does not end Focus. VoiceOver gets a plain button.
@@ -1270,13 +1528,451 @@ struct UnrotSafariSettingsDrawing: View {
 
 /// The link's words in the Safari sheet (English only while Arabic is parked).
 enum UnlureSafariLinkText {
-    static let limited = "Safari lets Unlure see only some websites. In Settings › Apps › Safari › Extensions › Unlure, set Other Websites to Allow."
+    static let limited = lang("Safari lets Unlure see only some websites. In Settings › Apps › Safari › Extensions › Unlure, set Other Websites to Allow.", de: "Safari lässt Unlure nur einige Websites sehen. Setze unter Einstellungen › Apps › Safari › Erweiterungen › Unlure „Andere Websites“ auf „Erlauben“.")
 
     /// "Linked with the app · checked in 3 min ago".
     static func linked(_ seen: Date, now: Date = Date()) -> String {
         let minutes = max(0, Int(now.timeIntervalSince(seen) / 60))
-        let when = minutes < 1 ? "just now" : minutes < 60 ? "\(minutes) min ago"
-            : minutes < 48 * 60 ? "\(minutes / 60) h ago" : "\(minutes / 1440) days ago"
-        return "Linked with the app · checked in \(when)"
+        let when = minutes < 1 ? lang("just now", de: "gerade eben") : minutes < 60 ? lang("\(minutes) min ago", de: "vor \(minutes) Min.")
+            : minutes < 48 * 60 ? lang("\(minutes / 60) h ago", de: "vor \(minutes / 60) Std.") : lang("\(minutes / 1440) days ago", de: "vor \(minutes / 1440) Tagen")
+        return lang("Linked with the app · checked in \(when)", de: "Mit der App verbunden · geprüft \(when)")
+    }
+}
+
+// MARK: - Unlure's rule editor
+
+/// Wording for Unlure's rule editor (8 Dec 2026). Plain constants, as Arabic is parked; German rides along.
+enum RE {
+    static let newRule = lang("A new rule", de: "Eine neue Regel")
+    static let yourRule = lang("Your rule", de: "Deine Regel")
+    static let should = lang("It should", de: "Sie soll")
+    static let forApps = lang("For", de: "Für")
+    static let noApps = lang("No apps chosen yet", de: "Noch keine Apps gewählt")
+    static let choose = lang("Choose apps", de: "Apps wählen")
+    static let change = lang("Change apps", de: "Apps ändern")
+    static let see = lang("You will see", de: "Du siehst")
+    static let save = lang("Save this rule", de: "Regel speichern")
+    static let remove = lang("Remove this rule", de: "Regel entfernen")
+    static let opens = lang("Opens a day", de: "Öffnen pro Tag")
+    static let each = lang("Minutes each", de: "Minuten je Öffnen")
+    static let aDay = lang("Minutes a day", de: "Minuten pro Tag")
+    static let days = lang("Days", de: "Tage")
+    static let from = lang("From", de: "Von")
+    static let to = lang("To", de: "Bis")
+    static let lateNight = lang("Late night", de: "Späte Nacht")
+    static let evening = lang("Evening", de: "Abend")
+    static let work = lang("Work", de: "Arbeit")
+    static func apps(_ n: Int) -> String {
+        n == 0 ? lang("the apps I choose", de: "die Apps, die ich wähle") : n == 1 ? lang("1 app", de: "1 App") : lang("my \(n) apps", de: "meine \(n) Apps")
+    }
+    static func name(_ mode: AppUsageConfiguration.Mode) -> String {
+        switch mode {
+        case .pause: return RT.waitFirst
+        case .dailyBudget: return RT.dailyLimit
+        case .always: return RT.alwaysClosed
+        case .quietHours: return RT.quietHours
+        }
+    }
+    /// The rule as one sentence; the parts in [brackets] can change and read in gold.
+    static func sentence(_ mode: AppUsageConfiguration.Mode, apps n: Int, opens: Int, minutes: Int, from: String, to: String) -> String {
+        let a = apps(n)
+        switch mode {
+        case .pause:
+            return opens == 1 ? lang("I open [\(a)] [once] a day, for [\(minutes) minutes].", de: "Ich öffne [\(a)] [einmal] am Tag, für [\(minutes) Minuten].")
+                : lang("I open [\(a)] [\(opens) times] a day, [\(minutes) minutes] each.", de: "Ich öffne [\(a)] [\(opens)-mal] am Tag, je [\(minutes) Minuten].")
+        case .dailyBudget: return lang("I give [\(a)] [\(minutes) minutes] a day.", de: "Ich gebe [\(a)] [\(minutes) Minuten] am Tag.")
+        case .always: return lang("I keep [\(a)] closed.", de: "Ich halte [\(a)] geschlossen.")
+        case .quietHours: return lang("I close [\(a)] from [\(from)] to [\(to)].", de: "Ich schließe [\(a)] von [\(from)] bis [\(to)].")
+        }
+    }
+    static func preview(_ mode: AppUsageConfiguration.Mode, minutes: Int) -> (String, String) {
+        switch mode {
+        case .pause: return (lang("A breath first", de: "Erst ein Atemzug"), lang("then \(minutes) minutes open", de: "dann \(minutes) Minuten offen"))
+        case .dailyBudget: return (lang("\(minutes) minutes, then closed", de: "\(minutes) Minuten, dann zu"), lang("open again tomorrow", de: "morgen wieder offen"))
+        case .always: return (lang("They stay closed", de: "Sie bleiben zu"), lang("until you change this rule", de: "bis du die Regel änderst"))
+        case .quietHours: return (lang("Closed in these hours", de: "In diesen Stunden zu"), lang("open the rest of the day", de: "sonst den ganzen Tag offen"))
+        }
+    }
+}
+
+/// Unlure's own rule editor (design/unlure-rules-2026-12-08): the rule as one sentence with what the
+/// person will see, then the kind, the apps and the numbers, all in view. It writes the same rule,
+/// through the same controller, as the shared editor in Hisn/AppsView.swift. The iPhone hides app
+/// names from us, so the sentence says "my 4 apps" and the apps show as Apple's own icons.
+struct UnrotRuleEditor: View {
+    @ObservedObject var protection: ProtectionController
+    @ObservedObject var usage: AppUsageController
+    /// The kind a new rule starts from; a saved rule wins.
+    var initialMode: AppUsageConfiguration.Mode?
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var selection = FamilyActivitySelection()
+    @State private var mode = AppUsageConfiguration.Mode.pause
+    @State private var minutes = PauseRule.defaultSessionMinutes
+    @State private var opens = PauseRule.defaultOpens
+    @State private var windowStart = AppUsageConfiguration.defaultWindowStart
+    @State private var windowEnd = AppUsageConfiguration.defaultWindowEnd
+    @State private var days = AppUsageConfiguration.allDays
+    @State private var selecting = false
+    @State private var confirmSave = false
+    @State private var confirmRemove = false
+    @State private var errorKey: String?
+    @State private var notificationsAllowed = true
+    @State private var askedForNotifications = false
+
+    private var locked: Bool { protection.rulesLocked }
+    private var storageHealthy: Bool { protection.commitmentStorageHealthy }
+    private var frozen: Bool { locked || !storageHealthy }
+    private var saved: Bool { usage.configuration != nil }
+    private var chosenCount: Int { selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count }
+    private var windowValid: Bool {
+        mode != .quietHours || (AppUsageConfiguration.isValidWindow(start: windowStart, end: windowEnd) && AppUsageConfiguration.isValidDays(days))
+    }
+    private var canSave: Bool { !frozen && usage.authorized && chosenCount > 0 && windowValid }
+    private let modes: [AppUsageConfiguration.Mode] = [.pause, .dailyBudget, .always, .quietHours]
+    private func art(_ mode: AppUsageConfiguration.Mode) -> String {
+        switch mode { case .pause: return "obj_pause"; case .dailyBudget: return "obj_hourglass"; case .always: return "obj_lock"; case .quietHours: return "obj_moon" }
+    }
+    /// iOS 26.5 can open Unlure from the shield itself; before that the shield posts a notification.
+    private var handoffNeedsNotifications: Bool {
+        if #available(iOS 26.5, *) { return false }
+        return true
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 10) {
+                    hero
+                    label(RE.should)
+                    kinds
+                    label(RE.forApps)
+                    appsCard
+                    numbers
+                    Group {
+                        Text("apps.scopeShort")
+                        Text("apps.editor.scope")
+                    }
+                    .font(.caption).foregroundStyle(UPalette.dim).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4).padding(.top, 4)
+                }
+                .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 16)
+                .frame(maxWidth: sizeClass == .regular ? 560 : .infinity)
+                .frame(maxWidth: .infinity)
+            }
+            saveArea
+        }
+        .background(Color(red: 0.039, green: 0.039, blue: 0.043).ignoresSafeArea())
+        .navigationTitle(Text(verbatim: saved ? RE.yourRule : RE.newRule))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("cancel") { dismiss() }.tint(UPalette.goldLight) } }
+        .familyActivityPicker(isPresented: $selecting, selection: $selection)
+        .alert("apps.consent", isPresented: $confirmSave) {
+            Button("apps.apply") { save() }
+            Button("cancel", role: .cancel) { }
+        } message: {
+            Text(mode == .quietHours ? "apps.windowConsent" : "apps.consentBody")
+        }
+        .alert("apps.remove.confirm", isPresented: $confirmRemove) {
+            Button("apps.remove", role: .destructive) { remove() }
+            Button("cancel", role: .cancel) { }
+        } message: {
+            Text("apps.remove.body")
+        }
+        .onAppear { load() }
+        .task { if handoffNeedsNotifications { await loadNotificationState() } }
+    }
+
+    // MARK: Pieces
+
+    private func label(_ text: String) -> some View {
+        Text(verbatim: text).font(.caption.weight(.medium)).textCase(.uppercase).tracking(1.6).foregroundStyle(UPalette.dim)
+            .padding(.horizontal, 4).padding(.top, 8)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// The sentence, gold where it can change, and under it what the person will see.
+    private var hero: some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        let well = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let words = RE.preview(mode, minutes: minutes)
+        return VStack(alignment: .leading, spacing: 14) {
+            Text(Self.goldWords(RE.sentence(mode, apps: chosenCount, opens: opens, minutes: minutes,
+                                             from: RuleSummary.time(windowStart), to: RuleSummary.time(windowEnd))))
+                .font(.uDisplay(26, weight: .regular)).foregroundStyle(UPalette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 12) {
+                Image(art(mode)).resizable().scaledToFit().frame(width: 56, height: 56)
+                    .shadow(color: .black.opacity(0.5), radius: 3, y: 5).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: RE.see).font(.caption2.weight(.medium)).textCase(.uppercase).tracking(1.4).foregroundStyle(UPalette.dim)
+                    Text(verbatim: words.0).font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.ink)
+                    Text(verbatim: words.1).font(.footnote).foregroundStyle(UPalette.dim)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 10)
+            .background(Color(red: 0.047, green: 0.047, blue: 0.051), in: well)
+            .overlay { well.strokeBorder(Color.white.opacity(0.08)) }
+            .accessibilityElement(children: .combine)
+        }
+        .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 14)
+        .background(LinearGradient(colors: [UPalette.gold.opacity(0.15), UPalette.gold.opacity(0)], startPoint: .top, endPoint: .center), in: shape)
+        .background(UPalette.card, in: shape)
+        .overlay { shape.strokeBorder(UPalette.gold.opacity(0.34)) }
+    }
+
+    /// A sentence whose [bracketed] words are gold and underlined.
+    static func goldWords(_ sentence: String) -> AttributedString {
+        var out = AttributedString()
+        var gold = false
+        var run = ""
+        func flush() {
+            guard !run.isEmpty else { return }
+            var piece = AttributedString(run)
+            if gold { piece.foregroundColor = UPalette.goldLight; piece.underlineStyle = .single }
+            out += piece
+            run = ""
+        }
+        for c in sentence {
+            if c == "[" { flush(); gold = true } else if c == "]" { flush(); gold = false } else { run.append(c) }
+        }
+        flush()
+        return out
+    }
+
+    /// The four things this iPhone really does to the chosen apps.
+    private var kinds: some View {
+        VStack(spacing: 8) {
+            ForEach([Array(modes.prefix(2)), Array(modes.suffix(2))], id: \.self) { pair in
+                HStack(spacing: 8) {
+                    ForEach(pair, id: \.self) { option in
+                        chip(RE.name(option), on: mode == option, art: art(option)) {
+                            mode = option
+                            if option == .pause { minutes = min(max(minutes, PauseRule.sessionRange.lowerBound), PauseRule.sessionRange.upperBound) }
+                            if option == .dailyBudget { minutes = min(240, max(15, (minutes + 7) / 15 * 15)) }
+                        }
+                    }
+                }
+            }
+        }
+        .disabled(frozen)
+    }
+
+    private func chip(_ title: String, on: Bool, art: String? = nil, action: @escaping () -> Void) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        return Button(action: action) {
+            HStack(spacing: 7) {
+                if let art { Image(art).resizable().scaledToFit().frame(width: 24, height: 24).accessibilityHidden(true) }
+                Text(verbatim: title).font(.subheadline.weight(.semibold)).foregroundStyle(on ? UPalette.goldLight : UPalette.ink)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(on ? UPalette.gold.opacity(0.11) : UPalette.card, in: shape)
+            .overlay { shape.strokeBorder(on ? UPalette.gold.opacity(0.75) : UPalette.cardLine) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(UPressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The chosen apps as Apple's own icons, and the way to choose them.
+    private var appsCard: some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        return Button { selecting = true } label: {
+            HStack(spacing: 10) {
+                if chosenCount == 0 {
+                    Image("obj_mobile").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                    Text(verbatim: RE.noApps).font(.subheadline).foregroundStyle(UPalette.dim)
+                } else {
+                    HStack(spacing: -6) {
+                        ForEach(Array(selection.applicationTokens.prefix(5)), id: \.self) { token in
+                            Label(token).labelStyle(.iconOnly).frame(width: 30, height: 30)
+                        }
+                    }
+                    Text(verbatim: RE.apps(chosenCount)).font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.ink).lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                Text(verbatim: chosenCount == 0 ? RE.choose : RE.change).font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(UPalette.card, in: shape)
+            .overlay { shape.strokeBorder(chosenCount == 0 ? UPalette.gold.opacity(0.45) : UPalette.cardLine) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(UPressStyle())
+        .disabled(frozen)
+    }
+
+    @ViewBuilder private var numbers: some View {
+        switch mode {
+        case .pause:
+            label(RE.opens)
+            stones([1, 2, 3, 5, 10], value: opens) { opens = $0 }
+            label(RE.each)
+            stones([1, 5, 10, 15, 30], value: minutes) { minutes = $0 }
+            if handoffNeedsNotifications && !notificationsAllowed {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("apps.pause.notify.body").font(.caption).foregroundStyle(Color(red: 0.94, green: 0.69, blue: 0.56))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button { Task { await askForNotifications() } } label: {
+                        Text(askedForNotifications ? "apps.pause.notify.settings" : "apps.pause.notify.allow")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(UPalette.goldLight)
+                            .padding(.horizontal, 14).frame(minHeight: 44)
+                            .overlay { Capsule().strokeBorder(UPalette.gold.opacity(0.55)) }
+                    }
+                    .buttonStyle(UPressStyle())
+                }
+                .padding(.top, 4)
+            }
+        case .dailyBudget:
+            label(RE.aDay)
+            stones([15, 30, 45, 60, 90], value: minutes) { minutes = $0 }
+            stones([120, 150, 180, 240], value: minutes) { minutes = $0 }
+        case .quietHours:
+            label(RE.days)
+            HStack(spacing: 6) {
+                ForEach(0..<7, id: \.self) { index in
+                    let on = days & (1 << index) != 0
+                    Button { days ^= (1 << index) } label: {
+                        Text(verbatim: weekdayParts(short: true)[index]).font(.footnote.weight(.bold))
+                            .foregroundStyle(on ? UPalette.onGold : UPalette.ink)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(on ? AnyShapeStyle(UPalette.goldFill) : AnyShapeStyle(UPalette.card), in: Circle())
+                    }
+                    .buttonStyle(UPressStyle())
+                    .accessibilityLabel(Text(verbatim: weekdayParts(short: false)[index]))
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            if !AppUsageConfiguration.isValidDays(days) {
+                Text("apps.days.none").font(.caption).foregroundStyle(Color(red: 0.94, green: 0.69, blue: 0.56))
+            }
+            HStack(spacing: 8) {
+                chip(RE.lateNight, on: windowStart == 22 * 60 && windowEnd == 7 * 60) { windowStart = 22 * 60; windowEnd = 7 * 60 }
+                chip(RE.evening, on: windowStart == 20 * 60 && windowEnd == 23 * 60) { windowStart = 20 * 60; windowEnd = 23 * 60 }
+                chip(RE.work, on: windowStart == 9 * 60 && windowEnd == 17 * 60) { windowStart = 9 * 60; windowEnd = 17 * 60 }
+            }
+            .padding(.top, 4)
+            VStack(spacing: 0) {
+                DatePicker(selection: timeBinding($windowStart), displayedComponents: .hourAndMinute) {
+                    Text(verbatim: RE.from).font(.subheadline.weight(.medium)).foregroundStyle(UPalette.ink)
+                }
+                .padding(.horizontal, 14).frame(minHeight: 52)
+                Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1)
+                DatePicker(selection: timeBinding($windowEnd), displayedComponents: .hourAndMinute) {
+                    Text(verbatim: RE.to).font(.subheadline.weight(.medium)).foregroundStyle(UPalette.ink)
+                }
+                .padding(.horizontal, 14).frame(minHeight: 52)
+            }
+            .tint(UPalette.gold)
+            .background(UPalette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(UPalette.cardLine) }
+            if !AppUsageConfiguration.isValidWindow(start: windowStart, end: windowEnd) {
+                Text("apps.windowInvalid").font(.caption).foregroundStyle(Color(red: 0.94, green: 0.69, blue: 0.56))
+            }
+        case .always:
+            EmptyView()
+        }
+    }
+
+    /// A row of number stones; the chosen one is gold. A saved number that is not on a stone still shows in the sentence.
+    private func stones(_ values: [Int], value: Int, set: @escaping (Int) -> Void) -> some View {
+        HStack(spacing: 8) {
+            ForEach(values, id: \.self) { v in chip("\(v)", on: value == v) { set(v) } }
+        }
+        .disabled(frozen)
+    }
+
+    private var saveArea: some View {
+        VStack(spacing: 8) {
+            if locked { Text("apps.locked").font(.footnote).foregroundStyle(UPalette.dim) }
+            if !usage.authorized {
+                Text("apps.authorization").font(.footnote).foregroundStyle(UPalette.dim)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+            if let errorKey { Text(LocalizedStringKey(errorKey)).font(.footnote).foregroundStyle(Color(red: 0.94, green: 0.69, blue: 0.56)) }
+            UGoldButtonV(title: RE.save) { confirmSave = true }
+                .disabled(!canSave).opacity(canSave ? 1 : 0.4)
+            if saved {
+                Button { confirmRemove = true } label: {
+                    Text(verbatim: RE.remove).font(.subheadline.weight(.semibold)).foregroundStyle(UPalette.dim).frame(minHeight: 44)
+                }
+                .disabled(frozen)
+            }
+        }
+        .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 8)
+    }
+
+    // MARK: Wiring (as the shared editor)
+
+    private func load() {
+        usage.refresh(trustedNow: protection.trustedNow)
+        if let saved = usage.configuration {
+            selection = saved.selection
+            mode = saved.mode
+            minutes = saved.minutes
+            opens = saved.opens
+            windowStart = saved.windowStart
+            windowEnd = saved.windowEnd
+            days = saved.days
+        } else {
+            mode = initialMode ?? .pause
+            minutes = mode == .dailyBudget ? 30 : PauseRule.defaultSessionMinutes
+            opens = PauseRule.defaultOpens
+        }
+    }
+
+    private func save() {
+        let config = AppUsageConfiguration(selection: selection, mode: mode, minutes: minutes, windowStart: windowStart,
+                                           windowEnd: windowEnd, opens: opens, days: days)
+        usage.apply(config, rulesLocked: locked, storageHealthy: storageHealthy, trustedNow: protection.trustedNow)
+        if let applyError = usage.errorKey { errorKey = applyError } else { dismiss() }
+    }
+
+    private func remove() {
+        usage.clear(rulesLocked: locked, storageHealthy: storageHealthy)
+        if usage.errorKey == nil { dismiss() }
+    }
+
+    private func loadNotificationState() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationsAllowed = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+    }
+
+    private func askForNotifications() async {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        askedForNotifications = true
+        if settings.authorizationStatus == .denied {
+            if let url = URL(string: UIApplication.openSettingsURLString) { await UIApplication.shared.open(url) }
+            return
+        }
+        notificationsAllowed = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+    }
+
+    /// Monday-first initials and names for the current language.
+    private func weekdayParts(short: Bool) -> [String] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        let symbols = short ? calendar.veryShortWeekdaySymbols : calendar.standaloneWeekdaySymbols
+        return (1...7).map { iso in symbols[iso % 7] }
+    }
+
+    private func timeBinding(_ minutes: Binding<Int>) -> Binding<Date> {
+        Binding(
+            get: { Calendar.current.date(bySettingHour: minutes.wrappedValue / 60, minute: minutes.wrappedValue % 60, second: 0, of: Date()) ?? Date() },
+            set: { date in
+                let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                minutes.wrappedValue = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+            }
+        )
     }
 }
