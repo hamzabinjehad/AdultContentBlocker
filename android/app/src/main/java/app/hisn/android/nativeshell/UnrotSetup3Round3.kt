@@ -15,6 +15,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -148,7 +150,7 @@ internal fun Modifier.s3PickBurst(on: Boolean, enabled: Boolean = true, fromEnd:
 
 /** The one strip over every question: "Question 3 of 7" and a dot for each, so the questions read as one thing. */
 @Composable
-internal fun S3QuestionCount(n: Int, of: Int = 7) {
+internal fun S3QuestionCount(n: Int, of: Int = 5) {
     val spoken = stringResource(R.string.s3_q_count, n, of)
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp).clearAndSetSemantics { contentDescription = spoken },
@@ -264,6 +266,9 @@ internal fun ColumnScope.S3Note(note: String, onNote: (String) -> Unit, quietSta
         S3Title(stringResource(R.string.s3_note_title), stringResource(R.string.s3_note_title_em), Modifier.padding(top = 12.dp))
         S3Sub(if (quietStart >= 0) stringResource(R.string.s3_note_sub, s3Clock(quietStart), app) else stringResource(R.string.s3_note_sub_app, app), Modifier.padding(top = 6.dp))
         val label = stringResource(R.string.s3_note_words)
+        // The keyboard is up as the page lands (owner, 10 Dec): writing the note is the point of this page.
+        val noteFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { noteFocus.requestFocus() }
         // The note in large serif, in a gold-edged box (prototype).
         Column(Modifier.fillMaxWidth().padding(top = 16.dp).s3Lit(20.dp, selected = true).padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             S3Label(label)
@@ -275,7 +280,7 @@ internal fun ColumnScope.S3Note(note: String, onNote: (String) -> Unit, quietSta
                 cursorBrush = SolidColor(S3Gold),
                 minLines = 2, maxLines = 3,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }
+                modifier = Modifier.fillMaxWidth().focusRequester(noteFocus).semantics { contentDescription = label }
             )
         }
         // The ideas run edge to edge in one row that scrolls sideways.
@@ -373,7 +378,7 @@ internal fun ColumnScope.S3Pledge(name: String, lines: List<String>, planted: Bo
     val signed = stringResource(R.string.s3_pledge_signed)
     // The jar in its ring is the page (prototype): as wide as the page allows, up to 300 dp; smaller on short phones.
     val conf = androidx.compose.ui.platform.LocalConfiguration.current
-    val ring = minOf(conf.screenWidthDp * .76f, (conf.screenHeightDp - 400) * .85f, 300f).coerceAtLeast(200f).dp
+    val ring = minOf(conf.screenWidthDp * .76f, (conf.screenHeightDp - 400) * .85f, 320f).coerceAtLeast(200f).dp
     fun finish() {
         if (planted) return
         haptics.celebrate()
@@ -503,7 +508,7 @@ internal fun ColumnScope.S3Unlured(name: String, onDone: () -> Unit) {
                 append(if (name.isBlank()) stringResource(R.string.s3_unlured_post) else stringResource(R.string.s3_unlured_post_name, name.trim()))
             },
             style = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 50.sp, lineHeight = 56.sp, fontWeight = FontWeight.Normal, color = S3Ink, textAlign = TextAlign.Center),
-            maxLines = 1, softWrap = false,
+            maxLines = 1, softWrap = true,
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 30.sp, maxFontSize = 50.sp, stepSize = 1.sp),
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp).semantics { contentDescription = spoken; heading() }
         )

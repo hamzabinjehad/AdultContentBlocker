@@ -1519,7 +1519,7 @@
     <string name="block_quiet_body_generic">يُفتح هذا التطبيق مجددًا عند انتهاء ساعات الهدوء. المكالمات والرسائل والخرائط والمنبّه تعمل.</string>
     <string name="block_app_title">%1$s محجوب.</string>
     <string name="block_app_title_generic">هذا التطبيق محجوب.</string>
-    <string name="block_app_body">أنت اخترت حجبه. يمكنك تغيير ذلك من تبويب الدرع.</string>
+    <string name="block_app_body">أنت اخترت حجبه. يمكنك تغيير ذلك من تبويب الحماية.</string>
     <string name="block_page_title">أُغلقت هذه الصفحة.</string>
     <string name="block_your_note">منك، في وقت سابق</string>
     <string name="block_back">العودة إلى يومي</string>
@@ -1952,6 +1952,7 @@
     <string name="rules_words_count">القائمة المدمجة + %1$d من كلماتك</string>
     <string name="rules_scan_all">افحص كل تطبيق</string>
     <string name="rules_scan_all_on">تُقرأ الكلمات والصور في كل تطبيق</string>
+    <string name="rules_scan_all_adult">يعمل دائمًا ما دام حجب الزنا مفعّلًا</string>
     <string name="rules_scan_all_off">التطبيقات التي اخترتها فقط (%1$d)</string>
     <string name="rules_browser_only">المتصفحات التي يتحكم بها حصن فقط</string>
     <string name="rules_browser_only_on">المتصفحات الأخرى محجوبة</string>
@@ -2289,7 +2290,7 @@
     <string name="wins_heavier">فترة أثقل من قبل. لا شيء يُصفَّر: كل يوم أخف من الآن يُحتسب.</string>
     <string name="wins_given_empty">أول يوم تقضي فيه أقل من %1$s يملأ أول مربع.</string>
     <string name="wins_kept_title">ما أُبعد هذا الأسبوع</string>
-    <string name="wins_kept_off">فلتر المحتوى الإباحي متوقف. شغّله من الدرع لإبعاد المواقع الإباحية.</string>
+    <string name="wins_kept_off">فلتر المحتوى الإباحي متوقف. شغّله من الحماية لإبعاد المواقع الإباحية.</string>
     <string name="wins_kept_none">فلتر المحتوى الإباحي يعمل. لم يحتج شيء إلى الإغلاق هذا الأسبوع.</string>
     <string name="wins_kept_private">على هذا الهاتف فقط. لا يظهر أبدًا في بطاقة مشاركة.</string>
     <plurals name="wins_kept_adult"><item quantity="zero">صفحة إباحية أُغلقت</item><item quantity="one">صفحة إباحية أُغلقت</item><item quantity="two">صفحتان إباحيتان أُغلقتا</item><item quantity="few">صفحات إباحية أُغلقت</item><item quantity="many">صفحة إباحية أُغلقت</item><item quantity="other">صفحة إباحية أُغلقت</item></plurals>
@@ -2853,7 +2854,7 @@
     <string name="obg_pledge_planted">زُرعت بذرتك.</string>
     <string name="home_glass_title">أبقِ الزجاج مغلقًا</string>
     <string name="home_glass_count">%1$d من %2$d</string>
-    <string name="home_glass_body">كل لوح يُبقي شيئًا خارجًا. غيّر أيًّا منها هنا أو في الدرع.</string>
+    <string name="home_glass_body">كل لوح يُبقي شيئًا خارجًا. غيّر أيًّا منها هنا أو في الحماية.</string>
     <string name="obg_wave_eyebrow">ما يساعد</string>
     <string name="obg_wave_title">الرغبة موجة.</string>
     <string name="obg_wave_title_mark">موجة</string>
@@ -2917,14 +2918,14 @@
     <string name="glass_channel">زجاجك</string>
     <string name="glass_notice_title">انشرخ زجاجك</string>
     <string name="glass_notice_body">أكمل وقفة تنفّس واحدة خلال %1$s لتختمه بالذهب.</string>
-    <string name="plus_title">أنلور بلس</string>
+    <string name="plus_title">أنلور أنلميتد</string>
     <string name="plus_lede">لكل القواعد التي تحتاجها. الحماية لك من الأصل.</string>
-    <string name="plus_owned">بلس مفعّل. شكرًا لك.</string>
-    <string name="plus_with">مع بلس</string>
+    <string name="plus_owned">أنلميتد مفعّل. كل الميزات لك.</string>
+    <string name="plus_with">ضمن أنلميتد</string>
     <string name="plus_rules">قواعد للتطبيقات بقدر ما تحتاج</string>
-    <string name="plus_rules_sub">المجاني يحفظ 3 قواعد انتظار أو حدود</string>
+    <string name="plus_rules_sub">فترات انتظار وحدود وساعات هدوء</string>
     <string name="plus_support">تطبيق بلا إعلانات</string>
-    <string name="plus_support_sub">لا شيء يُباع ولا شيء يغادر هاتفك. بلس هو ما يموّل ذلك</string>
+    <string name="plus_support_sub">لا شيء يُباع ولا شيء يغادر هاتفك. أنلميتد هو ما يموّل ذلك</string>
     <string name="plus_free">مجاني دائمًا</string>
     <string name="plus_free_block">حجب المحتوى الإباحي، كله</string>
     <string name="plus_free_breathe">التنفّس، ساعدني الآن، وغابتك</string>
@@ -2937,13 +2938,15 @@
     <string name="plus_lifetime">مرة واحدة</string>
     <string name="plus_trial_days">%1$d أيام مجانًا</string>
     <string name="plus_start_trial">جرّب %1$d أيام مجانًا</string>
-    <string name="plus_start">ابدأ بلس</string>
+    <string name="plus_start">ابدأ أنلميتد</string>
     <string name="plus_restore">استعادة المشتريات</string>
-    <string name="plus_note">ألغِ في أي وقت من متجر جوجل. حظر تطبيق مجاني دائمًا.</string>
+    <string name="plus_manage">إدارة الاشتراك</string>
+    <string name="plus_note">يمكنك الإدارة أو الإلغاء في المتجر الذي اشتركت منه.</string>
+    <string name="plus_gift_note">ينتهي شهرك المجاني من تلقاء نفسه. لا يوجد ما تلغيه.</string>
     <string name="plus_row_sub">كل القواعد التي تحتاجها</string>
-    <string name="plus_row_owned">بلس مفعّل</string>
+    <string name="plus_row_owned">أنلميتد مفعّل</string>
     <string name="plus_rules_limit">المجاني يحفظ %1$d قواعد انتظار أو حدود. حظر تطبيق مجاني دائمًا.</string>
-    <string name="plus_unlock">افتح مع بلس</string>
+    <string name="plus_unlock">افتح مع أنلميتد</string>
     <string name="tab_rules">القواعد</string>
     <string name="shield_panes_count">%1$d / %2$d</string>
     <string name="pane_see_apps">رؤية التطبيق المفتوح</string>
@@ -2952,4 +2955,29 @@
     <!-- Unlure's streak fire widget: named from XML, so it has an Arabic twin. -->
     <string name="uf_widget_name">شعلة الأيام</string>
     <string name="uf_widget_desc">شعلتك وعدد أيامها</string>
+    <string name="ln_widget_name">من كتاب</string>
+    <string name="ln_widget_desc">اقتباس من كتاب كل يوم</string>
+    <string name="urge_wave_left">الرغبة تخفت. %1$d ث</string>
+    <string name="urge_wave_done">مرّت. وما زلت هنا.</string>
+    <string name="mac_lock_title">مقفل من جهاز الماك</string>
+    <string name="mac_lock_body">لا يمكن إيقاف Unlure أو حذفه إلا بإجابة من جهاز الماك الذي قفل هذا الهاتف.</string>
+    <string name="mac_lock_paired">الماك: %1$s · المفتاح %2$s</string>
+    <string name="mac_lock_step_request">١. على الماك افتح Unlure ← اقفل هاتفك ← فتح القفل، واكتب هذا الرمز:</string>
+    <string name="mac_lock_step_answer">٢. بعد انتهاء الانتظار اكتب إجابة الماك هنا:</string>
+    <string name="mac_lock_answer_hint">الإجابة من الماك</string>
+    <string name="mac_lock_unlock">فتح القفل</string>
+    <string name="mac_lock_wrong">هذه الإجابة لا تطابق الرمز. تحقق منها على الماك.</string>
+    <string name="mac_lock_wait">محاولات كثيرة. حاول بعد %1$d دقيقة.</string>
+    <string name="mac_lock_done">فُتح القفل. يمكن الآن إيقاف Unlure أو حذفه.</string>
+    <string name="mac_lock_failed">فُتح القفل، لكن أندرويد لم يحرر كل شيء (%1$s). افتح هذه الصفحة مرة أخرى.</string>
+    <string name="mac_lock_none">هذا الهاتف غير مقفل من ماك.</string>
+    <string name="mac_lock_refused">الماك يحمل هذا القفل. افتحه بإجابة من الماك.</string>
+    <string name="mac_lock_lost_title">فقدت الماك؟</string>
+    <string name="mac_lock_lost_body">اكتب رمز الاسترداد الذي أظهره الماك عند قفل هذا الهاتف. لا يفتح القفل فورًا: يبدأ الهاتف نفس مدة الانتظار، ثم يسمح لك بالفتح.</string>
+    <string name="mac_lock_recovery_hint">رمز الاسترداد</string>
+    <string name="mac_lock_recovery_start">ابدأ الانتظار</string>
+    <string name="mac_lock_recovery_wrong">رمز الاسترداد هذا لا يطابق هذا الهاتف.</string>
+    <string name="mac_lock_recovery_waiting">بدأ الاسترداد. يمكنك فتح القفل في %1$s.</string>
+    <string name="mac_lock_recovery_ready">انتهى الانتظار. افتح القفل خلال يومين، وإلا يبدأ الاسترداد من جديد.</string>
+    <string name="mac_lock_recovery_stop">أوقف الاسترداد</string>
 </resources>

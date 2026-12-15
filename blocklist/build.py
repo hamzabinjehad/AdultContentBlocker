@@ -835,11 +835,16 @@ def main() -> int:
     print(f"Keyword rules: {n_keyword_rules} "
           f"(ids {n_rules + 1}–{n_rules + n_keyword_rules})", file=sys.stderr)
 
+    # Adult-purpose apps found after a release (Android AdultApps). Copied as
+    # written: the app parses it and refuses junk lines and protected apps.
+    (out / "adult_apps.txt").write_bytes(
+        (Path(__file__).parent / "adult_apps.txt").read_bytes())
+
     artifacts = {}
     for name in ("domains.txt", "domains_core.txt", "domains.packed",
                  "domains.packed.deflate",
                  "dnr_block_rules.json", "dnr_keyword_rules.json",
-                 "domains.index", "terms.json"):
+                 "domains.index", "terms.json", "adult_apps.txt"):
         p = out / name
         artifacts[name] = {"sha256": sha256_file(p), "bytes": p.stat().st_size}
 

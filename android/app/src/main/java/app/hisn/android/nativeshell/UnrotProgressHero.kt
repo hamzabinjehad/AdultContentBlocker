@@ -122,7 +122,7 @@ internal fun UnrotMedalWall(day: Int) {
     ) {
         val locale = appLocale()
         val since = remember(day, locale) {
-            LocalDate.now().minusDays((day - 1).toLong()).format(DateTimeFormatter.ofPattern("d MMM", locale))
+            LocalDate.now().minusDays((day - 1).toLong()).format(DateTimeFormatter.ofPattern(datePattern("d MMM"), locale))
         }
         Column(Modifier.padding(horizontal = 4.dp)) {
             Text(stringResource(R.string.progress_medals_title, earned, MEDAL_DAYS.size), style = MaterialTheme.typography.titleMedium,

@@ -33,6 +33,8 @@
         <intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="http" /></intent>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.APP_BROWSER" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="video/*" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="content" android:mimeType="video/*" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="file" android:mimeType="video/*" /></intent>
         <intent><action android:name="android.service.autofill.AutofillService" /></intent>
         <intent><action android:name="android.service.credentials.CredentialProviderService" /></intent>
         <intent><action android:name="android.intent.action.SET_TIMER" /></intent>
@@ -92,6 +94,11 @@
             android:launchMode="singleTop"
             android:label="@string/guardian_pair_title" android:windowSoftInputMode="adjustResize" />
         <!-- Direct builds: the page shown after the guard leaves a removal, disable or install screen. -->
+        <!-- "Locked by your Mac": the answer screen, and the adb-only door the Mac locks through. -->
+        <activity android:name=".MacUnlockActivity" android:exported="false"
+            android:label="@string/mac_lock_title" />
+        <provider android:name=".MacLockProvider" android:authorities="${applicationId}.maclock"
+            android:exported="true" />
         <activity android:name=".ShieldActivity" android:exported="false" android:excludeFromRecents="true"
             android:launchMode="singleTop" />
         <receiver android:name=".CommitmentAdminReceiver" android:exported="true"

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unlure Plus paywalls, their A/B arms and the gift (design/unlure-paywall-2026-12-06, BUILD.md).
+     Unlure only and English only for now (owner, 26 Nov); the Islamic edition never shows these. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Plans -->
+    <string name="pw_yearly">Jährlich</string>
+    <string name="pw_monthly">Monatlich</string>
+    <string name="pw_weekly">Wöchentlich</string>
+    <string name="pw_once">Einmalig</string>
+    <string name="pw_per_year">pro Jahr</string>
+    <string name="pw_per_month">pro Monat</string>
+    <string name="pw_per_week">pro Woche</string>
+    <string name="pw_per_once">einmalig</string>
+    <string name="pw_a_month">%1$s pro Monat</string>
+    <string name="pw_a_week">%1$s pro Woche</string>
+    <string name="pw_a_week_save">%1$s pro Woche · %2$d %% sparen</string>
+    <string name="pw_save_month">%1$d %% sparen · %2$s pro Monat</string>
+    <string name="pw_days_free">%1$d Tage testen</string>
+    <string name="pw_days_free_badge">%1$d TAGE GRATIS</string>
+    <string name="pw_week_free">Erste Woche zum Testen</string>
+    <string name="pw_week_free_badge">1. WOCHE GRATIS</string>
+    <string name="pw_month_free">1 Monat zum Testen</string>
+    <string name="pw_month_free_badge">1 MONAT GRATIS</string>
+    <string name="pw_once_sub">Für immer deins, ohne Verlängerung</string>
+    <string name="pw_stop_any_month">Monatlich kündbar</string>
+    <!-- Terms under the button -->
+    <string name="pw_terms_trial">%1$s Testzeitraum, danach %2$s. Verlängert sich automatisch, bis du in deinem Google Play-Konto kündigst.</string>
+    <string name="pw_terms_now">%1$s, ab heute. Verlängert sich automatisch, bis du in deinem Google Play-Konto kündigst.</string>
+    <string name="pw_terms_once">%1$s einmalig. Keine Verlängerung.</string>
+    <string name="pw_n_days">%1$d Tage</string>
+    <string name="pw_first_week">Erste Woche</string>
+    <string name="pw_price_year">%1$s pro Jahr</string>
+    <string name="pw_price_month">%1$s pro Monat</string>
+    <string name="pw_price_week">%1$s pro Woche</string>
+    <!-- Shared pieces -->
+    <string name="pw_close">Schließen</string>
+    <string name="pw_continue">Weiter</string>
+    <string name="pw_try">%1$d Tage testen</string>
+    <string name="pw_free">Weiter mit Basis</string>
+    <string name="pw_restore">Käufe wiederherstellen</string>
+    <string name="pw_terms">AGB</string>
+    <string name="pw_privacy">Datenschutz</string>
+    <string name="pw_all_plans">Alle Tarife</string>
+    <string name="pw_no_commitment">Keine Bindung. Jederzeit kündbar.</string>
+    <string name="pw_adult_free">Das Sperren von Erwachseneninhalten ist immer dabei.</string>
+    <string name="pw_unreachable">Der Store ist gerade nicht erreichbar. Alles Kostenlose funktioniert weiter.</string>
+    <string name="pw_loading">Preise werden geladen…</string>
+    <string name="pw_feat_rules">Jede App-Regel</string>
+    <string name="pw_feat_rules_sub">Basis: %1$d</string>
+    <!-- A · Table -->
+    <string name="pw_a_title">Mit Basis bist du geschützt. Unlimited holt dir %1$d Tage im Jahr zurück.</string>
+    <string name="pw_a_title_em">%1$d Tage</string>
+    <string name="pw_a_title_plain">Mit Basis bist du geschützt. Unlimited bringt jede Regel.</string>
+    <string name="pw_a_title_plain_em">jede Regel</string>
+    <string name="pw_a_row_adult">Erwachseneninhalte gesperrt</string>
+    <string name="pw_a_row_help">Atmen, Sperre, Vertrauensperson</string>
+    <string name="pw_a_row_rules">App-Pausen und Limits</string>
+    <string name="pw_a_row_all">Alle</string>
+    <!-- B · List -->
+    <string name="pw_b_title">Alles, unbegrenzt.</string>
+    <string name="pw_b_title_em">unbegrenzt</string>
+    <!-- C · Journey -->
+    <string name="pw_c_eyebrow">30 Tage mit Unlimited</string>
+    <string name="pw_c_title">Hol dir dieses Jahr %1$d Tage zurück.</string>
+    <string name="pw_c_title_plain">Dreißig Tage, ein Baum nach dem anderen.</string>
+    <string name="pw_c_today">Heute</string>
+    <string name="pw_c_day">%1$s · Tag %2$d</string>
+    <string name="pw_c_s1">Dein erster Samen ist gesetzt.</string>
+    <string name="pw_c_s1_plus">Jede App bekommt ihre eigene Regel</string>
+    <string name="pw_c_s2">Die Abende fühlen sich länger an.</string>
+    <string name="pw_c_s3">Morgens ziehen dich Feeds nicht mehr sofort rein.</string>
+    <string name="pw_c_s4">Ein großer Baum, für immer gepflanzt.</string>
+    <string name="pw_c_title2">Jeder Feed nach deinen Regeln.</string>
+    <string name="pw_c_title2_em">nach deinen Regeln</string>
+    <string name="pw_c_go">Meine 30 Tage starten</string>
+    <!-- D · Try it first -->
+    <string name="pw_d_title">Teste Unlimited eine Woche.</string>
+    <string name="pw_d_title_em">eine Woche</string>
+    <string name="pw_d_sub">Prüfe vor dem Start die Testdauer und die Verlängerung.</string>
+    <string name="pw_d_today">Alle Unlimited-Regeln sind offen. Jetzt ist nichts zu zahlen.</string>
+    <string name="pw_d_remind">Erinnerung bei aktivierten Mitteilungen.</string>
+    <string name="pw_d_charge">%1$s, außer du kündigst.</string>
+    <string name="pw_d_no_payment">Jetzt keine Zahlung fällig</string>
+    <!-- Plan-pair arms -->
+    <string name="pw_e_title">Starte mit einer Woche.</string>
+    <string name="pw_e_title_em">einer Woche</string>
+    <string name="pw_e_sub">Sieben Tage zum Testen. Wöchentlich kündbar.</string>
+    <string name="pw_e_go">Gratiswoche starten</string>
+    <string name="pw_f_title">Monat für Monat.</string>
+    <string name="pw_f_title_em">für Monat</string>
+    <string name="pw_f_sub">%1$d Tage testen, dann Monat für Monat.</string>
+    <!-- Exit sheets -->
+    <string name="pw_exit_year">Noch nicht bereit für ein Jahr?</string>
+    <string name="pw_exit_year_em">ein Jahr</string>
+    <string name="pw_exit_month">Noch nicht bereit für einen Monat?</string>
+    <string name="pw_exit_month_em">einen Monat</string>
+    <string name="pw_exit_year_sub">Teste lieber einen Monat oder bleib bei Basis.</string>
+    <string name="pw_exit_month_sub">Teste lieber eine Woche oder bleib bei Basis.</string>
+    <string name="pw_exit_month_go">Einen Monat testen</string>
+    <string name="pw_exit_stay">Bei Basis bleiben. Alles, was du eingerichtet hast, läuft weiter.</string>
+    <string name="pw_exit_free">Basis bleibt deins.</string>
+    <string name="pw_exit_free_em">deins</string>
+    <string name="pw_exit_free_sub">Der Schutz vor Erwachseneninhalten, Atmen, die Sperre und deine erste Regel laufen weiter. Unlimited wartet unter „Du“.</string>
+    <string name="pw_keep_free">Basis behalten</string>
+    <string name="pw_back_to_plus">Zurück zu Unlimited</string>
+    <!-- The hard gate: no free tier anywhere, a day pass only when the store itself is down -->
+    <string name="pw_pass">Einen Tag offline öffnen</string>
+    <string name="pw_unreachable_hard">Preise sind gerade nicht verfügbar. Prüfe deine Verbindung oder versuche es erneut.</string>
+    <string name="pw_exit_hard_title">Unlure ist Unlimited.</string>
+    <string name="pw_exit_hard_title_em">Unlimited</string>
+    <string name="pw_exit_hard_sub">Sperren, Regeln, Fokus – jede Schicht läuft darin.</string>
+    <!-- Plus is on -->
+    <string name="pw_on_title">Unlimited ist aktiv.</string>
+    <string name="pw_on_trial">Erinnerung für den %1$s geplant. Dein Testzeitraum endet voraussichtlich am %2$s.</string>
+    <string name="pw_on_paid">Alles ist freigeschaltet.</string>
+    <string name="pw_on_rule">Regel hinzufügen</string>
+    <string name="pw_on_today">Zu Heute</string>
+    <!-- Gift -->
+    <string name="gift_note_title">Ein Geschenk für dich</string>
+    <string name="gift_note_store">Dein erster Monat Unlimited geht auf uns.</string>
+    <string name="gift_note_nocard">Ein Monat Unlimited. Keine Karte, nichts zu kündigen.</string>
+    <string name="win_back_note_title">Ein Monat auf uns</string>
+    <string name="win_back_note_body">Dein Unlimited ist abgelaufen. Komm für einen Gratismonat zurück – keine Karte, nichts zu kündigen.</string>
+    <string name="gift_channel">Unlimited</string>
+    <string name="gift_channel_body">Ein Geschenk, wenn du bei Basis bleibst, und die Erinnerung, bevor eine Testphase endet.</string>
+    <string name="gift_h_title">Dein erster Monat geht auf uns.</string>
+    <string name="gift_h_title_em">Monat</string>
+    <string name="gift_h_remind">Wir erinnern dich einmal vorher.</string>
+    <string name="gift_h_starts">Dein Tarif startet, außer du kündigst.</string>
+    <string name="gift_h_go">Gratismonat starten</string>
+    <string name="gift_not_now">Nicht jetzt</string>
+    <string name="gift_waits">Das Geschenk wartet unter „Du“.</string>
+    <string name="gift_i_title">Ein Monat Unlimited, ohne Karte.</string>
+    <string name="gift_i_title_em">ohne Karte</string>
+    <string name="gift_i_sub">Nichts zu zahlen. Er endet von selbst.</string>
+    <string name="gift_i_go">Monat starten</string>
+    <string name="gift_i_ends">Am %1$s endet Unlimited. Es wird nie etwas abgebucht.</string>
+    <string name="gift_i_on">Unlimited ist aktiv bis %1$s.</string>
+    <string name="gift_end_title">Dein Unlimited-Monat endet heute.</string>
+    <string name="gift_end_title_em">endet heute</string>
+    <string name="gift_end_sub">Alle Regeln, die du erstellt hast, laufen weiter. Für neue brauchst du Unlimited.</string>
+    <string name="gift_end_keep">Unlimited behalten</string>
+    <string name="gift_card_title">Ein Geschenk wartet</string>
+    <string name="gift_card_store">Dein erster Monat Unlimited, geht auf uns</string>
+    <string name="gift_card_nocard">Ein Monat Unlimited, ohne Karte</string>
+    <string name="gift_card_end">Dein Unlimited-Monat endet heute</string>
+    <!-- Trial reminder -->
+    <string name="trial_note_title">Deine Unlimited-Testphase endet am %1$s</string>
+    <string name="trial_note_body">Willst du es behalten, musst du nichts tun. Zum Beenden in Google Play kündigen.</string>
+    <!-- Design F, the hero, and "Can't pay right now?" (11 Dec). -->
+    <string name="pw_hero_title">Lass deinen Baum wachsen.</string>
+    <string name="pw_hero_title_em">wachsen</string>
+    <string name="pw_hero_back">Halbiere deine Feeds und hol dir %1$d Tage im Jahr zurück.</string>
+    <string name="pw_hero_save">%1$d %% SPAREN</string>
+    <string name="pw_hero_billed_weekly">Jede Woche abgerechnet</string>
+    <string name="pw_cant_pay">Gerade kein Geld dafür?</string>
+    <string name="pw_cant_pay_title">Geld soll dich nicht aussperren.</string>
+    <string name="pw_cant_pay_title_em">aussperren</string>
+    <string name="pw_cant_pay_body">Schreib uns eine Zeile. Wir schicken dir einen Zugang zu Unlimited.</string>
+    <string name="pw_cant_pay_ask">Um einen Zugang bitten</string>
+    <string name="pw_cant_pay_fine">Öffnet deine Mail. Wir lesen jede und fragen nie nach dem Grund.</string>
+    <string name="pw_cant_pay_subject">Unlure Zugang</string>
+    <string name="pw_hero_included">Alles in Unlimited</string>
+    <string name="pw_hero_inc_adult">Erwachseneninhalte gesperrt</string>
+    <string name="pw_hero_inc_adult_line">Seiten, Suchen und Bilder ab 18 bleiben zu.</string>
+    <string name="pw_hero_inc_rules">Eine Regel für jede App</string>
+    <string name="pw_hero_inc_rules_line">Feeds zu, oder erst ein Atemzug.</string>
+    <string name="pw_hero_inc_focus">Unbegrenzter Fokus</string>
+    <string name="pw_hero_inc_focus_line">Alles zu, und du machst die Arbeit.</string>
+    <string name="pw_hero_inc_help">Hilfe im schweren Moment</string>
+    <string name="pw_hero_inc_help_line">Ein Atemzug und dein eigener Grund, ein Tipp entfernt.</string>
+    <string name="pw_hero_inc_tree">Ein Baum für jeden sauberen Tag</string>
+    <string name="pw_hero_inc_tree_line">Dein Wald wächst. Ein Ausrutscher löscht ihn nie.</string>
+    <string name="pw_hero_inc_report">Sonntagsbericht</string>
+    <string name="pw_hero_inc_report_line">Deine Woche auf einen ruhigen Blick.</string>
+</resources>

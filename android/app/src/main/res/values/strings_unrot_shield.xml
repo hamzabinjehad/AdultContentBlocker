@@ -32,7 +32,7 @@
     <string name="us_always_body">%1$d sites · %2$d words · %3$d apps</string>
     <string name="us_images">Adult images in apps</string>
     <string name="us_images_body">Checked on the phone · Android 14 and up</string>
-    <string name="us_faces">Blur faces in feeds</string>
+    <string name="us_faces">Block faces</string>
     <string name="us_faces_body">Needs adult images on</string>
     <string name="us_private">Private tabs</string>
     <string name="us_private_body">Closed in every browser</string>

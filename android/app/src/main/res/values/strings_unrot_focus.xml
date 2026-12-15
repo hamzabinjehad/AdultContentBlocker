@@ -43,7 +43,11 @@
     <string name="ff_less">5 minutes less</string>
     <string name="ff_more">5 minutes more</string>
     <string name="ff_this_week">This week</string>
-    <string name="ff_week_line">%1$s focused · %2$d sessions</string>
+    <string name="ff_week_line">%1$s focused · %2$s</string>
+    <plurals name="ff_sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
     <string name="ff_week_goal">of 10 h</string>
     <string name="ff_week_none">No focus this week yet.</string>
     <string name="ff_list_title">My list</string>
@@ -86,6 +90,11 @@
     <string name="ff_rounds_done">rounds</string>
     <string name="ff_note">What got done? (optional)</string>
     <string name="ff_save_as">Save as \"%1$s\"</string>
+    <string name="ff_save_preset">Save preset</string>
+    <string name="ff_preset_name">Preset name</string>
+    <string name="ff_preset_duplicate">This name is already in use. Choose another.</string>
+    <string name="ff_remove_preset">Delete the preset “%1$s”?</string>
+    <string name="ff_remove_action">Delete preset %1$s</string>
     <string name="ff_saved">Saved. One tap starts it next time.</string>
     <string name="ff_again">Again</string>
     <string name="ff_start_preset">Start %1$s</string>
@@ -96,4 +105,12 @@
     <string name="ff_into_plain">%1$s into your focus</string>
     <string name="ff_back_focus">Back to focus</string>
     <string name="ff_pass">Use it 2 min · 1 pass left</string>
+    <!-- Focus week, 8 Dec 2026 -->
+    <string name="fw_to_go">%1$s to go · %2$s a day gets you there</string>
+    <string name="fw_reached">Goal reached this week</string>
+    <plurals name="fw_sessions"><item quantity="one">session</item><item quantity="other">sessions</item></plurals>
+    <plurals name="fw_row"><item quantity="one">day in a row</item><item quantity="other">days in a row</item></plurals>
+    <string name="fw_longest">longest</string>
+    <string name="fw_pace">daily pace</string>
+    <string name="fw_list">Sessions</string>
 </resources>

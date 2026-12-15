@@ -154,7 +154,14 @@ internal object FocusSound {
                     .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                     .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                     .setBufferSizeInBytes(n * 2).setTransferMode(AudioTrack.MODE_STATIC).build()
-                track.write(pcm, 0, n); track.play(); Thread.sleep(2600); track.release()
+                try {
+                    if (track.write(pcm, 0, n) == n) {
+                        track.play()
+                        Thread.sleep(2600)
+                    }
+                } finally {
+                    track.release()
+                }
             }
         }, "focus-bell").apply { isDaemon = true; start() }
     }
@@ -190,7 +197,12 @@ internal object FocusSound {
                     gain += ((if (fade) 0f else level) - gain) * .0004f
                     buf[i] = (s * gain * 30000f).coerceIn(-32767f, 32767f).toInt().toShort()
                 }
-                track.write(buf, 0, buf.size)
+                var written = 0
+                while (written < buf.size) {
+                    val count = track.write(buf, written, buf.size - written)
+                    check(count > 0) { "Focus audio output stopped" }
+                    written += count
+                }
                 if (fade && gain < .004f) synchronized(this) { if (fade) { kind = OFF; fade = false } }
             }
         } finally {
@@ -224,7 +236,7 @@ internal fun Modifier.jarFade(): Modifier = this
  * FocusSession, its rules FocusPlan.
  */
 @Composable
-internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
+internal fun UnrotFocusPlace(state: HisnState, onHome: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val haptics = rememberHisnHaptics()
     val reduce = LocalReduceMotion.current
@@ -250,13 +262,17 @@ internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
     val closes = FocusPlan.parse(FocusPlan.Closes::class.java, closesName, FocusPlan.Closes.FEEDS)
     val planKind = if (rounds) FocusPlan.Kind.ROUNDS else kind
 
+    var draftMinutes by rememberSaveable { mutableIntStateOf(minutes) }
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+    // The Plus lock a touch ran into, shown as one short sheet (UnrotPlusKey.kt).
+    var keyFor by remember { mutableStateOf<app.hisn.core.PlusGate.Feature?>(null) }
     var presets by remember { mutableStateOf(FocusSession.presets(context)) }
     var log by remember { mutableStateOf(FocusSession.log(context)) }
 
     // The running session, read once a second.
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var sound by remember { mutableIntStateOf(prefs.getInt("focusSound", FocusSound.RAIN)) }
+    val soundLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.FOCUS_SOUND) }
+    var sound by remember(soundLocked) { mutableIntStateOf(if (soundLocked) FocusSound.OFF else prefs.getInt("focusSound", FocusSound.RAIN)) }
     var volume by remember { mutableFloatStateOf(prefs.getFloat("focusVolume", .5f)) }
     var soundSheet by remember { mutableStateOf(false) }
     var hint by remember { mutableIntStateOf(if (prefs.getBoolean("focusHints", false)) 3 else 0) }
@@ -267,8 +283,8 @@ internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
     var reason by rememberSaveable { mutableIntStateOf(-1) }
 
     // The end card.
-    var done by remember { mutableStateOf<FocusPlan.Entry?>(null) }
-    var doneAuto by remember { mutableStateOf(false) }
+    var doneRecord by rememberSaveable { mutableStateOf<String?>(null) }
+    var doneAuto by rememberSaveable { mutableStateOf(false) }
 
     fun packagesFor(c: FocusPlan.Closes): Set<String> = when (c) {
         FocusPlan.Closes.FEEDS -> feeds.toSet()
@@ -277,6 +293,18 @@ internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
     }
 
     fun begin(k: FocusPlan.Kind = planKind, m: Int = minutes, s: FocusPlan.Strength = strength, c: FocusPlan.Closes = closes, w: String = why) {
+        // Presets and the breathing countdown also reach this path.
+        if (!state.guardReady) {
+            phase = FocusPhase.Pick
+            android.widget.Toast.makeText(context, context.getString(
+                if (state.apps.on) R.string.attention_guard_disconnected else R.string.focus_needs_access
+            ), android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        if (FocusSession.active(context)) {
+            phase = FocusPhase.Run
+            return
+        }
         val apps = packagesFor(c)
         if (!app.hisn.android.FocusSession.startPlan(context, k, m, s, c, w, apps)) {
             android.widget.Toast.makeText(context, context.getString(R.string.focus_no_apps), android.widget.Toast.LENGTH_SHORT).show()
@@ -285,12 +313,19 @@ internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
         prefs.edit().putString("ffKind", if (k == FocusPlan.Kind.ROUNDS) kindName else k.name).putBoolean("ffRounds", k == FocusPlan.Kind.ROUNDS)
             .putInt("focusMinutes", m).putString("ffStrength", s.name).putString("ffCloses", c.name).putString("ffWhy", w).apply()
         now = System.currentTimeMillis()
+        PlusKeys.focusStarted(context)
         haptics.confirm(); if (sound != FocusSound.OFF) FocusSound.bell(660f); phase = FocusPhase.Run
     }
-    fun go() { if (reduce) begin() else { haptics.confirm(); phase = FocusPhase.Breath } }
+    /** True when this focus needs Plus: the key sheet opens instead of the session. */
+    fun stopped(k: FocusPlan.Kind = planKind, m: Int = minutes, c: FocusPlan.Closes = closes): Boolean {
+        val need = PlusKeys.focusNeeds(context, k, m, c) ?: return false
+        haptics.tap(); keyFor = need; return true
+    }
+    fun go() { if (stopped()) return; if (reduce) begin() else { haptics.confirm(); phase = FocusPhase.Breath } }
     fun end(early: Boolean, auto: Boolean = false) {
+        if (phase != FocusPhase.Run && phase != FocusPhase.Firm) return
         val entry = FocusSession.finish(context, early)
-        done = entry; doneAuto = auto
+        doneRecord = entry.encode(); doneAuto = auto
         log = FocusSession.log(context)
         FocusSound.stop(); if (sound != FocusSound.OFF) FocusSound.bell(if (early) 440f else 880f)
         prefs.edit().putLong("focusLastKept", entry.focusedMs).putInt("focusLastFelt", -1).apply()
@@ -305,7 +340,13 @@ internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
     }
 
     // A session that ran out by itself while this screen was closed still reaches the week.
-    LaunchedEffect(Unit) { if (!running && FocusSession.endedUnlogged(context)) { FocusSession.finish(context, false); log = FocusSession.log(context) } }
+    LaunchedEffect(Unit) {
+        // Restored Run/Firm already has an expiry handler. Never consume its record twice.
+        if (phase != FocusPhase.Run && phase != FocusPhase.Firm && !running && FocusSession.endedUnlogged(context)) {
+            FocusSession.finish(context, false)
+            log = FocusSession.log(context)
+        }
+    }
     // The clock: once a second while a session runs or a wait counts down.
     LaunchedEffect(phase) {
         while (phase == FocusPhase.Run || phase == FocusPhase.Firm) {
@@ -333,7 +374,7 @@ internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
             val c = Offset(size.width / 2f, size.height * .42f)
             drawCircle(Brush.radialGradient(listOf(FGold.copy(alpha = if (phase == FocusPhase.Run) .15f else .08f), Color.Transparent), center = c, radius = size.width * .9f), size.width * .9f, c)
         }) {
-            AnimatedContent(targetState = phase, transitionSpec = { fadeIn(tween(450)) togetherWith fadeOut(tween(200)) }, label = "focus") { at ->
+            AnimatedContent(targetState = phase, transitionSpec = { fadeIn(tween(if (reduce) 0 else 450)) togetherWith fadeOut(tween(if (reduce) 0 else 200)) }, label = "focus") { at ->
                 Column(
                     Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp).padding(top = 20.dp, bottom = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -343,27 +384,36 @@ internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
                             state, feeds, feedsOrNull != null, planKind, kind, minutes, rounds, strength, closes, why, myList.size, presets, log,
                             prefs.getLong("focusLastKept", 0L), prefs.getInt("focusLastFelt", -1),
                             onStone = { k, m -> haptics.tap(); kindName = k.name; minutes = m; rounds = false },
-                            onExact = { m -> haptics.tap(); minutes = m; sheet = "dial" },
+                            onExact = { m -> haptics.tap(); draftMinutes = m; sheet = "dial" },
                             onRounds = { haptics.tap(); rounds = !rounds },
                             onSheet = { haptics.tap(); sheet = it },
+                            onRemovePreset = { name ->
+                                FocusSession.removePreset(context, name)
+                                presets = FocusSession.presets(context)
+                            },
                             onPreset = { p ->
-                                why = if (p.name in FocusWhys.map { it.first }) p.name else why
+                                if (!state.guardReady) {
+                                    if (state.apps.on) state.openPermission("accessibility") else state.apps.set(true)
+                                    return@PickPage
+                                }
+                                if (stopped(p.kind, p.minutes, p.closes)) return@PickPage
+                                why = p.intention ?: p.name.takeIf { name -> FocusWhys.any { it.first == name } }.orEmpty()
                                 kindName = if (p.kind == FocusPlan.Kind.ROUNDS) kindName else p.kind.name; rounds = p.kind == FocusPlan.Kind.ROUNDS
                                 minutes = p.minutes; strengthName = p.strength.name; closesName = p.closes.name
-                                if (reduce) begin(p.kind, p.minutes, p.strength, p.closes, if (p.name in FocusWhys.map { it.first }) p.name else why) else { haptics.confirm(); phase = FocusPhase.Breath }
+                                if (reduce) begin(p.kind, p.minutes, p.strength, p.closes, why) else { haptics.confirm(); phase = FocusPhase.Breath }
                             },
                             onWeek = { haptics.tap(); phase = FocusPhase.Week },
                             onStart = { go() }
                         )
                         FocusPhase.Breath -> BreathPage(onDone = { begin() })
-                        FocusPhase.Run -> RunPage(now, sound, hint,
+                        FocusPhase.Run -> RunPage(now, sound, 3,
                             onSound = { haptics.tap(); soundSheet = true },
                             onLeave = { leave() },
                             onEmergency = { haptics.tap(); sheet = "emerg" },
                             onAdd = { haptics.tap(); FocusSession.addFive(context); now = System.currentTimeMillis() },
                             onBreak = { haptics.tap(); if (FocusSession.onBreak(context)) FocusSession.endBreak(context) else FocusSession.takeBreak(context); now = System.currentTimeMillis() },
                             onStill = { haptics.confirm(); FocusSession.stillHere(context); now = System.currentTimeMillis() },
-                            onEndHere = { end(true) },
+                            onEndHere = { leave() },
                             onHint = { haptics.tap(); hint++; if (hint >= 3) prefs.edit().putBoolean("focusHints", true).apply() }
                         )
                         FocusPhase.Firm -> {
@@ -373,21 +423,34 @@ internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
                                 onStop = { if (FocusPlan.canLeave(FocusSession.strength(context), now - waitStart, emergency)) end(true) })
                         }
                         FocusPhase.Done -> {
-                            val entry = done ?: FocusPlan.Entry(java.time.LocalDate.now().toString(), 0L, planKind, minutes, strength, why, "", 0, true)
-                            val name = entry.intention.ifEmpty { context.getString(R.string.ff_focus_name) }
-                            val saved = presets.any { it.name.equals(name, ignoreCase = true) }
+                            val entry = remember(doneRecord) { FocusPlan.Entry.decode(doneRecord) }
+                            if (entry == null) {
+                                LaunchedEffect(Unit) { phase = FocusPhase.Pick }
+                                return@Column
+                            }
+                            var naming by rememberSaveable(doneRecord) { mutableStateOf(false) }
+                            var saved by rememberSaveable(doneRecord) { mutableStateOf(false) }
+                            if (naming) {
+                                val suggestion = if (entry.intention.isEmpty()) stringResource(R.string.ff_focus_name) else whyLabel(entry.intention)
+                                PresetNameDialog(suggestion, presets, onSave = { name ->
+                                    FocusSession.savePreset(context, FocusPlan.Preset(name, entry.kind, entry.minutes, entry.strength, closes, entry.intention))
+                                    presets = FocusSession.presets(context)
+                                    naming = false
+                                    saved = true
+                                    haptics.confirm()
+                                    android.widget.Toast.makeText(context, context.getString(R.string.ff_saved), android.widget.Toast.LENGTH_SHORT).show()
+                                }, onDismiss = { naming = false })
+                            }
                             val weekMs = FocusPlan.week(log, weekDays()).sum()
-                            FocusDonePage(entry, doneAuto, weekMs, canSave = !saved, saveName = name,
+                            FocusDonePage(entry, doneAuto, weekMs, canSave = !saved,
                                 onNote = { FocusSession.noteLast(context, it); log = FocusSession.log(context) },
                                 onFelt = { prefs.edit().putInt("focusLastFelt", it).apply() },
                                 onSave = {
-                                    haptics.confirm()
-                                    FocusSession.savePreset(context, FocusPlan.Preset(name, entry.kind, entry.minutes, entry.strength, closes))
-                                    presets = FocusSession.presets(context)
-                                    android.widget.Toast.makeText(context, context.getString(R.string.ff_saved), android.widget.Toast.LENGTH_SHORT).show()
+                                    if (PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.FOCUS_PRESET, presets.size)) { haptics.tap(); keyFor = app.hisn.core.PlusGate.Feature.FOCUS_PRESET; return@FocusDonePage }
+                                    naming = true
                                 },
                                 onAgain = { go() },
-                                onHome = onDismiss)
+                                onHome = onHome)
                         }
                         FocusPhase.Week -> FocusWeekPage(log, onBack = { haptics.tap(); phase = FocusPhase.Pick })
                     }
@@ -401,18 +464,22 @@ internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
 
     when (sheet) {
         "closes" -> ClosesSheet(closes, myList.size, onPick = {
-            haptics.tap(); if (it == FocusPlan.Closes.LIST) sheet = "list" else { closesName = it.name; sheet = null }
+            haptics.tap()
+            if (it != FocusPlan.Closes.FEEDS && PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.FOCUS_CLOSES)) { sheet = null; keyFor = app.hisn.core.PlusGate.Feature.FOCUS_CLOSES }
+            else if (it == FocusPlan.Closes.LIST) sheet = "list" else { closesName = it.name; sheet = null }
         }, onDismiss = { sheet = null })
         "list" -> ListSheet(myList, onDone = {
             myList = it; prefs.edit().putStringSet("ffList", HashSet(it)).apply(); closesName = FocusPlan.Closes.LIST.name; sheet = null
         }, onDismiss = { sheet = null })
         "leave" -> LeaveSheet(strength, onPick = { haptics.tap(); strengthName = it.name; sheet = null }, onDismiss = { sheet = null })
         "why" -> WhySheet(why, onPick = { haptics.tap(); why = it; sheet = null }, onDismiss = { sheet = null })
-        "dial" -> DialSheet(minutes, onUse = { haptics.confirm(); minutes = it; kindName = FocusPlan.Kind.MINUTES.name; rounds = false; sheet = null }, onDismiss = { sheet = null })
+        "dial" -> DialSheet(draftMinutes, onUse = { haptics.confirm(); minutes = it; kindName = FocusPlan.Kind.MINUTES.name; rounds = false; sheet = null }, onDismiss = { sheet = null })
         "emerg" -> EmergencySheet(onStart = {
             haptics.confirm(); emergency = true; reason = -1; waitStart = System.currentTimeMillis(); sheet = null; phase = FocusPhase.Firm
         }, onDismiss = { sheet = null })
     }
+
+    PlusKeySheet(keyFor) { keyFor = null }
 
     if (soundSheet) GlassSheet(onDismiss = { soundSheet = false }) {
         val kinds = listOf(
@@ -430,7 +497,9 @@ internal fun UnrotFocusPlace(state: HisnState, onDismiss: () -> Unit) {
                             Modifier.weight(1f).clip(shape).background(if (on) FGold.copy(alpha = .09f) else Color.White.copy(alpha = .05f))
                                 .then(if (on) Modifier.border(1.4.dp, FGold.copy(alpha = .55f), shape) else Modifier)
                                 .clickable(role = Role.RadioButton) {
-                                    haptics.tap(); sound = k; prefs.edit().putInt("focusSound", k).apply()
+                                    haptics.tap()
+                                    if (k != FocusSound.OFF && soundLocked) { soundSheet = false; keyFor = app.hisn.core.PlusGate.Feature.FOCUS_SOUND; return@clickable }
+                                    sound = k; prefs.edit().putInt("focusSound", k).apply()
                                 }.padding(14.dp)
                         ) {
                             Text(stringResource(name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = if (on) FGoldHi else FInk)
@@ -477,18 +546,29 @@ private fun androidx.compose.foundation.layout.ColumnScope.PickPage(
     strength: FocusPlan.Strength, closes: FocusPlan.Closes, why: String, listCount: Int, presets: List<FocusPlan.Preset>, log: List<FocusPlan.Entry>,
     lastKeptMs: Long, lastFelt: Int,
     onStone: (FocusPlan.Kind, Int) -> Unit, onExact: (Int) -> Unit, onRounds: () -> Unit, onSheet: (String) -> Unit,
-    onPreset: (FocusPlan.Preset) -> Unit, onWeek: () -> Unit, onStart: () -> Unit
+    onPreset: (FocusPlan.Preset) -> Unit, onRemovePreset: (String) -> Unit, onWeek: () -> Unit, onStart: () -> Unit
 ) {
     val context = LocalContext.current
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (presets.isNotEmpty()) { FocusPresetsRow(presets, onPreset); Spacer(Modifier.height(8.dp)) }
+    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (presets.isNotEmpty()) { FocusPresetsRow(presets, onPreset, onRemovePreset); Spacer(Modifier.height(8.dp)) }
         val days = remember(log) { weekDays() }
         val weekMs = remember(log) { FocusPlan.week(log, days).sum() }
         if (log.isNotEmpty()) FocusWeekRow(weekMs, log.count { it.day in days }, onWeek)
         Title(stringResource(R.string.focus_title))
-        Image(painterResource(R.drawable.unrot_glass_seed), contentDescription = null, modifier = Modifier.size(150.dp).jarFade())
-        FocusStones(kind, minutes, rounds, onPick = onStone, onExact = onExact)
-        Text(stringResource(R.string.ff_exact_hint), style = MaterialTheme.typography.labelSmall, color = FMut.copy(alpha = .8f), modifier = Modifier.padding(top = 6.dp))
+        val plusCheck = UnrotPlus.version.intValue
+        val freeTo = remember(plusCheck) { if (PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.FOCUS_LENGTH, FocusPlan.MAX_MINUTES)) app.hisn.core.PlusGate.FREE_FOCUS_MINUTES else null }
+        val openLocked = remember(plusCheck) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.FOCUS_OPEN) }
+        val timed = planKind == FocusPlan.Kind.MINUTES
+        FocusRingDial(if (timed) minutes else FocusPlan.MIN_MINUTES, freeTo, Modifier.padding(top = 4.dp), onChange = { onStone(FocusPlan.Kind.MINUTES, it) }) {
+            Image(painterResource(R.drawable.unrot_glass_seed), contentDescription = null, modifier = Modifier.size(128.dp).jarFade())
+        }
+        Text(lengthName(planKind, minutes), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 26.sp, fontWeight = FontWeight.Normal), color = FInk,
+            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
+        FocusStones(kind, minutes, rounds, onPick = onStone, onExact = onExact, keyed = { m -> if (m == 0) openLocked else freeTo != null && m > freeTo })
+        androidx.compose.material3.TextButton(onClick = { onExact(minutes) }) {
+            Text(stringResource(R.string.ff_exact), color = FGold)
+        }
         FocusSwitchRow(stringResource(R.string.ff_rounds), rounds, onRounds)
         Spacer(Modifier.height(4.dp))
         FocusOptions {
@@ -503,22 +583,33 @@ private fun androidx.compose.foundation.layout.ColumnScope.PickPage(
             FocusOptionRow(whyArt(why), stringResource(R.string.ff_for), whyLabel(why), onClick = { onSheet("why") })
         }
     }
+    }
     Spacer(Modifier.height(12.dp))
     when {
-        !state.apps.on -> {
-            Text(stringResource(R.string.focus_needs_access), style = MaterialTheme.typography.bodyMedium, color = FMut, textAlign = TextAlign.Center,
+        !state.guardReady -> {
+            Text(stringResource(if (state.apps.on) R.string.attention_guard_disconnected else R.string.focus_needs_access), style = MaterialTheme.typography.bodyMedium, color = FMut, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 10.dp))
-            UnrotGoldButton(stringResource(R.string.focus_turn_on), Modifier.fillMaxWidth()) { state.openPermission("accessibility") }
+            UnrotGoldButton(stringResource(if (state.apps.on) R.string.setup_open_settings else R.string.focus_turn_on)) {
+                if (state.apps.on) state.openPermission("accessibility") else state.apps.set(true)
+            }
         }
-        // Still reading the installed apps: say nothing rather than "no apps" for a moment.
-        !appsLoaded -> Spacer(Modifier.height(56.dp))
+        !appsLoaded -> UnrotGoldButton(stringResource(R.string.loading_label), enabled = false) {}
+        closes == FocusPlan.Closes.LIST && listCount == 0 ->
+            UnrotGoldButton(stringResource(R.string.ff_list_title)) { onSheet("list") }
         closes == FocusPlan.Closes.FEEDS && feeds.isEmpty() -> Text(stringResource(R.string.focus_no_apps), style = MaterialTheme.typography.bodyMedium, color = FMut, textAlign = TextAlign.Center)
         else -> {
             UnrotGoldButton(stringResource(R.string.ff_start), Modifier.fillMaxWidth().coachTarget("focus-start"), onClick = onStart)
+            val previewTime by produceState(System.currentTimeMillis(), planKind) {
+                while (planKind != FocusPlan.Kind.OPEN) {
+                    val current = System.currentTimeMillis()
+                    value = current
+                    delay(FocusPlan.MINUTE - current % FocusPlan.MINUTE)
+                }
+            }
             val sub = when {
                 planKind == FocusPlan.Kind.OPEN && strength == FocusPlan.Strength.LOCKED -> stringResource(R.string.ff_locked_12)
                 planKind == FocusPlan.Kind.OPEN -> stringResource(R.string.ff_runs_open)
-                else -> stringResource(R.string.ff_ends_at, hhmm(context, System.currentTimeMillis() + FocusPlan.firstLength(planKind, minutes, strength)))
+                else -> stringResource(R.string.ff_ends_at, hhmm(context, previewTime + FocusPlan.firstLength(planKind, minutes, strength)))
             }
             val last = if (lastKeptMs >= 60_000L) stringResource(when (lastFelt) { 0 -> R.string.fp_last_yes; 1 -> R.string.fp_last_little; 2 -> R.string.fp_last_not; else -> R.string.fp_last }, Wins.short(lastKeptMs)) else null
             Text(sub, style = MaterialTheme.typography.bodySmall, color = FGold.copy(alpha = .85f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
@@ -685,7 +776,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.RunPage(
             } else HoldButton(R.drawable.unrot_3d_hand, stringResource(R.string.fp_hold_leave), onLeave)
         }
         when {
-            kind == FocusPlan.Kind.OPEN && strength != FocusPlan.Strength.LOCKED ->
+            kind == FocusPlan.Kind.OPEN ->
                 Tool(if (resting) R.drawable.unrot_3d_sun else R.drawable.unrot_3d_moon, stringResource(if (resting) R.string.ff_back else R.string.ff_break), dim = false, onClick = onBreak)
             kind == FocusPlan.Kind.MINUTES && until + 5 * FocusPlan.MINUTE - start <= FocusPlan.LONGEST ->
                 Tool(R.drawable.unrot_3d_hourglass, stringResource(R.string.fp_add5), dim = false, onClick = onAdd)

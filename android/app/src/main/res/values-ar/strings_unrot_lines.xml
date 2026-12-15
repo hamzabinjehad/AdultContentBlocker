@@ -16,4 +16,11 @@
     <string name="ln_byline">%1$s، %2$s</string>
     <string name="ln_place_tr">%1$s · ترجمة %2$s</string>
     <string name="ln_share">مشاركة</string>
+    <string name="ln_saved">المحفوظة</string>
+    <string name="ln_save">احفظ</string>
+    <string name="ln_hide">ليست لي</string>
+    <string name="ln_all_lines">كل الاقتباسات</string>
+    <string name="ln_more_book">المزيد من هذا الكتاب</string>
+    <string name="ln_show_hidden">أظهر المخفية من جديد</string>
+    <string name="ln_none_saved">لا شيء محفوظ بعد.</string>
 </resources>

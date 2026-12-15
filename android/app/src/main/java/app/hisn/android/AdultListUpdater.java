@@ -135,7 +135,9 @@ final class AdultListUpdater {
         byte[] domains = fetch(BASE + "/" + SignedManifest.DOMAINS, manifest.domains().bytes);
         byte[] terms = manifest.terms() == null ? null
                 : fetch(BASE + "/" + SignedManifest.TERMS, manifest.terms().bytes);
-        return installVerified(context, manifest, manifestBytes, signature, domains, terms);
+        byte[] apps = manifest.adultApps() == null ? null
+                : fetch(BASE + "/" + SignedManifest.ADULT_APPS, manifest.adultApps().bytes);
+        return installVerified(context, manifest, manifestBytes, signature, domains, terms, apps);
     }
 
     /**
@@ -146,12 +148,12 @@ final class AdultListUpdater {
     static Result installForTest(Context context, byte[] manifestBytes, String signature,
                                  byte[] domains, byte[] terms, byte[] publicKey) throws IOException {
         SignedManifest manifest = SignedManifest.verify(manifestBytes, signature, publicKey);
-        return installVerified(context, manifest, manifestBytes, signature, domains, terms);
+        return installVerified(context, manifest, manifestBytes, signature, domains, terms, null);
     }
 
     private static Result installVerified(Context context, SignedManifest manifest,
                                           byte[] manifestBytes, String signature,
-                                          byte[] domains, byte[] terms) throws IOException {
+                                          byte[] domains, byte[] terms, byte[] apps) throws IOException {
         if (manifest.version < HostListStore.floor(context)) return fail(context, "rollback");
         if (domains == null || domains.length != manifest.domains().bytes
                 || !HostListStore.sha256(domains).equals(manifest.domains().sha256)) {
@@ -185,6 +187,15 @@ final class AdultListUpdater {
             terms = null;
         }
 
+        // Adult apps found after release. A damaged file never blocks the update: the domain
+        // list still installs and the built-in app list keeps working.
+        java.util.Set<String> adultApps = null;
+        if (manifest.adultApps() != null && apps != null && apps.length == manifest.adultApps().bytes
+                && HostListStore.sha256(apps).equals(manifest.adultApps().sha256)) {
+            adultApps = app.hisn.core.AdultApps.parse(apps);
+        }
+        if (adultApps == null) apps = null;
+
         File parent = new File(context.getFilesDir(), HostListStore.DIRECTORY);
         if (!parent.exists() && !parent.mkdirs()) throw new IOException("Cannot create list directory");
         File staging = new File(parent, "staging-" + manifest.version);
@@ -195,6 +206,7 @@ final class AdultListUpdater {
             write(new File(staging, HostListStore.SIGNATURE), signature.trim().getBytes(StandardCharsets.US_ASCII));
             write(new File(staging, HostListStore.DOMAINS), domains);
             if (terms != null) write(new File(staging, SignedManifest.TERMS), terms);
+            if (apps != null) write(new File(staging, SignedManifest.ADULT_APPS), apps);
             File target = HostListStore.directory(context, manifest.version);
             delete(target);
             if (!staging.renameTo(target)) throw new IOException("Cannot activate list");
@@ -207,6 +219,7 @@ final class AdultListUpdater {
             HostListStore.writeFloor(context, manifest.version);
             // Publish the index built off-thread; the next DNS query must not re-parse 4 MB.
             HostListStore.adopt(manifest.version, seed.policy, hostTerms, textPolicy);
+            app.hisn.core.AdultApps.publish(adultApps);
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putInt(GENERATION, manifest.version).putString(LAST_ERROR, "")
                     .putLong(VERIFIED_AT, System.currentTimeMillis()).apply();

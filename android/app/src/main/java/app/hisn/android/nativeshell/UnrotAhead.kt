@@ -160,31 +160,66 @@ internal fun UnrotHardHourPage(state: HisnState, onBack: () -> Unit) = UnrotNigh
         if (toast != null) Toast.makeText(context, toast, Toast.LENGTH_SHORT).show()
         onBack()
     }
+    // Night watch (28 Nov): today's tree under the glass, then the hard hours on one lit card.
+    val stage = remember { UnrotTrees.stage(context) }
+    val forest = remember { UnrotTrees.read(context, state.personal.day) }
     UnrotPage(
-        back = stringResource(R.string.tab_today), title = stringResource(R.string.ah_page_title),
-        sub = if (peak >= 0) stringResource(R.string.ah_page_sub, inWindow, total, hm(peak * 60), hm((peak + PauseHours.PEAK_SPAN) * 60)) else stringResource(R.string.ah_page_unknown),
+        back = stringResource(R.string.tab_today), title = stringResource(R.string.bp_hh_title),
+        sub = treePlaqueWords(stage, forest.todayKind, forest.todayDry),
         onBack = onBack
     ) {
+        item(key = "jar") {
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                Jar3(when {
+                    forest.todayDry -> R.drawable.unlure_jar3_cracked
+                    stage <= 0 -> R.drawable.unlure_jar3_seed
+                    stage < app.hisn.core.TreeRuns.LAST_STAGE -> R.drawable.unlure_jar3_sapling
+                    else -> R.drawable.unlure_jar3_tree
+                }, 236.dp)
+            }
+        }
         item(key = "hours") {
-            val scheme = MaterialTheme.colorScheme
             val top = (hours.maxOrNull() ?: 0).coerceAtLeast(1)
-            Column(Modifier.padding(top = 14.dp)) {
-                Row(Modifier.fillMaxWidth().height(58.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp).s3Lit(22.dp).padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    S3Obj(R.drawable.unlure_obj_moon, 40.dp)
+                    Text(stringResource(R.string.ah_page_title), style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 19.sp, lineHeight = 24.sp),
+                        color = S3Ink, modifier = Modifier.weight(1f).semantics { heading() })
+                }
+                Text(if (peak >= 0) stringResource(R.string.ah_page_sub, inWindow, total, hm(peak * 60), hm((peak + PauseHours.PEAK_SPAN) * 60)) else stringResource(R.string.ah_page_unknown),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = S3Ink3, modifier = Modifier.padding(top = 8.dp))
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(46.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
                     hours.forEachIndexed { h, count ->
                         val hot = peak >= 0 && ((h - peak + 24) % 24) < PauseHours.PEAK_SPAN
-                        Box(Modifier.weight(1f).height(58.dp * (count.toFloat() / top).coerceAtLeast(.08f)).clip(RoundedCornerShape(2.dp))
-                            .background(if (hot) Brush.verticalGradient(listOf(Color(0xFFD5DCFF), Color(0xFF8E9BEA))) else Brush.verticalGradient(listOf(Color.White.copy(alpha = .16f), Color.White.copy(alpha = .16f)))))
+                        Box(Modifier.weight(1f).height(46.dp * (count.toFloat() / top).coerceAtLeast(.08f)).clip(RoundedCornerShape(2.dp))
+                            .background(if (hot) Brush.verticalGradient(listOf(S3Gold2, Color(0xFFC59A4F))) else Brush.verticalGradient(listOf(Color.White.copy(alpha = .14f), Color.White.copy(alpha = .14f)))))
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf("0", "6", "12", "18", "24").forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant.copy(alpha = .7f)) }
+                    listOf("0", "6", "12", "18", "24").forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = S3Ink3) }
                 }
             }
         }
         item(key = "close") {
-            UnrotGoldButton(stringResource(R.string.ah_close_feeds, hm(now + cover)), Modifier.padding(top = 20.dp), icon = R.drawable.unrot_3d_moon, enabled = feeds.isNotEmpty()) {
-                haptics.confirm()
-                if (FocusSession.start(context, cover, feeds)) done("focus", closedText)
+            val action = when {
+                state.guardReady -> stringResource(R.string.ah_close_feeds, hm(now + cover))
+                state.apps.on -> stringResource(R.string.setup_open_settings)
+                else -> stringResource(R.string.focus_turn_on)
+            }
+            if (!state.guardReady && feeds.isNotEmpty()) Text(
+                stringResource(if (state.apps.on) R.string.attention_guard_disconnected else R.string.focus_needs_access),
+                style = MaterialTheme.typography.bodyMedium, color = S3Ink2, modifier = Modifier.padding(top = 12.dp))
+            UnrotGoldButton(action, Modifier.padding(top = 16.dp), icon = R.drawable.unlure_obj_moon, enabled = feeds.isNotEmpty()) {
+                when {
+                    !state.guardReady -> {
+                        if (state.apps.on) state.openPermission("accessibility") else state.apps.set(true)
+                    }
+                    FocusSession.start(context, cover, feeds) -> {
+                        haptics.confirm()
+                        done("focus", closedText)
+                    }
+                    else -> Toast.makeText(context, R.string.focus_running_title, Toast.LENGTH_SHORT).show()
+                }
             }
         }
         if (feeds.isEmpty()) item(key = "nofeeds") {
@@ -267,7 +302,7 @@ internal fun UnrotWentToCard() {
     val shape = RoundedCornerShape(24.dp)
     val top = went.first().second.coerceAtLeast(1)
     Column(Modifier.fillMaxWidth().unrotFrame(shape).clip(shape).background(scheme.surfaceContainer).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.ah_went_title, stringResource(UnrotAnswers.insteadTitle(went.first().first)).lowercase(appLocale())),
+        Text(stringResource(R.string.ah_went_title, stringResource(UnrotAnswers.insteadTitle(went.first().first)).lowerInSentence(appLocale())),
             style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 22.sp, lineHeight = 27.sp), modifier = Modifier.semantics { heading() })
         went.take(4).forEach { (key, count) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

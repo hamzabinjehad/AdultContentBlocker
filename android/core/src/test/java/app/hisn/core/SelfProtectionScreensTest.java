@@ -50,7 +50,7 @@ public final class SelfProtectionScreensTest {
                 "Hisn\nUninstall\nOpen", names), "Play Store page");
 
         // Other phone makers: app managers, stores and home-screen confirmations.
-        List<String> unlure = Arrays.asList("Unlure", "app.unlure.android");
+        List<String> unlure = Arrays.asList("Unlure", "app.unlureAddiction.android");
         check(SelfProtectionScreens.isTamperScreen("com.miui.securitycenter",
                 "App info\nUnlure\nForce stop\nUninstall\nClear data", unlure), "Xiaomi app info");
         check(SelfProtectionScreens.isTamperScreen("com.miui.home",

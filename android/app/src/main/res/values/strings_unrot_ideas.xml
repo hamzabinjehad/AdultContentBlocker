@@ -296,4 +296,24 @@
     <string name="sp_ch_4_line">See it before you switch anything on.</string>
     <string name="sp_ch_5">Now, build your plan</string>
     <string name="sp_ch_5_line">About two minutes.</string>
+    <!-- Rule builder, 8 Dec 2026 -->
+    <string name="rb_wait_sentence">When I open [%1$s], I [wait %2$d seconds].</string>
+    <string name="rb_limit_sentence">I limit [%1$s] to [%2$d minutes] a day.</string>
+    <string name="rb_close_sentence">I keep [%1$s] closed.</string>
+    <string name="rb_should">It should</string>
+    <string name="rb_for">For</string>
+    <string name="rb_wait">Wait</string>
+    <string name="rb_limit">Limit</string>
+    <string name="rb_close">Close</string>
+    <string name="rb_a_day">A day</string>
+    <string name="rb_secs">%1$d s</string>
+    <string name="rb_mins">%1$d min</string>
+    <string name="rb_see">You will see</string>
+    <string name="rb_breath">A %1$d second breath</string>
+    <string name="rb_then_opens">then %1$s opens</string>
+    <string name="rb_today">Today</string>
+    <string name="rb_left_then">%1$s left, then it closes</string>
+    <string name="rb_stays_closed">%1$s stays closed</string>
+    <string name="rb_grows">Grows each time</string>
+    <string name="rb_shared">Same pause as your other apps.</string>
 </resources>

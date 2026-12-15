@@ -15,7 +15,6 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -48,7 +47,7 @@ public final class ShieldActivity extends Activity {
     private TextView countdown;
     private Button open;
     private Button home;
-    private ProgressBar progress;
+    private HoldRing ring;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -72,8 +71,9 @@ public final class ShieldActivity extends Activity {
 
     private void build() {
         int side = Ui.sidePadding(this);
-        int top = Ui.dp(this, 32);
-        int bottom = Ui.dp(this, 36);
+        int top = Ui.dp(this, 24);
+        int bottom = Ui.dp(this, 20);
+        int accent = Ui.color(this, R.color.accent);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -81,52 +81,56 @@ public final class ShieldActivity extends Activity {
         scroll.setBackgroundColor(Ui.color(this, R.color.background));
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setGravity(Gravity.START);
+        column.setGravity(Gravity.CENTER_HORIZONTAL);
         column.setPadding(side, top, side, bottom);
         scroll.addView(column, new ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.MATCH_PARENT));
 
-        View rule = new View(this);
-        rule.setBackgroundColor(Ui.color(this, R.color.accent));
-        column.addView(rule, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 2)));
+        column.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
 
-        TextView eyebrow = Ui.eyebrow(this, getString(R.string.app_name));
-        LinearLayout.LayoutParams eyebrowParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        eyebrowParams.topMargin = Ui.dp(this, 14);
-        column.addView(eyebrow, eyebrowParams);
+        // The brand mark inside a ring that fills while the page holds: the hold is the picture.
+        android.widget.FrameLayout badge = new android.widget.FrameLayout(this);
+        ring = new HoldRing(this, accent, Ui.color(this, R.color.surface_alt));
+        badge.addView(ring, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        android.widget.ImageView mark = new android.widget.ImageView(this);
+        mark.setImageResource(R.drawable.ic_brand_mark);
+        mark.setImageTintList(ColorStateList.valueOf(accent));
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        badge.addView(mark, new android.widget.FrameLayout.LayoutParams(
+                Ui.dp(this, 64), Ui.dp(this, 64), Gravity.CENTER));
+        column.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 164), Ui.dp(this, 164)));
 
-        TextView title = Ui.display(this, getString(R.string.shield_title), 31);
-        title.setGravity(Gravity.START);
-        title.setPadding(0, Ui.dp(this, 8), 0, 0);
-        column.addView(title);
+        TextView title = Ui.display(this, getString(R.string.shield_title), 34);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, Ui.dp(this, 30), 0, 0);
+        column.addView(title, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        TextView body = Ui.text(this, getString(bodyFor(guard)), 15, R.color.text_secondary);
-        body.setGravity(Gravity.START);
-        body.setLineSpacing(Ui.dp(this, 4), 1.18f);
-        body.setPadding(0, Ui.dp(this, 10), 0, 0);
-        column.addView(body);
-
-        LinearLayout card = Ui.softPanel(this);
-        card.setPadding(Ui.dp(this, 20), Ui.dp(this, 18), Ui.dp(this, 20), Ui.dp(this, 20));
-        column.addView(card, Ui.margins(this, 22, 0));
+        TextView body = Ui.text(this, getString(bodyFor(guard)), 16, R.color.text_secondary);
+        body.setGravity(Gravity.CENTER);
+        body.setLineSpacing(Ui.dp(this, 3), 1.15f);
+        body.setPadding(Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8), 0);
+        column.addView(body, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         countdown = Ui.text(this, getString(R.string.shield_wait, (int) (HOLD_MILLIS / 1000)),
-                17, R.color.text_primary);
+                15, R.color.text_primary);
         countdown.setTypeface(Ui.medium());
         countdown.setGravity(Gravity.CENTER);
         countdown.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        card.addView(countdown);
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+        pill.setCornerRadius(Ui.dp(this, 999));
+        pill.setColor(Ui.color(this, R.color.surface_alt));
+        countdown.setBackground(pill);
+        countdown.setPadding(Ui.dp(this, 18), Ui.dp(this, 10), Ui.dp(this, 18), Ui.dp(this, 10));
+        LinearLayout.LayoutParams countdownParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        countdownParams.topMargin = Ui.dp(this, 24);
+        column.addView(countdown, countdownParams);
 
-        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progress.setMax(1000);
-        progress.setProgress(0);
-        progress.setProgressTintList(ColorStateList.valueOf(Ui.color(this, R.color.accent)));
-        progress.setProgressBackgroundTintList(ColorStateList.valueOf(Ui.color(this, R.color.surface_alt)));
-        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 4));
-        progressParams.topMargin = Ui.dp(this, 12);
-        card.addView(progress, progressParams);
+        column.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1.15f));
 
         open = Ui.button(this, R.string.shield_open, Ui.ButtonKind.PRIMARY);
         Ui.setEnabledWithAlpha(open, false);
@@ -138,10 +142,17 @@ public final class ShieldActivity extends Activity {
         home.setOnClickListener(view -> goHome());
         column.addView(home, Ui.buttonParams(this));
 
+        if (MacLockStore.paired(this)) {
+            Button mac = Ui.button(this, R.string.mac_lock_unlock, Ui.ButtonKind.GHOST);
+            mac.setOnClickListener(view -> startActivity(new android.content.Intent(this, MacUnlockActivity.class)));
+            column.addView(mac, Ui.buttonParams(this));
+        }
+
         TextView note = Ui.caption(this, getString(R.string.shield_note));
         note.setGravity(Gravity.CENTER);
-        note.setPadding(0, Ui.dp(this, 18), 0, 0);
-        column.addView(note);
+        note.setPadding(Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8), 0);
+        column.addView(note, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         scroll.setOnApplyWindowInsetsListener((view, insets) -> {
             int barsTop = 0, barsBottom = 0;
@@ -156,6 +167,57 @@ public final class ShieldActivity extends Activity {
         });
         setContentView(scroll);
         Ui.applySystemBarIcons(getWindow(), this);
+    }
+
+    /** A thin track with an arc that fills clockwise over the hold, and a soft glow behind it. */
+    static final class HoldRing extends View {
+        private final android.graphics.Paint track = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint arc = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint glow = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.RectF box = new android.graphics.RectF();
+        private final int accent;
+        private float fraction;
+
+        HoldRing(android.content.Context context, int accent, int trackColor) {
+            super(context);
+            this.accent = accent;
+            float stroke = Ui.dp(context, 4);
+            track.setStyle(android.graphics.Paint.Style.STROKE);
+            track.setStrokeWidth(stroke);
+            track.setColor(trackColor);
+            arc.setStyle(android.graphics.Paint.Style.STROKE);
+            arc.setStrokeWidth(stroke);
+            arc.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            arc.setColor(accent);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        void setFraction(float value) {
+            float next = Math.max(0f, Math.min(1f, value));
+            if (next == fraction) return;
+            fraction = next;
+            invalidate();
+        }
+
+        @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+            float r = Math.min(w, h) / 2f;
+            glow.setShader(new android.graphics.RadialGradient(w / 2f, h / 2f, r,
+                    new int[] {Ui.withAlpha(accent, 0.20f), Ui.withAlpha(accent, 0.06f), Ui.withAlpha(accent, 0f)},
+                    new float[] {0f, 0.62f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+        }
+
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            float w = getWidth(), h = getHeight();
+            float inset = track.getStrokeWidth() / 2f + Ui.dp(getContext(), 14);
+            canvas.drawCircle(w / 2f, h / 2f, Math.min(w, h) / 2f, glow);
+            box.set(inset, inset, w - inset, h - inset);
+            canvas.drawOval(box, track);
+            if (fraction > 0f) {
+                // Clockwise from the top; mirrored for right-to-left so it fills the way the text reads.
+                boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+                canvas.drawArc(box, -90f, (rtl ? -360f : 360f) * fraction, false, arc);
+            }
+        }
     }
 
     private static int bodyFor(Guard guard) {
@@ -186,7 +248,7 @@ public final class ShieldActivity extends Activity {
             Ui.setEnabledWithAlpha(open, true);
             Ui.setEnabledWithAlpha(home, true);
         }
-        progress.setProgress((int) Math.min(1000, elapsed * 1000 / HOLD_MILLIS));
+        ring.setFraction(Math.min(1f, elapsed / (float) HOLD_MILLIS));
         handler.postDelayed(this::tick, 200);
     }
 

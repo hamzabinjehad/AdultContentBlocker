@@ -35,6 +35,6 @@ fi
 # A fresh state for the package under test, so "nothing is running" and "no rules" hold.
 "$ADB" -s "$SERIAL" shell pm clear "$PACKAGE" >/dev/null
 OUTPUT="$("$ADB" -s "$SERIAL" shell am instrument -w -e package app.hisn.android.nativeshell \
-    "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner")"
+    "$PACKAGE.test/app.hisn.android.UiTestRunner")"
 echo "$OUTPUT"
 echo "$OUTPUT" | grep -q "^OK (" || exit 1

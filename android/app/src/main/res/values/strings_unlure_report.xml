@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Report an app (Protect → Adult content). Few words: one title, short lines. -->
+    <string name="rp_row">Report an app</string>
+    <string name="rp_row_body">Seen adult content in an app?</string>
+    <string name="rp_title">Which app?</string>
+    <string name="rp_search">Search your apps</string>
+    <string name="rp_new">New on this phone</string>
+    <string name="rp_all">All apps</string>
+    <string name="rp_none">No app found</string>
+    <string name="rp_blocked_mark">Blocked</string>
+    <string name="rp_report">Report %1$s</string>
+    <string name="rp_done_title">Blocked on this phone</string>
+    <string name="rp_done_body">%1$s closes from now on.</string>
+    <string name="rp_seen">What did you see?</string>
+    <string name="rp_seen_videos">Videos</string>
+    <string name="rp_seen_pictures">Pictures</string>
+    <string name="rp_seen_ads">Ads</string>
+    <string name="rp_seen_links">Links</string>
+    <string name="rp_send">Send to Unlure</string>
+    <string name="rp_send_body">App name only. Never what you saw.</string>
+    <string name="rp_done">Done</string>
+    <string name="rp_mail_subject">Adult app: %1$s</string>
+    <string name="rp_no_mail">No email app. Write to info@unlure.app</string>
+    <!-- Lock everything (Protect, big button). -->
+    <string name="la_button">Lock everything</string>
+    <string name="la_locked">Locked · %1$s left</string>
+    <string name="la_body">Turn on what is off. Then nothing can be turned off until the time is up.</string>
+    <string name="la_turn_on">Turn on</string>
+</resources>

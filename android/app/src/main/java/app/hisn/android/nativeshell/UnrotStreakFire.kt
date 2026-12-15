@@ -195,18 +195,31 @@ internal val FireOrange = Color(0xFFFF7A1A)
 /** The fire, drawn: three flickering layers, a shine, a lick that breaks off, a glow and a shadow. */
 @Composable
 internal fun StreakFireGlyph(look: FireLook, size: Dp, modifier: Modifier = Modifier, live: Boolean = true, crown: Boolean = false) {
-    val reduce = LocalReduceMotion.current
-    val moving = live && !reduce
+    val moving = live && !LocalReduceMotion.current && !FireMotion.stillForTests
+    val big = size >= 60.dp
+    // A still fire asks for no frames at all: the endless clock only exists while it moves.
+    if (!moving) {
+        Canvas(modifier.size(size, size * 1.2f)) { drawFire(look, crown, glow = live && big, lick = -1f, wo = 0f, wm = 0f, wk = 0f) }
+        return
+    }
     val t = rememberInfiniteTransition(label = "fire")
     val o by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "outer")
     val m by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "middle")
     val k by t.animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "core")
     val l by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "lick")
-    val big = size >= 60.dp
     Canvas(modifier.size(size, size * 1.2f)) {
-        val wave = { p: Float -> if (moving) sin(p * 2 * PI).toFloat() else 0f }
-        drawFire(look, crown, glow = moving && big, lick = if (big && moving) l else -1f, wo = wave(o), wm = wave(m), wk = wave(k))
+        val wave = { p: Float -> sin(p * 2 * PI).toFloat() }
+        drawFire(look, crown, glow = big, lick = if (big) l else -1f, wo = wave(o), wm = wave(m), wk = wave(k))
     }
+}
+
+/**
+ * UI tests set [stillForTests] so the flicker, which never ends, doesn't keep Android from ever
+ * reporting the screen idle, and so the once-a-day fire moment doesn't cover Today in the middle of
+ * a test. The app itself never sets it.
+ */
+object FireMotion {
+    @Volatile @JvmField var stillForTests = false
 }
 
 /**
@@ -259,7 +272,7 @@ internal fun FirePill(fire: StreakFire.Read, modifier: Modifier = Modifier, onCl
     val n = if (fire.todayState == StreakFire.TODAY_OUT) 0 else fire.run
     val desc = stringResource(R.string.uf_pill_desc, n)
     Row(
-        modifier.heightIn(min = 44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+        modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
             .padding(start = 4.dp, end = 10.dp).clearAndSetSemantics { contentDescription = desc },
         verticalAlignment = Alignment.CenterVertically
     ) {

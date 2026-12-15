@@ -114,7 +114,7 @@ internal fun cpDayWords(day: Long): String {
     val locale = appLocale()
     val date = LocalDate.ofEpochDay(day)
     val pattern = if (date.year == LocalDate.now().year) "d MMMM" else "d MMMM yyyy"
-    return remember(day, locale) { date.format(DateTimeFormatter.ofPattern(pattern, locale)) }
+    return remember(day, locale) { date.format(DateTimeFormatter.ofPattern(datePattern(pattern), locale)) }
 }
 
 private val Leather = Color(0xFF221D17)
@@ -346,6 +346,8 @@ internal fun CpNoteReplay(note: String, writtenDay: Long?, onDone: () -> Unit) {
             Modifier.align(Alignment.Center).padding(horizontal = 30.dp).widthIn(max = 520.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // The small brass notebook the words come from (4 Dec replay picture).
+            S3Obj(R.drawable.unlure_obj_notebook, 58.dp, Modifier.padding(bottom = 22.dp))
             val shown = buildAnnotatedString {
                 words.forEachIndexed { i, w ->
                     val alpha = ((clock.value - i * perWord) / fade).coerceIn(0f, 1f)

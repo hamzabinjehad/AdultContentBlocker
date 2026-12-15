@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Plural twins of year_goal, try_live_opens and quiet_dial_hours (setup fixes). -->
+    <plurals name="fxs_year_goal">
+        <item quantity="one">Die Hälfte ist ein häufiges, echtes Ergebnis: %1$d Tag im Jahr zurück. Das ist das Ziel, nicht null.</item>
+        <item quantity="other">Die Hälfte ist ein häufiges, echtes Ergebnis: %1$d Tage im Jahr zurück. Das ist das Ziel, nicht null.</item>
+    </plurals>
+    <plurals name="fxs_try_live_opens">
+        <item quantity="one">%1$s öffnet in %2$d Sekunde.</item>
+        <item quantity="other">%1$s öffnet in %2$d Sekunden.</item>
+    </plurals>
+    <plurals name="fxs_quiet_dial_hours">
+        <item quantity="one">%1$s Ruhestunde</item>
+        <item quantity="other">%1$s Ruhestunden</item>
+    </plurals>
+</resources>

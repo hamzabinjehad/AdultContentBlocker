@@ -77,3 +77,60 @@ design/competitors-*/
 # Cloud phone test output (phones.yml)
 android/build-ci/
 ios/build-ci/
+
+# Local signing, device setup and environment files
+/*-LOCK-PASSWORD.txt
+/Unlure-Adult-Lock*.mobileconfig
+*.p8
+*.p12
+*.mobileprovision
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Local checkouts, assistant state and test device captures
+/hisn-android/
+/.hallmark/
+/.kimi-skillrefs/
+/.verification/
+/artifacts/second-pass/*install*.json
+/artifacts/second-pass/*install*.xml
+/artifacts/second-pass/ios-boot-state.png
+
+# Device builds and downloaded dependencies
+/ios/.ios-build/
+*.apk
+*.aab
+*.ipa
+node_modules/
+/website-unlure/.wrangler/
+/german_tiktok/vendor/
+
+# Locally supplied reference media and fonts
+/*-subscription-screenshot.png
+/german_tiktok/source/
+/german_tiktok/*.ttf
+/german_tiktok/screenshot-*.png
+/german_tiktok/tiktok-sounds-support.html
+
+# Large media and scratch art kept on disk only (public repo, keep it lean)
+*.mp4
+*.zip
+/generated_images/
+/reference_images/
+/german_tiktok/output/
+/restore_old_color.py
+/recolor_sign.py
+/unlure-tiktok-logo.png
+/unlure-before-after.png
+/edited_images/
+/apply_h097_to_signs.py
+/apply_selected_dark_color.py
+/create_color_levels.py
+/create_standalone_design.py
+/darken_standalone_design.py
+/enhance_h097_signs.py
+/enhance_standalone_dark.py

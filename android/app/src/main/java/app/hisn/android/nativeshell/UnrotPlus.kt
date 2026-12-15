@@ -1,7 +1,13 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,6 +65,13 @@ import app.hisn.core.PlusGate
  * so the app keeps working offline and a direct (non-Play) build simply has no store.
  */
 internal object UnrotPlus {
+    /**
+     * Hard paywall (owner, 10 Dec 2026): Unlimited is on sale and the app locks behind it
+     * (see UnlureGate). Set true and the sale is off: every paid thing answers "open", no gate,
+     * key sheet, reminder or paywall ever shows, and the store is never asked.
+     */
+    internal const val UNLIMITED = false
+
     private const val PREFS = "unrot_plus"
     private const val PAID_UNTIL = "paid_until"
     private const val LIFETIME = "lifetime"
@@ -79,11 +93,14 @@ internal object UnrotPlus {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun active(context: Context): Boolean = runCatching {
-        val p = prefs(context)
-        val now = System.currentTimeMillis()
-        PlusGate.active(now, p.getLong(PAID_UNTIL, 0L), p.getBoolean(LIFETIME, false)) || p.getLong(GIFT_UNTIL, 0L) > now
-    }.getOrDefault(false)
+    fun active(context: Context): Boolean {
+        if (UNLIMITED) return true
+        return runCatching {
+            val p = prefs(context)
+            val now = System.currentTimeMillis()
+            PlusGate.active(now, p.getLong(PAID_UNTIL, 0L), p.getBoolean(LIFETIME, false)) || p.getLong(GIFT_UNTIL, 0L) > now
+        }.getOrDefault(false)
+    }
 
     /** True while the store says Plus is paid for (not counting a gift month). */
     fun paid(context: Context): Boolean = runCatching {
@@ -128,7 +145,7 @@ internal object UnrotPlus {
      * the client is closed again after a short while. Nothing happens in a build with no shop.
      */
     fun checkStore(context: Context) {
-        if (!PlusStores.available) return
+        if (UNLIMITED || !PlusStores.available) return
         val now = System.currentTimeMillis()
         // At most every few hours: each check opens a store connection.
         if (now - lastCheck < 4 * 3_600_000L) return
@@ -168,7 +185,19 @@ internal object UnrotPlus {
         if (subscribed || lifetime) edit.putBoolean(EVER, true)
         edit.apply()
         if (before != active(context)) version.intValue++
+        // A lapse arms the win-back gift (as on the iPhone): someone who had Unlimited and let it
+        // end gets one month on us, once per install.
+        if (before && !active(context) && everHad(context) && giftUntil(context) == 0L) {
+            PlusMoments.armWinBack(context, PlusTest.placement(context, emptyMap(), keep = false).gift)
+        }
     }
+}
+
+/** The paywall and local alarm use the same calendar day. */
+internal fun trialReminderDate(today: java.time.LocalDate, days: Int): java.time.LocalDate? = when {
+    days <= 2 -> null
+    days == 3 -> today.plusDays(1)
+    else -> today.plusDays(days - 3L)
 }
 
 internal enum class PlusPlan { YEARLY, MONTHLY, WEEKLY, LIFETIME }
@@ -198,6 +227,8 @@ internal interface PlusStore {
      */
     val metadata: androidx.compose.runtime.State<Map<String, String>> get() = NO_METADATA
     fun connect(context: Context)
+    /** Reload the catalogue independently of restoring an account. */
+    fun retryOffers(context: Context) = refresh(context)
     fun buy(activity: Activity, offer: PlusOffer)
     /** Ask the store again what this account owns. */
     fun refresh(context: Context)
@@ -226,6 +257,8 @@ internal object PlusStores {
      * its key (it runs the paywall tests from its dashboard); otherwise Play Billing directly.
      */
     fun create(): PlusStore? = runCatching {
+        // Unlimited for everyone: no store is ever connected, so no purchase SDK phones home.
+        if (UnrotPlus.UNLIMITED) return@runCatching null
         if (app.hisn.android.BuildConfig.DEBUG && PlusTest.demo) return@runCatching DemoPlusStore()
         val name = if (app.hisn.android.BuildConfig.REVENUECAT_KEY.isNotBlank()) REVENUECAT
             else if (galaxy) return@runCatching null else PLAY
@@ -247,6 +280,7 @@ internal fun UnrotPlusScreen(onBack: () -> Unit, placement: String = RemotePaywa
         onDispose { store?.close() }
     }
     val owned = remember(UnrotPlus.version.intValue) { UnrotPlus.active(context) }
+    val paid = remember(UnrotPlus.version.intValue) { UnrotPlus.paid(context) }
     val offers = store?.offers?.value.orEmpty()
     val reachable = store?.reachable?.value ?: false
     var picked by rememberSaveable { mutableStateOf(PlusPlan.YEARLY.name) }
@@ -272,34 +306,53 @@ internal fun UnrotPlusScreen(onBack: () -> Unit, placement: String = RemotePaywa
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             item {
-                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
-                    Image(painterResource(R.drawable.unrot_tree_cherry), null, Modifier.size(92.dp).offset(x = 14.dp))
-                    Image(painterResource(R.drawable.unrot_tree_maple), null, Modifier.size(128.dp))
-                    Image(painterResource(R.drawable.unrot_tree_pine), null, Modifier.size(92.dp).offset(x = (-14).dp))
-                }
+                // One quiet mark, not a second sales pitch below the app bar's Unlimited title.
+                Box(Modifier.fillMaxWidth().height(116.dp).drawBehind {
+                    drawCircle(Brush.radialGradient(listOf(S3Gold.copy(alpha = .22f), Color.Transparent)), radius = size.height * .62f)
+                }, contentAlignment = Alignment.Center) { S3Obj(R.drawable.unlure_obj_key, 88.dp) }
             }
             item {
-                Text(stringResource(R.string.plus_title), style = MaterialTheme.typography.headlineMedium.storySerif(),
-                    textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-                Text(stringResource(if (owned) R.string.plus_owned else R.string.plus_lede),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                if (owned) {
+                    Text(stringResource(R.string.plus_owned), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                } else {
+                    S3Title(stringResource(R.string.bp_plus_title), stringResource(R.string.bp_plus_title_em),
+                        center = true, size = 28.sp)
+                    Text(stringResource(R.string.plus_lede), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                }
+            }
+            // Membership tasks come before the feature reminder. A member should never need to
+            // scroll through marketing rows to manage or restore a purchase.
+            if (owned && store != null) item {
+                if (paid && app.hisn.android.BuildConfig.STORE != "galaxy") {
+                    Button(
+                        onClick = { haptics.tap(); openPlaySubscriptions(context) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    ) { Text(stringResource(R.string.plus_manage), style = MaterialTheme.typography.titleMedium) }
+                }
+                TextButton(
+                    onClick = { haptics.tap(); store.restore(context) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text(stringResource(R.string.plus_restore)) }
+                Text(stringResource(if (paid) R.string.plus_note else R.string.plus_gift_note),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
             item { PlusHeading(R.string.plus_with) }
             item {
-                // Only what this version really does. Trees and woods join the list when they ship.
-                PlusRows(listOf(
-                    Triple(R.drawable.unrot_3d_mobile, R.string.plus_rules, R.string.plus_rules_sub),
-                    Triple(R.drawable.unrot_3d_heart, R.string.plus_support, R.string.plus_support_sub)
-                ))
-            }
-            item { PlusHeading(R.string.plus_free) }
-            item {
+                // One concise card. Protection is part of Unlimited too; the old second card and
+                // no-ads sales row repeated what this member already knows.
                 PlusRows(listOf(
                     Triple(R.drawable.unrot_3d_shield, R.string.plus_free_block, 0),
-                    Triple(R.drawable.unrot_3d_pause, R.string.plus_free_breathe, 0),
-                    Triple(R.drawable.unrot_3d_lock, R.string.plus_free_lock, 0),
-                    Triple(R.drawable.unrot_3d_moon, R.string.plus_free_rules, 0)
+                    Triple(R.drawable.unrot_3d_mobile, R.string.plus_rules, R.string.plus_rules_sub),
+                    Triple(R.drawable.unrot_3d_target, R.string.pw_feat_focus, 0),
+                    Triple(R.drawable.unrot_3d_chart, R.string.pw_feat_history, 0),
+                    Triple(R.drawable.unrot_3d_sun, R.string.pw_feat_day, 0),
+                    Triple(R.drawable.unrot_3d_book, R.string.pw_feat_library, 0),
+                    Triple(R.drawable.unrot_3d_bell, R.string.pw_feat_report, 0)
                 ))
             }
             // A build with no shop: nothing to buy, and nothing here is closed to the person.
@@ -343,7 +396,7 @@ internal fun UnrotPlusScreen(onBack: () -> Unit, placement: String = RemotePaywa
                         color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                     TextButton(onClick = { haptics.tap(); store.restore(context) },
-                        modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plus_restore)) }
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.plus_restore)) }
                     Text(stringResource(R.string.plus_note), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth())
@@ -359,6 +412,14 @@ private fun Context.findActivity(): Activity? {
     return null
 }
 
+/** Google Play owns cancellation and payment changes; the app only opens its subscriptions page. */
+private fun openPlaySubscriptions(context: Context) {
+    val url = "https://play.google.com/store/account/subscriptions"
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
 @Composable
 private fun PlusHeading(text: Int) {
     Text(stringResource(text), style = MaterialTheme.typography.titleLarge.storySerif(),
@@ -367,19 +428,14 @@ private fun PlusHeading(text: Int) {
 
 @Composable
 private fun PlusRows(rows: List<Triple<Int, Int, Int>>) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().s3Lit(20.dp).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         rows.forEach { (art, title, sub) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(
-                    Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.34f), RoundedCornerShape(13.dp)),
-                    contentAlignment = Alignment.Center
-                ) { Image(painterResource(art), null, Modifier.size(30.dp)) }
+                S3Obj(brass(art), 38.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, color = S3Ink)
                     if (sub != 0) Text(stringResource(sub), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = S3Ink2)
                 }
             }
         }

@@ -41,6 +41,8 @@ public final class PersonBlur {
     /** Back by default: a matched person returns the person to the last page they were on. */
     public static String response(Context context) {
         String value = preferences(context).getString(RESPONSE, BACK);
+        // Unlure always covers the whole screen: the face-only blur missed faces (owner, 14 Dec).
+        if ("general".equals(BuildConfig.EDITION) && on(mode(context))) return COVER;
         for (String allowed : RESPONSES) if (allowed.equals(value)) return value;
         return BACK;
     }

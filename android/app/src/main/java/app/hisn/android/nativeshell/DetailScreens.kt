@@ -931,7 +931,7 @@ fun LimitScreen(
                 haptics.confirm()
                 snackbar(
                     HisnMessage(
-                        text = "${appLabel(context, packageName)} limited to $minutes min",
+                        text = lang("${appLabel(context, packageName)} limited to $minutes min", "${appLabel(context, packageName)} auf $minutes Min. begrenzt"),
                         actionLabel = ia("Undo", "تراجع"),
                         onAction = {
                             if (previous == null) {
@@ -967,7 +967,7 @@ fun LimitScreen(
                         icon = Icons.Rounded.Timer,
                         title = ia("Use a daily limit", "استخدم حدًّا يوميًّا"),
                         supporting = if (state.limit.on) {
-                            if (limited.isEmpty()) ia("On · No apps selected yet", "مفعّل · لم تختر تطبيقات بعد") else ia("On · ${limited.size} apps limited", "مفعّل · ${limitedAppsAr(limited.size)}")
+                            if (limited.isEmpty()) ia("On · No apps selected yet", "مفعّل · لم تختر تطبيقات بعد") else ia(lang("On · ${limited.size} apps limited", "An · ${limited.size} ${if (limited.size == 1) "App" else "Apps"} begrenzt"), "مفعّل · ${limitedAppsAr(limited.size)}")
                         } else {
                             ia("Off · Saved apps are not limited", "متوقف · التطبيقات المحفوظة بلا حدّ")
                         },
@@ -979,7 +979,7 @@ fun LimitScreen(
 
             item {
                 SectionHeader(
-                    title = if (limited.isEmpty()) ia("No apps limited yet", "لا تطبيقات محدودة بعد") else ia("${limited.size} apps limited", limitedAppsAr(limited.size)),
+                    title = if (limited.isEmpty()) ia("No apps limited yet", "لا تطبيقات محدودة بعد") else ia(lang("${limited.size} apps limited", "${limited.size} ${if (limited.size == 1) "App" else "Apps"} begrenzt"), limitedAppsAr(limited.size)),
                     supporting = ia("Each limit counts from local midnight and is set per app.", "يُحسب كل حدّ من منتصف الليل، ويُضبط لكل تطبيق على حدة.")
                 )
             }
@@ -1155,7 +1155,7 @@ private fun LimitRow(
                 IconButton(onClick = onRemove) {
                     Icon(
                         Icons.Rounded.Delete,
-                        contentDescription = ia("Remove the limit for $label", "أزل حدّ $label")
+                        contentDescription = ia(lang("Remove the limit for $label", "Limit für $label entfernen"), "أزل حدّ $label")
                     )
                 }
             }
@@ -1201,7 +1201,7 @@ fun LimitAppsScreen(
             }
     }
 
-    DetailScaffold("Add apps", onBack) { innerPadding ->
+    DetailScaffold(lang("Add apps", "Apps hinzufügen"), onBack) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .padding(innerPadding)
@@ -1212,8 +1212,12 @@ fun LimitAppsScreen(
             item {
                 PageIntro(
                     ia(
-                        "Tap a row to add the app to the daily limit. A new app starts at " +
-                            "${HisnState.DEFAULT_MINUTES} minutes; open Daily limit to change it.",
+                        lang(
+                            "Tap a row to add the app to the daily limit. A new app starts at " +
+                                "${HisnState.DEFAULT_MINUTES} minutes; open Daily limit to change it.",
+                            "Tippe auf eine Zeile, um die App zum Tageslimit hinzuzufügen. Eine neue App startet mit " +
+                                "${HisnState.DEFAULT_MINUTES} Minuten; ändern kannst du das unter Tageslimit."
+                        ),
                         "اضغط صفًّا لإضافة التطبيق إلى الحدّ اليومي. يبدأ التطبيق الجديد بـ ${nums(HisnState.DEFAULT_MINUTES)} دقيقة، وتغيّرها من الحدّ اليومي."
                     )
                 )
@@ -1240,11 +1244,11 @@ fun LimitAppsScreen(
             item { ShowAllAppsRow(showAll) { showAll = it } }
             item {
                 SectionHeader(
-                    title = ia("${limited.size} ${if (limited.size == 1) "app" else "apps"} limited", limitedAppsAr(limited.size)),
+                    title = ia(lang("${limited.size} ${if (limited.size == 1) "app" else "apps"} limited", "${limited.size} ${if (limited.size == 1) "App" else "Apps"} begrenzt"), limitedAppsAr(limited.size)),
                     supporting = when {
                         loading -> ia("Reading this phone's apps…", "تُقرأ تطبيقات هذا الهاتف…")
                         apps.isEmpty() -> ia("No launchable apps were returned by this phone.", "لم يُرجع هذا الهاتف تطبيقات قابلة للتشغيل.")
-                        else -> ia("${apps.size} ${if (showAll) "apps" else "launchable apps"} on this phone.", "${nums(apps.size)} من التطبيقات على هذا الهاتف.")
+                        else -> ia(lang("${apps.size} ${if (showAll) "apps" else "launchable apps"} on this phone.", "${apps.size} ${if (showAll) (if (apps.size == 1) "App" else "Apps") else (if (apps.size == 1) "startbare App" else "startbare Apps")} auf diesem Handy."), "${nums(apps.size)} من التطبيقات على هذا الهاتف.")
                     }
                 )
             }
@@ -1261,7 +1265,7 @@ fun LimitAppsScreen(
                                     if (query.isBlank()) {
                                         ia("This phone returned no launchable apps.", "لم يُرجع هذا الهاتف تطبيقات قابلة للتشغيل.")
                                     } else {
-                                        ia("Nothing installed matches \"$query\".", "لا تطبيق مثبّت يطابق «$query».")
+                                        ia(lang("Nothing installed matches \"$query\".", "Keine installierte App passt zu „$query“."), "لا تطبيق مثبّت يطابق «$query».")
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1289,9 +1293,9 @@ fun LimitAppsScreen(
                                 supportingContent = {
                                     Text(
                                         text = if (minutes == null) {
-                                            "${app.packageName} · No limit"
+                                            "${app.packageName} · ${lang("No limit", "Kein Limit")}"
                                         } else {
-                                            "${app.packageName} · $minutes min a day"
+                                            "${app.packageName} · ${lang("$minutes min a day", "$minutes Min. am Tag")}"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1311,7 +1315,7 @@ fun LimitAppsScreen(
                                             haptics.toggle(true)
                                             snackbar(
                                                 HisnMessage(
-                                                    text = "${app.label} · ${HisnState.DEFAULT_MINUTES} min a day",
+                                                    text = "${app.label} · ${lang("${HisnState.DEFAULT_MINUTES} min a day", "${HisnState.DEFAULT_MINUTES} Min. am Tag")}",
                                                     actionLabel = ia("Undo", "تراجع"),
                                                     onAction = { state.removeAppLimit(app.packageName) }
                                                 )
@@ -1322,7 +1326,7 @@ fun LimitAppsScreen(
                                             haptics.toggle(false)
                                             snackbar(
                                                 HisnMessage(
-                                                    text = "${app.label} removed from the limit",
+                                                    text = lang("${app.label} removed from the limit", "${app.label} aus dem Limit entfernt"),
                                                     actionLabel = ia("Undo", "تراجع"),
                                                     onAction = {
                                                         if (previous != null) {
@@ -1345,7 +1349,7 @@ fun LimitAppsScreen(
 }
 
 @Composable
-private fun MinutesDialog(
+internal fun MinutesDialog(
     appLabel: String,
     initial: Int,
     onDismiss: () -> Unit,
@@ -1355,7 +1359,7 @@ private fun MinutesDialog(
     val haptics = rememberHisnHaptics()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(ia("Daily limit for $appLabel", "الحدّ اليومي لـ $appLabel")) },
+        title = { Text(ia(lang("Daily limit for $appLabel", "Tageslimit für $appLabel"), "الحدّ اليومي لـ $appLabel")) },
         text = {
             Column {
                 Row(
@@ -1384,7 +1388,7 @@ private fun MinutesDialog(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "min",
+                            text = lang("min", "Min."),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1603,15 +1607,7 @@ fun DiagnosticsScreen(state: HisnState, onBack: () -> Unit) {
             )
         )
     }
-    val checkText = stringResource(
-        when (state.check) {
-            DnsVpnService.CheckState.CHECKING -> R.string.network_check_running
-            DnsVpnService.CheckState.PASSED -> R.string.network_check_passed
-            DnsVpnService.CheckState.FAILED -> R.string.network_check_failed
-            DnsVpnService.CheckState.STALE -> R.string.network_check_stale
-            else -> R.string.network_check_idle
-        }
-    )
+    val checkText = stringResource(state.runtime.routeLabel)
     val canCheck = (state.dnsState == DnsVpnService.State.RUNNING ||
         state.dnsState == DnsVpnService.State.DEGRADED) &&
         state.check != DnsVpnService.CheckState.CHECKING
@@ -2237,7 +2233,37 @@ fun InfoScreen(key: String, onBack: () -> Unit) {
     }
 }
 
-private fun infoFor(key: String): Pair<String, String> = if (isArabicUi()) infoForAr(key) else infoForEn(key)
+private fun infoFor(key: String): Pair<String, String> = when {
+    isArabicUi() -> infoForAr(key)
+    isGermanUi() -> infoForDe(key)
+    else -> infoForEn(key)
+}
+
+private fun infoForDe(key: String): Pair<String, String> {
+    val n = Edition.NAME
+    return when (key) {
+        "uninstall" -> "Schutz vor dem Deinstallieren" to
+            "In der direkten Version kann $n die Bildschirme zum Deinstallieren und Deaktivieren schließen, solange eine Schutzsperre läuft. Die Play-Version hat diese Sperre nicht. Android-Einstellungen und das Löschen aller Daten bleiben außerhalb von $n, außer das Handy wird anderweitig verwaltet."
+        "keep" -> "Schutz am Laufen halten" to
+            "Android kann Dienste im Hintergrund pausieren. Die Überwachung prüft alle 15 Minuten und warnt dich, wenn eine Ebene stoppt, kann sie aber nicht selbst neu starten. Öffne $n nach einem Neustart oder einer geänderten Berechtigung."
+        "guardian" -> "Kopplung mit Vertrauensperson" to
+            "Die Kopplung mit dem Laptop einer Vertrauensperson erlaubt einer signierten Richtlinie, weitere Sperren hinzuzufügen. Sie kann die Sperre nicht früher beenden, und $n braucht dafür kein Konto."
+        "how" -> "So funktioniert $n" to
+            "$n verbindet einen DNS-Filter, das Sperren ganzer Apps und Prüfungen von Text, Tags und Bildern auf dem Gerät. Alles wird auf dem Handy geprüft. Es gibt kein Konto und keinen Browserverlauf. Die Systemsperre (Bildschirmzeit, Geräteinhaber, MDM) ist getrennt von den eigenen Regeln von $n."
+        "bypass" -> "Was an $n vorbeikommt" to
+            "Der DNS-Filter deckt unterstützte Domain-Abfragen ab, keine direkten IP-Verbindungen, zwischengespeicherte Antworten oder Apps mit eigenem verschlüsseltem DNS. Text-, Tag- und Bildprüfungen gelten nur in den Apps, die du wählst, und greifen eventuell erst, wenn Inhalte schon zu sehen sind. Android kann Dienste stoppen oder Berechtigungen entziehen. Die Schutzsperre friert die Regeln in $n ein, nicht die Android-Einstellungen oder das Deinstallieren."
+        "privacy" -> "Datenschutz" to
+            "Alles wird auf dem Gerät geprüft. Eingaben, Bildschirmbilder und Seitentext werden nicht hochgeladen. $n speichert keinen Browserverlauf. Die Listen-Aktualisierung lädt nur die signierte Liste. Ein DNS-Tunnel schickt erlaubte Abfragen weiterhin an den eingestellten Server, wie der DNS-Bildschirm erklärt."
+        "language" -> "Sprache" to
+            "$n folgt der Sprache dieses Handys. Englisch, Deutsch und Arabisch sind in jeder Sprachversion enthalten. Ab Android 13 kannst du unter Einstellungen › Apps › $n › Sprache auch nur für $n eine Sprache wählen."
+        "gap" -> "Prüfung im Hintergrund" to
+            "Die Überwachung hat eine gestoppte Ebene gefunden. Schalte sie unter Schutz wieder ein und starte dann unter Einstellungen › Sitzungsdiagnose die DNS-Routenprüfung, um die Route zu bestätigen."
+        "about" -> "Über $n" to
+            "$n ${app.hisn.android.BuildConfig.VERSION_NAME} · Schutz vor Inhalten für Erwachsene für Android, der auf dem Gerät arbeitet. DNS-Filter, App-Sperren und Text- und Bildprüfungen laufen auf diesem Handy. Kein Konto, keine Cloud, kein Browserverlauf."
+        else -> "Über $n" to
+            "$n prüft alles auf diesem Handy. Kein Konto, keine Cloud, kein Browserverlauf."
+    }
+}
 
 private fun infoForAr(key: String): Pair<String, String> {
     val n = Edition.NAME_AR
@@ -2310,12 +2336,19 @@ fun DetailHost(
         unrotEdition && detail == "notes" -> UnrotNotesScreen(onBack)
         unrotEdition && detail == "webonly" -> UnrotWebOnlyPage(state, onBack)
         unrotEdition && detail == "seedbox" -> UnrotSeedBoxPage(state, onBack)
+        // The premium Forest's two pages (design/unlure-forest-ux-2026-12-13): everything the tab used to unfold, and the nine prizes.
+        unrotEdition && detail == "deeper" -> UnrotLookDeeperPage(state, onBack, onNavigate)
+        unrotEdition && detail == "prizes" -> UnrotPrizesPage(state, onBack)
         unrotEdition && detail == "streak" -> UnrotStreakPage(state, onBack)
         unrotEdition && detail == "closeglass" -> UnrotCloseGlassPage(state, onBack, onNavigate)
         unrotEdition && detail == "yourday" -> UnrotYourDayPage(state, onBack, onNavigate)
         unrotEdition && detail == "hardhour" -> UnrotHardHourPage(state, onBack)
         unrotEdition && detail == "lines" -> UnrotLinesPage(onBack)
-        unrotEdition && detail.startsWith("newrule") -> UnrotRuleSentencePage(state, detail.substringAfter("newrule:", "").ifEmpty { null }, onBack, onNavigate)
+        unrotEdition && detail.startsWith("newrule") -> UnrotRuleSentencePage(state, detail.removePrefix("newrule").ifEmpty { null }, onBack, onNavigate)
+        // Unlure's "progress" is the week in one look (the forest itself is its own tab).
+        unrotEdition && detail == "progress" -> UnrotWeekPage(state, onBack, onNavigate)
+        unrotEdition && detail == "schedule" -> UnrotQuietPage(state, onBack)
+        unrotEdition && detail == "limit" -> UnrotLimitPage(state, onAddApps = { onNavigate("limit:apps") }, onBack = onBack)
         unrotEdition && detail == "plus" -> UnrotPlusScreen(onBack)
         // The same page, opened because a wait or limit went past the free three (its own Superwall moment).
         unrotEdition && detail == "plus_rule" -> UnrotPlusScreen(onBack, RemotePaywalls.RULE_LIMIT)

@@ -122,15 +122,7 @@ fun ProtectionScreen(
         ScanAllDialog(onConfirm = { askScanAll = false; state.scanAll.set(true) }, onDismiss = { askScanAll = false })
     }
     val guardReady = state.guardReady
-    val dnsIssue = when {
-        runtime.dnsAttached && runtime.dnsLockdown == true -> R.string.attention_dns_lockdown
-        runtime.dnsAttached && runtime.privateDnsStrict -> R.string.attention_private_dns
-        runtime.dns == DnsVpnService.State.ERROR -> R.string.attention_dns_error
-        runtime.dns == DnsVpnService.State.DEGRADED -> R.string.attention_dns_degraded
-        runtime.dns == DnsVpnService.State.OFF && runtime.dnsRequested -> R.string.attention_dns_not_running
-        runtime.dnsAttached && state.check == DnsVpnService.CheckState.FAILED -> R.string.attention_route_failed
-        else -> null
-    }
+    val dnsIssue = runtime.dnsIssue
     val guardIssue = when {
         // Turned off in Hisn on purpose: nothing to fix, the switch says Off.
         state.guardPaused -> null

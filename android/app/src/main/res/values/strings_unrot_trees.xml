@@ -146,7 +146,7 @@
     <string name="tr_good_note">Read a note from a good day</string>
 
     <!-- The seed box: kinds open with time given back -->
-    <string name="tr_sb_sub">Three seeds are free. The others open with time given back.</string>
+    <string name="tr_sb_sub">Three seeds open right away. The others open with time given back.</string>
     <string name="tr_sb_all_open">Every seed is open</string>
     <string name="tr_sb_next">Next seed: %1$s</string>
     <string name="tr_sb_progress">%1$s of %2$s given back</string>
@@ -159,7 +159,7 @@
     <string name="tr_sb_open_body">Open. It can be your seed for the days ahead.</string>
     <string name="tr_sb_pick_next">Make it my seed from tomorrow</string>
     <string name="tr_sb_plant_now">Plant it under the glass today</string>
-    <string name="tr_sb_free">Free</string>
+    <string name="tr_sb_free">Open</string>
     <string name="tr_sb_open">Open</string>
     <string name="tr_sb_opens_at">Opens at %1$s given back</string>
     <string name="tr_sb_row_next">%1$s opens at %2$s given back</string>

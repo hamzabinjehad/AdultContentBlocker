@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unlure "best version" pages (7 Dec). English only: check-strings.py does not read strings_unrot_* files. -->
+<resources>
+    <!-- Every check -->
+    <string name="bp_every_title">Every check</string>
+    <string name="bp_every_sub">As this phone reports it</string>
+    <string name="bp_every_of">%1$d of %2$d on</string>
+    <string name="bp_every_all_on">All on</string>
+    <string name="bp_every_start">Start with %1$s.</string>
+    <string name="bp_check_again">Check again</string>
+    <string name="bp_needs_you">Needs you</string>
+    <string name="bp_switches">The switches</string>
+    <string name="bp_on">On</string>
+    <string name="bp_battery_ok">Android won’t pause Unlure</string>
+    <string name="bp_battery_bad">Android may pause Unlure</string>
+    <!-- Use it on the web -->
+    <string name="bp_web_on">On the website</string>
+    <string name="bp_web_messages">Messages</string>
+    <string name="bp_web_search">Search and profiles</string>
+    <string name="bp_web_stay">Stay open</string>
+    <!-- Morning: before last night's tree is planted -->
+    <string name="bp_morning_eyebrow">Good morning</string>
+    <string name="bp_morning_a">Last night’s tree</string>
+    <string name="bp_morning_b">is waiting.</string>
+    <string name="bp_morning_lift">Lift</string>
+    <!-- A day in the forest -->
+    <string name="bp_day_write">Write today’s note</string>
+    <string name="bp_day_add">Add to today’s notes</string>
+    <!-- Plus -->
+    <string name="bp_plus_title">More rules, when you want them.</string>
+    <string name="bp_plus_title_em">when you want them.</string>
+    <!-- Night watch -->
+    <string name="bp_hh_title">Night watch</string>
+    <!-- Your week -->
+    <string name="bp_week_title">Your week</string>
+    <string name="bp_week_trees">trees</string>
+    <string name="bp_week_given">given back</string>
+    <string name="bp_week_notes">notes</string>
+    <string name="bp_week_helped">What helped you most</string>
+    <string name="bp_week_lightest">Lightest day: %1$s, %2$s</string>
+    <string name="bp_week_average">a day in feeds</string>
+    <string name="bp_week_down">▼ %1$d%% on before</string>
+    <string name="bp_week_under">days under your before</string>
+    <string name="bp_week_walked">pauses</string>
+    <string name="bp_week_row">clean days in a row</string>
+    <string name="bp_week_plan">One small plan for next week</string>
+    <string name="bp_week_plan_quiet">Quiet hours at night</string>
+    <string name="bp_week_plan_lock">Make Unlure hard to delete</string>
+    <string name="bp_week_keep">Keep this plan</string>
+    <string name="bp_week_private">Only you see this. It stays on this phone and never goes on a share card.</string>
+    <!-- Quiet hours -->
+    <string name="bp_quiet_sleeps">Phone sleeps</string>
+    <string name="bp_quiet_wakes">Wakes</string>
+    <string name="bp_quiet_starts">Starts in %1$s</string>
+    <string name="bp_quiet_now">Quiet now</string>
+    <string name="bp_quiet_off">Off</string>
+    <string name="bp_quiet_days">Days</string>
+    <string name="bp_quiet_which">Which apps</string>
+    <!-- Daily limits -->
+    <string name="bp_limit_lede">Each app, its own time a day</string>
+    <string name="bp_limit_on">On · %1$d limited</string>
+    <string name="bp_limit_off">Off · saved apps are not limited</string>
+    <string name="bp_limit_empty">No apps limited yet.</string>
+    <string name="bp_limit_used">%1$s used today</string>
+    <string name="bp_limit_a_day">a day</string>
+    <string name="bp_limit_remove">Remove the limit for %1$s</string>
+    <string name="bp_limit_removed">Limit removed</string>
+    <string name="bp_undo">Undo</string>
+    <string name="bp_limit_add">+ Add apps</string>
+    <string name="bp_limit_usage">Usage access</string>
+    <string name="bp_limit_usage_body">Needed to show today’s time per app</string>
+    <string name="bp_limit_private">Limits stay on this phone. Unlure keeps no list of what you opened.</string>
+    <!-- Today tour, one line a stop (as the iPhone) -->
+    <string name="bp_tour_1">Today’s tree. It grows with the clock.</string>
+    <string name="bp_tour_1_em">Today’s tree.</string>
+    <string name="bp_tour_2">Hit an urge? Tap here.</string>
+    <string name="bp_tour_2_em">Tap here.</string>
+    <string name="bp_tour_3">Your doors and rules live here.</string>
+    <string name="bp_tour_3_em">doors and rules</string>
+</resources>

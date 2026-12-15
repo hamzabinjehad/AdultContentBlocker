@@ -101,7 +101,7 @@ internal fun RecordRings(closed: Boolean) {
 /** "3 h", "2 h 10", "45 m": time given back, short. */
 internal fun givenShort(minutes: Long): String {
     val m = minutes.coerceAtLeast(0L)
-    return if (m >= 60 && m % 60 == 0L) "${m / 60} h" else Wins.short(m * 60_000L)
+    return if (m >= 60 && m % 60 == 0L) "${m / 60} ${lang("h", "Std.")}" else Wins.short(m * 60_000L)
 }
 
 // ───────────────────────── A tree's page ─────────────────────────
@@ -140,22 +140,29 @@ internal fun currentTreeView(forest: TreeRuns.Forest, stage: Int): TreeView = Tr
  * is still a seed and may change its kind.
  */
 @Composable
-internal fun UnrotTreeSheet(tree: TreeView, onSeedBox: (() -> Unit)?, onDismiss: () -> Unit) {
+internal fun UnrotTreeSheet(tree: TreeView, onSeedBox: (() -> Unit)?, onDismiss: () -> Unit, onNote: (() -> Unit)? = null) {
     val context = LocalContext.current
     val locale = appLocale()
-    val dates = remember(locale) { DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale) }
+    val dates = remember(locale) { DateTimeFormatter.ofPattern(datePattern("EEEE, d MMMM"), locale) }
     val notes = remember(tree.day) { Notes.day(context, LocalDate.ofEpochDay(tree.day)).sortedByDescending { it.at } }
     val ring = remember(tree.day, UnrotRings.version.intValue) { UnrotRings.on(context, tree.day) }
     GlassSheet(onDismiss = onDismiss) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
-                .padding(horizontal = 24.dp).padding(bottom = 26.dp),
+                .padding(horizontal = 22.dp).padding(bottom = 26.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Image(painterResource(tree.art), contentDescription = null, modifier = Modifier.size(if (tree.great) 190.dp else 170.dp))
-            Text(treePlaqueWords(tree.stage, tree.kind, tree.dry), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 27.sp),
-                color = PInk, modifier = Modifier.semantics { heading() })
-            Text(LocalDate.ofEpochDay(tree.day).format(dates), style = MaterialTheme.typography.bodyMedium, color = PMuted,
+            // The day's tree, large and whole, on a soft floor light (28 Nov "a day in the forest").
+            Box(Modifier.drawBehind {
+                val c = Offset(size.width / 2f, size.height * .9f)
+                drawOval(Brush.radialGradient(listOf(PGold.copy(alpha = .22f), Color.Transparent), c, size.width * .42f),
+                    topLeft = Offset(c.x - size.width * .42f, c.y - size.width * .1f), size = androidx.compose.ui.geometry.Size(size.width * .84f, size.width * .2f))
+            }) {
+                Image(painterResource(tree.art), contentDescription = null, modifier = Modifier.size(if (tree.great) 196.dp else 180.dp))
+            }
+            Text(LocalDate.ofEpochDay(tree.day).format(dates), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 27.sp, lineHeight = 32.sp),
+                color = PInk, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp).semantics { heading() })
+            Text(treePlaqueWords(tree.stage, tree.kind, tree.dry), style = MaterialTheme.typography.bodyMedium, color = PMuted,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
             // What the day was, in a few chips: no score, no shame.
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -173,17 +180,24 @@ internal fun UnrotTreeSheet(tree: TreeView, onSeedBox: (() -> Unit)?, onDismiss:
             }
             if (onSeedBox != null) UnrotStoneButton(stringResource(R.string.tr_tp_choose_seed), Modifier.padding(top = 16.dp)) { onDismiss(); onSeedBox() }
 
-            Text(stringResource(R.string.tr_tp_notes), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = PInk, modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 6.dp).semantics { heading() })
+            // The day's notes: each on a lit card with the small brass notebook, in the serif.
             if (notes.isEmpty()) Text(stringResource(R.string.tr_tp_no_notes), style = MaterialTheme.typography.bodyMedium,
-                color = PMuted, modifier = Modifier.fillMaxWidth())
-            notes.forEach { note ->
-                val shape = RoundedCornerShape(16.dp)
-                Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(shape).background(Color.White.copy(alpha = .05f)).padding(horizontal = 14.dp, vertical = 11.dp)) {
-                    Text(java.time.Instant.ofEpochMilli(note.at).atZone(ZoneId.systemDefault()).toLocalTime().let { clockWords(context, it.hour * 60 + it.minute) }, style = MaterialTheme.typography.labelMedium, color = PGold)
-                    Text(note.text, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp), color = PInk, modifier = Modifier.padding(top = 3.dp))
+                color = PMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 20.dp))
+            notes.forEachIndexed { i, note ->
+                Column(Modifier.fillMaxWidth().padding(top = if (i == 0) 18.dp else 8.dp).s3Lit(20.dp).padding(horizontal = 16.dp, vertical = 13.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        S3Obj(R.drawable.unlure_obj_notebook, 30.dp)
+                        Text(stringResource(R.string.tr_tp_notes), style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+                            color = PInk, modifier = Modifier.weight(1f).semantics { heading() })
+                        Text(java.time.Instant.ofEpochMilli(note.at).atZone(ZoneId.systemDefault()).toLocalTime().let { clockWords(context, it.hour * 60 + it.minute) },
+                            style = MaterialTheme.typography.labelMedium, color = PMuted)
+                    }
+                    Text(note.text, style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 16.5.sp, lineHeight = 23.sp, fontWeight = FontWeight.Normal),
+                        color = PInk, modifier = Modifier.padding(top = 8.dp))
                 }
             }
+            if (onNote != null && tree.today) UnrotStoneButton(stringResource(if (notes.isEmpty()) R.string.bp_day_write else R.string.bp_day_add),
+                Modifier.padding(top = 12.dp)) { onDismiss(); onNote() }
         }
     }
 }
@@ -216,7 +230,7 @@ internal fun GoodDayNote(modifier: Modifier = Modifier) {
         }.getOrNull()
     } ?: return
     var open by remember { mutableStateOf(false) }
-    val date = LocalDate.ofEpochDay(found.first).format(DateTimeFormatter.ofPattern("d MMM", locale))
+    val date = LocalDate.ofEpochDay(found.first).format(DateTimeFormatter.ofPattern(datePattern("d MMM"), locale))
     val shape = RoundedCornerShape(18.dp)
     Column(
         modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = .06f))
@@ -307,38 +321,34 @@ internal fun TreeSeedBoxBody(state: HisnState, onBack: () -> Unit) {
                 )
             }
         }
-        all.chunked(3).forEachIndexed { r, row ->
-            item(key = "seeds-$r") {
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEachIndexed { i, kind ->
-                        val open = TreeRuns.seedOpen(kind, given)
-                        val chosen = kind == next
-                        val shape = RoundedCornerShape(22.dp)
-                        val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                        Column(
-                            Modifier.weight(1f).riseIn(r * 3 + i).touchLift(interaction, .96f)
-                                .then(if (chosen) Modifier.border(1.4.dp, PGold.copy(alpha = .7f), shape) else Modifier.unrotFrame(shape))
-                                .clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
-                                .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current,
-                                    role = Role.Button) { haptics.tap(); picked = kind }
-                                .padding(horizontal = 6.dp, vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Image(painterResource(treeKindArt(kind)), contentDescription = null, colorFilter = if (open) null else grey,
-                                modifier = Modifier.size(74.dp).alpha(if (open) 1f else .45f))
-                            Text(stringResource(treeKindName(kind)), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-                                color = if (open) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                seedStateWords(kind, given),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), textAlign = TextAlign.Center,
-                                color = if (!open && kind == nextClosed) PGold else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
-                            )
-                            if (chosen) Text(stringResource(R.string.tr_sb_next_tag), style = MaterialTheme.typography.labelSmall,
-                                color = PGold, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
-                        }
+        // One seed a row, as the 28 Nov seed box: the tree large and whole beside its name and one line.
+        all.forEachIndexed { i, kind ->
+            item(key = "seed-$kind") {
+                val open = TreeRuns.seedOpen(kind, given)
+                val chosen = kind == next
+                val shape = RoundedCornerShape(22.dp)
+                val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 10.dp).riseIn(i).touchLift(interaction, .98f)
+                        .then(if (chosen) Modifier.border(1.4.dp, PGold.copy(alpha = .75f), shape) else Modifier.unrotFrame(shape))
+                        .clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+                        .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current,
+                            role = Role.Button) { haptics.tap(); picked = kind }
+                        .padding(start = 10.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Image(painterResource(treeKindArt(kind)), contentDescription = null, colorFilter = if (open) null else grey,
+                        modifier = Modifier.size(78.dp).alpha(if (open) 1f else .45f))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(treeKindName(kind)), style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 20.sp),
+                            color = if (open) PInk else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            seedStateWords(kind, given) + if (chosen) " · " + stringResource(R.string.tr_sb_next_tag) else "",
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            color = if ((!open && kind == nextClosed) || chosen) PGold else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
+                        )
                     }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -411,7 +421,7 @@ internal fun EveningQuestionCard(kind: String, dayEnd: String, onYes: () -> Unit
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.tr_eq_title), style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 18.sp),
                     modifier = Modifier.semantics { heading() })
-                Text(stringResource(R.string.tr_eq_body, stringResource(treeKindName(kind)).lowercase(appLocale()), dayEnd), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                Text(stringResource(R.string.tr_eq_body, stringResource(treeKindName(kind)).lowerInSentence(appLocale()), dayEnd), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

@@ -343,15 +343,15 @@ public final class PolicyStore {
     public synchronized void updateManagedChoice(boolean keepInstalled, boolean installLocked,
                                                  boolean lockdown, boolean strict, boolean suspend) {
         long remaining = remainingMillis();
-        if (!keepInstalled && uninstallLock && !UninstallProtection.mayChangeLock(remaining))
+        if (!keepInstalled && uninstallLock && !mayLoosen(remaining))
             throw new IllegalStateException("Commitment prevents disabling uninstall protection");
-        if (!installLocked && installLock && !UninstallProtection.mayChangeLock(remaining))
+        if (!installLocked && installLock && !mayLoosen(remaining))
             throw new IllegalStateException("Commitment prevents disabling install protection");
-        if (!lockdown && managedLockdown && !UninstallProtection.mayChangeLock(remaining))
+        if (!lockdown && managedLockdown && !mayLoosen(remaining))
             throw new IllegalStateException("Commitment prevents disabling managed lockdown");
-        if (!strict && managedStrict && !UninstallProtection.mayChangeLock(remaining))
+        if (!strict && managedStrict && !mayLoosen(remaining))
             throw new IllegalStateException("Commitment prevents disabling strict lockdown");
-        if (!suspend && suspendBlocked && !UninstallProtection.mayChangeLock(remaining))
+        if (!suspend && suspendBlocked && !mayLoosen(remaining))
             throw new IllegalStateException("Commitment prevents disabling blocked-app suspension");
         boolean previousKeep = uninstallLock, previousInstall = installLock, previousLockdown = managedLockdown;
         boolean previousStrict = managedStrict, previousSuspend = suspendBlocked;
@@ -370,6 +370,11 @@ public final class PolicyStore {
             suspendBlocked = previousSuspend;
             throw failed;
         }
+    }
+
+    /** A running commitment or a Mac lock (see {@link MacLockStore}) refuses every loosening. */
+    private boolean mayLoosen(long remaining) {
+        return UninstallProtection.mayChangeLock(remaining) && !MacLockStore.paired(context);
     }
 
     /** Turn the persistent uninstall guard on or off, leaving the other choices unchanged. */

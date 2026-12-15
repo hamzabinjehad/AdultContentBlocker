@@ -1,5 +1,7 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.gestures.detectTapGestures
 
 import androidx.compose.ui.input.pointer.pointerInput
@@ -123,8 +125,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The general edition's setup: seven short steps after the welcome, built on what research and
- * competitors showed works and what does not.
+ * The general edition's setup: a short guided route built on what research and competitors showed
+ * works and what does not. Repeated teaching pages stay available only through debug deep links.
  *
  *  - You point at your real apps (sorted by today's minutes when usage access is on) instead of
  *    answering a quiz about your habits. CleanPath's 13-question quiz and scare score are the
@@ -143,8 +145,9 @@ interface UnrotSetupActions : OnboardingActions {
 }
 
 private enum class Step {
-    // Prototype v120 order: what Unlure is, that it is safe, the seed; then your problem, what it
-    // does, that we can stop it (the adult switches open that part), how it works, your plan.
+    // Default: one planting moment, essential personal choices, a personal projection and identity
+    // moment, real protection switches and Doors, then the working app plan. The other pages remain
+    // addressable through startAt for existing visual and regression checks.
     Hello, Sees, Plant, Grown,
     Name, Goals, Tried, When, Sleep, Feel, Instead, Answers, Start,
     Year, Cost, Tricks, Hard, Unlure,
@@ -155,25 +158,52 @@ private enum class Step {
     Test
 }
 
+/** Repeated lessons retained for screenshot/debug deep links, not the default guided route. */
+private val Retired = setOf(
+    Step.Sees, Step.Grown, Step.Tried, Step.Feel, Step.Answers,
+    Step.Cost, Step.Tricks, Step.Hard, Step.Solve, Step.Glass, Step.Wave,
+    Step.Demo0, Step.Demo1, Step.Demo2, Step.Lives, Step.Expect,
+    // Today shows the same three first-day steps for the first three days (UnrotTodayScreen).
+    Step.FirstDay
+)
+
 /** The opening pages stand outside the five parts: no bar, no chapter. */
 private val Opening = setOf(Step.Hello, Step.Sees, Step.Plant, Step.Grown)
+
+/** Useful as editors, but redundant as extra stops in the default guided route. */
+private val GuidedSkipped = setOf(Step.Sort, Step.Quiet)
+
+/**
+ * The pages that hold a short beat before "Continue" unlocks (owner, 10 Dec): a personal number
+ * should land before anyone taps on. Under two seconds, and only on these three — often enough
+ * to feel deliberate, rare enough not to drag.
+ */
+private val WaitBeat = setOf(Step.Year, Step.Lives, Step.Expect)
 
 /** Pages built to fit one screen: they lay themselves out with weights instead of scrolling. */
 private val Fitted = setOf(Step.Hello, Step.Sees, Step.Plant, Step.Grown, Step.Name, Step.Goals, Step.Tried, Step.When, Step.Sleep,
     Step.Feel, Step.Instead, Step.Unlure, Step.Sort, Step.Firm, Step.FirstDay, Step.Unlured, Step.Wave, Step.Hard, Step.Solve, Step.Notify, Step.Plan, Step.Tricks, Step.Glass, Step.Expect, Step.Cost)
 
 /** The height, in dp, that a fitted page needs before anything is cut off (measured on a 360 x 640 screen, 3 Dec). */
-private val FitNeeds = mapOf(Step.Sees to 540, Step.Goals to 600, Step.When to 580, Step.Sleep to 560, Step.Feel to 630, Step.Instead to 700,
+private val FitNeeds = mapOf(Step.Hello to 400, Step.Plant to 410, Step.Sees to 540, Step.Goals to 600, Step.When to 580, Step.Sleep to 560, Step.Feel to 630, Step.Instead to 700,
     Step.Start to 560, Step.Solve to 480, Step.Expect to 550, Step.FirstDay to 560, Step.Tried to 470, Step.Name to 420, Step.Unlured to 420)
 
 /** Scrolling pages whose body shares the free height under the title instead of hanging at the top. */
 private val Balanced = setOf(Step.Answers, Step.Demo0, Step.Demo1, Step.Demo2, Step.Lives, Step.Apps, Step.Try, Step.Quiet, Step.Note)
 
 /**
- * The four chapters of the Glasshouse story: you, why it's hard, what helps, your plan. The bar at
- * the top has one segment per chapter, so a long setup never feels endless.
+ * The four parts of the guided route, one bar segment each: about you, the cost, protection, your
+ * plan (11 Dec). Only parts that have pages on the route: an empty segment never filled.
  */
-private val Chapters = SetupParts.names
+private val Chapters = listOf(R.string.s3_bar_you, R.string.s3_bar_cost, R.string.s3_bar_protect, R.string.s3_bar_plan)
+
+/** The bar part (0..3) of a step on the guided route; [chapterOf] still sets each page's light. */
+private fun barPart(step: Step): Int = if (step == Step.Unlure) 2 else when (chapterOf(step)) {
+    0 -> 0
+    1 -> 1
+    2 -> 2
+    else -> 3
+}
 
 private fun chapterOf(step: Step): Int = when (step) {
     Step.Hello, Step.Sees, Step.Plant, Step.Grown, Step.Name, Step.Goals, Step.Tried, Step.When, Step.Sleep, Step.Feel, Step.Instead, Step.Answers, Step.Start -> 0
@@ -188,20 +218,23 @@ private fun rememberPath(context: android.content.Context, path: String) {
     context.getSharedPreferences("unrot-setup", android.content.Context.MODE_PRIVATE).edit().putString("path", path).apply()
 }
 
-/** How far through the whole setup this step is, 0..1, for the one hairline in the top bar. */
-private fun setupProgress(step: Step, quick: Boolean): Float {
-    if (quick) {
-        val short = listOf(Step.Switches, Step.Doors, Step.Apps, Step.Test, Step.Done)
-        return (short.indexOf(step).coerceAtLeast(0) + 1f) / short.size
-    }
-    return step.ordinal.toFloat() / (Step.entries.size - 1)
-}
+// Quick setup starts with protection. Do not count the skipped personal chapters.
+private val shortParts = listOf(Step.Switches, Step.Doors, Step.Apps)
 
 /** How full the current chapter's segment is, 0..1 (the welcome and the finish show no bar). */
-private fun chapterFill(step: Step): Float {
-    val steps = Step.entries.filter { chapterOf(it) == chapterOf(step) && it !in Opening && it != Step.Done && it != Step.Unlured && it != Step.FirstDay && it != Step.Test }
-    val at = steps.indexOf(step)
-    return if (at < 0) 0f else (at + 1f) / steps.size
+private fun chapterFill(step: Step, fraction: Float = 1f): Float {
+    val steps = Step.entries.filter {
+        barPart(it) == barPart(step) && it !in Opening && it !in Retired && it !in GuidedSkipped &&
+            it != Step.Done && it != Step.Unlured && it != Step.FirstDay && it != Step.Test
+    }
+    // A deep-linked editor still reports the position of the step it edits, not an empty segment.
+    val routeStep = when (step) {
+        Step.Sort -> Step.Firm
+        Step.Quiet -> Step.Try
+        else -> step
+    }
+    val at = steps.indexOf(routeStep)
+    return if (at < 0) 0f else (at + fraction.coerceIn(0f, 1f)) / steps.size
 }
 
 /** The Glasshouse gold: bright on the dark page, deeper on the light one so it still reads. */
@@ -247,12 +280,13 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     var spaceBlocked by rememberSaveable { mutableStateOf(false) }
     var doorsTick by remember { mutableStateOf(0) }
     var forward by rememberSaveable { mutableStateOf(true) }
-    // The part (1..5) whose chapter moment is showing, or 0 for none.
-    var moment by rememberSaveable { mutableStateOf(0) }
+    // A second tap during a page change must not answer or advance the incoming page.
+    var navLocked by remember { mutableStateOf(false) }
     var chosenText by rememberSaveable { mutableStateOf<String?>(null) }
     var strengthText by rememberSaveable { mutableStateOf("") }
     var adult by rememberSaveable { mutableStateOf(true) }
     var quiet by rememberSaveable { mutableStateOf("${22 * 60},${7 * 60}") }
+    var guidedQuiet by rememberSaveable { mutableStateOf(quiet) }
     var quietTouched by rememberSaveable { mutableStateOf(false) }
     var note by rememberSaveable { mutableStateOf(initialReason) }
     var age by rememberSaveable { mutableStateOf("") }
@@ -276,9 +310,8 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     var noteKept by rememberSaveable { mutableStateOf(false) }
     // Plus is offered once, after the seed is planted (see UnrotPlusOffer.kt). Builds with no shop skip it.
     var plusOffer by rememberSaveable { mutableStateOf(false) }
-    // The first real test: when the person left to try it, so the end can say "It worked" only
-    // if a block or wait screen really showed after that.
-    var testStarted by rememberSaveable { mutableStateOf(0L) }
+    var trialId by rememberSaveable { mutableStateOf<String?>(null) }
+    var worked by rememberSaveable { mutableStateOf(false) }
     // The pledge: the seed is planted once the person has held the button all the way.
     var planted by rememberSaveable { mutableStateOf(false) }
     // The first tree (setup v2): its kind, when the person's day ends, and the evening question.
@@ -292,6 +325,8 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         mutableStateOf(UnrotEvening.mode(treeContext).takeIf { it != UnrotEvening.OFF } ?: UnrotEvening.DAILY)
     }
     // The plan is written once the plan step is passed; until then "not saved" means nothing.
+    var saveError by rememberSaveable { mutableStateOf(false) }
+    var liveRows by rememberSaveable { mutableIntStateOf(0) }
     var planTried by rememberSaveable { mutableStateOf(false) }
     // The night page was answered (not skipped): the pledge and the answers may then name the bedtime.
     var sleepSet by rememberSaveable { mutableStateOf(false) }
@@ -302,9 +337,18 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     var react by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     fun reactTo(res: Int?) { if (res != null) react = res to ((react?.second ?: 0) + 1) }
     // Notifications answered: the page says one line, then goes on.
-    var notifyGoing by remember { mutableStateOf(false) }
+    var notifyGoing by rememberSaveable { mutableStateOf(false) }
     val haptics = rememberHisnHaptics()
     val reduceMotion = LocalReduceMotion.current
+    fun lockNavigation(): Boolean {
+        if (navLocked) return false
+        navLocked = true
+        scope.launch {
+            if (!reduceMotion) kotlinx.coroutines.delay(320)
+            navLocked = false
+        }
+        return true
+    }
     fun split(text: String) = text.split(',').filter { it.isNotEmpty() }.toSet()
     val goals = split(goalsText)
     val feel = split(feelText)
@@ -397,19 +441,23 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     val accessOn = remember(refresh) { actions.protectionState("accessibility") } == OnboardingProtectionState.ON
     val notificationsOn = remember(refresh) { actions.granted("notifications") }
     // The app to test with: one that closes a feed or the whole app first, then one that waits.
-    val testApp = chosen.filter { context.packageManager.getLaunchIntentForPackage(it) != null }
-        .sortedBy { if (strengths[it] == SetupPlan.Strength.WAIT) 1 else 0 }
-        .firstOrNull()
+    val testApp = remember(chosen, strengths, refresh) {
+        chosen.sortedBy { if (strengths[it] == SetupPlan.Strength.WAIT) 1 else 0 }
+            .firstOrNull { context.packageManager.getLaunchIntentForPackage(it) != null }
+    }
     val canTest = accessOn && testApp != null
-    val worked = testStarted > 0 && remember(refresh) { app.hisn.android.ShieldMoments.last(context) } > testStarted
     fun go(target: Step, ahead: Boolean = true) {
+        if (step == Step.Test && target != Step.Test) {
+            val result = app.hisn.android.ShieldMoments.finish(trialId)
+            worked = target == Step.Done && result
+            trialId = null
+        }
+        if (target == Step.Apps || target == Step.Test) worked = false
         forward = ahead
         react = null
         notifyGoing = false
+        saveError = false
         if (target == Step.Plan) { liveStage = 0; liveLit = 0 }
-        // The long way shows a chapter moment each time a new part of the story begins.
-        if (ahead && !quick && unrotEdition && target != Step.Done && target !in Opening &&
-            (step == Step.Grown || (step !in Opening && chapterOf(target) != chapterOf(step)))) moment = chapterOf(target) + 1
         step = target
     }
     val hasSpace = remember { SetupDoors.secureFolder(context) }
@@ -422,10 +470,19 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     fun doorsNext(block: Boolean = true): Boolean {
         when (doorsAt) {
             0 -> {
-                if (picturesWanted && SetupDoors.picturesSupported && !actions.checkOn("images")) actions.setCheck("images", true)
+                // A request opens a consent dialog. Only its persisted result belongs on the summary.
+                val requestPictures = picturesWanted && SetupDoors.picturesSupported && !actions.checkOn("images")
+                picturesWanted = false
+                if (requestPictures) actions.setCheck("images", true)
                 doorsAt = if (hasSpace && !spaceBlocked) 1 else 2
             }
-            1 -> { if (block) { actions.blockApp(SetupDoors.SECURE_FOLDER); spaceBlocked = true }; doorsAt = 2 }
+            1 -> {
+                if (block) {
+                    spaceBlocked = actions.blockApp(SetupDoors.SECURE_FOLDER)
+                    if (!spaceBlocked) return false
+                }
+                doorsAt = 2
+            }
             else -> return true
         }
         return false
@@ -452,6 +509,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
     val costAdult = adult || "adult" in goals
     val costLast = if (costAdult) 3 else 2
     fun next(skip: Boolean = false) {
+        if (!lockNavigation()) return
         if (quick) when (step) {
             Step.Switches -> { enterDoors(); return }
             Step.Doors -> { if (doorsNext()) go(Step.Apps); return }
@@ -460,6 +518,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                 saveAnswers()
                 actions.savePersonal(name.trim(), "", "")
                 saved = actions.applyPlan(plan(), note.trim()); planTried = true
+                if (!saved) { saveError = true; return }
                 go(if (canTest) Step.Test else Step.Done); return
             }
             Step.Test -> { go(Step.Done); return }
@@ -470,31 +529,31 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             else -> {}
         }
         when (step) {
-            Step.Hello -> { quick = false; rememberPath(context, "guided"); go(Step.Sees) }
+            Step.Hello -> { quick = false; rememberPath(context, "guided"); go(Step.Plant) }
             Step.Sees -> go(Step.Plant)
             // The first press plants the seed; the second goes on.
-            Step.Plant -> if (!seedPlanted) seedPlanted = true else go(Step.Grown)
+            Step.Plant -> if (!seedPlanted) seedPlanted = true else go(Step.Name)
             Step.Grown -> go(Step.Name)
             Step.Name -> go(Step.Goals)
-            Step.Goals -> go(Step.Tried)
+            Step.Goals -> go(Step.When)
             Step.Tried -> go(Step.When)
             Step.When -> { suggestQuiet(); go(Step.Sleep) }
             Step.Sleep -> {
                 // Skipping leaves the hours suggested from "when"; an answer sets them half an hour before bed.
                 if (!skip) { quiet = "${((bed - 30) % 1440 + 1440) % 1440},$wake"; quietTouched = true; sleepSet = true }
-                go(Step.Feel)
+                go(Step.Instead)
             }
             Step.Feel -> go(Step.Instead)
-            Step.Instead -> { saveAnswers(); go(Step.Answers) }
+            Step.Instead -> { saveAnswers(); go(Step.Start) }
             Step.Answers -> go(Step.Start)
             Step.Start -> { if (!usageOn) guessSet = true; go(Step.Year) }
-            Step.Year -> go(Step.Cost)
+            Step.Year -> go(Step.Unlure)
             Step.Cost -> if (costAt < costLast) costAt++ else go(Step.Tricks)
             Step.Tricks -> if (trickAt < 3) trickAt++ else go(Step.Hard)
             Step.Hard -> go(Step.Unlure)
             Step.Unlure -> go(Step.Switches)
             Step.Switches -> enterDoors()
-            Step.Doors -> if (doorsNext()) go(Step.Solve)
+            Step.Doors -> if (doorsNext()) go(Step.Apps)
             Step.Solve -> go(Step.Glass)
             Step.Glass -> go(Step.Wave)
             Step.Wave -> go(Step.Demo0)
@@ -503,11 +562,13 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             Step.Demo2 -> go(Step.Lives)
             Step.Lives -> go(Step.Expect)
             Step.Expect -> go(Step.Apps)
-            Step.Apps -> if (chosen.isEmpty()) go(Step.Note) else { sortText = chosen.joinToString(","); firmAt = 0; go(Step.Sort) }
+            // Choose an app, then choose its rule. Sort and Quiet remain available as editors,
+            // but no longer add two more stops to every person's first run.
+            Step.Apps -> if (chosen.isEmpty()) go(Step.Note) else { firmAt = 0; go(Step.Firm) }
             Step.Sort -> if (chosen.isEmpty()) go(Step.Note) else { firmAt = 0; go(Step.Firm) }
             // One app at a time: the button walks through them, then goes on.
             Step.Firm -> if (firmAt < chosen.size - 1) firmAt++ else go(Step.Try)
-            Step.Try -> { suggestQuiet(); go(Step.Quiet) }
+            Step.Try -> go(Step.Note)
             Step.Quiet -> go(Step.Note)
             Step.Note -> if (!skip && unrotEdition && note.isNotBlank()) noteKept = true else go(if (notificationsOn) Step.Plan else Step.Notify)
             Step.Notify -> {
@@ -516,7 +577,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                 if (!skip && !notificationsOn) actions.request("notifications")
                 notifyGoing = true
                 if (skip) reactTo(R.string.s3_notify_later) else { reactTo(R.string.s3_notify_ok); haptics.confirm() }
-                scope.launch { kotlinx.coroutines.delay(1000); if (step == Step.Notify) go(Step.Plan) }
+
             }
             Step.Plan -> {
                 if (liveStage == 2) { go(Step.Hold); return }
@@ -526,48 +587,45 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                 actions.savePersonal(name.trim(), "", "")
                 val p = plan()
                 saved = actions.applyPlan(p, note.trim()); planTried = true
-                // Then each row of the plan turns gold, one after another, and the page goes on.
-                val rows = (if (p.adult) 1 else 0) + p.apps.size + (if (instead.isNotEmpty() || insteadOwn.isNotBlank()) 1 else 0) + (if (note.isNotBlank()) 1 else 0)
+                if (!saved) { saveError = true; return }
+                liveRows = (if (p.adult) 1 else 0) + p.apps.size + (if (instead.isNotEmpty() || insteadOwn.isNotBlank()) 1 else 0) + (if (note.isNotBlank()) 1 else 0)
                 liveStage = 1; liveLit = 0
-                scope.launch {
-                    if (reduceMotion) liveLit = rows
-                    else {
-                        kotlinx.coroutines.delay(250)
-                        repeat(rows) { i -> if (i > 0) kotlinx.coroutines.delay(380); liveLit = i + 1; haptics.tick() }
-                        kotlinx.coroutines.delay(480)
-                    }
-                    if (step != Step.Plan || liveStage != 1) return@launch
-                    liveStage = 2; haptics.confirm()
-                    kotlinx.coroutines.delay(1150)
-                    if (step == Step.Plan && liveStage == 2) go(Step.Hold)
-                }
             }
             Step.Hold -> go(Step.Done)
             Step.Done -> { plantFirstTree(); go(Step.Unlured) }
-            Step.Unlured -> go(Step.FirstDay)
-            Step.FirstDay -> if (PlusStores.create() != null || app.hisn.android.BuildConfig.DEBUG) plusOffer = true else actions.completeSetup()
+            Step.Unlured, Step.FirstDay -> if (PlusStores.create() != null || app.hisn.android.BuildConfig.DEBUG) plusOffer = true else actions.completeSetup()
             Step.Test -> go(Step.Done)
         }
     }
     fun back() {
+        if (!lockNavigation()) return
         val order = Step.entries
         if (quick) when (step) {
-            Step.Switches -> { quick = false; quiet = "${22 * 60},${7 * 60}"; go(Step.Hello, false); return }
+            Step.Switches -> { quick = false; quiet = guidedQuiet; go(Step.Hello, false); return }
             Step.Apps -> { go(Step.Doors, false); return }
             Step.Doors -> { doorsBack(); return }
             Step.Test -> { go(Step.Apps, false); return }
-            Step.Done -> { go(if (canTest) Step.Test else Step.Apps, false); return }
+            Step.Done -> { go(if (saved && canTest) Step.Test else Step.Apps, false); return }
             else -> {}
         }
         when (step) {
-            Step.Hello -> actions.completeSetup()
-            Step.Firm -> if (firmAt > 0) firmAt-- else go(Step.Sort, false)
+            Step.Hello -> return
+            // Back follows the same short route as Next; retired lessons never unexpectedly return.
+            Step.Plant -> go(Step.Hello, false)
+            Step.Name -> go(Step.Plant, false)
+            Step.When -> go(Step.Goals, false)
+            Step.Instead -> go(Step.Sleep, false)
+            Step.Start -> go(Step.Instead, false)
+            Step.Unlure -> go(Step.Year, false)
+            Step.Switches -> go(Step.Unlure, false)
+            Step.Apps -> go(Step.Doors, false)
+            Step.Firm -> if (firmAt > 0) firmAt-- else go(Step.Apps, false)
             Step.Tricks -> if (trickAt > 0) trickAt-- else go(Step.Cost, false)
             Step.Cost -> if (costAt > 0) costAt-- else go(Step.Year, false)
-            Step.Note -> go(if (chosen.isEmpty()) Step.Apps else Step.Quiet, false)
+            Step.Note -> go(if (chosen.isEmpty()) Step.Apps else Step.Try, false)
             Step.Plan -> go(if (notificationsOn) Step.Note else Step.Notify, false)
             Step.Hold -> go(Step.Plan, false)
-            Step.Done -> go(Step.Hold, false)
+            Step.Done -> go(if (planTried && !saved) Step.Plan else Step.Hold, false)
             // The first tree is planted: there is nothing behind this page to go back to.
             Step.Unlured, Step.FirstDay -> {}
             Step.Test -> go(Step.Apps, false)
@@ -575,21 +633,56 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             else -> go(order[step.ordinal - 1], false)
         }
     }
-    BackHandler { if (moment != 0) moment = 0 else back() }
+    // Resume a pending transition after rotation without writing rules or requesting permission twice.
+    androidx.compose.runtime.LaunchedEffect(step, liveStage, notifyGoing) {
+        when {
+            step == Step.Notify && notifyGoing -> {
+                if (!reduceMotion) kotlinx.coroutines.delay(900)
+                go(Step.Plan)
+            }
+            step == Step.Plan && liveStage == 1 && saved -> {
+                if (!reduceMotion) {
+                    val beat = (1250L / liveRows.coerceAtLeast(1)).coerceAtMost(290L)
+                    while (liveLit < liveRows) {
+                        kotlinx.coroutines.delay(beat)
+                        liveLit++
+                        if (liveRows <= 5) haptics.tick()
+                    }
+                } else liveLit = liveRows
+                liveStage = 2
+                haptics.confirm()
+            }
+            step == Step.Plan && liveStage == 2 && saved -> {
+                kotlinx.coroutines.delay(if (reduceMotion) 450L else 950L)
+                go(Step.Hold)
+            }
+        }
+    }
+    // System Back at the welcome screen leaves setup without marking it complete.
+    BackHandler(enabled = step != Step.Hello && !plusOffer) { back() }
+    if (saveError) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { saveError = false },
+            title = { Text(stringResource(R.string.s3_save_error)) },
+            text = { Text(stringResource(R.string.s3_save_detail)) },
+            confirmButton = {
+                TextButton(onClick = { saveError = false; next() }, enabled = !navLocked) {
+                    Text(stringResource(R.string.s3_save_retry))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { go(Step.Done) }) { Text(stringResource(R.string.s3_save_later)) }
+            }
+        )
+    }
     // Round 4: one living background for the whole setup, made here, above the chapter cards and the
     // pages, so it never restarts between them (UnrotSetup3Round4C.kt).
     // On the Unlure page, once "Un" cuts the hook: the red room gives way to morning light.
     var unlureCut by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(step) { if (step != Step.Unlure) unlureCut = false }
     val freed = step == Step.Unlure && unlureCut
-    val living = if (unrotEdition) rememberS3Living(part = if (moment != 0) moment - 1 else if (freed) 2 else chapterOf(step), page = step, forward = forward) else null
+    val living = if (unrotEdition) rememberS3Living(part = if (freed) 2 else chapterOf(step), page = step, forward = forward) else null
     val livingStrength = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 1f else .45f
-    if (moment != 0) {
-        androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
-            Box(Modifier.fillMaxSize().drawBehind { living?.draw(this, livingStrength) }.graphicsLayer().s3LivingTaps(living).safeDrawingPadding()) { S3ChapterCard(moment, name) { moment = 0 } }
-        }
-        return
-    }
     if (plusOffer) {
         UnrotPlusOffer(minutesADay = if (noSums) 0 else (dailyMs / 60_000L).toInt(), onLeave = { plusOffer = false }, onDone = { actions.completeSetup() })
         return
@@ -630,24 +723,33 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         Step.Note -> stringResource(R.string.unrot_setup_save_note)
         Step.Plan -> stringResource(when (liveStage) { 1 -> R.string.s3_plan_turning; 2 -> R.string.s3_plan_live; else -> R.string.plan_next })
         Step.Notify -> stringResource(R.string.s3_notify_go)
-        Step.Test -> stringResource(if (testStarted > 0) R.string.unrot_setup_test_back else R.string.unrot_setup_test_skip)
+        Step.Test -> stringResource(if (trialId != null) R.string.unrot_setup_test_back else R.string.unrot_setup_test_skip)
         Step.Done -> stringResource(R.string.ob2_plant_go)
         Step.FirstDay -> stringResource(R.string.s3_fd_go)
         Step.Unlured -> stringResource(R.string.s3_unlured_go)
         else -> stringResource(R.string.unrot_setup_next)
     }
-    val skipWord = stringResource(R.string.s3_skip)
     val secondary: Pair<String, () -> Unit>? = if (step == Step.Doors && doorsAt == 1) stringResource(R.string.s3_space_skip) to { doorsNext(block = false); Unit }
     else if (quick) null else when (step) {
-        // The short way, for those who want protection first: the switches, the apps, the first tree.
-        Step.Name, Step.Goals, Step.Tried, Step.When, Step.Sleep, Step.Feel, Step.Instead -> skipWord to { next(skip = true) }
+        // The questions are answered, never skipped (owner, 10 Dec): every page of the plan asks
+        // something real, and the plan is only theirs if it is. Escapes stay only where forcing
+        // would be wrong: a permission, the pledge, and the optional note. A name is personalisation,
+        // never a requirement for protection.
+        Step.Name -> if (name.isBlank()) stringResource(R.string.s3_skip) to { next(skip = true) } else null
         Step.Start -> if (!usageOn) stringResource(R.string.s3_start_real) to { actions.request("usage") } else null
         Step.Notify -> stringResource(R.string.notify_not_now) to { if (!notifyGoing) next(skip = true) }
         Step.Hold -> if (planted) null else stringResource(R.string.hold_skip) to { go(Step.Done) }
         Step.Note -> if (note.isBlank()) stringResource(R.string.unrot_setup_skip_note) to { next(skip = true) } else null
         else -> null
     }
+    // The beat (WaitBeat): the page's own number lands first, the way on unlocks a breath later.
+    var beatDone by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(step) {
+        if (step in WaitBeat) { beatDone = false; kotlinx.coroutines.delay(1800); beatDone = true }
+        else beatDone = true
+    }
     val primaryOn = when (step) {
+        Step.Name -> name.isNotBlank()
         Step.Apps -> !(chosen.isEmpty() && !adult)
         Step.Goals -> goals.isNotEmpty()
         Step.When -> whens.isNotEmpty()
@@ -655,7 +757,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         Step.Plan -> liveStage != 1
         Step.Notify -> !notifyGoing
         else -> true
-    }
+    } && !navLocked
 
     if (why) WhySheet(step.name) { why = false }
     if (noteKept) androidx.compose.ui.window.Dialog(
@@ -710,15 +812,10 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             .imePadding()
     ) {
         if (step == Step.Hello) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                // The short way, for those who want protection first (the switches, the apps, the first tree).
-                // The prototype has no link under the button, so it waits up here, quiet.
-                if (!quick) TextButton(onClick = { quick = true; quiet = "none"; rememberPath(context, "quick"); go(Step.Switches) }) {
-                    Text(stringResource(R.string.s3_short_setup), color = S3Ink2)
-                }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = actions::completeSetup) { Text(stringResource(R.string.unrot_setup_skip)) }
-            }
+            Text(stringResource(R.string.s3_brand).uppercase(appLocale()),
+                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 4.sp),
+                color = S3Gold, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp))
         } else if (step in Opening || step == Step.FirstDay || step == Step.Unlured) {
             // The opening pages are bare: only a way back.
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp).heightIn(min = 48.dp)) {
@@ -728,21 +825,38 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
             }
         } else if (step != Step.Done) {
             if (unrotEdition) {
-                val part = stringResource(Chapters[chapterOf(step)])
-                SetupQuietBar(
-                    part = part, index = chapterOf(step), fill = if (quick) setupProgress(step, true) else chapterFill(step),
-                    spoken = stringResource(R.string.obg_chapter_progress, chapterOf(step) + 1, Chapters.size, part),
-                    onBack = ::back, onWhy = { why = true }
-                )
-            } else SetupBar(chapter = chapterOf(step), fill = chapterFill(step), onBack = ::back, onWhy = { why = true })
+                val index = if (quick) shortParts.indexOf(if (step == Step.Test) Step.Apps else step).coerceAtLeast(0) else barPart(step)
+                val parts = if (quick) shortParts.size else Chapters.size
+                val part = stringResource(if (!quick) Chapters[index] else when (step) {
+                    Step.Doors -> R.string.s3_quick_doors
+                    Step.Apps -> R.string.s3_quick_apps
+                    Step.Test -> R.string.s3_quick_test
+                    else -> R.string.s3_bar_protect
+                })
+                val fraction = when (step) {
+                    Step.Doors -> when (doorsAt) { 0 -> if (hasSpace && !spaceBlocked) 1f / 3 else .5f; 1 -> 2f / 3; else -> 1f }
+                    Step.Firm -> (firmAt + 1f) / chosen.size.coerceAtLeast(1)
+                    else -> 1f
+                }
+                val fill = if (quick) {
+                    if (step == Step.Apps && canTest) .5f else fraction
+                } else chapterFill(step, fraction)
+                SetupQuietBar(part = part, index = index, fill = fill,
+                    spoken = stringResource(R.string.obg_chapter_progress, index + 1, parts, part),
+                    onBack = ::back, onWhy = { why = true }, parts = parts)
+            } else SetupBar(chapter = barPart(step), fill = chapterFill(step), onBack = ::back, onWhy = { why = true })
         }
         AnimatedContent(
             targetState = step,
             modifier = Modifier.weight(1f),
             transitionSpec = {
-                val sign = if (forward) 1 else -1
-                (slideInHorizontally(tween(280)) { sign * it / 6 } + fadeIn(tween(220))) togetherWith
-                    (slideOutHorizontally(tween(220)) { -sign * it / 8 } + fadeOut(tween(120)))
+                if (reduceMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else {
+                    val sign = if (forward) 1 else -1
+                    (slideInHorizontally(tween(280)) { sign * it / 6 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(220)) { -sign * it / 8 } + fadeOut(tween(120)))
+                }
             },
             label = "setup step"
         ) { shown ->
@@ -766,7 +880,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                     .verticalScroll(pageScroll)
                     .heightIn(min = maxHeight)
                     .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = if (fitted) Arrangement.Top else if (shown in Balanced) S3TitleThenMid(14.dp) else if (shown == Step.Switches) S3TitleThenMid(0.dp, after = 2) else if (shown == Step.Test) Arrangement.spacedBy(14.dp, androidx.compose.ui.BiasAlignment.Vertical(-.3f)) else Arrangement.spacedBy(14.dp)
+                verticalArrangement = if (fitted) Arrangement.Top else if (shown in Balanced) S3TitleThenMid(14.dp) else if (shown == Step.Switches) S3TitleThenMid(0.dp, after = 2) else if (shown == Step.Hold) S3TitleThenMid(14.dp, share = .45f, after = 2) else if (shown == Step.Test) Arrangement.spacedBy(14.dp, androidx.compose.ui.BiasAlignment.Vertical(-.3f)) else Arrangement.spacedBy(14.dp)
             ) {
                 when (shown) {
                     Step.Hello -> S3Hello()
@@ -776,7 +890,7 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                     Step.Demo0 -> DemoStep(0, reason = initialReason)
                     Step.Demo1 -> DemoStep(1)
                     Step.Demo2 -> DemoStep(2)
-                    Step.Name -> S3Name(name) { name = it }
+                    Step.Name -> S3Name(name, onName = { name = it }, onDone = { if (name.isNotBlank()) next() })
                     Step.Goals -> S3GoalsStep(goals) { key ->
                         if (key !in goals) reactTo(s3ReactGoal(key))
                         goalsText = (if (key in goals) goals - key else goals + key).joinToString(",")
@@ -807,11 +921,11 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                         // The app named on "Pause one app": one that waits for a breath when there is one.
                         val first = plan().apps.entries.sortedBy { if (it.value == SetupPlan.Strength.WAIT) 0 else 1 }.firstOrNull()
                         S3FirstDay(
-                            switchesOn = listOf(actions.protectionState("dns") == OnboardingProtectionState.ON, accessOn, actions.checkOn("tags")).count { it },
+                            switchesOn = activeSetupLayers(actions.protectionState("dns"), accessOn, actions.checkOn("tags")).count { it },
                             firstApp = first?.key?.let { labels[it] ?: it }, eveningOn = eveningMode != UnrotEvening.OFF,
                             firstAppWaits = first?.value == SetupPlan.Strength.WAIT)
                     }
-                    Step.Unlured -> S3Unlured(name) { if (step == Step.Unlured) go(Step.FirstDay) }
+                    Step.Unlured -> S3Unlured(name) { if (step == Step.Unlured) next() }
                     Step.Start -> S3Start(usageOn, point, appsLoaded = apps != null, guessMinutes = guessMinutes,
                         onGuess = { guessMinutes = it; guessSet = true }, onCleared = { reactTo(R.string.s3_start_got) })
                     Step.Year -> S3Year(name.trim(), dailyMs, estimate, light = noSums)
@@ -849,8 +963,17 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                             if (words.isNotEmpty()) add(Triple(R.drawable.unlure_obj_notebook, stringResource(R.string.s3_plan_a_feel, words.take(2).joinToString(stringResource(R.string.answers_and))), stringResource(R.string.s3_plan_a_feel_to)))
                         }
                         val insteadWords = (S3Instead.map { it.first }.filter { it in instead }.map { stringResource(UnrotAnswers.insteadTitle(it)) } + listOfNotNull(insteadOwn.takeIf { it.isNotBlank() })).take(2).joinToString(" · ")
-                        S3Plan(name, plan(), labels, switchesOn = listOf(actions.protectionState("dns") == OnboardingProtectionState.ON, accessOn, actions.checkOn("tags")).count { it },
-                            instead = insteadWords, note = note.trim(), answers = said, live = liveStage, lit = liveLit,
+                        S3Plan(name, plan(), labels, switchesOn = activeSetupLayers(actions.protectionState("dns"), accessOn, actions.checkOn("tags")).count { it },
+                            instead = insteadWords, note = note.trim(), steps = buildList {
+                                // Only what the app really does or readies: the bundled list, the site filter, the
+                                // answers' rules, the apps' rules (written at "Make it live"), the note, the first seed.
+                                add(stringResource(R.string.s3_plan_step_list, java.text.NumberFormat.getIntegerInstance(appLocale()).format(app.hisn.android.BuildConfig.DOMAIN_SEED_COUNT)))
+                                add(stringResource(R.string.s3_plan_step_filter))
+                                if (said.isNotEmpty()) add(pluralStringResource(R.plurals.s3_plan_step_answers, said.size, said.size))
+                                if (chosen.isNotEmpty()) add(if (plan().quietHours()) stringResource(R.string.s3_plan_step_quiet, s3Clock(plan().quietStart), s3Clock(plan().quietEnd)) else stringResource(R.string.s3_plan_step_apps))
+                                if (note.isNotBlank()) add(stringResource(R.string.s3_plan_step_note))
+                                add(stringResource(R.string.s3_plan_step_seed))
+                            }, live = liveStage, lit = liveLit,
                             asleepBy = if (sleepSet) s3Clock(bed) else null) { where ->
                             when (where) { "switches" -> go(Step.Switches, false); "firm" -> { firmAt = 0; go(Step.Firm, false) }; "quiet" -> go(Step.Quiet, false); "instead" -> go(Step.Instead, false); "note" -> go(Step.Note, false) }
                         }
@@ -870,15 +993,27 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
                                     else picturesWanted = true
                                 })
                             1 -> S3SecondSpace()
-                            else -> S3DoorsClosed(privateOn, chromeOn, picturesOn && SetupDoors.picturesSupported, spaceBlocked)
+                            else -> S3DoorsClosed(privateOn, chromeOn,
+                                SetupDoors.picturesSupported && actions.checkOn("images"), spaceBlocked, accessOn)
                         }
                     }
                     Step.Notify -> S3Notify()
-                    Step.Test -> TestStep(testApp ?: "", labels[testApp] ?: "", started = testStarted > 0) {
-                        testStarted = System.currentTimeMillis()
-                        testApp?.let { pkg ->
-                            context.packageManager.getLaunchIntentForPackage(pkg)?.let { context.startActivity(it) }
+                    Step.Test -> TestStep(testApp ?: "", labels[testApp] ?: "", started = trialId != null) {
+                        app.hisn.android.ShieldMoments.finish(trialId)
+                        trialId = null
+                        val launched = runCatching {
+                            val pkg = testApp ?: return@runCatching false
+                            val intent = context.packageManager.getLaunchIntentForPackage(pkg)
+                                ?: return@runCatching false
+                            trialId = app.hisn.android.ShieldMoments.begin(pkg)
+                            context.startActivity(intent)
+                            true
+                        }.getOrDefault(false)
+                        if (!launched) {
+                            app.hisn.android.ShieldMoments.finish(trialId)
+                            trialId = null
                         }
+                        if (!launched) android.widget.Toast.makeText(context, R.string.s3_test_missing, android.widget.Toast.LENGTH_LONG).show()
                     }
                     Step.Hold -> {
                         // Up to three promises, built from the person's own answers.
@@ -914,18 +1049,34 @@ fun UnrotOnboarding(actions: UnrotSetupActions, refresh: Int, initialReason: Str
         }
         if (step == Step.Plant && !seedPlanted) Text(stringResource(R.string.s3_plant_fine), style = MaterialTheme.typography.bodySmall, color = S3Ink3,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp))
-        if (step == Step.Hello) S3TrustLine(Modifier.padding(bottom = 12.dp))
+        if (step == Step.Hello) S3TrustLine(Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         if (primary != null) {
             PillButton(
                 text = primary,
                 onClick = ::next,
-                enabled = primaryOn,
+                enabled = primaryOn && beatDone,
                 onGreen = finish
             )
         } else {
             Spacer(Modifier.height(16.dp))
         }
-        if (step == Step.Hello) Spacer(Modifier.height(10.dp))
+        if (step == Step.Hello) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 14.dp)
+                .heightIn(min = 60.dp).s3Lit(22.dp)
+                .clickable(role = Role.Button) {
+                    if (lockNavigation()) {
+                        guidedQuiet = quiet; quick = true; quiet = "none"; rememberPath(context, "quick"); go(Step.Switches)
+                    }
+                }.padding(horizontal = 16.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.unlure_obj_shield), null, Modifier.size(34.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.s3_short_setup), color = S3Ink, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.s3_quick_hint), color = S3Ink2, style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = S3Gold)
+            }
+        }
     }
     }
 }
@@ -1121,7 +1272,6 @@ private fun AppsStep(
     val em = stringResource(R.string.s3_apps_em)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         S3Title(if (name.isBlank()) stringResource(R.string.unrot_setup_apps_title) else stringResource(R.string.s3_apps_title_named, name), em, Modifier.padding(top = 8.dp))
-        S3Sub(stringResource(R.string.s3_apps_sub))
     }
     if (!usageOn) {
         Row { S3Chip(stringResource(R.string.unrot_setup_show_minutes), false, R.drawable.unlure_obj_hourglass, outline = true) { actions.request("usage") } }
@@ -1275,7 +1425,25 @@ private fun ColumnScope.PlantFirstTreeStep(
     Text(stringResource(R.string.ob2_plant_more), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     val shape = MaterialTheme.shapes.large
-    Column(Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape)) {
+    // Day end and the evening question fold under one row, already set (onboarding detail pass, 12 Dec):
+    // the tree kind comes first and alone; both settings still open here, in place.
+    var settingsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val eqWords = listOf(
+        UnrotEvening.DAILY to stringResource(R.string.tr_eq_daily),
+        UnrotEvening.WEEKLY to stringResource(R.string.tr_eq_weekly),
+        UnrotEvening.OFF to stringResource(R.string.tr_eq_off)
+    )
+    if (!settingsOpen) Row(
+        Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape).clip(shape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { settingsOpen = true }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Image(painterResource(R.drawable.unrot_3d_moon), null, Modifier.size(32.dp))
+        Text(stringResource(R.string.tr_day_end_setting) + " " + treeHourWords(context, dayEnd) + " · " + eqWords.first { it.first == evening }.second,
+            style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 2)
+        Box(Modifier.graphicsLayer { rotationZ = 90f }) { Chevron() }
+    }
+    if (settingsOpen) Column(Modifier.fillMaxWidth().unrotFrame(shape).background(LocalHisnStatusColors.current.card, shape)) {
         PickRow(
             art = R.drawable.unrot_3d_moon,
             title = stringResource(R.string.tr_day_end_setting),

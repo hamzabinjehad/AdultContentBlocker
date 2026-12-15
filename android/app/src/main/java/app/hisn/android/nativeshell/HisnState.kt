@@ -103,6 +103,60 @@ data class ProtectionRuntime(
     val dnsReady: Boolean get() = dns == DnsVpnService.State.RUNNING && !privateDnsStrict && dnsLockdown != true
 }
 
+// Keep a requested VPN, a working service and a verified route distinct.
+internal val ProtectionRuntime.dnsIssue: Int?
+    get() = when {
+        dnsAttached && dnsLockdown == true -> R.string.attention_dns_lockdown
+        dnsAttached && privateDnsStrict -> R.string.attention_private_dns
+        dns == DnsVpnService.State.ERROR -> R.string.attention_dns_error
+        dns == DnsVpnService.State.DEGRADED -> R.string.attention_dns_degraded
+        dns == DnsVpnService.State.OFF && dnsRequested -> R.string.attention_dns_not_running
+        dnsAttached && dnsCheck == DnsVpnService.CheckState.FAILED -> R.string.attention_route_failed
+        else -> null
+    }
+
+internal val ProtectionRuntime.siteProblem: Int?
+    get() = if (dns == DnsVpnService.State.STARTING) R.string.dns_starting else dnsIssue
+
+internal val ProtectionRuntime.siteRepairBusy: Boolean
+    get() = dns == DnsVpnService.State.STARTING ||
+        (dns == DnsVpnService.State.DEGRADED && dnsCheck == DnsVpnService.CheckState.CHECKING &&
+            !privateDnsStrict && dnsLockdown != true)
+
+internal val ProtectionRuntime.sitesActive: Boolean
+    get() = dnsReady && dnsIssue == null
+
+internal val ProtectionRuntime.routeLabel: Int
+    get() = when (dnsCheck) {
+        DnsVpnService.CheckState.CHECKING -> R.string.network_check_running
+        DnsVpnService.CheckState.PASSED -> R.string.network_check_passed
+        DnsVpnService.CheckState.FAILED -> R.string.network_check_failed
+        DnsVpnService.CheckState.STALE -> R.string.network_check_stale
+        else -> R.string.network_check_idle
+    }
+
+/** Report what was sampled, without treating a pending check as success. */
+internal fun VisualHealth.State.statusLabel(supported: Boolean, connected: Boolean, hasScope: Boolean): Int = when {
+    !supported || this == VisualHealth.State.UNSUPPORTED -> R.string.visual_unsupported
+    !connected -> R.string.visual_disconnected
+    !hasScope -> R.string.visual_no_apps
+    else -> when (this) {
+        VisualHealth.State.INPUT -> R.string.visual_input
+        VisualHealth.State.LOADING -> R.string.visual_loading
+        VisualHealth.State.CHECKING -> R.string.visual_checking
+        VisualHealth.State.SAMPLED -> R.string.visual_sampled
+        VisualHealth.State.UNREADABLE -> R.string.visual_unreadable
+        VisualHealth.State.PROTECTED -> R.string.visual_protected
+        VisualHealth.State.ERROR -> R.string.visual_error
+        VisualHealth.State.OFF -> R.string.state_not_checked
+        VisualHealth.State.WAITING -> R.string.visual_waiting
+        VisualHealth.State.UNSUPPORTED -> R.string.visual_unsupported
+    }
+}
+
+internal val HisnState.imageStatus: Int
+    get() = runtime.visual.statusLabel(android.os.Build.VERSION.SDK_INT >= 34, guardReady, scanAll.on || scannedCount > 0)
+
 /** One hostname decision as display text; [host] is set only when it may be added as a rule. */
 data class SiteCheck(val message: String, val host: String? = null, val blocked: Boolean? = null)
 
@@ -194,10 +248,21 @@ class HisnState(private val context: Context, private val actions: ShellActions)
         runCatching { store()?.snapshot() }.getOrNull()
 
     internal fun locked(): Boolean = runCatching {
-        (store()?.remainingMillis() ?: 0L) > 0L
+        (store()?.remainingMillis() ?: 0L) > 0L || app.hisn.android.MacLockStore.paired(context)
+    }.getOrDefault(false)
+
+    /** A protection lock refuses both ways; a Mac lock refuses only turning protection off. */
+    private fun refuses(on: Boolean): Boolean = runCatching {
+        (store()?.remainingMillis() ?: 0L) > 0L || (!on && app.hisn.android.MacLockStore.paired(context))
     }.getOrDefault(false)
 
     private fun refuseLocked() {
+        if (app.hisn.android.MacLockStore.paired(context)) {
+            actions.toast(context.getString(R.string.mac_lock_refused))
+            context.startActivity(android.content.Intent(context, app.hisn.android.MacUnlockActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
         actions.toast(context.getString(R.string.rules_locked))
     }
 
@@ -331,7 +396,11 @@ class HisnState(private val context: Context, private val actions: ShellActions)
     // Protection layers.
     val dns = LayerSwitch(
         read = { runtime.dnsRequested || runtime.dnsAttached || dnsState == DnsVpnService.State.STARTING },
-        write = { on -> if (on) actions.requestDns() else actions.stopDns() }
+        write = { on ->
+            if (on) actions.requestDns()
+            else if (app.hisn.android.MacLockStore.paired(context)) refuseLocked()
+            else actions.stopDns()
+        }
     )
 
     // Off pauses App protection inside Hisn; Android's accessibility switch is left alone, so
@@ -353,21 +422,21 @@ class HisnState(private val context: Context, private val actions: ShellActions)
     val tags = LayerSwitch(
         read = { snapshot()?.adultWordsEnabled == true },
         write = { on ->
-            if (locked()) refuseLocked() else actions.confirmAdult(on) { writeAdult(on) }
+            if (refuses(on)) refuseLocked() else actions.confirmAdult(on) { writeAdult(on) }
         }
     )
 
     val images = LayerSwitch(
         read = { snapshot()?.visualEnabled == true },
         write = { on ->
-            if (locked()) refuseLocked() else actions.confirmImages(on) { writeImages(on) }
+            if (refuses(on)) refuseLocked() else actions.confirmImages(on) { writeImages(on) }
         }
     )
 
     val shortVideos = LayerSwitch(
         read = { snapshot()?.shortVideoEnabled == true },
         write = { on ->
-            if (locked()) refuseLocked() else {
+            if (refuses(on)) refuseLocked() else {
                 runCatching { store()?.updateShortVideo(on) }.onFailure { refuse(it) }
                 refreshAll()
             }
@@ -376,10 +445,12 @@ class HisnState(private val context: Context, private val actions: ShellActions)
 
     /** Text and image checks in every app, not only the chosen ones. Saved with the rules. */
     val scanAll = LayerSwitch(
-        read = { app.hisn.core.ScanScope.all(snapshot()?.scannedApps) },
+        // Adult blocking reads every app by itself (TextGuardService.scans), so it shows as on.
+        read = { app.hisn.core.ScanScope.all(snapshot()?.scannedApps) || snapshot()?.adultWordsEnabled == true },
         write = { on ->
             // Turning it on only adds coverage, so a lock allows it; turning it off is refused.
-            if (!on && locked()) refuseLocked() else {
+            if (!on && snapshot()?.adultWordsEnabled == true) refreshAll()
+            else if (!on && locked()) refuseLocked() else {
                 editRules { store, rules ->
                     if (app.hisn.core.ScanScope.all(rules.scannedApps) == on) return@editRules false
                     store.update(

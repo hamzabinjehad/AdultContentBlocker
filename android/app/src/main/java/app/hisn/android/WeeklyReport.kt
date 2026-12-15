@@ -35,7 +35,9 @@ class WeeklyReport : BroadcastReceiver() {
         Thread {
             try {
                 val week = LocalDate.now().toEpochDay() / 7
-                if (isOn(context) && prefs(context).getLong(LAST_WEEK, -1) != week && post(context)) {
+                // The report is part of Plus where Plus is sold (PlusGate); elsewhere it is open to everyone.
+                val open = app.hisn.android.nativeshell.UnrotPlus.open(context, app.hisn.core.PlusGate.Feature.SUNDAY_REPORT)
+                if (open && isOn(context) && prefs(context).getLong(LAST_WEEK, -1) != week && post(context)) {
                     prefs(context).edit().putLong(LAST_WEEK, week).apply()
                 }
             } catch (failed: RuntimeException) {

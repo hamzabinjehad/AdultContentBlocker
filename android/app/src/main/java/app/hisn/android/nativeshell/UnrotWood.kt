@@ -154,7 +154,7 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
     val wind = rememberInfiniteTransition(label = "wood-wind")
     val phase by wind.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart), label = "p")
     val locale = appLocale()
-    val fmt = remember(locale) { DateTimeFormatter.ofPattern("EEE d MMM", locale) }
+    val fmt = remember(locale) { DateTimeFormatter.ofPattern(datePattern("EEE d MMM"), locale) }
     val names = TreeKind.entries.associateWith { stringResource(it.label) }
     val woodDesc = stringResource(R.string.wood_desc, treeCount, Wins.short(givenBackMs))
     val art = rememberTreeArt()
@@ -227,12 +227,12 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
         ) {
             Column(Modifier.weight(1f)) {
                 if (givenBackMs > 0) {
-                    val since = remember(day, locale) { java.time.LocalDate.now().minusDays((day - 1).coerceAtLeast(0).toLong()).format(DateTimeFormatter.ofPattern("d MMM", locale)) }
+                    val since = remember(day, locale) { java.time.LocalDate.now().minusDays((day - 1).coerceAtLeast(0).toLong()).format(DateTimeFormatter.ofPattern(datePattern("d MMM"), locale)) }
                     Text(Wins.short(givenBackMs), style = MaterialTheme.typography.displayLarge.storySerif().copy(
                         fontSize = 54.sp, lineHeight = 58.sp, fontWeight = FontWeight.Light,
                         brush = Brush.verticalGradient(listOf(Color(0xFFFFF6DC), Color(0xFFF8E8C0), Color(0xFFE7C684)))),
                         maxLines = 1, modifier = Modifier.semantics { heading() })
-                    Text(stringResource(R.string.wins_given_since, since).replaceFirstChar { it.lowercase(locale) },
+                    Text(stringResource(R.string.wins_given_since, since).lowerFirstInSentence(locale),
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), color = Color.White, maxLines = 1)
                 } else if (day <= 1) {
                     // Day one: no total yet, so the page says what tonight brings.
@@ -260,7 +260,7 @@ private fun UnrotWoodCard(trees: List<WoodTree>, day: Int, baseFeedMs: Long, giv
             }
             // What that day's time was for, when the person said so on Today.
             val purpose = Ahead.purpose(LocalContext.current, t.date)?.takeIf { it != Ahead.SKIP }
-            val line = if (purpose != null) label + " " + stringResource(R.string.ah_tree_for, stringResource(UnrotAnswers.insteadTitle(purpose)).lowercase(locale)) else label
+            val line = if (purpose != null) label + " " + stringResource(R.string.ah_tree_for, stringResource(UnrotAnswers.insteadTitle(purpose)).lowerInSentence(locale)) else label
             Text(line, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(horizontal = 18.dp))
         }
@@ -427,12 +427,11 @@ internal fun UnrotForestCard(forest: app.hisn.core.TreeRuns.Forest, givenBackMs:
         app.hisn.core.TreeRuns.WILLOW to ImageBitmap.imageResource(R.drawable.unrot_tree_willow)
     )
     val dryArt = ImageBitmap.imageResource(R.drawable.unrot_tree_dry)
-    val saplingArt = ImageBitmap.imageResource(R.drawable.unrot_tree_sapling)
-    val soilArt = ImageBitmap.imageResource(R.drawable.unrot_tree_soil)
     val context = LocalContext.current
     val locale = appLocale()
     val rings = remember(forest, UnrotRings.version.intValue) { UnrotRings.count(context) }
     val stage = remember(forest) { UnrotTrees.stage(context) }
+    val growingArt = ImageBitmap.imageResource(treeStageArt(stage, forest.todayKind, false))
     var sheetFor by remember { mutableStateOf<TreeView?>(null) }
     val places = remember(forest, stage, locale) {
         val res = context.resources
@@ -445,13 +444,13 @@ internal fun UnrotForestCard(forest: app.hisn.core.TreeRuns.Forest, givenBackMs:
             val date = LocalDate.ofEpochDay(t.day)
             ForestPlace(art, factor, date.dayOfMonth.toString(), treeLine(res, view, locale) + " · " + date.format(short), false, view)
         }
+        // today's own kind at its stage: each kind's seed, sprout, sapling and young tree share the grown trees' disc
         val nowArt = when {
             forest.todayDry -> dryArt
-            stage == 0 -> soilArt
-            stage < app.hisn.core.TreeRuns.LAST_STAGE -> saplingArt
+            stage < app.hisn.core.TreeRuns.LAST_STAGE -> growingArt
             else -> kinds[forest.todayKind] ?: kinds.getValue("oak")
         }
-        val nowFactor = when { forest.todayDry -> .82f; stage == 0 -> .55f; stage <= 2 -> .7f; stage == 3 -> .8f; else -> 1f }
+        val nowFactor = if (forest.todayDry) .82f else 1f
         val today = currentTreeView(forest, stage)
         finished + ForestPlace(nowArt, nowFactor, res.getString(R.string.tr_tree_now), treeLine(res, today, locale), true, today)
     }
@@ -634,7 +633,7 @@ internal fun ForestLevelTitle(planted: Int, onShare: (() -> Unit)? = null, onHel
 
 /** "Lemon tree", "Dry cherry", "Young olive tree": a day's tree in words, outside composition. */
 private fun treeLine(res: android.content.res.Resources, view: TreeView, locale: java.util.Locale): String {
-    val name = res.getString(treeKindName(view.kind)).lowercase(locale)
+    val name = res.getString(treeKindName(view.kind)).lowerInSentence(locale)
     val words = when {
         view.dry -> res.getString(R.string.tr_plaque_dry, name)
         else -> when (view.stage) {
@@ -690,7 +689,7 @@ private fun ForestCalendar(forest: app.hisn.core.TreeRuns.Forest, stage: Int, mo
         }
         val lead = month.atDay(1).dayOfWeek.value - 1
         val cells = lead + month.lengthOfMonth()
-        val dates = DateTimeFormatter.ofPattern("EEEE d MMMM", locale)
+        val dates = DateTimeFormatter.ofPattern(datePattern("EEEE d MMMM"), locale)
         val res = LocalContext.current.resources
         for (row in 0 until (cells + 6) / 7) {
             Row(Modifier.fillMaxWidth()) {

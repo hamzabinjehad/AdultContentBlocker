@@ -31,6 +31,14 @@ class DistributionTests(unittest.TestCase):
         self.assertTrue(values["versionName"])
         self.assertTrue(values["versionCode"].isdigit())
 
+    def test_unlure_play_uses_its_own_code_and_direct_uses_the_default(self):
+        play = CHECK.gradle_values("general", "play")
+        direct = CHECK.gradle_values("general", "direct")
+        self.assertEqual(play["package"], "app.unlureAddiction.android")
+        self.assertEqual(direct["package"], play["package"])
+        self.assertNotEqual(play["versionCode"], direct["versionCode"])
+        self.assertEqual(direct["versionCode"], CHECK.gradle_values()["versionCode"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,8 +11,10 @@ import java.util.Set;
  * Search-engine hostnames that Hisn answers with a SafeSearch CNAME.
  *
  * <p>A DNS server can force SafeSearch by returning a CNAME instead of the
- * engine's own address; the client follows the target and the target serves the
- * restricted experience. Hisn rewrites only exact hostnames that the engine
+ * engine's own address, and the target serves the restricted experience. The CNAME
+ * must arrive together with the target's addresses ({@link DnsExchange} fetches and
+ * appends them): Android's resolver does not ask again for a CNAME that arrives alone,
+ * and the engine then does not open at all. Hisn rewrites only exact hostnames that the engine
  * documents for this method and whose certificate the target serves: on
  * 23 November 2026 a TLS handshake that checked the hostname succeeded for every
  * name below against its target's address. That covers Google's 187 published search

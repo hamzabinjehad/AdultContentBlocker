@@ -356,19 +356,33 @@ internal fun treeNextName(stage: Int): Int = when (stage.coerceIn(0, TreeRuns.LA
     else -> R.string.tr_next_full
 }
 
-/** The painting of a day's tree at a stage: soil with a seed, the sapling while it grows, then its own kind; dry when it dried. */
+/**
+ * The painting of a day's tree at a stage (design/unlure-forest-ux-2026-12-13): every kind grows
+ * its own way, from its seed (an acorn, a pine cone, a maple key…) through sprout, sapling and young
+ * tree to its own grown tree; dry when it dried. All stages share the grown trees' grass disc.
+ */
 internal fun treeStageArt(stage: Int, kind: String, dry: Boolean): Int = when {
     dry -> R.drawable.unrot_tree_dry
-    stage <= 0 -> R.drawable.unrot_tree_soil
-    stage < TreeRuns.LAST_STAGE -> R.drawable.unrot_tree_sapling
-    else -> treeKindArt(kind)
+    stage >= TreeRuns.LAST_STAGE -> treeKindArt(kind)
+    else -> treeGrowArt(kind)[stage.coerceAtLeast(0)]
 }
 
-/** How big today's tree stands in the jar, as a share of the jar: it grows through the day. */
-internal fun treeStageSize(stage: Int, dry: Boolean): Float = when {
-    dry -> .40f
-    else -> when (stage.coerceIn(0, TreeRuns.LAST_STAGE)) { 0 -> .30f; 1 -> .26f; 2 -> .32f; 3 -> .38f; else -> .44f }
+/** A kind's seed, sprout, sapling and young tree. */
+private fun treeGrowArt(kind: String): IntArray = when (kind) {
+    "pine" -> intArrayOf(R.drawable.unrot_tree_pine_seed, R.drawable.unrot_tree_pine_sprout, R.drawable.unrot_tree_pine_sapling, R.drawable.unrot_tree_pine_young)
+    "cherry" -> intArrayOf(R.drawable.unrot_tree_cherry_seed, R.drawable.unrot_tree_cherry_sprout, R.drawable.unrot_tree_cherry_sapling, R.drawable.unrot_tree_cherry_young)
+    "maple" -> intArrayOf(R.drawable.unrot_tree_maple_seed, R.drawable.unrot_tree_maple_sprout, R.drawable.unrot_tree_maple_sapling, R.drawable.unrot_tree_maple_young)
+    "olive" -> intArrayOf(R.drawable.unrot_tree_olive_seed, R.drawable.unrot_tree_olive_sprout, R.drawable.unrot_tree_olive_sapling, R.drawable.unrot_tree_olive_young)
+    "lemon" -> intArrayOf(R.drawable.unrot_tree_lemon_seed, R.drawable.unrot_tree_lemon_sprout, R.drawable.unrot_tree_lemon_sapling, R.drawable.unrot_tree_lemon_young)
+    TreeRuns.WILLOW -> intArrayOf(R.drawable.unrot_tree_willow_seed, R.drawable.unrot_tree_willow_sprout, R.drawable.unrot_tree_willow_sapling, R.drawable.unrot_tree_willow_young)
+    else -> intArrayOf(R.drawable.unrot_tree_oak_seed, R.drawable.unrot_tree_oak_sprout, R.drawable.unrot_tree_oak_sapling, R.drawable.unrot_tree_oak_young)
 }
+
+/**
+ * How big today's tree stands in the jar, as a share of the jar. Every stage's painting stands on
+ * the same grass disc as the grown tree, so the size stays put and the plant grows in the picture.
+ */
+internal fun treeStageSize(stage: Int, dry: Boolean): Float = if (dry) .40f else .44f
 
 /**
  * The tree's size right now: it grows a little every minute, from this stage's size toward the
@@ -390,7 +404,7 @@ internal fun treeLiveSize(stage: Int, minute: Int, dayEndHour: Int, dry: Boolean
 @Composable
 internal fun treePlaqueWords(stage: Int, kind: String, dry: Boolean): String {
     val locale = appLocale()
-    val name = stringResource(treeKindName(kind)).lowercase(locale)
+    val name = stringResource(treeKindName(kind)).lowerInSentence(locale)
     val words = when {
         dry -> stringResource(R.string.tr_plaque_dry, name)
         else -> when (stage.coerceIn(0, TreeRuns.LAST_STAGE)) {
@@ -410,6 +424,8 @@ internal fun treeHourWords(context: Context, hour: Int): String {
     if (h == 0) return context.getString(R.string.tr_midnight)
     val locale = androidx.core.os.ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: java.util.Locale.ENGLISH
     val time = java.time.LocalTime.of(h, 0)
+    // German reads the hour as "21 Uhr" in every sentence it lands in ("um 21 Uhr").
+    if (isGermanUi()) return time.format(java.time.format.DateTimeFormatter.ofPattern("H 'Uhr'", java.util.Locale.GERMAN))
     return if (android.text.format.DateFormat.is24HourFormat(context)) time.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", locale))
         else time.format(java.time.format.DateTimeFormatter.ofPattern("h a", locale)).lowercase(locale)
 }

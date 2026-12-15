@@ -35,6 +35,9 @@ final class NativeFaceDetector implements AutoCloseable {
     private final Interpreter interpreter;
     private final ByteBuffer input = ByteBuffer.allocateDirect(SIZE * SIZE * 3 * 4).order(ByteOrder.nativeOrder());
     private final FloatBuffer inputFloats = input.asFloatBuffer();
+    /** The model input staged in a plain array and copied in one bulk put: a put per value into the
+     * direct buffer costs several milliseconds a frame on a phone. */
+    private final float[] staged = new float[SIZE * SIZE * 3];
     private final float[][][] regressors = new float[1][BlazeFace.ANCHORS][BlazeFace.COORDS];
     private final float[][][] logits = new float[1][BlazeFace.ANCHORS][1];
     private final Map<Integer, Object> outputs = new HashMap<>();
@@ -107,8 +110,9 @@ final class NativeFaceDetector implements AutoCloseable {
             return BlazeFace.merge(found, width, height, BlazeFace.MIN_SCORE);
         } finally {
             // Nothing derived from the frame outlives the call.
+            Arrays.fill(staged, 0f);
             inputFloats.clear();
-            for (int i = 0; i < SIZE * SIZE * 3; i++) inputFloats.put(0f);
+            inputFloats.put(staged);
             Arrays.fill(flatRegressors, 0);
         }
     }
@@ -123,7 +127,7 @@ final class NativeFaceDetector implements AutoCloseable {
             x1[x] = Math.min(x0[x] + 1, width - 1);
             fx[x] = clamped - x0[x];
         }
-        inputFloats.clear();
+        int at = 0;
         for (int y = 0; y < SIZE; y++) {
             float sy = region.sourceY(y);
             boolean padY = sy < -0.5f || sy > height - 0.5f;
@@ -133,7 +137,7 @@ final class NativeFaceDetector implements AutoCloseable {
             int row0 = y0 * width, row1 = y1 * width;
             for (int x = 0; x < SIZE; x++) {
                 if (padY || padX[x]) {
-                    inputFloats.put(-1f); inputFloats.put(-1f); inputFloats.put(-1f);
+                    staged[at++] = -1f; staged[at++] = -1f; staged[at++] = -1f;
                     continue;
                 }
                 int p00 = pixels[row0 + x0[x]], p10 = pixels[row0 + x1[x]];
@@ -141,10 +145,12 @@ final class NativeFaceDetector implements AutoCloseable {
                 for (int shift = 16; shift >= 0; shift -= 8) {
                     float top = ((p00 >> shift) & 255) * (1 - fx[x]) + ((p10 >> shift) & 255) * fx[x];
                     float bottom = ((p01 >> shift) & 255) * (1 - fx[x]) + ((p11 >> shift) & 255) * fx[x];
-                    inputFloats.put((top * (1 - fy) + bottom * fy) / 127.5f - 1f);
+                    staged[at++] = (top * (1 - fy) + bottom * fy) / 127.5f - 1f;
                 }
             }
         }
+        inputFloats.clear();
+        inputFloats.put(staged);
     }
 
     @Override public void close() { interpreter.close(); }

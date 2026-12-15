@@ -328,6 +328,18 @@ public final class AdultTextPolicyTest {
                 "\u0627\u0644\u062b\u0642\u0627\u0641\u0629 \u0627\u0644\u062c\u0646\u0633\u064a\u0629")) {
             check(!seed.blocksSearch(search), "ordinary search stays open: " + search);
         }
+        // 9 Dec 2026: German (Unlure's second language) and where a search is asked for.
+        for (String search : Arrays.asList("titten", "ficken", "sexfilme", "nackte frauen", "geile frauen",
+                "pornos kostenlos", "erotik videos", "nsfw twitter", "nsfw reddit", "nudes telegram")) {
+            check(seed.blocksSearch(search), "German or platform search blocks: " + search);
+        }
+        for (String search : Arrays.asList("pornosucht hilfe", "wie h\u00f6re ich mit pornos auf",
+                "pornos blockieren android", "porn addiction help", "how to block porn on android",
+                "geiles auto", "erotik museum hamburg", "muschi katze", "reife tomaten", "junge frauen",
+                "deutsche filme", "reifen wechseln", "blasen am fu\u00df", "twitter", "reddit app",
+                "sex education app", "wetter morgen")) {
+            check(!seed.blocksSearch(search), "German, platform or help search stays open: " + search);
+        }
         System.out.println("AdultTextPolicy actual seed passed: " + rules.size() + " submitted / "
                 + seed.ruleCount() + " canonical rules");
     }

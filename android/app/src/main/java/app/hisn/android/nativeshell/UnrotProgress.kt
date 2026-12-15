@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -86,11 +87,11 @@ import kotlinx.coroutines.withContext
 private val Good = Color(0xFF3F8A5A)
 private val Bad = Color(0xFFD2543A)
 
-/** The language the app is really showing: Arabic or English, never the phone's third language. */
+/** The language the app is really showing: Arabic, German (Unlure) or English, never a language it has no words for. */
 @Composable
 internal fun appLocale(): Locale {
     val system = androidx.core.os.ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
-    return if (system?.language == "ar") system else Locale.ENGLISH
+    return shownLocale(system)
 }
 
 private fun dur(ms: Long): String = Usage.formatDuration(kotlin.math.abs(ms))
@@ -146,6 +147,145 @@ private fun timeDelta(diff: Long): Pair<String, Boolean>? =
 
 @Composable
 internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (String) -> Unit) {
+    // The premium Forest (UnrotForestPremium.kt, 13 Dec 2026); the tab as it was is UnrotProgressClassic below.
+    UnrotForestTab(state, padding, onOpen)
+}
+
+/**
+ * Look deeper (design/unlure-forest-ux-2026-12-13, Deeper board): everything the Forest tab used
+ * to unfold, nothing dropped, in short tabs: the week (with its 7 days / 30 days / All switch and
+ * its key), the apps, what helps, the hard hours, what came back, and Your day (with its key).
+ */
+@Composable
+internal fun UnrotLookDeeperPage(state: HisnState, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    val context = LocalContext.current
+    var resumes by remember { mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
+    val usageOn = remember(resumes) { Usage.hasAccess(context) }
+    val apps by produceState<Set<String>?>(null, resumes, state.blockedApps.size, state.appLimits.size) {
+        value = withContext(Dispatchers.IO) { FeedHistories.feedApps(context, state) }
+    }
+    val ruled by produceState<Set<String>>(emptySet(), resumes, state.blockedApps.size, state.appLimits.size, state.shortVideos.on) {
+        value = withContext(Dispatchers.IO) { FeedHistories.ruledApps(context, state) }
+    }
+    val history by produceState<FeedHistory?>(null, resumes, apps, usageOn) {
+        if (!usageOn) { value = null; return@produceState }
+        val feeds = apps ?: return@produceState
+        value = withContext(Dispatchers.IO) { FeedHistories.read(context, feeds, fresh = resumes > 1) }
+    }
+    val today = LocalDate.now()
+    val steps = remember(resumes) { StepIns.range(context, today.minusDays(6), today) }
+    val goals = remember(resumes) { UnrotAnswers.goals(context) }
+    val onDay = { date: LocalDate -> onOpen("progress:day:${date.toEpochDay()}") }
+    val wins by produceState<WinsSummary?>(null, resumes, usageOn, state.personal.day) {
+        value = if (!usageOn) null else withContext(Dispatchers.IO) { runCatching { Wins.read(context, state) }.getOrNull() }
+    }
+    var range by rememberSaveable { mutableIntStateOf(0) }
+    var keyFor by remember { mutableStateOf<app.hisn.core.PlusGate.Feature?>(null) }
+    PlusKeySheet(keyFor) { keyFor = null }
+    val yourDay = state.permissions["usage"] == true
+    val tabs = listOfNotNull(
+        stringResource(R.string.pr_week), stringResource(R.string.fr4_tab_apps), stringResource(R.string.fr4_tab_helps),
+        stringResource(R.string.fr4_tab_hours), stringResource(R.string.fr4_tab_back), if (yourDay) stringResource(R.string.fr4_tab_your_day) else null
+    )
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val current = tab.coerceIn(0, tabs.lastIndex)
+    val peak = state.personal.peakStart >= 0
+    UnrotPage(back = stringResource(R.string.tab_forest), title = stringResource(R.string.fr4_look_deeper), sub = null, onBack = onBack) {
+        item(key = "tabs") { DeeperTabs(tabs, current) { tab = it } }
+        when (current) {
+            0 -> {
+                wins?.let { w ->
+                    deeper("range") {
+                        val historyLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.LONG_HISTORY) }
+                        ProgressRangeSwitch(range, lockedFrom = if (historyLocked) 1 else Int.MAX_VALUE) {
+                            if (it > 0 && historyLocked) keyFor = app.hisn.core.PlusGate.Feature.LONG_HISTORY else range = it
+                        }
+                    }
+                    // One chart (14 Dec, style B): the feed-time line with the gold of time given back
+                    // between it and the before line. It replaced the week trees and the feed bars.
+                    deeper("week-card") {
+                        UnrotGlowLineCard(w, days = when (range) { 0 -> 7; 1 -> 30; else -> 0 }, todayMs = history?.today?.totalMs, onDay = onDay)
+                    }
+                }
+                if (!usageOn) deeper("q1-body") { UsageInvite { state.openPermission("usage") } }
+            }
+            1 -> {
+                if (usageOn) {
+                    deeper("q2") { Question(2, R.string.pq_where) }
+                    deeper("q2-body") { AppsQuestion(history, ruled) }
+                } else deeper("apps-invite") { UsageInvite { state.openPermission("usage") } }
+                deeper("went-to") { UnrotWentToCard() }
+            }
+            2 -> {
+                deeper("q3") { Question(3, R.string.pq_helping) }
+                deeper("q3-body") { HelpingQuestion(history, steps) }
+                deeper("analytics-top") { UnrotAnalyticsTop(wins, state.personal.day, steps) }
+            }
+            3 -> {
+                if (peak || history != null) {
+                    deeper("q4") { Question(4, R.string.pq_hardest) }
+                    deeper("q4-body") { if (peak) HardHoursCard(state) else history?.let { FeedHoursCard(it) } }
+                } else if (!usageOn) deeper("hours-invite") { UsageInvite { state.openPermission("usage") } }
+            }
+            4 -> {
+                wins?.let { w ->
+                    if (!w.heavier) deeper("hero") { UnrotProgressHero(w) }
+                    deeper("wins") {
+                        if (w.heavier) UnrotHeavyCard(w, state, resumes, onOpen, onChanged = { resumes++ })
+                        else UnrotWinsSection(w, onShare = { shareWinsCard(context, w) })
+                    }
+                    deeper("spread") { UnrotSpreadCard(w) }
+                }
+                deeper("kept") { UnrotKeptOutCard(state, resumes) }
+                deeper("q5") { Question(5, R.string.pq_back) }
+                deeper("q5-body") { GoalsQuestion(history, goals, state.blockedLookups, onEdit = { onOpen("personal") }) }
+            }
+            else -> deeper("your-day") {
+                UnrotYourDayRow { if (PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.YOUR_DAY)) keyFor = app.hisn.core.PlusGate.Feature.YOUR_DAY else onOpen("yourday") }
+            }
+        }
+        deeper("private") {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.pp_private), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+/** One block of Look deeper, with the old tab's spacing above it. */
+private fun androidx.compose.foundation.lazy.LazyListScope.deeper(key: String, content: @Composable () -> Unit) =
+    item(key = key) { Box(Modifier.padding(top = 10.dp)) { content() } }
+
+/** Look deeper's tabs: short gold chips that wrap. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun DeeperTabs(tabs: List<String>, current: Int, onPick: (Int) -> Unit) {
+    val haptics = rememberHisnHaptics()
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        tabs.forEachIndexed { i, label ->
+            val on = i == current
+            Box(
+                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) Color(0xFFE7C684) else Color(0xFF1A1A1C))
+                    .selectable(selected = on, role = Role.Tab) { haptics.tick(); onPick(i) }.padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (on) Color(0xFF1A1408) else Color(0xFFB9AE9A))
+            }
+        }
+    }
+}
+
+/** The Forest tab as it was before the premium pass (13 Dec 2026), kept compiled until the owner has seen the new one. */
+@Suppress("unused")
+@Composable
+internal fun UnrotProgressClassic(state: HisnState, padding: PaddingValues, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     var resumes by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
@@ -173,6 +313,8 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
     // The forest: every tree that left the glass, and every clean day (UnrotTrees.kt, TreeRuns).
     val forest = remember(resumes, GlassUi.version.intValue, state.personal.day) { UnrotTrees.read(context, state.personal.day) }
     var range by rememberSaveable { mutableIntStateOf(0) }
+    var keyFor by remember { mutableStateOf<app.hisn.core.PlusGate.Feature?>(null) }
+    PlusKeySheet(keyFor) { keyFor = null }
     var help by rememberSaveable { mutableStateOf(false) }
     if (help) ProgressExplainerSheet(onDismiss = { help = false })
     LazyColumn(
@@ -204,7 +346,12 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
         item(key = "earned") { UnrotTreeEarned(forest) }
         // The week and the gauge, unfolded right under the counts (BEST-OF-BOTH 10).
         wins?.let { w ->
-            item(key = "range") { Box(Modifier.padding(top = 4.dp)) { ProgressRangeSwitch(range) { range = it } } }
+            item(key = "range") {
+                val historyLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.LONG_HISTORY) }
+                Box(Modifier.padding(top = 4.dp)) {
+                    ProgressRangeSwitch(range, lockedFrom = if (historyLocked) 1 else Int.MAX_VALUE) { if (it > 0 && historyLocked) keyFor = app.hisn.core.PlusGate.Feature.LONG_HISTORY else range = it }
+                }
+            }
             item(key = "week-card") {
                 when (range) {
                     0 -> UnrotWeekCard(w)
@@ -219,7 +366,7 @@ internal fun UnrotProgress(state: HisnState, padding: PaddingValues, onOpen: (St
         item(key = "seedbox") {
             UnrotSeedBoxRow(wins?.givenBackMs ?: app.hisn.android.GlassMoments.lastGiven(context)) { onOpen("seedbox") }
         }
-        if (state.permissions["usage"] == true) item(key = "your-day") { UnrotYourDayRow { onOpen("yourday") } }
+        if (state.permissions["usage"] == true) item(key = "your-day") { UnrotYourDayRow { if (PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.YOUR_DAY)) keyFor = app.hisn.core.PlusGate.Feature.YOUR_DAY else onOpen("yourday") } }
         // Where the time went, once a few days have been given a purpose on Today.
         item(key = "went-to") { UnrotWentToCard() }
         wins?.let { w ->
@@ -268,12 +415,17 @@ private fun WeekQuestion(history: FeedHistory?, onDay: (LocalDate) -> Unit) {
     val haptics = rememberHisnHaptics()
     var four by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val resources = LocalResources.current
+    // Four weeks is history past this week: it opens with the key on Free (PlusGate.LONG_HISTORY).
+    val context = LocalContext.current
+    val historyLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.LONG_HISTORY) }
+    var historyKey by remember { androidx.compose.runtime.mutableStateOf(false) }
+    PlusKeySheet(if (historyKey) app.hisn.core.PlusGate.Feature.LONG_HISTORY else null) { historyKey = false }
     ProgressCard {
         ConnectedChoice(
             options = listOf(false, true),
             selected = four,
             label = { stringResource(if (it) R.string.pw_four else R.string.pw_this_week) },
-            onSelect = { four = it }
+            onSelect = { if (it && historyLocked) historyKey = true else four = it }
         )
         Spacer(Modifier.height(8.dp))
         if (history == null) {
@@ -715,7 +867,7 @@ internal fun UnrotDayScreen(state: HisnState, epochDay: Long, onBack: () -> Unit
     val title = when (day) {
         today -> stringResource(R.string.pd_today)
         today.minusDays(1) -> stringResource(R.string.pd_yesterday)
-        else -> day.format(DateTimeFormatter.ofPattern("EEEE d MMM", locale))
+        else -> day.format(DateTimeFormatter.ofPattern(datePattern("EEEE d MMM"), locale))
     }
     val h0 = history
     val index0 = h0?.index(day) ?: -1
@@ -947,25 +1099,9 @@ internal fun UnrotTreeEarned(forest: app.hisn.core.TreeRuns.Forest) {
     val colors = MaterialTheme.colorScheme
     val gold = colors.primary
     val grey = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) }
-    // The longest run of clean days the forest has ever had, today's run included.
-    val best = remember(forest) {
-        var run = 0; var top = 0; var last = Long.MIN_VALUE
-        forest.trees.sortedBy { it.day }.forEach { t ->
-            run = if (t.dry) 0 else if (last != Long.MIN_VALUE && t.day == last + 1) run + 1 else 1
-            if (t.dry) run = 0
-            last = t.day; top = maxOf(top, run)
-        }
-        maxOf(top, forest.inARow)
-    }
-    val firstTree = forest.planted > 0 || forest.trees.any { !it.dry }
-    val medals = listOf(
-        Triple(firstTree, R.drawable.unrot_3d_leaf, stringResource(R.string.bo_earned_first)),
-        Triple(best >= 7, R.drawable.unrot_3d_medal, pluralStringResource(R.plurals.bo_earned_row, 7, 7)),
-        Triple(best >= 14, R.drawable.unrot_3d_trophy, pluralStringResource(R.plurals.bo_earned_row, 14, 14)),
-        Triple(best >= 30, R.drawable.unrot_3d_star, pluralStringResource(R.plurals.bo_earned_row, 30, 30)),
-        Triple(forest.sealedTrees > 0, R.drawable.unrot_3d_sun, stringResource(R.string.bo_earned_gold)),
-        Triple(forest.greatTrees > 0, R.drawable.unrot_tree_gold, stringResource(R.string.bo_earned_great))
-    )
+    // The nine prizes, from the same rule as the Forest tab and the Prizes page (ForestPrizes).
+    val prizes = remember(forest) { app.hisn.core.ForestPrizes.of(forest) }
+    val medals = prizes.map { p -> Triple(p.earned, prizeArt(p.kind), prizeName(p.kind)) }
     val yes = stringResource(R.string.bo_earned_yes)
     val notYet = stringResource(R.string.bo_earned_not_yet)
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -984,7 +1120,7 @@ internal fun UnrotTreeEarned(forest: app.hisn.core.TreeRuns.Forest) {
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), contentDescription = null, colorFilter = if (won) null else grey,
-                            modifier = Modifier.size(40.dp).graphicsLayer { alpha = if (won) 1f else .4f })
+                            modifier = Modifier.size(48.dp).graphicsLayer { alpha = if (won) 1f else .4f })
                         Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
                             textAlign = TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             color = if (won) colors.onSurface else colors.onSurfaceVariant.copy(alpha = .6f))

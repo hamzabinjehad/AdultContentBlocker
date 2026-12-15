@@ -158,7 +158,7 @@ internal fun UnrotNotesScreen(onBack: () -> Unit) {
             }
             item {
                 val title = if (day == today) stringResource(R.string.notes_today)
-                    else day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))
+                    else day.format(DateTimeFormatter.ofPattern(datePattern("EEEE d MMMM"), locale))
                 Text(title, style = MaterialTheme.typography.titleLarge.storySerif(),
                     modifier = Modifier.padding(top = 4.dp).semantics { heading() })
             }
@@ -261,7 +261,7 @@ private fun MonthCalendar(
                             val date = month.atDay(n)
                             val isPicked = date == picked
                             val future = date.isAfter(today)
-                            val label = date.format(DateTimeFormatter.ofPattern("d MMMM", locale)) +
+                            val label = date.format(DateTimeFormatter.ofPattern(datePattern("d MMMM"), locale)) +
                                 if (n in marked) ", " + stringResource(R.string.notes_has_notes) else ""
                             Column(
                                 Modifier.size(40.dp)

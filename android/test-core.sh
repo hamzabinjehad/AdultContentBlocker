@@ -14,7 +14,7 @@ hisn_test_output=$(mktemp -d "${TMPDIR:-/tmp}/hisn-core.XXXXXX")
 # Test class files stay in a newly created temporary directory; no repo files are changed.
 hisn_java_bin=${JAVA_HOME:+$JAVA_HOME/bin/}
 "${hisn_java_bin}javac" -d "$hisn_test_output" core/src/main/java/app/hisn/core/*.java core/src/test/java/app/hisn/core/*.java
-for hisn_test in TextFolding DeviceFamily OemGuide Hostname PersonalProfile AdultTldPolicy WordMatcher VisibleTextSample LabelScan GuardWindows VisualCadence VisualRetry AccessibilityGrant InterventionRepeat GuardHealth SetupGuide ProtectionReadiness PolicyVersion PolicyIdentity PolicyReceipt EvidenceAge DnsCheck HostDecision ProxiedHost AddressBarHost AddressBarQuery PageSearchBox SiteCheckInput Ed25519 SignedManifest RulePreview RuleDocument DomainPolicy DistractionSites SocialApps BrowserCanary BrowserCoverage DnsPolicy DnsUdpTruncation DnsExchange DnsTunnelProbe DnsTunnelTcpProbe DnsReplyGuard Ipv4DnsPacket Ipv4TcpPacket DnsTcpServer DnsTcpFallback DnsPacketKind Ipv6DnsPacket Ipv6TcpPacket EncryptedDnsProviders EncryptedDnsResolvers DnsHealth DnsNotice PolicyChangeError RemainingTime CommitmentClock DailyAppSchedule AppTimeLimit PauseTally PauseHours BreathPattern SetupPlan FeedWeek ScanScope ShortVideoSurfaces UninstallProtection ProtectionLock ManagedRestrictions AlwaysOnVpn BlockedAppSuspension GuardianPairing GuardianPolicy SafeSearch DnsPolicyRewrite BrowserAllowlist DomainListHash LayerWatch SeedFreshness SelfProtectionScreens VisualFrameGate VisualExecutionPolicy InspectionHealth VisualHealth VisualVerdictCache VisualRuntimeDeadline VisualDuty ResolverFailover UnderlyingNetwork SettingsIntegrity SavedSettings RestPeriod OpenWait PrivateBrowsing AdultApps ControlledBrowsers TunnelBrowsers AdultAppNames ContentBox PeopleRegions BlazeFace UncheckedArea GlassState GlassMood PlusGate Sayings PrayerTimes HijriTabular SkyClock StaySetup ReminderPlan ShieldVerdict GlassEvent HonestStart HabitDay GlassGrowth HardHour TreeRuns StreakFire StreakNight BookLines FocusPlan; do
+for hisn_test in TextFolding DeviceFamily OemGuide Hostname PersonalProfile AdultTldPolicy WordMatcher VisibleTextSample LabelScan GuardWindows VisualCadence VisualRetry AccessibilityGrant InterventionRepeat GuardHealth SetupGuide ProtectionReadiness PolicyVersion PolicyIdentity PolicyReceipt EvidenceAge DnsCheck HostDecision ProxiedHost AddressBarHost AddressBarQuery PageSearchBox SiteCheckInput Ed25519 SignedManifest RulePreview RuleDocument DomainPolicy DistractionSites SocialApps BrowserCanary BrowserCoverage DnsPolicy DnsUdpTruncation DnsExchange DnsTunnelProbe DnsTunnelTcpProbe DnsReplyGuard Ipv4DnsPacket Ipv4TcpPacket DnsTcpServer DnsTcpFallback DnsPacketKind Ipv6DnsPacket Ipv6TcpPacket EncryptedDnsProviders EncryptedDnsResolvers DnsHealth DnsNotice PolicyChangeError RemainingTime CommitmentClock DailyAppSchedule AppTimeLimit PauseTally PauseHours BreathPattern SetupPlan FeedWeek ScanScope ShortVideoSurfaces UninstallProtection ProtectionLock ManagedRestrictions AlwaysOnVpn BlockedAppSuspension GuardianPairing GuardianPolicy SafeSearch DnsPolicyRewrite BrowserAllowlist DomainListHash LayerWatch SeedFreshness SelfProtectionScreens VisualFrameGate VisualExecutionPolicy InspectionHealth VisualHealth VisualVerdictCache VisualRuntimeDeadline VisualDuty ResolverFailover UnderlyingNetwork SettingsIntegrity SavedSettings RestPeriod OpenWait PrivateBrowsing AdultApps ControlledBrowsers TunnelBrowsers AdultAppNames ContentBox PeopleRegions BlazeFace UncheckedArea GlassState GlassMood PlusGate Sayings PrayerTimes HijriTabular SkyClock StaySetup ReminderPlan ShieldVerdict GlassEvent HonestStart HabitDay GlassGrowth HardHour TreeRuns ForestPrizes ForestRange ForestHill StreakFire StreakNight BookLines FocusPlan MacLock; do
     "${hisn_java_bin}java" -cp "$hisn_test_output" "app.hisn.core.${hisn_test}Test"
 done
 # A test class that is not named above would compile and never run. Every file in the test
@@ -44,12 +44,12 @@ done
     app/src/main/java/app/hisn/android/FaceResultCache.java \
     release-test/java/app/hisn/android/FaceResultCacheTest.java
 "${hisn_java_bin}java" -cp "$hisn_test_output/face-cache" app.hisn.android.FaceResultCacheTest
-# weight<TAB>language<TAB>phrase, the same subset AdultPolicyAssets loads (English, Arabic,
-# Franco-Arabic "ar-latn" and the negative context).
+# weight<TAB>language<TAB>phrase, the same subset AdultPolicyAssets loads (TERM_LANGUAGES: English,
+# Arabic, Franco-Arabic "ar-latn", German, Spanish, French, Italian, Portuguese, and the negative context).
 python3 - <<'PY' > "$hisn_test_output/adult-terms.tsv"
 import json
 data = json.load(open('../seed/terms.json'))
-rules = [r for r in data['terms'] if r['l'] in ('en', 'ar', 'ar-latn')] + data['negatives']
+rules = [r for r in data['terms'] if r['l'] in ('en', 'ar', 'ar-latn', 'de', 'es', 'fr', 'it', 'pt')] + data['negatives']
 for rule in rules:
     assert not any(c in rule['t'] for c in '\r\n\t')
     print(str(int(rule['w'])) + '\t' + rule.get('l', 'neg') + '\t' + rule['t'])
@@ -57,6 +57,10 @@ PY
 "${hisn_java_bin}java" -cp "$hisn_test_output" app.hisn.core.AdultTextPolicyTest "$hisn_test_output/adult-terms.tsv"
 # Telegram's search box and channel titles, judged with the same signed terms.
 "${hisn_java_bin}java" -cp "$hisn_test_output" app.hisn.core.TelegramSearchTest "$hisn_test_output/adult-terms.tsv"
+# The meaning judge: the same model file and reference numbers the browser extension asserts,
+# then words and meaning together on whole screens (IntentScreen).
+"${hisn_java_bin}java" -cp "$hisn_test_output" app.hisn.core.IntentModelTest ../extension/intent/intent.bin ../blocklist/terms/intent_cases.json
+"${hisn_java_bin}java" -cp "$hisn_test_output" app.hisn.core.IntentScreenTest ../extension/intent/intent.bin
 # Hostname keyword fixture: the same signed terms, exemptions and shared cases the Mac and Chrome use.
 python3 - <<'PY' > "$hisn_test_output/host-policy.tsv"
 import json

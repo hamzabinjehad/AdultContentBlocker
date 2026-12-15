@@ -52,6 +52,23 @@ public final class FocusPlanTest {
         check(beads(49 * MINUTE) == 1 && beads(50 * MINUTE) == 2, "a bead per 25 minutes");
         check(jarStage(24 * MINUTE) == 0 && jarStage(25 * MINUTE) == 1 && jarStage(90 * MINUTE) == 2, "seed, sprout, tree");
 
+        // No app callbacks while asleep. Accounting must match the foreground path at every tick.
+        long pauseAt = start + 10 * MINUTE;
+        for (long offset = -MINUTE; offset <= 8 * MINUTE; offset += 1000L) {
+            long now = pauseAt + offset;
+            long taken = Math.min(BREAK, Math.max(0, offset));
+            long asleep = focused(Kind.OPEN, start, now, MINUTE, pauseAt + BREAK, pauseAt);
+            long foreground = focused(Kind.OPEN, start, now, MINUTE + taken, 0, 0);
+            check(asleep == foreground, "break accounting at " + offset);
+        }
+        check(focused(Kind.OPEN, start, start + MINUTE, 0, start + BREAK, start - MINUTE) == 0,
+                "only time inside this session counts");
+        check(focused(Kind.OPEN, start, start + MINUTE, 0, start, start + MINUTE) == MINUTE,
+                "ignore inverted break bounds");
+        String prefix = new String(new char[79]).replace('\0', 'x');
+        check(clean(prefix + "🌱").equals(prefix), "never split a surrogate pair");
+        check(limitField("note ").equals("note "), "typing can leave a space");
+
         // Log.
         Entry a = new Entry("2026-12-07", 72 * MINUTE, Kind.OPEN, 0, Strength.FIRM, "Study", "Read\t40 pages\n", 3, false);
         Entry back = Entry.decode(a.encode());
@@ -67,14 +84,27 @@ public final class FocusPlanTest {
         check(bars[0] == (KEEP - 1) * MINUTE && bars[1] == 72 * MINUTE, "minutes per day");
 
         // Saved Focus.
+        Preset legacy = Preset.decode("Study\tOPEN\t25\tFIRM\tALL");
+        check(legacy != null && legacy.intention == null, "legacy preset stays readable");
+        Preset custom = new Preset(" Morning\treading ", Kind.OPEN, 25, Strength.FIRM, Closes.ALL, "Read");
+        Preset restored = Preset.decode(custom.encode());
+        check(restored.name.equals("Morning reading") && restored.intention.equals("Read"), "name independent of intention");
+        Preset none = new Preset("Work", Kind.MINUTES, 25, Strength.GENTLE, Closes.FEEDS, "");
+        check(Preset.decode(none.encode()).intention.equals(""), "empty intention remains distinct from legacy name");
+        check(Preset.decode("  \tOPEN\t25\tFIRM\tALL") == null, "blank preset ignored");
         List<Preset> ps = new ArrayList<>();
         ps = save(ps, new Preset("Study", Kind.OPEN, 25, Strength.FIRM, Closes.ALL));
         ps = save(ps, new Preset("study", Kind.MINUTES, 50, Strength.GENTLE, Closes.FEEDS));
         check(ps.size() == 1 && ps.get(0).kind == Kind.MINUTES, "same name replaces");
-        for (int i = 0; i < 10; i++) ps = save(ps, new Preset("P" + i, Kind.ROUNDS, 25, Strength.GENTLE, Closes.LIST));
-        check(ps.size() == MAX_PRESETS && ps.get(ps.size() - 1).name.equals("P9"), "six newest");
+        for (int i = 0; i < 1000; i++) ps = save(ps, new Preset("P" + i, Kind.ROUNDS, 25, Strength.GENTLE, Closes.LIST));
+        check(ps.size() == 1001 && ps.get(0).name.equals("study") && ps.get(1000).name.equals("P999"),
+                "saving another plan never evicts older presets");
         List<Preset> again = decodePresets(encodePresets(ps));
-        check(again.size() == ps.size() && again.get(0).closes == Closes.LIST, "presets round trip");
+        check(again.size() == ps.size() && again.get(0).closes == Closes.FEEDS, "presets round trip");
+        for (int i = 0; i < ps.size(); i++) check(ps.get(i).encode().equals(again.get(i).encode()), "preset order");
+        again = save(again, new Preset("STUDY", Kind.OPEN, 25, Strength.LOCKED, Closes.ALL));
+        check(again.size() == 1001 && again.get(0).name.equals("P0") && again.get(1000).strength == Strength.LOCKED,
+                "explicit replacement moves only that plan to the end");
         check(parse(Kind.class, "NOPE", Kind.MINUTES) == Kind.MINUTES, "unknown names fall back");
         System.out.println("FocusPlan tests passed (∞ asks every four hours and ends itself, locks always end, a pass, rounds, the log)");
     }

@@ -123,16 +123,14 @@ internal fun ColumnScope.S3Start(
     }
     Text(stringResource(R.string.s3_start_exact), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp), color = S3Ink2,
         modifier = Modifier.fillMaxWidth().padding(top = 14.dp))
-    Box(Modifier.fillMaxWidth().padding(top = 8.dp).s3Lit(20.dp).heightIn(min = 132.dp).padding(18.dp)) {
-        val c = clear.value
+    val c = clear.value
+    Box(Modifier.fillMaxWidth().padding(top = 8.dp).s3Lit(20.dp).heightIn(min = if (c > 0f) 132.dp else 0.dp).padding(18.dp)) {
         if (c < 1f) {
-            Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - c }.clearAndSetSemantics {}) { FrostedWeek(Modifier.fillMaxSize()) }
-            // The pill: what the card will show, and that there is no score.
-            Row(Modifier.align(Alignment.Center).graphicsLayer { alpha = 1f - c }.clip(CircleShape).background(Color(0xB309090A))
-                .padding(horizontal = 14.dp, vertical = 8.dp).semantics(mergeDescendants = true) {},
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                S3Lock(Modifier.size(13.dp))
-                Text(stringResource(R.string.s3_start_lockpill), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp), color = S3Ink)
+            // Before access: one honest line with its lock, never a blurred stand-in chart (it read as broken).
+            Row(Modifier.graphicsLayer { alpha = 1f - c }.semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.unlure_obj_lock), null, Modifier.size(30.dp))
+                Text(stringResource(R.string.s3_start_lockpill), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = S3Ink2)
             }
         }
         if (c > 0f) {
@@ -149,20 +147,6 @@ internal fun ColumnScope.S3Start(
         }
     }
     S3AirBelow()
-}
-
-/** The card before access: the shape of the week, frosted. Bars and a soft bar where the number goes; no digits. */
-@Composable
-private fun FrostedWeek(modifier: Modifier) {
-    Column(modifier.then(Modifier.blur(4.5.dp)).graphicsLayer { alpha = .8f }) {
-        Box(Modifier.width(150.dp).height(34.dp).clip(RoundedCornerShape(10.dp)).background(S3Gold2.copy(alpha = .45f)))
-        Box(Modifier.padding(top = 8.dp).width(210.dp).height(10.dp).clip(CircleShape).background(S3Ink3.copy(alpha = .5f)))
-        Row(Modifier.fillMaxWidth().height(46.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
-            listOf(.30f, .44f, .26f, .60f, .80f, .52f, .90f).forEach { h ->
-                Box(Modifier.weight(1f).fillMaxHeight(h).clip(RoundedCornerShape(3.dp)).background(S3Gold.copy(alpha = .7f)))
-            }
-        }
-    }
 }
 
 /** Seven real days, oldest first; today (the last) in full gold. */
@@ -232,8 +216,9 @@ internal fun ColumnScope.S3Year(name: String, dailyMs: Long, estimate: Boolean, 
                     color = S3Ink, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.dp, bottom = (size.value * .14f).dp))
             }
         }
-        val pick = remember(n) { IntArray(n) { ((it + .5f) * 365f / n).toInt().coerceAtMost(364) } }
-        val goldSet = remember(n) { pick.filterIndexed { i, _ -> i % 2 == 0 }.take(half) }
+        // The dots fill in order from the first day (onboarding detail pass): the share reads at a glance.
+        val pick = remember(n) { IntArray(n) { it } }
+        val goldSet = remember(n) { pick.take(half) }
         val red = ((now / interval).toInt() + 1).coerceIn(0, n)
         val golds = if (now < goldAt) 0 else (((now - goldAt) / 30f).toInt() + 1).coerceAtMost(half)
         val faded = Color(0x14FFFFFF)
@@ -394,6 +379,7 @@ internal object S3AppUse {
 /** "34 m" or "1 h 12 m": the prototype's short form. */
 internal fun s3Hm(ms: Long): String {
     val m = (ms / 60_000L).toInt()
+    if (isGermanUi()) return if (m >= 60) "${m / 60} Std. ${m % 60} Min." else "$m Min."
     return if (m >= 60) "${m / 60} h ${m % 60} m" else "$m m"
 }
 
@@ -545,7 +531,8 @@ internal fun S3TryPhone(apps: List<String>, labels: Map<String, String>, onFullS
     }
     val full = stringResource(R.string.try_live_full)
     val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-    val k = ((screenH - 300) / 364f).coerceIn(.72f, 1f)
+    // Larger where the phone has room, so the breathing flower reads (onboarding detail pass, 12 Dec).
+    val k = ((screenH - 290) / 364f).coerceIn(.72f, 1.15f)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
             Modifier.size(164.dp * k, 364.dp * k).clip(RoundedCornerShape(26.dp * k)).background(Color(0xFF060606))
@@ -741,7 +728,6 @@ internal fun ColumnScope.S3InsteadPicks(
     val locale = appLocale()
     val entries = s3OwnList(own)
     val icons = ownIcons.split(',').let { list -> entries.indices.map { list.getOrNull(it)?.takeIf { k -> S3OwnIcons.any { o -> o.first == k } } ?: "pencil" } }
-    S3QuestionCount(7)
     S3Title(stringResource(R.string.s3_instead_title), stringResource(R.string.s3_instead_title_em))
     S3Sub(stringResource(R.string.s3_instead_sub), Modifier.padding(top = 6.dp))
     S3AirAbove()
@@ -784,7 +770,7 @@ internal fun ColumnScope.S3InsteadPicks(
                 draft = ""; open = false; haptics.tick(); onAdded()
             }
         }
-        S3Field(draft, { draft = it }, "", stringResource(R.string.s3_instead_own_hint), max = 40, words = false, modifier = Modifier.padding(top = 4.dp), onDone = add,
+        S3Field(draft, { draft = it }, "", stringResource(R.string.s3_instead_own_hint), max = 40, words = false, modifier = Modifier.padding(top = 4.dp), autoFocus = true, onDone = add,
             trailing = { S3Chip(stringResource(R.string.s3_add), true) { add() } })
     }
     // What the picks give back, up to three lines, each with a small drawn gold star.
@@ -802,7 +788,8 @@ internal fun ColumnScope.S3InsteadPicks(
     val line = if (picks.isEmpty()) stringResource(R.string.s3_instead_pause_empty) else stringResource(R.string.answers_instead_line, picks.take(2).joinToString(" · "))
     S3PauseCard(line, picks.isNotEmpty())
     S3AirBelow()
-    Text(stringResource(R.string.s3_last_question), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = S3Ink3, textAlign = TextAlign.Center,
+    // Only until something is picked: then the reply line takes this place and would sit on top of it.
+    if (picks.isEmpty()) Text(stringResource(R.string.s3_last_question), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = S3Ink3, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp))
 }
 

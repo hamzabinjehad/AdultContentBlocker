@@ -61,9 +61,10 @@ internal fun focusLeftMs(): Long {
 
 /** "Focus now": the full-screen Focus (UnrotFocusPlace.kt). The name stays for the shell that opens it. */
 @Composable
-internal fun UnrotFocusSheet(state: HisnState, onDismiss: () -> Unit) = UnrotFocusPlace(state, onDismiss)
+internal fun UnrotFocusSheet(state: HisnState, onHome: () -> Unit, onDismiss: () -> Unit) =
+    UnrotFocusPlace(state, onHome, onDismiss)
 
-/** Set by the launcher's "Focus" shortcut: Today opens the focus sheet once it is on screen. */
+/** Shared by the launcher shortcut and all four tabs. */
 object FocusRequest {
     val open = androidx.compose.runtime.mutableStateOf(false)
 }

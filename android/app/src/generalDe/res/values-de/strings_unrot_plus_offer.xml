@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot's Plus offer at the end of the first run (design/unrot-premium-2026-11-25, screens o_plus and o_free).
+     Unrot only; the Islamic edition never shows these. Only what this version really sells is listed. -->
+<resources>
+    <string name="plo_eyebrow">Optional · dein Plan läuft schon</string>
+    <string name="plo_title">Basis hält Erwachseneninhalte fern. Unlimited gibt dir deine Zeit zurück.</string>
+    <string name="plo_days">%1$d Tage</string>
+    <string name="plo_days_body">So viel ergeben %1$s Feeds am Tag in einem Jahr. Basis gibt dir eine Regel dagegen. Unlimited gibt dir jede Regel, die du brauchst.</string>
+    <string name="plo_col_free">Basis</string>
+    <string name="plo_col_plus">Unlimited</string>
+    <string name="plo_row_adult">Erwachseneninhalte gesperrt</string>
+    <string name="plo_row_breathe">Atmen, Hilfe jetzt, das Glas</string>
+    <string name="plo_row_lock">Die Sperre und Ruhezeiten</string>
+    <string name="plo_row_rules">Regeln für Apps und Feeds</string>
+    <string name="plo_rules_plus">Alle</string>
+    <string name="plo_yes">Inklusive</string>
+    <string name="plo_trial_today">Heute</string>
+    <string name="plo_trial_today_sub">Ganz Unlimited, eine Woche lang</string>
+    <string name="plo_trial_day">Tag %1$d</string>
+    <string name="plo_trial_pay_sub">%1$s, außer du kündigst</string>
+    <string name="plo_free">Weiter mit Basis</string>
+    <string name="plf_eyebrow">Du nutzt Basis</string>
+    <string name="plf_title">Sie gehört dir, für immer. Hier läuft nichts ab.</string>
+    <string name="plf_wait">Wartet in Unlimited</string>
+    <string name="plf_wait_sub">wann immer du willst</string>
+    <string name="plf_go">Zu Heute</string>
+    <string name="plf_again">Unlimited noch mal ansehen</string>
+</resources>

@@ -37,7 +37,7 @@ MAX_FILE_BYTES = 95 * 1024 * 1024   # GitHub refuses pushes of files over 100 Mi
 # What the clients download, and therefore what the lists branch carries.
 PUBLISHED = ("manifest.json", "manifest.json.sig", "domains.packed.deflate",
              "domains_core.txt", "dnr_block_rules.json", "dnr_keyword_rules.json",
-             "domains.index", "terms.json")
+             "domains.index", "terms.json", "adult_apps.txt")
 
 
 def problems(previous: dict, new: dict, core_sources: set[str],

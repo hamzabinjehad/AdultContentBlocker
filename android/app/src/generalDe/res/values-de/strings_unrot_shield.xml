@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot's Shield, Block lists and Lock (design/unrot-phone-prototype-2026-11-24). Unrot only. -->
+<resources>
+    <string name="us_title">Schutz</string>
+    <string name="us_open_sites">Erwachsenenseiten offen</string>
+
+    <string name="us_pane_apps">Sehen, welche App offen ist</string>
+    <string name="us_pane_apps_body">Sperrt Feeds und Apps, die du gewählt hast</string>
+    <string name="us_pane_apps_off">ist aus: Android braucht dein OK in den Bedienungshilfen</string>
+    <string name="us_pane_sites">Websites filtern</string>
+    <string name="us_pane_sites_body">Privates DNS, jeder Browser</string>
+    <string name="us_pane_sites_off">ist aus: Der Website-Filter läuft nicht</string>
+    <string name="us_pane_words">Erwachsenenwörter in Apps</string>
+    <string name="us_pane_words_body">Suchleisten und Bildtexte</string>
+    <string name="us_pane_words_off">ist aus: Schalte es unten ein</string>
+    <string name="us_pane_usage">Nutzungsdatenzugriff</string>
+    <string name="us_pane_usage_body">Echte Minuten pro App</string>
+    <string name="us_pane_usage_off">ist aus: Unlure kann noch keine Minuten zählen</string>
+    <string name="us_pane_lock">Sperre</string>
+    <string name="us_pane_lock_on">An · bis %1$s</string>
+    <string name="us_pane_lock_off_body">Aus · für Tage, an denen du dir nicht traust</string>
+    <string name="us_pane_lock_off">ist aus: Nichts hält den Schutz geschlossen</string>
+
+    <string name="us_num_sites">Seiten gesperrt</string>
+    <string name="us_num_sites_ready">Seiten bereit zum Sperren</string>
+    <string name="us_keep_running">Unlure aktiv halten</string>
+    <string name="us_keep_running_body">Dein Handy legt es sonst vielleicht schlafen, um Akku zu sparen</string>
+    <string name="us_num_pages">Seiten diese Woche gestoppt</string>
+    <string name="us_num_requests">Anfragen heute gesperrt</string>
+
+    <string name="us_always">Immer gesperrt</string>
+    <string name="us_always_body">%1$d Seiten · %2$d Wörter · %3$d Apps</string>
+    <string name="us_images">Erwachsenenbilder in Apps</string>
+    <string name="us_images_body">Auf dem Handy geprüft · ab Android 14</string>
+    <string name="us_faces">Gesichter blockieren</string>
+    <string name="us_faces_body">Braucht „Erwachsenenbilder“</string>
+    <string name="us_private">Private Tabs</string>
+    <string name="us_private_body">In jedem Browser gesperrt</string>
+    <string name="us_guardian">Vertrauensperson</string>
+    <string name="us_guardian_body">Koppel den Laptop einer Vertrauensperson mit einem sechsstelligen Code</string>
+    <string name="us_bypass">Was an Unlure vorbeikommt</string>
+    <string name="us_bypass_body">Die ehrliche Liste</string>
+    <string name="us_locked_refused">Die Sperre ist an: Das geht nur strenger</string>
+
+    <string name="ul_title">Sperrlisten</string>
+    <string name="ul_sub">Zusätzlich zu %1$s Seiten der veröffentlichten Liste</string>
+    <string name="ul_sites">Seiten</string>
+    <string name="ul_words">Wörter</string>
+    <string name="ul_apps">Apps</string>
+    <string name="ul_add_site">Seite hinzufügen, z. B. reddit.com</string>
+    <string name="ul_add_word">Wort hinzufügen</string>
+    <string name="ul_add">Hinzufügen</string>
+    <string name="ul_one_tap">Per Tipp hinzufügen</string>
+    <string name="ul_choose_apps">Apps wählen</string>
+    <string name="ul_empty_sites">Noch keine eigenen Seiten.</string>
+    <string name="ul_empty_words">Noch keine eigenen Wörter. Sie werden in Suchleisten und Bildtexten in Apps erkannt.</string>
+    <string name="ul_empty_apps">Noch keine Apps gesperrt.</string>
+    <string name="ul_remove">%1$s entfernen</string>
+    <string name="ul_published">Die veröffentlichte Liste</string>
+
+    <string name="ulk_sub">Für Tage, an denen du dir nicht traust</string>
+    <string name="ulk_for">Sperre für %1$s</string>
+    <string name="ulk_until">Bis %1$s. Regeln können strenger werden, nicht lockerer.</string>
+    <string name="ulk_active">Gesperrt</string>
+    <string name="ulk_active_body">Noch %1$s. Regeln können strenger werden, nicht lockerer.</string>
+    <string name="ulk_uninstall">Deinstallieren verhindern</string>
+    <string name="ulk_uninstall_body">Geräteadministrator</string>
+    <string name="ulk_uninstall_play">Deinstallieren gehört in dieser Version nicht zur Sperre</string>
+    <string name="ulk_guardian">Deine Vertrauensperson</string>
+    <string name="ulk_guardian_small">ein Mensch, dem du vertraust</string>
+    <string name="ulk_guardian_add">Vertrauensperson hinzufügen</string>
+    <string name="ulk_guardian_add_body">Sie koppelt sich von ihrem Laptop aus mit einem sechsstelligen Code. Ihre Regeln können deine nur strenger machen.</string>
+    <string name="ulk_button_extend">%1$s mehr</string>
+</resources>

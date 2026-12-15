@@ -102,11 +102,10 @@ internal fun UnrotDayCard(day: Int, pauses: Int, onStart: () -> Unit, onWeek: ()
         }
         return
     }
-    val locale = androidx.core.os.ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
-        ?: java.util.Locale.ENGLISH
+    val locale = shownLocale(androidx.core.os.ConfigurationCompat.getLocales(LocalConfiguration.current)[0])
     val since = remember(day, locale) {
         LocalDate.now().minusDays((day - 1).toLong())
-            .format(DateTimeFormatter.ofPattern("d MMM", locale))
+            .format(DateTimeFormatter.ofPattern(datePattern("d MMM"), locale))
     }
     val next = PersonalProfile.nextMilestone(day)
     val last = PersonalProfile.lastMilestone(day)
@@ -402,7 +401,7 @@ internal fun todayLine(): String {
     val locale = androidx.core.os.ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
         ?: java.util.Locale.ENGLISH
     return remember(locale, LocalDate.now()) {
-        LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", if (locale.language == "ar") locale else java.util.Locale.ENGLISH))
+        LocalDate.now().format(DateTimeFormatter.ofPattern(if (locale.language == "de") "EEEE, d. MMMM" else "EEEE, d MMMM", shownLocale(locale)))
     }
 }
 
@@ -412,9 +411,9 @@ internal fun todayLine(): String {
  */
 internal fun shieldWorking(state: HisnState): Boolean {
     val runtime = state.runtime
-    val dnsBroken = state.dns.on && !runtime.dnsReady
+    val dnsBroken = state.dns.on && !runtime.sitesActive
     val appsBroken = state.apps.on && !state.guardReady
-    val anything = runtime.dnsReady || state.guardReady
+    val anything = runtime.sitesActive || state.guardReady
     return anything && !dnsBroken && !appsBroken
 }
 

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot's tree a day (design/unrot-daily-tree-2026-11-28, core rule in app.hisn.core.TreeRuns). Unrot only. -->
+<resources>
+    <string name="tab_forest">Wald</string>
+
+    <!-- Today: today's tree by the clock -->
+    <string name="tr_title_seed">Heutiger Samen</string>
+    <string name="tr_title_growing">Wächst</string>
+    <string name="tr_title_full">Ausgewachsener Baum</string>
+    <string name="tr_title_dry">Heute trocken</string>
+    <string name="tr_sub_dry">Ein neuer Samen um %1$s</string>
+    <string name="tr_plaque_seed">%1$s · Samen</string>
+    <string name="tr_plaque_sprout">%1$s · Keimling</string>
+    <string name="tr_plaque_sapling">%1$s · Setzling</string>
+    <string name="tr_plaque_young">%1$s · junger Baum</string>
+    <string name="tr_plaque_full">%1$s · ausgewachsen</string>
+    <string name="tr_plaque_dry">%1$s · trocken</string>
+    <string name="tr_midnight">0 Uhr</string>
+    <string name="tr_next_sprout">Keimt um %1$s</string>
+    <string name="tr_next_sapling">Setzling um %1$s</string>
+    <string name="tr_next_young">Junger Baum um %1$s</string>
+    <string name="tr_next_full">Ausgewachsen um %1$s</string>
+    <string name="tr_planted_in">Wird gepflanzt in %1$s</string>
+    <string name="tr_planted_at">gepflanzt um %1$s</string>
+    <string name="tr_tomorrow_willow">Samen für morgen: Weide, der Baum des Zurückkommens</string>
+    <string name="tr_seed_pick_desc">Heute %1$s pflanzen</string>
+    <string name="tr_dayline_desc">Der heutige Baum ist zu %1$d %% ausgewachsen</string>
+
+    <!-- The five stages, by the clock -->
+    <string name="tr_stage_seed">Samen</string>
+    <string name="tr_stage_sprout">Keimling</string>
+    <string name="tr_stage_sapling">Setzling</string>
+    <string name="tr_stage_young">Junger Baum</string>
+    <string name="tr_stage_full">Ausgewachsener Baum</string>
+    <string name="tr_stage_planted">In deinen Wald gepflanzt</string>
+
+    <!-- The forest row under the jar -->
+    <plurals name="tr_forest_safe">
+        <item quantity="one">%1$d Baum in deinem Wald</item>
+        <item quantity="other">%1$d Bäume in deinem Wald</item>
+    </plurals>
+    <string name="tr_level_0">Deine ersten Bäume</string>
+    <string name="tr_level_1">Ein Hain</string>
+    <string name="tr_level_2">Ein Gehölz</string>
+    <string name="tr_level_3">Ein Wald</string>
+    <string name="tr_level_4">Ein alter Wald</string>
+    <string name="tr_level_next">%1$s bei %2$d</string>
+
+    <!-- The stages sheet -->
+    <string name="tr_stages_open">So wächst der heutige Baum</string>
+    <string name="tr_stages_title">Wie der heutige Baum wächst</string>
+    <string name="tr_stages_body">Jeden Tag ein neuer Samen. Er wächst mit der Uhr, und ein sauberer Tag wird in deinen Wald gepflanzt, wenn dein Tag endet.</string>
+    <string name="tr_stages_morning">zu Beginn des Tages</string>
+    <string name="tr_stages_day_end">wenn dein Tag endet (%1$s)</string>
+    <string name="tr_stages_rule">Ein Ausrutscher lässt nur den Baum dieses Tages vertrocknen; gepflanzte Bäume vertrocknen nie. %1$d saubere Tage in Folge lassen einen großen Baum wachsen.</string>
+
+    <!-- The hard moment -->
+    <string name="tr_hm_title">Hast du heute Inhalte für Erwachsene angesehen?</string>
+    <string name="tr_hm_body">Sei ehrlich, niemand sonst sieht das. Wenn ja, vertrocknet dein heutiger Baum (%1$s) und morgen kommt ein neuer Samen.</string>
+    <plurals name="tr_hm_kept">
+        <item quantity="one">Dein %1$d Baum bleibt.</item>
+        <item quantity="other">Deine %1$d Bäume bleiben.</item>
+    </plurals>
+    <string name="tr_hm_dried">Der heutige Baum ist schon vertrocknet. Morgen kommt ein neuer Samen, und jeder gepflanzte Baum bleibt.</string>
+    <string name="tr_hm_yes">Ja, habe ich</string>
+    <string name="tr_hm_no">Nein, es war nur ein Drang</string>
+
+    <!-- The slip -->
+    <string name="tr_slip_title">Baum von heute vertrocknet</string>
+    <string name="tr_slip_body">Er kommt so in deinen Wald, wie er ist, damit der Tag ehrlich in Erinnerung bleibt.</string>
+    <plurals name="tr_slip_safe">
+        <item quantity="one">Dein %1$d gepflanzter Baum bleibt unberührt.</item>
+        <item quantity="other">Deine %1$d gepflanzten Bäume bleiben unberührt.</item>
+    </plurals>
+    <string name="tr_slip_breathe">Atme einen Moment durch</string>
+    <string name="tr_slip_note">Aufschreiben, was war</string>
+    <string name="tr_slip_close">Schließ die Lücke</string>
+    <plurals name="tr_chip_trees">
+        <item quantity="one">%1$d Baum</item>
+        <item quantity="other">%1$d Bäume</item>
+    </plurals>
+    <plurals name="tr_chip_dry">
+        <item quantity="one">%1$d trockener Baum</item>
+        <item quantity="other">%1$d trockene Bäume</item>
+    </plurals>
+    <plurals name="tr_chip_row">
+        <item quantity="one">%1$d Tag in Folge</item>
+        <item quantity="other">%1$d Tage in Folge</item>
+    </plurals>
+    <string name="tr_chip_great">Ein großer Baum</string>
+    <string name="tr_chip_great_at">Großer Baum bei %1$d in Folge</string>
+
+    <!-- The morning after a dry day: a willow -->
+    <string name="tr_willow_kicker">Weidensamen</string>
+    <string name="tr_willow_title">Ein neuer Samen</string>
+    <string name="tr_willow_body">Die Weide, der Baum des Zurückkommens. Gestern ist im Wald; heute ist ein neuer Baum.</string>
+    <plurals name="tr_willow_kept">
+        <item quantity="one">Du hast %1$d Baum, den dir nichts nehmen kann.</item>
+        <item quantity="other">Du hast %1$d Bäume, die dir nichts nehmen kann.</item>
+    </plurals>
+    <string name="tr_willow_start">Heute starten</string>
+
+    <!-- The morning after a clean day: planted -->
+    <string name="tr_planted_title">Dein Baum ist gepflanzt: %1$s</string>
+    <string name="tr_planted_body">Gestern war sauber. Er steht jetzt in deinem Wald, Baum Nr. %1$d, und nichts kann ihn dir nehmen.</string>
+    <string name="tr_planted_go">Heutigen Samen pflanzen</string>
+    <string name="tr_great_kicker">Ein großer Baum für deinen Wald</string>
+
+    <!-- The Forest page -->
+    <plurals name="tr_stat_planted">
+        <item quantity="one">Baum gepflanzt</item>
+        <item quantity="other">Bäume gepflanzt</item>
+    </plurals>
+    <string name="tr_forest_desc">Dein Wald: %1$d Bäume gepflanzt, %2$d trockene Bäume.</string>
+    <string name="tr_tree_now">jetzt</string>
+    <string name="tr_cal_clean">%1$d von %2$d Tagen sauber</string>
+    <string name="tr_cal_prev">Vorheriger Monat</string>
+    <string name="tr_cal_next">Nächster Monat</string>
+    <string name="tr_cal_sealed">mit Gold versiegelt</string>
+    <string name="tr_cal_willow">zurückgekommen</string>
+    <string name="tr_cal_dry">trocken</string>
+    <string name="tr_cal_today">heute</string>
+    <string name="tr_kind_oak">Eiche</string>
+    <string name="tr_kind_pine">Kiefer</string>
+    <string name="tr_kind_cherry">Kirschbaum</string>
+    <string name="tr_kind_maple">Ahorn</string>
+    <string name="tr_kind_olive">Olivenbaum</string>
+    <string name="tr_kind_lemon">Zitronenbaum</string>
+    <string name="tr_kind_willow">Weide</string>
+    <string name="tr_act_walked">Du bist weggegangen. Dein Baum wird voller.</string>
+    <string name="tr_act_breath">Ein Atemzug. Dein Baum wird voller.</string>
+    <string name="tr_act_fuller">Dein Baum wird voller.</string>
+
+    <!-- Gold rings: days the three counted shield panes stayed closed -->
+
+    <!-- A day's page -->
+    <string name="tr_tp_clean">Sauber</string>
+    <string name="tr_tp_dry">Trocken</string>
+    <string name="tr_tp_growing">Wächst heute</string>
+    <string name="tr_tp_sealed">Mit Gold versiegelt</string>
+    <string name="tr_tp_great">Großer Baum</string>
+    <string name="tr_tp_ring">Den ganzen Tag voll geschützt</string>
+    <string name="tr_tp_choose_seed">Samen wählen</string>
+    <string name="tr_tp_notes">Notizen von diesem Tag</string>
+    <string name="tr_tp_no_notes">Keine Notizen an diesem Tag</string>
+    <string name="tr_good_note">Lies eine Notiz von einem guten Tag</string>
+
+    <!-- The seed box: kinds open with time given back -->
+    <string name="tr_sb_sub">Drei Samen sind sofort offen. Die anderen schaltest du mit zurückgewonnener Zeit frei.</string>
+    <string name="tr_sb_all_open">Alle Samen frei</string>
+    <string name="tr_sb_next">Nächster Samen: %1$s</string>
+    <string name="tr_sb_progress">%1$s von %2$s zurückgewonnen</string>
+    <string name="tr_sb_chosen">Dein Samen: %1$s. Jeder neue Tag beginnt damit.</string>
+    <string name="tr_sb_chosen_none">Wähl einen freigeschalteten Samen für die nächsten Tage.</string>
+    <string name="tr_sb_next_tag">Dein Samen</string>
+    <string name="tr_sb_now_hint">Der heutige Baum ist noch ein Samen, seine Art kann sich also noch ändern. Jetzt: %1$s.</string>
+    <string name="tr_sb_closed_body">Wird ab %1$s zurückgewonnener Zeit frei. Bisher hast du %2$s zurückgewonnen.</string>
+    <string name="tr_sb_is_next">Das ist dein Samen. Jeder neue Tag beginnt damit.</string>
+    <string name="tr_sb_open_body">Freigeschaltet. Er kann dein Samen für die nächsten Tage sein.</string>
+    <string name="tr_sb_pick_next">Ab morgen mein Samen</string>
+    <string name="tr_sb_plant_now">Heute unter das Glas pflanzen</string>
+    <string name="tr_sb_free">Offen</string>
+    <string name="tr_sb_open">Frei</string>
+    <string name="tr_sb_opens_at">Frei ab %1$s zurückgewonnener Zeit</string>
+    <string name="tr_sb_row_next">%1$s: frei ab %2$s zurückgewonnener Zeit</string>
+
+    <!-- The evening question and when the day ends -->
+    <string name="tr_eq_title">Wie war dein Tag?</string>
+    <string name="tr_eq_body">Dein Baum (%1$s) kommt um %2$s in den Wald.</string>
+    <string name="tr_eq_yes">Heute sauber</string>
+    <string name="tr_eq_no">Heute nicht</string>
+    <string name="tr_eq_setting">Abendfrage</string>
+    <string name="tr_eq_setting_body">Am Abend fragt dich „Heute“ einmal, wie der Tag war. Keine Antwort zählt als sauber.</string>
+    <string name="tr_eq_off">Aus</string>
+    <string name="tr_eq_daily">Jeden Tag</string>
+    <string name="tr_eq_weekly">Einmal pro Woche (sonntags)</string>
+    <string name="tr_day_end_setting">Mein Tag endet um</string>
+    <string name="tr_day_end_body">Lange wach? Dein Baum wird gepflanzt, wenn dein Tag endet, nicht um Mitternacht.</string>
+
+    <!-- The first leaf, on day 1 -->
+</resources>

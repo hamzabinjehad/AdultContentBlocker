@@ -73,10 +73,10 @@ internal val S3Gold = Color(0xFFE7C684)
 internal val S3Gold2 = Color(0xFFF3DFA8)
 internal val S3Ink = Color(0xFFF5F1E9)
 internal val S3Ink2 = Color(0xBDF5F1E9)
-internal val S3Ink3 = Color(0x8FF5F1E9)
+internal val S3Ink3 = Color(0xAFF5F1E9)
 internal val S3Stone = Color(0xFF1B1B1D)
 internal val S3Pit = Color(0xFF111113)
-internal val S3Edge = Color(0x14FFFFFF)
+internal val S3Edge = Color(0x25FFFFFF)
 internal val S3Ember = Color(0xFFFF7A6E)
 
 /** The page title: one serif line, with the words that matter in pale gold. */
@@ -115,10 +115,10 @@ internal fun S3Label(text: String, modifier: Modifier = Modifier, color: Color =
 internal fun Modifier.s3Lit(radius: Dp = 18.dp, selected: Boolean = false): Modifier {
     val shape = RoundedCornerShape(radius)
     return this.clip(shape)
-        .background(Brush.verticalGradient(if (selected) listOf(Color(0xFF2E2718), Color(0xFF1E1A11)) else listOf(Color(0xFF202022), Color(0xFF161617))))
+        .background(Brush.verticalGradient(if (selected) listOf(Color(0xFF403423), Color(0xFF272219)) else listOf(Color(0xFF252826), Color(0xFF181B1A))))
         .drawWithContent {
+            drawRect(Brush.verticalGradient(listOf(Color(0x0CFFF0D2), Color.Transparent), endY = size.height * .35f))
             drawContent()
-            drawRect(Brush.verticalGradient(listOf(Color(0x1AFFF0D2), Color.Transparent), endY = size.height * .2f))
             val r = radius.toPx()
             drawRoundRect(if (selected) S3Gold.copy(alpha = .85f) else S3Edge, cornerRadius = CornerRadius(r, r), style = Stroke((if (selected) 1.5.dp else 1.dp).toPx()))
         }
@@ -127,6 +127,8 @@ internal fun Modifier.s3Lit(radius: Dp = 18.dp, selected: Boolean = false): Modi
 /** "What this changes": the answer's effect, said at once, so every question feels listened to. */
 @Composable
 internal fun S3Changes(lines: List<String>, empty: String, modifier: Modifier = Modifier) {
+    // Nothing picked yet: no card. The button already says "Pick at least one" (11 Dec, less text).
+    if (lines.isEmpty() && empty.isNotEmpty()) return
     Column(modifier.fillMaxWidth().s3Lit().padding(horizontal = 15.dp, vertical = 13.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         S3Label(stringResource(R.string.s3_changes))
         if (lines.isEmpty()) Text(empty, style = MaterialTheme.typography.bodyLarge.storySerif().copy(fontSize = 16.sp), color = S3Ink2)
@@ -199,22 +201,16 @@ private val S3EyeDim: ColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply 
     timesAssign(ColorMatrix(floatArrayOf(.9f, 0f, 0f, 0f, 0f, 0f, .9f, 0f, 0f, 0f, 0f, 0f, .9f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
 })
 
-/** Adult content: the brass eye, crossed by a gold strike (the problem, closed). Never the "18+" coin. */
+/**
+ * Adult content: the brass "18+" coin with its inlaid brass bar (the problem, closed). Painted 12 Dec; it
+ * replaced the crossed-out eye, which did not read as adult content. Shown whole, aspect kept.
+ */
 @Composable
 internal fun S3AdultEye(size: Dp, modifier: Modifier = Modifier) {
     Image(
-        painterResource(R.drawable.unlure_obj_eye), contentDescription = null, colorFilter = S3EyeDim,
-        modifier = modifier.size(size).clearAndSetSemantics {}.drawWithContent {
-            drawContent()
-            val w = this.size.width
-            val thick = maxOf(2.5.dp.toPx(), w * .085f)
-            rotate(-38f, center) {
-                val a = Offset(w * .04f, center.y); val b = Offset(w * .96f, center.y)
-                drawLine(S3Gold.copy(alpha = .35f), a, b, thick * 2.6f, StrokeCap.Round)
-                drawLine(Color(0x80000000), a + Offset(0f, 1.dp.toPx()), b + Offset(0f, 1.dp.toPx()), thick, StrokeCap.Round)
-                drawLine(Brush.horizontalGradient(listOf(S3Gold, Color(0xFFF6DFA6)), a.x, b.x), a, b, thick, StrokeCap.Round)
-            }
-        }
+        painterResource(R.drawable.unlure_obj_adult18), contentDescription = null,
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        modifier = modifier.size(size).clearAndSetSemantics {}
     )
 }
 
@@ -262,11 +258,11 @@ internal fun S3Plaque(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun s3DayLong(at: Long = System.currentTimeMillis()): String =
-    java.text.SimpleDateFormat("d MMMM", appLocale()).format(java.util.Date(at))
+    java.text.SimpleDateFormat(datePattern("d MMMM"), appLocale()).format(java.util.Date(at))
 
 @Composable
 internal fun s3DayShort(at: Long = System.currentTimeMillis()): String =
-    java.text.SimpleDateFormat("d MMM", appLocale()).format(java.util.Date(at))
+    java.text.SimpleDateFormat(datePattern("d MMM"), appLocale()).format(java.util.Date(at))
 
 /** A slow 0..1..0 breath that rests at the middle when motion is off. */
 @Composable
@@ -287,10 +283,10 @@ internal fun s3Breath(ms: Int = 5000): Float {
 internal fun ColumnScope.S3Hello() {
     val reduce = LocalReduceMotion.current
     val arrive = remember { Animatable(if (reduce) 1f else 0f) }
-    LaunchedEffect(Unit) { arrive.animateTo(1f, tween(1400, 150, CubicBezierEasing(.2f, .75f, .2f, 1f))) }
+    LaunchedEffect(reduce) { if (reduce) arrive.snapTo(1f) else arrive.animateTo(1f, tween(780, easing = CubicBezierEasing(.2f, .75f, .2f, 1f))) }
     val lift = s3Breath(4200)
-    val loop = rememberInfiniteTransition(label = "glint")
-    val glint by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "x")
+    val glint = if (reduce) null else rememberInfiniteTransition(label = "glint")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "x")
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         // A little larger where the phone is tall enough (prototype: 372).
         val jar = minOf(maxHeight * 1.28f, 430.dp)
@@ -304,8 +300,9 @@ internal fun ColumnScope.S3Hello() {
             }.drawWithContent {
                 drawContent()
                 // One slow glint crossing the glass, then a long rest.
-                if (!reduce && glint > .62f) {
-                    val p = (glint - .62f) / .38f
+                val shine = glint?.value ?: 0f
+                if (shine > .62f) {
+                    val p = (shine - .62f) / .38f
                     val dome = Path().apply { addRoundRect(RoundRect(Rect(size.width * .31f, size.height * .14f, size.width * .69f, size.height * .64f), CornerRadius(size.width * .19f, size.width * .19f))) }
                     clipPath(dome) {
                         val x = size.width * (.2f + .7f * p)
@@ -315,29 +312,15 @@ internal fun ColumnScope.S3Hello() {
             })
         }
     }
-    Text(stringResource(R.string.s3_brand).uppercase(appLocale()), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 5.sp), color = S3Gold,
-        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().riseIn(0))
+    val compact = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
     val spoken = stringResource(R.string.s3_hello_spoken)
     Column(Modifier.fillMaxWidth().padding(top = 8.dp).riseIn(1).semantics(mergeDescendants = true) { contentDescription = spoken; heading() }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.clearAndSetSemantics {}) {
-            val big = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 42.sp, lineHeight = 46.sp, fontWeight = FontWeight.Normal)
-            Text(stringResource(R.string.s3_hello_block), style = big, color = S3Ink)
-            S3Struck18(big)
-        }
-        Text(stringResource(R.string.s3_hello_win), style = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal),
-            color = S3Gold2, textAlign = TextAlign.Center, modifier = Modifier.clearAndSetSemantics {})
+        // One headline (onboarding detail pass, owner "improve it better", 12 Dec); the adult promise is the one line under it.
+        Text(stringResource(R.string.s3_hello_win), style = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = if (compact) 31.sp else 38.sp, lineHeight = if (compact) 37.sp else 44.sp, fontWeight = FontWeight.Normal),
+            color = S3Ink, textAlign = TextAlign.Center, modifier = Modifier.clearAndSetSemantics {})
     }
-    Text(stringResource(R.string.s3_hello_side), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), color = S3Ink2, textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).riseIn(2))
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf(null to R.string.s3_hello_p1, R.drawable.unlure_obj_hourglass to R.string.s3_hello_p2, R.drawable.unlure_obj_sprout to R.string.s3_hello_p3).forEachIndexed { i, (art, text) ->
-            Column(Modifier.weight(1f).riseIn(3 + i).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                S3Obj(art, 60.dp)
-                Text(stringResource(text), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 16.sp), color = S3Ink2, textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 4.dp))
-            }
-        }
-    }
+    Text(stringResource(R.string.s3_hello_p1), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 23.sp), color = S3Ink2, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 12.dp).riseIn(2))
 }
 
 /**
@@ -371,8 +354,14 @@ internal fun S3Struck18(style: androidx.compose.ui.text.TextStyle) {
 /** The three short promises under the first button: no account, private, off any time. */
 @Composable
 internal fun S3TrustLine(modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) {
-        listOf(R.string.s3_trust_1, R.string.s3_trust_2, R.string.s3_trust_3).forEach { S3Private(stringResource(it)) }
+    val words = listOf(stringResource(R.string.s3_trust_1), stringResource(R.string.s3_trust_2), stringResource(R.string.s3_trust_3)).joinToString(" · ")
+    Row(
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        S3Lock(Modifier.size(11.dp), S3Ink3)
+        Text(words, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp), color = S3Ink3, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 

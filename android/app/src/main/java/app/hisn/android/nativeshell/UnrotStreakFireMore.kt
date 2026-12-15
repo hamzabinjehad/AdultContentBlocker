@@ -355,7 +355,7 @@ internal fun UnrotFireQuickLook(fire: StreakFire.Read, onDismiss: () -> Unit, on
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(counts, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                if (fire.todayState != StreakFire.TODAY_OUT) Text(stringResource(R.string.uf_left, StreakNight.left(left, false)),
+                if (fire.todayState != StreakFire.TODAY_OUT) Text(stringResource(R.string.uf_left, streakLeftWords(left, false)),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
             }
             FireBarThin(StreakNight.dayGone(minute, dayEnd), Modifier.padding(top = 8.dp))

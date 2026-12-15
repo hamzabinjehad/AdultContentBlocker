@@ -1,6 +1,13 @@
 package app.hisn.android.nativeshell
 
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -8,6 +15,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -60,6 +68,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -173,14 +183,19 @@ internal fun SetupCta(
     stone: Boolean = false
 ) {
     val haptics = rememberHisnHaptics()
-    val still = stillMotion()
+    val reduce = LocalReduceMotion.current || stillMotion()
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.975f else 1f, spring(dampingRatio = 0.7f, stiffness = 500f), label = "press")
-    val loop = rememberInfiniteTransition(label = "sheen")
+    val scale by animateFloatAsState(if (pressed && !reduce) 0.975f else 1f, if (reduce) snap() else spring(dampingRatio = 0.7f, stiffness = 500f), label = "press")
     // The sheen crosses in about a second, then rests for five.
-    val sweep by loop.animateFloat(0f, 6.5f, infiniteRepeatable(tween(6500, easing = LinearEasing)), label = "sweep")
+    val sweep = if (reduce || !enabled || stone) null else rememberInfiniteTransition(label = "sheen").animateFloat(0f, 6.5f, infiniteRepeatable(tween(6500, easing = LinearEasing)), label = "sweep")
     val gold = enabled && !stone
+    val top by animateColorAsState(if (gold) Color(0xFFFFE6B1) else SetupStone, if (reduce) snap() else tween(180), label = "cta top")
+    val bottom by animateColorAsState(if (gold) Color(0xFFD9AD61) else SetupStone, if (reduce) snap() else tween(180), label = "cta bottom")
+    val ink by animateColorAsState(
+        if (gold) SetupGoldInk else if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        if (reduce) snap() else tween(180), label = "cta ink"
+    )
     val shape = RoundedCornerShape(29.dp)
     Box(
         modifier
@@ -188,15 +203,16 @@ internal fun SetupCta(
             .heightIn(min = 58.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
-            .background(if (gold) Brush.verticalGradient(listOf(Color(0xFFF2D79C), Color(0xFFDBB46A))) else Brush.verticalGradient(listOf(SetupStone, SetupStone)))
+            .background(Brush.verticalGradient(listOf(top, bottom)))
             .drawWithContent {
                 drawContent()
                 if (gold) {
                     drawRect(Brush.verticalGradient(listOf(Color(0x8CFFFFFF), Color.Transparent), endY = 3f))
-                    if (!still && sweep < 1.2f) {
-                        val x = (sweep / 1.2f) * (size.width * 1.6f) - size.width * 0.3f
+                    val sheen = sweep?.value ?: 6.5f
+                    if (sheen < 1.2f) {
+                        val x = (sheen / 1.2f) * (size.width * 1.6f) - size.width * 0.3f
                         drawRect(Brush.linearGradient(
-                            listOf(Color.Transparent, Color(0x80FFFFFF), Color.Transparent),
+                            listOf(Color.Transparent, Color(0x45FFFFFF), Color.Transparent),
                             start = Offset(x - size.width * 0.14f, 0f), end = Offset(x + size.width * 0.14f, size.height)
                         ))
                     }
@@ -206,13 +222,24 @@ internal fun SetupCta(
             .padding(horizontal = 22.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = if (gold) SetupGoldInk else if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            textAlign = TextAlign.Center,
-            maxLines = 2
-        )
+        AnimatedContent(
+            targetState = text,
+            // Announce one stable action name, never the outgoing and incoming labels together.
+            modifier = Modifier.clearAndSetSemantics { this.text = AnnotatedString(text) },
+            transitionSpec = {
+                if (reduce) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                else (slideInVertically(tween(180)) { it / 5 } + fadeIn(tween(140))) togetherWith
+                    (slideOutVertically(tween(120)) { -it / 6 } + fadeOut(tween(90)))
+            },
+            label = "cta label"
+        ) { label ->
+            Text(
+                label,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = ink,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
@@ -221,9 +248,9 @@ internal fun SetupCta(
  * filling), the part's name centred under them, and a round "?" for "why we ask".
  */
 @Composable
-internal fun SetupQuietBar(part: String, index: Int, fill: Float, spoken: String, onBack: () -> Unit, onWhy: (() -> Unit)?) {
+internal fun SetupQuietBar(part: String, index: Int, fill: Float, spoken: String, onBack: () -> Unit, onWhy: (() -> Unit)?, parts: Int = 5) {
     val colors = MaterialTheme.colorScheme
-    val shown by animateFloatAsState(fill.coerceIn(0f, 1f), tween(420, easing = FastOutSlowInEasing), label = "setup progress")
+    val shown by androidx.compose.runtime.key(index, parts) { animateFloatAsState(fill.coerceIn(0f, 1f), if (LocalReduceMotion.current) snap() else tween(420, easing = FastOutSlowInEasing), label = "setup progress") }
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.unrot_setup_back))
@@ -234,17 +261,17 @@ internal fun SetupQuietBar(part: String, index: Int, fill: Float, spoken: String
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                repeat(5) { i ->
+                repeat(parts) { i ->
                     val full = when { i < index -> 1f; i == index -> shown; else -> 0f }
-                    Box(Modifier.weight(1f).height(2.dp).background(colors.onSurface.copy(alpha = 0.12f), CircleShape)) {
-                        if (full > 0f) Box(Modifier.fillMaxWidth(full).height(2.dp).background(SetupGold, CircleShape))
+                    Box(Modifier.weight(1f).height(4.dp).background(colors.onSurface.copy(alpha = 0.17f), CircleShape)) {
+                        if (full > 0f) Box(Modifier.fillMaxWidth(full).height(4.dp).background(Brush.horizontalGradient(listOf(SetupGold, S3Gold2)), CircleShape))
                     }
                 }
             }
             Text(
-                part.uppercase(appLocale()),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
-                color = colors.onSurfaceVariant.copy(alpha = 0.8f), maxLines = 1
+                "${index + 1} / $parts   ·   ${part.uppercase(appLocale())}",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = .8.sp, fontWeight = FontWeight.SemiBold),
+                color = colors.onSurface, textAlign = TextAlign.Center
             )
         }
         if (onWhy != null) {

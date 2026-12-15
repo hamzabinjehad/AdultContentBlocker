@@ -123,11 +123,10 @@ internal fun UnrotGlassHero(givenBackMs: Long, day: Int, quiet: app.hisn.core.Da
     var explain by remember { mutableStateOf(false) }
     var hard by GlassUi.askHard
     var scrolled by remember { mutableStateOf(false) }
-    val locale = androidx.core.os.ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
-        ?: java.util.Locale.ENGLISH
+    val locale = shownLocale(androidx.core.os.ConfigurationCompat.getLocales(LocalConfiguration.current)[0])
     val since = remember(day, locale) {
         LocalDate.now().minusDays((day - 1).coerceAtLeast(0).toLong())
-            .format(DateTimeFormatter.ofPattern("d MMM", locale))
+            .format(DateTimeFormatter.ofPattern(datePattern("d MMM"), locale))
     }
     val shape = RoundedCornerShape(32.dp)
     Column(

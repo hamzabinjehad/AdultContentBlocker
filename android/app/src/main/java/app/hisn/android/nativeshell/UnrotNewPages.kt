@@ -60,11 +60,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -106,25 +108,29 @@ private val WaitSeconds = intArrayOf(5, 10, 20, 30)
 private val LimitMinutes = intArrayOf(15, 30, 45, 60, 90)
 
 /** A gold word in the sentence: tap it and it changes. */
+
+/** A choice in the rule builder: stone, or lit in gold when it is the chosen one. */
 @Composable
-private fun GoldWord(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(13.dp)
-    AnimatedContent(targetState = text, transitionSpec = {
-        (slideInVertically(tween(260)) { it / 3 } + fadeIn(tween(260))) togetherWith fadeOut(tween(120))
-    }, label = "word") { t ->
-        Text(
-            t, style = MaterialTheme.typography.headlineMedium.storySerif().copy(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Normal),
-            color = if (enabled) NGoldHi else NInk, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = (if (enabled) Modifier.clip(shape).background(NGold.copy(alpha = .11f)).border(1.dp, NGold.copy(alpha = .38f), shape)
-                .clickable(role = Role.Button, onClick = onClick) else Modifier).padding(horizontal = 10.dp, vertical = 2.dp)
-        )
+private fun BuilderChip(text: String, on: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, leading: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier.height(48.dp).clip(shape)
+            .background(if (on) NGold.copy(alpha = .11f) else Color.White.copy(alpha = .05f))
+            .border(1.dp, if (on) NGold.copy(alpha = .75f) else Color.White.copy(alpha = .09f), shape)
+            .selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
+    ) {
+        if (leading != null) { leading(); Spacer(Modifier.width(7.dp)) }
+        Text(text, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+            color = if (on) Color(0xFFF2DBA8) else NInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /**
- * One rule, read aloud: "I want to pause before Instagram for 10 seconds." The verb is one of the
- * three things this phone really does to an app (a wait, a daily limit, closed), and Save writes
- * the same stores the older rule pages write.
+ * One rule, read aloud: "When I open Instagram, I wait 10 seconds." (design/unlure-rules-2026-12-08).
+ * The sentence card shows what the person will see; under it the three things this phone really does
+ * to an app (a wait, a daily limit, closed), the app and the length, all in view. Save writes the
+ * same stores the older rule pages write.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -135,8 +141,12 @@ private fun RuleSentenceBody(state: HisnState, startApp: String?, onBack: () -> 
         runCatching { FeedHistories.feedApps(context, state) }.getOrDefault(emptySet())
             .map { it to appLabel(context, it) }.sortedBy { it.second.lowercase() }
     }
-    var verb by rememberSaveable { mutableIntStateOf(0) }
-    var pkg by rememberSaveable { mutableStateOf(startApp?.takeIf { p -> apps.any { it.first == p } } ?: apps.firstOrNull()?.first.orEmpty()) }
+    // The route says where to start: "newrule:<package>" for an app, "newrule?limit" or "newrule?close" for a kind.
+    val startKind = when (startApp) { "?limit" -> 1; "?close" -> 2; else -> 0 }
+    val startPkg = startApp?.takeIf { it.startsWith(":") }?.drop(1)
+    var verb by rememberSaveable { mutableIntStateOf(startKind) }
+    var pkg by rememberSaveable { mutableStateOf(startPkg?.takeIf { p -> apps.any { it.first == p } } ?: apps.firstOrNull()?.first.orEmpty()) }
+    var grows by rememberSaveable { mutableStateOf(OpenWaitStore.grows(context)) }
     val waitApps = remember { OpenWaitStore.apps(context) }
     var seconds by rememberSaveable { mutableIntStateOf(OpenWaitStore.seconds(context)) }
     var minutes by rememberSaveable { mutableIntStateOf(state.appLimit(pkg) ?: 30) }
@@ -158,73 +168,155 @@ private fun RuleSentenceBody(state: HisnState, startApp: String?, onBack: () -> 
         // A wait or a limit on one more app than the free three is Plus; closing an app stays free.
         if (verb != 2 && !UnrotPlus.mayAddTimedRule(context, state, pkg)) { haptics.tap(); onOpen("plus_rule"); return }
         val ok = when (verb) {
-            0 -> OpenWaitStore.save(context, waitApps + pkg, if (waitApps.isEmpty()) seconds else OpenWaitStore.seconds(context), OpenWaitStore.grows(context))
+            0 -> OpenWaitStore.save(context, waitApps + pkg, if (waitApps.isEmpty()) seconds else OpenWaitStore.seconds(context), if (waitApps.isEmpty()) grows else OpenWaitStore.grows(context))
             1 -> { state.setAppLimit(pkg, minutes); state.appLimit(pkg) == minutes }
             else -> { state.setAppBlocked(pkg, true); state.isAppBlocked(pkg) }
         }
         if (ok) {
+            RulesChanged.intValue++
             haptics.confirm()
             Toast.makeText(context, R.string.rs_saved, Toast.LENGTH_SHORT).show()
             onBack()
         } else Toast.makeText(context, R.string.rs_refused, Toast.LENGTH_LONG).show()
     }
 
+    val appName = apps.firstOrNull { it.first == pkg }?.second ?: pkg
+    val scheme = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize()) {
-    UnrotPage(back = stringResource(R.string.tab_protect), title = stringResource(R.string.rs_title),
-        sub = stringResource(R.string.rs_sub), onBack = onBack,
+    UnrotPage(back = stringResource(R.string.tab_protect), title = stringResource(R.string.rs_title), sub = null, onBack = onBack,
         bottom = {
             when {
                 verb == 1 && !usageOn -> UnrotGoldButton(stringResource(R.string.yd_allow), Modifier.fillMaxWidth()) { state.openPermission("usage") }
                 else -> UnrotGoldButton(stringResource(R.string.rs_save), Modifier.fillMaxWidth().coachTarget("rule-save")) { save() }
             }
-            Text(
-                stringResource(when { verb == 1 && !usageOn -> R.string.rs_need_usage; !state.apps.on -> R.string.rs_need_watch
-                    verb == 0 -> R.string.rs_note_pause; verb == 1 -> R.string.rs_note_limit; else -> R.string.rs_note_close }),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
-            )
+            // Only what stands in the way is said under the button; what the rule does is in the card above.
+            val need = when { verb == 1 && !usageOn -> R.string.rs_need_usage; !state.apps.on -> R.string.rs_need_watch; else -> null }
+            if (need != null) Text(stringResource(need), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }) {
+        // The rule as one sentence, and under it what the person will see.
         item(key = "sentence") {
-            FlowRow(Modifier.fillMaxWidth().padding(top = 22.dp).coachTarget("rule-sentence"), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.rs_start), style = serif, color = NInk, modifier = Modifier.padding(vertical = 2.dp))
-                Box(Modifier.coachTarget("rule-verb")) {
-                    GoldWord(stringResource(when (verb) { 0 -> R.string.rs_pause; 1 -> R.string.rs_limit; else -> R.string.rs_close })) {
-                        haptics.tap(); verb = (verb + 1) % 3
+            val shape = RoundedCornerShape(28.dp)
+            val well = RoundedCornerShape(20.dp)
+            Column(Modifier.padding(top = 14.dp).fillMaxWidth().unrotFrame(shape, hero = true).clip(shape).background(scheme.surfaceContainer)
+                .drawBehind { drawRect(Brush.verticalGradient(listOf(NGold.copy(alpha = .15f), Color.Transparent), endY = size.height * .6f)) }
+                .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 14.dp).coachTarget("rule-sentence")) {
+                val sentence = when (verb) {
+                    0 -> stringResource(R.string.rb_wait_sentence, appName, seconds)
+                    1 -> stringResource(R.string.rb_limit_sentence, appName, minutes)
+                    else -> stringResource(R.string.rb_close_sentence, appName)
+                }
+                Text(goldWords(sentence, underline = true), style = serif.copy(fontSize = 27.sp, lineHeight = 34.sp), color = NInk,
+                    modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+                Row(Modifier.padding(top = 14.dp).fillMaxWidth().clip(well).background(Color(0xFF0C0C0D)).border(1.dp, Color.White.copy(alpha = .08f), well)
+                    .padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val small = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 1.4.sp)
+                    val strong = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                    val quiet = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
+                    when (verb) {
+                        0 -> {
+                            // the breath itself, small: rings of gold with the seconds in the middle
+                            val lift = breath()
+                            Box(Modifier.size(64.dp).drawBehind {
+                                val r = size.minDimension / 2f
+                                drawCircle(NGold.copy(alpha = .06f), r); drawCircle(NGold.copy(alpha = .12f), r * (.72f + .04f * lift))
+                                drawCircle(NGold.copy(alpha = .24f), r * (.52f + .04f * lift)); drawCircle(NGold.copy(alpha = .62f), r * .32f)
+                            }, contentAlignment = Alignment.Center) {
+                                Text(seconds.toString(), style = serif.copy(fontSize = 19.sp, lineHeight = 22.sp), color = Color(0xFF1C1404))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.rb_see).uppercase(), style = small, color = scheme.onSurfaceVariant)
+                                Text(stringResource(R.string.rb_breath, seconds), style = strong, color = NInk, modifier = Modifier.padding(top = 2.dp))
+                                Text(stringResource(R.string.rb_then_opens, appName), style = quiet, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        1 -> {
+                            Image(painterResource(R.drawable.unrot_3d_hourglass), contentDescription = null, modifier = Modifier.size(58.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                val limitMs = minutes * 60_000L
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(R.string.rb_today).uppercase(), style = small, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                    if (usageOn) Text(stringResource(R.string.rn_used, Wins.short(usedToday), Wins.short(limitMs)), style = quiet, color = scheme.onSurfaceVariant)
+                                }
+                                val part = if (usageOn) grow((usedToday / limitMs.toFloat()).coerceIn(0f, 1f), 150) else 0f
+                                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = .09f))) {
+                                    Box(Modifier.fillMaxWidth(part.coerceAtLeast(.02f)).height(8.dp).clip(CircleShape)
+                                        .background(Brush.horizontalGradient(if (part >= 1f) listOf(NEmber, Color(0xFFFFC9A0)) else listOf(Color(0xFFC59A4F), NGoldHi))))
+                                }
+                                Text(if (usageOn) stringResource(R.string.rb_left_then, Wins.short((limitMs - usedToday).coerceAtLeast(0L))) else stringResource(R.string.rs_note_limit),
+                                    style = strong, color = NInk)
+                            }
+                        }
+                        else -> {
+                            Image(painterResource(R.drawable.unrot_3d_lock), contentDescription = null, modifier = Modifier.size(58.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.rb_see).uppercase(), style = small, color = scheme.onSurfaceVariant)
+                                Text(stringResource(R.string.rb_stays_closed, appName), style = strong, color = NInk, modifier = Modifier.padding(top = 2.dp))
+                                Text(stringResource(R.string.rs_note_close), style = quiet, color = scheme.onSurfaceVariant)
+                            }
+                        }
                     }
                 }
-                GoldWord(apps.firstOrNull { it.first == pkg }?.second ?: pkg) { haptics.tap(); picking = true }
-                when (verb) {
-                    0 -> GoldWord(stringResource(R.string.rs_for_seconds, seconds), enabled = waitApps.isEmpty()) {
-                        haptics.tap(); seconds = WaitSeconds[(WaitSeconds.indexOf(seconds).coerceAtLeast(0) + 1) % WaitSeconds.size]
-                    }
-                    1 -> GoldWord(stringResource(R.string.rs_to_minutes, minutes)) {
-                        haptics.tap(); minutes = LimitMinutes[(LimitMinutes.indexOf(minutes).coerceAtLeast(0) + 1) % LimitMinutes.size]
-                    }
-                    else -> GoldWord(stringResource(R.string.rs_all_day), enabled = false) { }
-                }
-                Text(".", style = serif, color = NInk)
             }
         }
-        // What the rule does to today, from this phone's own count.
-        if (verb == 1 && usageOn) item(key = "preview") {
-            val part = grow((usedToday / (minutes * 60_000f)).coerceIn(0f, 1f), 150)
-            Column(Modifier.padding(top = 26.dp)) {
-                Text(stringResource(R.string.rs_used_today, Wins.short(usedToday), Wins.short(minutes * 60_000L)),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(10.dp).clip(CircleShape).background(Color.White.copy(alpha = .08f))) {
-                    Box(Modifier.fillMaxWidth(part.coerceAtLeast(.02f)).height(10.dp).clip(CircleShape)
-                        .background(Brush.horizontalGradient(if (part >= 1f) listOf(NEmber, Color(0xFFFFC9A0)) else listOf(Color(0xFFC59A4F), NGoldHi))))
+        // What it should do: the three things this phone really does to an app.
+        item(key = "should") {
+            RuleLabel(stringResource(R.string.rb_should))
+            Row(Modifier.fillMaxWidth().coachTarget("rule-verb"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Triple(0, R.drawable.unrot_3d_pause, R.string.rb_wait), Triple(1, R.drawable.unrot_3d_hourglass, R.string.rb_limit),
+                    Triple(2, R.drawable.unrot_3d_lock, R.string.rb_close)).forEach { (v, art, name) ->
+                    BuilderChip(stringResource(name), verb == v, Modifier.weight(1f), leading = { Image(painterResource(art), contentDescription = null, modifier = Modifier.size(24.dp)) }) {
+                        haptics.tap(); verb = v
+                    }
+                }
+            }
+        }
+        // Which app: the chosen one, one more to switch to, and the whole list behind the plus.
+        item(key = "for") {
+            RuleLabel(stringResource(R.string.rb_for))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (listOf(pkg) + apps.map { it.first }.filter { it != pkg }.take(1)).forEach { p ->
+                    BuilderChip(apps.firstOrNull { it.first == p }?.second ?: p, p == pkg, Modifier.weight(1f), leading = { AppIcon(p, size = 24.dp) }) {
+                        haptics.tap(); pkg = p; minutes = state.appLimit(p) ?: minutes
+                    }
+                }
+                val more = stringResource(R.string.rs_pick_app)
+                BuilderChip("+", false, Modifier.width(52.dp).semantics { contentDescription = more }) { haptics.tap(); picking = true }
+            }
+        }
+        // How long: stones, as on Focus. A wait is one setting for all the apps that wait, so it only changes with the first.
+        if (verb == 0) item(key = "wait") {
+            RuleLabel(stringResource(R.string.rb_wait))
+            Row(Modifier.fillMaxWidth().alpha(if (waitApps.isEmpty()) 1f else .45f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WaitSeconds.forEach { s ->
+                    BuilderChip(stringResource(R.string.rb_secs, s), seconds == s, Modifier.weight(1f), enabled = waitApps.isEmpty()) { haptics.tap(); seconds = s }
+                }
+            }
+            if (waitApps.isEmpty()) {
+                val shape = RoundedCornerShape(16.dp)
+                Row(Modifier.padding(top = 10.dp).fillMaxWidth().clip(shape).background(scheme.surfaceContainer).border(1.dp, Color.White.copy(alpha = .08f), shape)
+                    .toggleable(value = grows, role = Role.Switch) { haptics.toggle(it); grows = it }.padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.rb_grows), style = MaterialTheme.typography.titleSmall, color = NInk, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(checked = grows, onCheckedChange = null)
+                }
+            } else Text(stringResource(R.string.rb_shared), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+        }
+        if (verb == 1) item(key = "limit") {
+            RuleLabel(stringResource(R.string.rb_a_day))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LimitMinutes.forEach { m ->
+                    BuilderChip(stringResource(R.string.rb_mins, m), minutes == m, Modifier.weight(1f)) { haptics.tap(); minutes = m }
                 }
             }
         }
         if (verb == 2) item(key = "hours") {
             Text(stringResource(R.string.rs_hours), style = MaterialTheme.typography.labelLarge, color = NGold,
-                modifier = Modifier.padding(top = 20.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { onOpen("schedule") }.padding(vertical = 8.dp))
+                modifier = Modifier.padding(top = 14.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { onOpen("schedule") }.padding(vertical = 8.dp, horizontal = 4.dp))
         }
     }
-
-    if (!picking) UnrotCoach("new-rule", listOf(CoachHint("rule-verb", R.string.co_word_t, R.string.co_word_b)))
     }
 
     if (picking) GlassSheet(onDismiss = { picking = false }) {
@@ -310,21 +402,22 @@ private fun CloseGlassBody(state: HisnState, onBack: () -> Unit, onOpen: (String
 
     val usageOn = state.permissions["usage"] == true
     val whys = mapOf("apps" to R.string.cg_why_apps, "sites" to R.string.cg_why_sites, "words" to R.string.cg_why_words)
-    val all = closed == panes.size
+    val nextPane = panes.firstOrNull { !it.on }
+    val all = nextPane == null
     UnrotPage(
         back = stringResource(R.string.tab_today),
         title = stringResource(if (all) R.string.cg_title_done else R.string.cg_title),
         sub = stringResource(R.string.cg_sub), onBack = onBack,
         bottom = {
             UnrotGoldButton(
-                stringResource(when { all && usageOn -> R.string.cg_done_day; all -> R.string.cg_done; closed > 0 -> R.string.cg_next; else -> R.string.cg_first }),
-                Modifier.fillMaxWidth()
+                stringResource(when { nextPane?.busy == true -> nextPane.issue ?: R.string.health_running; all && usageOn -> R.string.cg_done_day; all -> R.string.cg_done; closed > 0 -> R.string.cg_next; else -> R.string.cg_first }),
+                Modifier.fillMaxWidth(), enabled = nextPane?.busy != true
             ) {
                 haptics.confirm()
                 when {
-                    all && usageOn -> onOpen("yourday")
+                    all && usageOn && !PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.YOUR_DAY) -> onOpen("yourday")
                     all -> onBack()
-                    else -> panes.first { !it.on }.fix()
+                    else -> nextPane?.fix?.invoke()
                 }
             }
             Text(stringResource(R.string.cg_private), style = MaterialTheme.typography.bodySmall,
@@ -343,7 +436,7 @@ private fun CloseGlassBody(state: HisnState, onBack: () -> Unit, onOpen: (String
         }
         panes.forEachIndexed { i, p ->
             item(key = "pane-${p.key}") {
-                SwitchRow(i, p.icon, stringResource(p.title), stringResource(whys[p.key] ?: p.offReason), p.on) { on ->
+                SwitchRow(i, p.icon, stringResource(p.title), stringResource(p.issue ?: whys[p.key] ?: p.offReason), p.on) { on ->
                     haptics.toggle(on); if (on) p.fix() else p.toggle?.invoke(false)
                 }
             }
@@ -529,8 +622,8 @@ private fun RowScope.DayTile(dot: Color, label: String, ms: Long) {
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
             val big = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 34.sp, fontWeight = FontWeight.Normal)
             val unit = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (minutes >= 60) { Text("${minutes / 60}", style = big); Text("h", style = unit, modifier = Modifier.padding(start = 2.dp, end = 6.dp, bottom = 5.dp)) }
-            Text("${minutes % 60}", style = big); Text("m", style = unit, modifier = Modifier.padding(start = 2.dp, bottom = 5.dp))
+            if (minutes >= 60) { Text("${minutes / 60}", style = big); Text(lang("h", "Std."), style = unit, modifier = Modifier.padding(start = 2.dp, end = 6.dp, bottom = 5.dp)) }
+            Text("${minutes % 60}", style = big); Text(lang("m", "Min."), style = unit, modifier = Modifier.padding(start = 2.dp, bottom = 5.dp))
         }
     }
 }
@@ -538,13 +631,18 @@ private fun RowScope.DayTile(dot: Color, label: String, ms: Long) {
 /** The row on Progress that opens today's page. */
 @Composable
 internal fun UnrotYourDayRow(onClick: () -> Unit) {
-    UnrotRow(R.drawable.unrot_3d_chart, stringResource(R.string.yd_title), stringResource(R.string.yd_open), onClick = onClick)
+    val context = LocalContext.current
+    val locked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(context, app.hisn.core.PlusGate.Feature.YOUR_DAY) }
+    Box {
+        UnrotRow(R.drawable.unrot_3d_chart, stringResource(R.string.yd_title), stringResource(R.string.yd_open), onClick = onClick)
+        if (locked) PlusKeyBadge(Modifier.align(Alignment.CenterEnd).padding(end = 44.dp))
+    }
 }
 
 // These pages are painted for the Onyx room (light inks, lit cards), so they keep it when the phone is in light mode.
 
 @Composable
-internal fun UnrotSeedBoxPage(state: HisnState, onBack: () -> Unit) = UnrotNight { TreeSeedBoxBody(state, onBack) }
+internal fun UnrotSeedBoxPage(state: HisnState, onBack: () -> Unit) = UnrotNight { UnrotSeedBoxPremium(state, onBack) }
 
 @Composable
 internal fun UnrotRuleSentencePage(state: HisnState, startApp: String?, onBack: () -> Unit, onOpen: (String) -> Unit) =

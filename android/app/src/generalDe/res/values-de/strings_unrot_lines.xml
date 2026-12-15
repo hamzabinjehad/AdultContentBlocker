@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lines from books: Today's card and the page with every line -->
+    <string name="ln_title">Aus Büchern</string>
+    <string name="ln_today">Aus einem Buch</string>
+    <string name="ln_search">Wörter, Autoren, Bücher suchen</string>
+    <string name="ln_clear">Suche löschen</string>
+    <string name="ln_all">Alle</string>
+    <string name="ln_t_urge">Drang</string>
+    <string name="ln_t_habit">Gewohnheiten</string>
+    <string name="ln_t_time">Zeit</string>
+    <string name="ln_t_focus">Fokus</string>
+    <string name="ln_t_self">Selbstbeherrschung</string>
+    <string name="ln_t_fall">Nach einem Ausrutscher</string>
+    <string name="ln_none">Keine Zitate gefunden.</string>
+    <string name="ln_byline">%1$s, %2$s</string>
+    <string name="ln_place_tr">%1$s · übers. %2$s</string>
+    <string name="ln_share">Teilen</string>
+    <string name="ln_saved">Gemerkt</string>
+    <string name="ln_save">Merken</string>
+    <string name="ln_hide">Nichts für mich</string>
+    <string name="ln_all_lines">Alle Zitate</string>
+    <string name="ln_more_book">Mehr aus diesem Buch</string>
+    <string name="ln_show_hidden">Ausgeblendete wieder zeigen</string>
+    <string name="ln_none_saved">Noch nichts gemerkt.</string>
+</resources>

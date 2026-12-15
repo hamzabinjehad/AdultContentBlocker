@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dock's Help sheet (UnrotHelpNow.kt, 14 Dec). -->
+    <string name="hn_sos">Hard moment</string>
+    <string name="hn_sos_body">Ride out the urge now</string>
+    <string name="hn_slipped">It already happened</string>
+    <string name="hn_breathe">Just breathe</string>
+    <string name="hn_instead_body">Something else to do</string>
+    <string name="hn_notes_body">Your own words</string>
+    <string name="hn_lines_body">Lines that help</string>
+</resources>

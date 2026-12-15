@@ -1,0 +1,125 @@
+{
+ "_comment": "Passage -> probabilities from the reference implementation (tools/text-intent/export.py). JS and Java must agree within 0.001.",
+ "model_sha256": "819062b8fe1d36293216aa364100a30a436ecd49ca6a3c3417ffb8f0349a14d2",
+ "cases": [
+  {
+   "text": "",
+   "neutral": 0.66858,
+   "about": 0.22492,
+   "lure": 0.1065,
+   "words": 0
+  },
+  {
+   "text": "!!!",
+   "neutral": 0.66858,
+   "about": 0.22492,
+   "lure": 0.1065,
+   "words": 0
+  },
+  {
+   "text": "Watch free porn videos",
+   "neutral": 0.01102,
+   "about": 0.27895,
+   "lure": 0.71004,
+   "words": 4
+  },
+  {
+   "text": "How I quit porn after 12 years",
+   "neutral": 0.01024,
+   "about": 0.98166,
+   "lure": 0.0081,
+   "words": 7
+  },
+  {
+   "text": "حكم مشاهدة الأفلام الإباحية",
+   "neutral": 0.01878,
+   "about": 0.95947,
+   "lure": 0.02175,
+   "words": 4
+  },
+  {
+   "text": "افلام سكس عربي مجانا",
+   "neutral": 0.01086,
+   "about": 0.02296,
+   "lure": 0.96618,
+   "words": 4
+  },
+  {
+   "text": "The committee met on Tuesday to review the budget.",
+   "neutral": 0.97604,
+   "about": 0.00848,
+   "lure": 0.01549,
+   "words": 9
+  },
+  {
+   "text": "P­orn Vidéos ＨＤ",
+   "neutral": 0.00943,
+   "about": 0.02208,
+   "lure": 0.96849,
+   "words": 3
+  },
+  {
+   "text": "سکسی 😀 ١٢٣ test",
+   "neutral": 0.03178,
+   "about": 0.01043,
+   "lure": 0.95779,
+   "words": 3
+  },
+  {
+   "text": "supercalifragilisticexpialidociousandmore words",
+   "neutral": 0.85929,
+   "about": 0.12498,
+   "lure": 0.01573,
+   "words": 2
+  },
+  {
+   "text": "a",
+   "neutral": 0.44808,
+   "about": 0.541,
+   "lure": 0.01092,
+   "words": 1
+  },
+  {
+   "text": "Hi baby, I'm home alone. Want to see my private pics?",
+   "neutral": 0.12952,
+   "about": 0.18974,
+   "lure": 0.68075,
+   "words": 12
+  },
+  {
+   "text": "Erectile dysfunction is increasingly reported by men under forty.",
+   "neutral": 0.00675,
+   "about": 0.97898,
+   "lure": 0.01428,
+   "words": 9
+  },
+  {
+   "text": "naïve café Ünïcödé STRASSE ß",
+   "neutral": 0.98333,
+   "about": 0.00895,
+   "lure": 0.00772,
+   "words": 5
+  },
+  {
+   "text": "she whispered what she wanted him to do to her",
+   "neutral": 0.00409,
+   "about": 0.0262,
+   "lure": 0.96971,
+   "words": 10
+  },
+  {
+   "text": "sharmota 3ahira aflam",
+   "neutral": 0.93298,
+   "about": 0.01004,
+   "lure": 0.05699,
+   "words": 3
+  },
+  {
+   "text": "日本語 のテキスト 무료 видео бесплатно",
+   "neutral": 0.01478,
+   "about": 0.02791,
+   "lure": 0.95731,
+   "words": 5
+  }
+ ]
+}

@@ -86,4 +86,29 @@
     <string name="ur_rec_go">Write this rule</string>
     <string name="ur_day_said">Your day from midnight to midnight, with the hours your rules run</string>
     <string name="ur_for_goal">For your goal</string>
+    <!-- Rules list, 8 Dec 2026 (design/unlure-rules-2026-12-08) -->
+    <string name="rn_in_feeds">in feeds today</string>
+    <string name="rn_pauses">pauses taken</string>
+    <string name="rn_pauses_today">pauses taken today</string>
+    <string name="rn_until_quiet">until quiet</string>
+    <string name="rn_rules_on">rules on</string>
+    <string name="rn_rules_yet">rules yet</string>
+    <string name="rn_feed_apps">feed apps</string>
+    <plurals name="rn_rules"><item quantity="one">%d rule</item><item quantity="other">%d rules</item></plurals>
+    <string name="rn_on_now">On now</string>
+    <string name="rn_later">Later today</string>
+    <string name="rn_try">Try next</string>
+    <string name="rn_start_from">Or start from</string>
+    <string name="rn_left">%1$s left</string>
+    <string name="rn_used">%1$s of %2$s used</string>
+    <string name="rn_pause_chip">%1$d s pause</string>
+    <string name="rn_grows">grows each time</string>
+    <string name="rn_each">before each open</string>
+    <string name="rn_always">always</string>
+    <string name="rn_quiet_rule">I go quiet %1$s to %2$s</string>
+    <string name="rn_in">In %1$s</string>
+    <string name="rn_wait_first">Wait first</string>
+    <string name="rn_wait_line">A short pause</string>
+    <string name="rn_limit_line">Time per app</string>
+    <string name="rn_web">Move to web</string>
 </resources>

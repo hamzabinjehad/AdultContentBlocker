@@ -112,8 +112,9 @@ internal fun ColumnScope.S3Glass() {
         // One object in the middle of the page: the dome and the phone as large as the height allows.
         val domeH = minOf(maxHeight * .97f, 600.dp)
         val domeW = domeH * (470f / 889f)
-        val phoneH = domeH * .62f
-        val phoneW = phoneH * .48f
+        // The lifted dome, "Pull down" and the phone read as one object: a little air between them, no overlap.
+        val phoneH = domeH * .55f
+        val phoneW = phoneH * .5f
         val rest = (maxHeight - domeH) * .5f          // air under the landed dome
         travelPx = with(density) { (maxHeight - domeH - rest).toPx() }.coerceAtLeast(1f)
         // the lamp under the glass, lit when it lands
@@ -153,7 +154,7 @@ internal fun ColumnScope.S3Glass() {
             modifier = Modifier.align(Alignment.TopCenter).size(domeW, domeH).graphicsLayer {
                 val p = down.value
                 transformOrigin = TransformOrigin(.5f, 0f)
-                val s = .36f + .64f * p.coerceAtMost(1f)
+                val s = .30f + .70f * p.coerceAtMost(1f)
                 // lifted, it sways a little: the one thing on the page that asks to be moved
                 val sway = if (p < .02f && !reduce) kotlin.math.sin(clock / 3f * 2f * Math.PI.toFloat() * 2f) * 5.dp.toPx() else 0f
                 // after landing: 1.025 / 0.97 with a 5 dp dip, then 0.99 / 1.015 with a 3 dp lift, then still
@@ -170,7 +171,7 @@ internal fun ColumnScope.S3Glass() {
             }.drawWithContent { if (reduce) drawContent() else s3DomeGlint(glint) })
         // "Pull down", between the lifted dome and the phone, as in the prototype. Gone as soon as the dome moves.
         if (!covered) Text(pull.uppercase(appLocale()), style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.SemiBold), color = S3Gold,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = domeH * .36f + 14.dp).clearAndSetSemantics {}.graphicsLayer {
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = domeH * .30f + 8.dp).clearAndSetSemantics {}.graphicsLayer {
                 val bob = kotlin.math.sin(clock / 3f * 2f * Math.PI.toFloat() * 3f) * .5f + .5f
                 translationY = 6.dp.toPx() * bob; alpha = (1f - down.value * 4f).coerceIn(0f, 1f) * (.6f + .4f * (1f - bob))
             })

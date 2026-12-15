@@ -482,7 +482,9 @@ final class VisualGuard implements AutoCloseable {
                             captureFailures++;
                             lastCaptureError = error;
                             covered = target;
-                            overlay.showProtected(() -> {
+                            // No "This app is safe" on a browser's private tab or a video
+                            // player's locked vault: see SecureWindowApps.media.
+                            overlay.showProtected(SecureWindowApps.media(service, target.app) ? null : () -> {
                                 long left = SecureWindowApps.allow(service, target.app);
                                 if (left > 0) return left;
                                 hideCoverFor(target);
@@ -527,7 +529,7 @@ final class VisualGuard implements AutoCloseable {
     /** The optional picture view. The adult check also receives the whole screen for context. */
     /** One screenshot made ready for the models, off the main thread. Owns its bitmaps. */
     static final class Shot {
-        Bitmap scaled, crop, context, person;
+        Bitmap scaled, crop, context, person, tiled;
         long signature, key;
         boolean unreadable;
         int edge;
@@ -548,7 +550,11 @@ final class VisualGuard implements AutoCloseable {
                 copy = hardware.copy(Bitmap.Config.ARGB_8888, false);
                 shot.edge = people ? PERSON_FRAME_EDGE : FRAME_EDGE;
                 shot.scaled = scaleFrame(copy, shot.edge);
-                if (nativeAdult) shot.crop = adultPictureFrame(copy);
+                if (nativeAdult) {
+                    shot.crop = adultPictureFrame(copy);
+                    // The source of the square tiles a feed's pictures are judged in.
+                    shot.tiled = tileFrame(copy);
+                }
                 shot.context = hybrid ? scaleFrame(copy, FRAME_EDGE) : shot.scaled;
                 // The face-only blur keeps a small unblurred copy for its patches' colors;
                 // the cover keeps only its 32-pixel blur.
@@ -557,7 +563,7 @@ final class VisualGuard implements AutoCloseable {
                 // The cache key covers the pixels of both inputs when a picture was isolated.
                 shot.key = people ? 0 : fingerprint(shot.scaled, shot.crop);
                 // Bitmaps the scaling returned unchanged are the copy itself; keep those.
-                if (shot.crop == copy || shot.scaled == copy || shot.context == copy) copy = null;
+                if (shot.crop == copy || shot.scaled == copy || shot.context == copy || shot.tiled == copy) copy = null;
                 return shot;
             } catch (RuntimeException | OutOfMemoryError unavailable) {
                 shot.recycle();
@@ -569,11 +575,12 @@ final class VisualGuard implements AutoCloseable {
         }
 
         void recycle() {
+            if (tiled != null && tiled != scaled && tiled != context && tiled != crop) tiled.recycle();
             if (crop != null && crop != scaled && crop != context) crop.recycle();
             if (context != null && context != scaled) context.recycle();
             if (scaled != null) scaled.recycle();
             if (person != null) person.recycle();
-            crop = context = scaled = person = null;
+            crop = context = scaled = person = tiled = null;
         }
     }
 
@@ -597,7 +604,7 @@ final class VisualGuard implements AutoCloseable {
             lastFrameEdge = shot.edge;
             if (people) { pendingPersonFrame = shot.person; shot.person = null; }
             if (classifier instanceof HybridRuntime) ((HybridRuntime) classifier).bodies(faceBlur);
-            Bitmap scaled = shot.scaled, crop = shot.crop, context = shot.context;
+            Bitmap scaled = shot.scaled, crop = shot.crop, context = shot.context, tiled = shot.tiled;
             long signature = shot.signature, key = shot.key;
             String cached = people ? null : verdicts.get(target.id, key, SystemClock.uptimeMillis());
             if (cached != null) {
@@ -610,10 +617,10 @@ final class VisualGuard implements AutoCloseable {
                     result -> decided(frame, target, signature, key, result);
             if (classifier instanceof HybridRuntime) {
                 ((HybridRuntime) classifier).inspect(crop == null ? context : crop,
-                        crop == null ? null : context, scaled, callback);
+                        crop == null ? null : context, tiled, scaled, callback);
             } else if (classifier instanceof TfliteClassifier) {
                 ((TfliteClassifier) classifier).inspect(crop == null ? scaled : crop,
-                        crop == null ? null : scaled, callback);
+                        crop == null ? null : scaled, tiled, callback);
             } else {
                 classifier.inspect(scaled, callback);
             }
@@ -631,6 +638,19 @@ final class VisualGuard implements AutoCloseable {
         } finally {
             if (picture != scaled && picture != copy) picture.recycle();
         }
+    }
+
+    /** The whole screen with its short edge at the model's input size, long edge capped at four
+     * times that; null for a screen close to square, which the whole-frame look already sees. */
+    static Bitmap tileFrame(Bitmap copy) {
+        int width = copy.getWidth(), height = copy.getHeight();
+        int side = Math.min(width, height), length = Math.max(width, height);
+        if (side < 16 || length < side * TfliteClassifier.TILE_MIN_ASPECT) return null;
+        double scale = Math.min(1.0, FRAME_EDGE / (double) side);
+        int scaledSide = Math.max(1, (int) Math.round(side * scale));
+        int scaledLength = Math.min(FRAME_EDGE * 4, Math.max(1, (int) Math.round(length * scale)));
+        return width <= height ? Bitmap.createScaledBitmap(copy, scaledSide, scaledLength, true)
+                : Bitmap.createScaledBitmap(copy, scaledLength, scaledSide, true);
     }
 
     static Bitmap scaleFrame(Bitmap source, int edge) {
@@ -884,7 +904,9 @@ final class VisualGuard implements AutoCloseable {
     private void showPeople(GuardWindows.Window target, Bitmap snapshot) {
         if (!mayCover(target)) return;
         covered = target;
-        overlay.show(snapshot);
+        // A solid cover, never a blurred copy of the screen: a matched face must not show
+        // through at all (owner, 14 Dec: "block the seeing, not blur").
+        overlay.show(null);
     }
 
     /** A clean frame can only release the cover for its own window. */

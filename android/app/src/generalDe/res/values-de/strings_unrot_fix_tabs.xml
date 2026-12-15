@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Not-done state of one of Today's three rings, read by TalkBack (the done state uses setup_done_label). -->
+
+    <!-- Time parts joined into the sentences below. -->
+    <plurals name="fxt_minutes">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
+    <plurals name="fxt_seconds">
+        <item quantity="one">%d Sekunde</item>
+        <item quantity="other">%d Sekunden</item>
+    </plurals>
+    <!-- %1$s days part, %2$s hours part, %3$s minutes part. -->
+    <!-- %1$s minutes part, %2$s seconds part. -->
+    <string name="fxt_seal_desc">Noch %1$s und %2$s, bis der Riss mit Gold versiegelt ist</string>
+
+    <plurals name="fxt_apps_closed">
+        <item quantity="one">%d App geschlossen</item>
+        <item quantity="other">%d Apps geschlossen</item>
+    </plurals>
+    <!-- %1$s time left, %2$s the fxt_apps_closed part. -->
+    <string name="fxt_focus_body">Noch %1$s · %2$s</string>
+</resources>

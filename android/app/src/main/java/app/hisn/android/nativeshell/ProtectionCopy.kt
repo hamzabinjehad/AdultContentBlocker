@@ -186,4 +186,8 @@ val ArabicProtectionCopy = ProtectionCopy(
 
 /** The copy for the language the app is running in. */
 fun protectionCopy(locale: java.util.Locale): ProtectionCopy =
-    if (locale.language == "ar") ArabicProtectionCopy else EnglishProtectionCopy
+    when {
+        locale.language == "ar" -> ArabicProtectionCopy
+        locale.language == "de" && !Edition.islamic -> GermanProtectionCopy
+        else -> EnglishProtectionCopy
+    }

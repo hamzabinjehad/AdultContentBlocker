@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wood_title">Dein Gehölz</string>
+    <string name="wood_desc">Dein Gehölz: %1$d Bäume, insgesamt %2$s zurückgewonnen</string>
+    <string name="wood_today">Heute: ein Setzling, wächst noch</string>
+    <string name="wood_day1">Dein erster Baum wächst unter dem Glas. Nach 30 sauberen Tagen wird er hier gepflanzt.</string>
+    <string name="wood_tree">%1$s · %2$s zurückgewonnen · %3$s</string>
+    <string name="wood_small">%1$s · ein schwerer Tag, noch ein kleiner grüner Busch</string>
+    <string name="wood_dry">%1$s · das Glas ist zerbrochen; dieser Baum bleibt trocken</string>
+    <string name="wood_next">Nächste Art: %1$s, an Tag %2$d</string>
+    <string name="wood_oak">Eiche</string>
+    <string name="wood_pine">Kiefer</string>
+    <string name="wood_cherry">Kirschbaum</string>
+    <string name="wood_lemon">Zitronenbaum</string>
+    <string name="wood_olive">Olivenbaum</string>
+    <string name="wood_willow">Weide</string>
+    <string name="pr_week">Woche</string>
+    <string name="pr_month">Monat</string>
+    <string name="pr_all">Gesamt</string>
+    <string name="pr_range_empty">Tage erscheinen hier, sobald sie vorbei sind.</string>
+    <string name="pr_than_before">als vorher</string>
+    <string name="anp_sleep_unit">ruhige Nächte pro Woche</string>
+    <string name="anp_focus_unit">übrig in diesem Fokus</string>
+    <string name="anp_calm_unit">Pausen diese Woche</string>
+    <string name="anp_kept_unit">diese Woche, privat</string>
+</resources>

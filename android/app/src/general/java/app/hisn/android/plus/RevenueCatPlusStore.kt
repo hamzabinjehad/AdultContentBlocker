@@ -57,7 +57,15 @@ internal class RevenueCatPlusStore : PlusStore {
             RevenueCatSetup.configure(appContext, BuildConfig.REVENUECAT_KEY)
         }
         Purchases.sharedInstance.updatedCustomerInfoListener = UpdatedCustomerInfoListener { record(appContext, it) }
+        retryOffers(appContext)
+        refresh(appContext)
+    }
+
+    override fun retryOffers(context: Context) {
+        if (!Purchases.isConfigured) return
+        reachableState.value = true
         Purchases.sharedInstance.getOfferingsWith(onError = { reachableState.value = false }) { offerings ->
+            if (app == null) return@getOfferingsWith
             reachableState.value = true
             val current = offerings.current ?: return@getOfferingsWith
             metadataState.value = current.metadata.mapValues { it.value.toString() }
@@ -72,7 +80,6 @@ internal class RevenueCatPlusStore : PlusStore {
                 offersFor(plan, pkg.product)
             }
         }
-        refresh(appContext)
     }
 
     private fun offersFor(plan: PlusPlan, product: StoreProduct): List<PlusOffer> {
@@ -81,6 +88,7 @@ internal class RevenueCatPlusStore : PlusStore {
         }
         // Samsung's subscriptions come without Play's options (base plan, offers, tags): one price each.
         val options = product.subscriptionOptions
+            ?.filter { it.fullPricePhase != null || it.pricingPhases.isNotEmpty() }
             ?: return listOf(PlusOffer(plan, product.price.formatted, 0, product, product.price.amountMicros, product.price.currencyCode))
         val gift = options.firstOrNull { PlayPlusStore.GIFT_TAG in it.tags && !it.isBasePlan }
         // RevenueCat's own default prefers the longest free trial, which would be the gift month; leave it out.

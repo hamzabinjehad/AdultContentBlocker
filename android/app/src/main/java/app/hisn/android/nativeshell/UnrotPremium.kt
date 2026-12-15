@@ -9,6 +9,15 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -269,7 +278,10 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
     val haptics = rememberHisnHaptics()
     val scope = rememberCoroutineScope()
     val t = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { t.animateTo(1f, tween(CEREMONY_MS, easing = LinearEasing)) }
+    // Before it plays: "Last night's tree is waiting." under a lamp, until the person holds Lift
+    // (the 2 Dec morning ritual, as the iPhone app does it). Tapping elsewhere does nothing yet.
+    var waiting by remember { mutableStateOf(!skipMorningWait) }
+    LaunchedEffect(waiting) { if (!waiting) t.animateTo(1f, tween(CEREMONY_MS, easing = LinearEasing)) }
     LaunchedEffect(Unit) {
         var landed = false; var seeded = false
         snapshotFlow { t.value }.collect { v ->
@@ -286,7 +298,7 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
     val msg1 = if (yesterday.dry) stringResource(R.string.up3_cer_dry) else stringResource(R.string.up3_cer_planted, forest.planted)
     val kicker = if (!yesterday.dry && yesterday.great) stringResource(R.string.tr_great_kicker) else null
     val msg2 = stringResource(R.string.tr_title_seed)
-    val line = if (stage <= 0) kindName + " · " + stringResource(treeNextName(0), treeHourWords(context, TreeRuns.stageHour(1))).replaceFirstChar { it.lowercase(locale) }
+    val line = if (stage <= 0) kindName + " · " + stringResource(treeNextName(0), treeHourWords(context, TreeRuns.stageHour(1))).lowerFirstInSentence(locale)
         else treePlaqueWords(stage, forest.todayKind, forest.todayDry)
     val quiet = when {
         yesterday.dry && forest.planted > 0 -> pluralStringResource(R.plurals.tr_willow_kept, forest.planted, forest.planted)
@@ -309,8 +321,17 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
                     val c = Offset(size.width / 2f, size.height * .5f)
                     drawCircle(Brush.radialGradient(listOf(PGold.copy(alpha = .16f), Color.Transparent), center = c, radius = size.width * .8f), size.width * .8f, c)
                 }
-                .clickable(interactionSource = tap, indication = null) { if (t.value < 1f) skip() }
+                .clickable(interactionSource = tap, indication = null) { if (!waiting && t.value < 1f) skip() }
         ) {
+            // The lamp over the glass while it waits.
+            val lampA by androidx.compose.animation.core.animateFloatAsState(if (waiting) 1f else 0f, tween(700), label = "lamp")
+            if (lampA > 0f) Canvas(Modifier.fillMaxSize()) {
+                val w = size.width; val h = size.height
+                val beam = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * .36f, 0f); lineTo(w * .64f, 0f); lineTo(w * .98f, h * .62f); lineTo(w * .02f, h * .62f); close()
+                }
+                drawPath(beam, Brush.verticalGradient(listOf(PGoldHi.copy(alpha = .13f * lampA), Color.Transparent), endY = h * .62f))
+            }
             BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
                 val w = maxWidth; val h = maxHeight
                 val hillW = w - 28.dp
@@ -321,7 +342,8 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
                 val jarTop = titleTop + 62.dp
                 val jarLeft = (w - jar) / 2
                 val side = jar * .44f
-                val seedSide = jar * .30f
+                // today's tree at its stage, each kind its own (seed, sprout, sapling, young), on the grown trees' disc
+                val seedSide = jar * treeStageSize(stage, forest.todayDry)
                 val v = t.value
                 // where the rising tree lands on the hill, and how small it is there
                 val landSide = hillH * .42f
@@ -343,6 +365,22 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
                                 alpha = land
                                 if (!reduce) { translationY = (1f - land) * -30.dp.toPx(); val s = .6f + .4f * land; scaleX = s; scaleY = s }
                             })
+                }
+
+                // While it waits: the morning words where the hill will come.
+                val waitA by androidx.compose.animation.core.animateFloatAsState(if (waiting) 1f else 0f, tween(500), label = "wait")
+                if (waitA > 0f) Column(Modifier.fillMaxWidth().offset(y = hillTop + 22.dp).padding(horizontal = 24.dp).graphicsLayer { alpha = waitA },
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.bp_morning_eyebrow).uppercase(locale),
+                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.4.sp, fontSize = 12.sp), color = Color(0xFFA9A399))
+                    Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            append(stringResource(R.string.bp_morning_a)); append("\n")
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = PGoldHi)); append(stringResource(R.string.bp_morning_b)); pop()
+                        },
+                        style = MaterialTheme.typography.headlineMedium.storySerif().copy(fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Normal),
+                        color = Color(0xFFF5F1E9), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() }
+                    )
                 }
 
                 // The words between the hill and the glass.
@@ -376,7 +414,7 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
                     if (rise <= 0f) Image(bitmap = treeBitmap, contentDescription = null,
                         modifier = Modifier.offset(x = (jar - side) / 2, y = jar * .715f - side * .93f).requiredSize(side).graphicsLayer { alpha = goneA })
                     val seedA = win(v, .58f, SEED_AT)
-                    Image(painterResource(R.drawable.unrot_tree_soil), contentDescription = null,
+                    Image(painterResource(treeStageArt(stage, forest.todayKind, forest.todayDry)), contentDescription = null,
                         modifier = Modifier.offset(x = (jar - seedSide) / 2, y = jar * .715f - seedSide * .93f).requiredSize(seedSide)
                             .graphicsLayer { alpha = seedA; if (!reduce) translationY = (1f - seedA) * -150.dp.toPx() })
                     val lid = if (reduce) 0f else win(v, .08f, .18f) - win(v, .62f, .72f)
@@ -405,6 +443,12 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
                         textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
                 }
 
+                // Lift: hold the ring and the glass rises. With Reduce Motion a tap is enough.
+                if (waitA > 0f) Box(Modifier.fillMaxWidth().offset(y = jarTop + jar + 18.dp).graphicsLayer { alpha = waitA },
+                    contentAlignment = Alignment.Center) {
+                    MorningLiftRing(reduce) { haptics.confirm(); waiting = false }
+                }
+
                 // Start today: the one gold button, there once the seed is in.
                 val buttonA = win(v, .74f, .84f)
                 UnrotGoldButton(stringResource(R.string.tr_willow_start),
@@ -413,6 +457,42 @@ internal fun UnrotMorningCeremony(forest: TreeRuns.Forest, onDone: () -> Unit) {
             }
         }
     }
+}
+
+/** Shots and tests may skip the morning's wait (UnlureMockShots). */
+internal var skipMorningWait = false
+
+/** The Lift ring: a gold ring that fills while held (about a second), then lifts the glass. */
+@Composable
+private fun MorningLiftRing(reduce: Boolean, onLift: () -> Unit) {
+    val fill = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val label = stringResource(R.string.bp_morning_lift)
+    Box(
+        Modifier.size(84.dp).clip(CircleShape)
+            .background(Brush.radialGradient(listOf(PGold.copy(alpha = .16f), Color(0x22000000))))
+            .semantics { role = androidx.compose.ui.semantics.Role.Button; contentDescription = label
+                onClick(label) { onLift(); true } }
+            .pointerInput(reduce) {
+                detectTapGestures(
+                    onTap = { if (reduce) onLift() },
+                    onPress = {
+                        if (reduce) return@detectTapGestures
+                        val run = scope.launch { fill.animateTo(1f, tween(((1f - fill.value) * 900).toInt().coerceAtLeast(1), easing = LinearEasing)); onLift() }
+                        val released = tryAwaitRelease()
+                        if (fill.value < 1f) { run.cancel(); scope.launch { fill.animateTo(0f, tween(250)) } }
+                        if (!released) run.cancel()
+                    }
+                )
+            }
+            .drawBehind {
+                val w = 2.dp.toPx(); val at = Offset(w / 2, w / 2); val sz = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
+                drawArc(PGold.copy(alpha = .55f), 0f, 360f, false, at, sz, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                if (fill.value > 0f) drawArc(PGoldHi, -90f, 360f * fill.value, false, at, sz,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(w * 2f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            },
+        contentAlignment = Alignment.Center
+    ) { Text(label, style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 19.sp, fontWeight = FontWeight.Normal), color = Color(0xFFF5F1E9)) }
 }
 
 // ───────────────────────── The widget's glass ─────────────────────────
@@ -495,7 +575,7 @@ internal fun UnrotFullTreeReached(kind: String, great: Boolean, inARow: Int, pla
     val pop = remember { Animatable(if (reduce) 1f else 0f) }
     LaunchedEffect(Unit) { if (!reduce) pop.animateTo(1f, tween(1300, easing = FastOutSlowInEasing)) }
     val gold = Color(0xFFE7C684); val goldHi = Color(0xFFF8E8C0); val goldLo = Color(0xFFA57F3E)
-    val name = treePlaqueWords(TreeRuns.LAST_STAGE, kind, false).lowercase(appLocale())
+    val name = treePlaqueWords(TreeRuns.LAST_STAGE, kind, false).lowerInSentence(appLocale())
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)

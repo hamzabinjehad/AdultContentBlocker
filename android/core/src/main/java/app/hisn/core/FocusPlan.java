@@ -1,9 +1,7 @@
 package app.hisn.core;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Focus, unlimited (design/unlure-focus-unlimited-2026-12-07/BUILD.md): the rules behind a Focus
@@ -96,7 +94,7 @@ public final class FocusPlan {
     // ── time inside the session ──
 
     /**
-     * Minutes actually focused: rounds leave out their breaks; an open session leaves out the breaks
+     * Milliseconds actually focused: rounds leave out their breaks; an open session leaves out the breaks
      * the person took ({@code breaksMs} finished, plus the running one up to now).
      */
     public static long focused(Kind kind, long start, long now, long breaksMs, long breakUntil, long breakStart) {
@@ -107,8 +105,11 @@ public final class FocusPlan {
             long total = done * BEAD + Math.min(part, BEAD);
             return Math.min(total, ROUNDS * BEAD);
         }
-        long running = breakUntil > now && breakStart > 0 ? Math.max(0L, now - breakStart) : 0L;
-        return Math.max(0L, elapsed - breaksMs - running);
+        // A backgrounded screen may never observe the end of a break. Until endBreak
+        // folds it into breaksMs, subtract its overlap with this session exactly once.
+        long pending = breakStart > 0L && breakUntil > breakStart
+                ? Math.max(0L, Math.min(now, breakUntil) - Math.max(start, breakStart)) : 0L;
+        return Math.max(0L, elapsed - pending - Math.max(0L, breaksMs));
     }
 
     /** The round running now, 1 to 4, for a rounds session. */
@@ -182,7 +183,14 @@ public final class FocusPlan {
     public static String clean(String text) {
         if (text == null) return "";
         String flat = text.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim();
-        return flat.length() > 80 ? flat.substring(0, 80) : flat;
+        return limitField(flat);
+    }
+
+    /** Keep trailing spaces during editing and never split an emoji at the storage limit. */
+    public static String limitField(String text) {
+        if (text.length() <= 80) return text;
+        int end = Character.isHighSurrogate(text.charAt(79)) ? 79 : 80;
+        return text.substring(0, end);
     }
 
     public static final int KEEP = 200;
@@ -226,37 +234,42 @@ public final class FocusPlan {
         public final int minutes;
         public final Strength strength;
         public final Closes closes;
+        /** Null only for legacy presets whose display name doubled as the intention. */
+        public final String intention;
 
         public Preset(String name, Kind kind, int minutes, Strength strength, Closes closes) {
+            this(name, kind, minutes, strength, closes, null);
+        }
+
+        public Preset(String name, Kind kind, int minutes, Strength strength, Closes closes, String intention) {
+            this.intention = intention == null ? null : clean(intention);
             this.name = clean(name); this.kind = kind; this.minutes = clampMinutes(minutes);
             this.strength = strength; this.closes = closes;
         }
 
         public String encode() {
-            return String.join("\t", name, kind.name(), Integer.toString(minutes), strength.name(), closes.name());
+            String base = String.join("\t", name, kind.name(), Integer.toString(minutes), strength.name(), closes.name());
+            return intention == null ? base : base + "\t" + intention;
         }
 
         public static Preset decode(String line) {
             String[] f = line == null ? new String[0] : line.split("\t", -1);
-            if (f.length < 5 || f[0].isEmpty()) return null;
+            if (f.length < 5 || clean(f[0]).isEmpty()) return null;
             try {
                 return new Preset(f[0], parse(Kind.class, f[1], Kind.MINUTES), Integer.parseInt(f[2]),
-                        parse(Strength.class, f[3], Strength.GENTLE), parse(Closes.class, f[4], Closes.FEEDS));
+                        parse(Strength.class, f[3], Strength.GENTLE), parse(Closes.class, f[4], Closes.FEEDS), f.length >= 6 ? f[5] : null);
             } catch (NumberFormatException damaged) {
                 return null;
             }
         }
     }
 
-    public static final int MAX_PRESETS = 6;
-
-    /** Adds or replaces a preset by name (newest last), keeping at most six. */
+    /** Newest last. Only an explicit replacement by name may displace a saved plan. */
     public static List<Preset> save(List<Preset> presets, Preset preset) {
-        Map<String, Preset> byName = new LinkedHashMap<>();
-        for (Preset p : presets) if (!p.name.equalsIgnoreCase(preset.name)) byName.put(p.name.toLowerCase(), p);
-        byName.put(preset.name.toLowerCase(), preset);
-        List<Preset> out = new ArrayList<>(byName.values());
-        while (out.size() > MAX_PRESETS) out.remove(0);
+        List<Preset> out = new ArrayList<>(presets.size() + 1);
+        if (preset.name.isEmpty()) return new ArrayList<>(presets);
+        for (Preset p : presets) if (!p.name.equalsIgnoreCase(preset.name)) out.add(p);
+        out.add(preset);
         return out;
     }
 

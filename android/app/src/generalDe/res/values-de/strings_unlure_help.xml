@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hn_sos">Schwerer Moment</string>
+    <string name="hn_sos_body">Den Drang jetzt überstehen</string>
+    <string name="hn_slipped">Es ist schon passiert</string>
+    <string name="hn_breathe">Einfach atmen</string>
+    <string name="hn_instead_body">Etwas anderes tun</string>
+    <string name="hn_notes_body">Deine eigenen Worte</string>
+    <string name="hn_lines_body">Sätze, die helfen</string>
+</resources>

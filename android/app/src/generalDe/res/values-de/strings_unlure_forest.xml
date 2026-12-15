@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Der Wald-Tab, die Samenkiste und die Auszeichnungen (design/unlure-forest-ux-2026-12-13). -->
+<resources>
+    <plurals name="fr4_clean_days">
+        <item quantity="one">sauberer Tag</item>
+        <item quantity="other">saubere Tage</item>
+    </plurals>
+    <string name="fr4_today_kind">Heute: %1$s</string>
+    <plurals name="fr4_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <string name="fr4_to_prize">bis %1$s</string>
+    <string name="fr4_look_deeper">Genauer hinsehen</string>
+    <string name="fr4_prizes">Auszeichnungen</string>
+    <string name="fr4_count_of">%1$d von %2$d</string>
+    <string name="fr4_earned_on">Erhalten am %1$s</string>
+    <plurals name="fr4_to_go">
+        <item quantity="one">noch %1$d Tag</item>
+        <item quantity="other">noch %1$d Tage</item>
+    </plurals>
+    <string name="fr4_check_ins">Check-ins</string>
+    <string name="fr4_kept_out">ferngehalten</string>
+    <string name="fr4_watch_grow">Wachsen sehen</string>
+    <string name="fr4_choose_seed">Als Samen wählen</string>
+    <string name="fr4_willow_rule">Wächst am Tag nach einem schweren Tag</string>
+    <string name="fr4_from_hour">ab %1$s</string>
+    <string name="fr4_hold">Halten</string>
+    <string name="fr4_keep_growing">Weiter wachsen</string>
+    <string name="fr4_tab_apps">Apps</string>
+    <string name="fr4_tab_helps">Was hilft</string>
+    <string name="fr4_tab_hours">Stunden</string>
+    <string name="fr4_tab_back">Zurückgewonnen</string>
+    <string name="fr4_tab_your_day">Dein Tag</string>
+    <string name="fr4_close">Schließen</string>
+</resources>

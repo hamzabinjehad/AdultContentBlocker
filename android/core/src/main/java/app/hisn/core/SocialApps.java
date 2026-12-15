@@ -53,6 +53,18 @@ public final class SocialApps {
         return COMMON;
     }
 
+    /**
+     * True for a named platform whose screens are mostly public posts by strangers (X, Reddit,
+     * Instagram and the rest of {@link #common()}). The text check reads such a screen like a web
+     * page: lure text ("new vid on my OF, DM for more") blocks even with no listed word on it,
+     * where a chat app's screen needs a listed word first.
+     */
+    public static boolean publicFeed(String packageName) {
+        if (packageName == null) return false;
+        for (Entry entry : COMMON) if (entry.packageName.equals(packageName)) return true;
+        return false;
+    }
+
     /** Installed entries, in {@link #common()} order. */
     public static List<Entry> installed(Set<String> installedPackages) {
         List<Entry> found = new ArrayList<>();

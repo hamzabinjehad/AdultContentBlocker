@@ -72,12 +72,15 @@ internal tailrec fun Context.hostActivity(): Activity? = when (this) {
  * on, or a debug arm was forced on purpose.
  *
  * @param onClosed the remote paywall closed: true when Plus was bought or restored.
+ * @param dismissToNative the hard gate's choice: a close without a purchase falls back to the
+ * native paywall instead of a blank backdrop, so the gate never shows nothing.
  */
 @Composable
 internal fun RemoteOrNativePaywall(
     placement: String,
     store: PlusStore?,
     onClosed: (bought: Boolean) -> Unit,
+    dismissToNative: Boolean = false,
     native: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -96,7 +99,7 @@ internal fun RemoteOrNativePaywall(
             remote.present(activity, placement,
                 onNative = { stage = 1 },
                 onClosed = { bought, productId ->
-                    stage = 2
+                    stage = if (dismissToNative && !bought) 1 else 2
                     // Superwall bought through Play itself: ask the store so Plus turns on here too,
                     // and start the trial reminder as the native paywall does.
                     if (bought) store?.restore(context)

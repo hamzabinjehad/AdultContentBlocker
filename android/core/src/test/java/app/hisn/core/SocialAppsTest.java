@@ -69,6 +69,12 @@ public final class SocialAppsTest {
         check(first.equals(second), "selection does not depend on the installed set's order");
         check(first.iterator().next().equals("com.twitter.android"), "the common order wins");
 
+        // Public feeds: their screens are read like web pages (lure text blocks without a word).
+        if (!SocialApps.publicFeed("com.twitter.android") || !SocialApps.publicFeed("com.reddit.frontpage"))
+            throw new AssertionError("X and Reddit are public feeds");
+        if (SocialApps.publicFeed("org.telegram.messenger") || SocialApps.publicFeed("com.whatsapp")
+                || SocialApps.publicFeed(null))
+            throw new AssertionError("Chat apps are not public feeds");
         System.out.println("SocialApps tests passed");
     }
 }

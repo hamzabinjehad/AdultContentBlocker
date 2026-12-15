@@ -15,9 +15,10 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Unlure Plus's two timed moments (design/unlure-paywall-2026-12-06/BUILD.md):
+ * Unlure Plus's timed moments (design/unlure-paywall-2026-12-06/BUILD.md):
  *  - the gift, about three hours after someone picks "Continue with Free", once, if their test arm has one;
- *  - the reminder two days before a trial bought in the app ends, because the paywall promises it.
+ *  - the same gift as the win-back, armed once when a paid Unlimited lapses (as on the iPhone);
+ *  - the reminder shortly before a trial bought in the app ends, because the paywall promises it.
  *
  * Each arms one inexact alarm. A notification goes out only if the person already allows them;
  * the gift also waits as a card in Today, so nobody misses it for having notifications off.
@@ -35,8 +36,8 @@ class UnlurePlusAlarm : BroadcastReceiver() {
     }
 
     internal companion object {
-        const val ACTION_GIFT = "app.unlure.android.PLUS_GIFT"
-        const val ACTION_TRIAL = "app.unlure.android.PLUS_TRIAL"
+        const val ACTION_GIFT = "app.unlureAddiction.android.PLUS_GIFT"
+        const val ACTION_TRIAL = "app.unlureAddiction.android.PLUS_TRIAL"
     }
 }
 
@@ -67,6 +68,20 @@ internal object PlusMoments {
         arm(context, ACTION_GIFT_REQ, UnlurePlusAlarm.ACTION_GIFT, due)
     }
 
+    /**
+     * A lapsed Unlimited (owner, 10 Dec, as on the iPhone's UnlureGift.armWinBack): the same gift,
+     * armed once per install for someone who HAD Plus and let it end — the win-back. It waits as
+     * the lock screen's banner, since Today is closed to them (UnlureGate).
+     */
+    fun armWinBack(context: Context, gift: PlusTest.Gift) {
+        val p = prefs(context)
+        if (gift == PlusTest.Gift.NONE || p.contains("gift.kind")) return
+        if (UnrotPlus.active(context) || !UnrotPlus.everHad(context) || UnrotPlus.giftUntil(context) > 0L) return
+        val due = giftTime(LocalDateTime.now())
+        p.edit().putString("gift.kind", gift.key).putLong("gift.due", due).putBoolean("gift.winback", true).apply()
+        arm(context, ACTION_GIFT_REQ, UnlurePlusAlarm.ACTION_GIFT, due)
+    }
+
     /** Three hours on; inside 22:00–06:00 it moves to 09:00, never into the night lock. */
     internal fun giftTime(now: LocalDateTime): Long {
         var at = now.plusHours(3)
@@ -85,6 +100,8 @@ internal object PlusMoments {
         PlusTest.Gift.entries.firstOrNull { it.key == prefs(context).getString("gift.kind", null) } ?: PlusTest.Gift.NONE
 
     fun giftState(context: Context, now: Long = System.currentTimeMillis()): GiftState {
+        // Unlimited for everyone: no gift month ever ends or waits — Plus never lapses.
+        if (app.hisn.android.nativeshell.UnrotPlus.UNLIMITED) return GiftState.NONE
         val p = prefs(context)
         val until = UnrotPlus.giftUntil(context)
         if (until > 0L) {
@@ -117,17 +134,24 @@ internal object PlusMoments {
 
     internal fun giftDue(context: Context) {
         if (giftState(context) != GiftState.WAITING) return
+        // The win-back gets its own words: this gift is for someone whose Unlimited has ended.
+        if (prefs(context).getBoolean("gift.winback", false)) {
+            post(context, ID_GIFT, context.getString(R.string.win_back_note_title), context.getString(R.string.win_back_note_body), ROUTE_GIFT)
+            return
+        }
         val words = if (giftKind(context) == PlusTest.Gift.NOCARD) R.string.gift_note_nocard else R.string.gift_note_store
         post(context, ID_GIFT, context.getString(R.string.gift_note_title), context.getString(words), ROUTE_GIFT)
     }
 
     /**
-     * The day the paywall named ("We remind you on …": day N−2 of an N-day trial, today counting as
-     * day 1), at 10:00, never in the night. Too short a trial for that gets no reminder.
+     * The day the paywall named ("We remind you on …"), at 10:00, never in the night. A longer
+     * trial is reminded two days before it ends, a short one (the 3-day trial) one day before —
+     * today counts as day 1, as on the iPhone (PlusGiftClock.remindBeforeFor). A trial of one
+     * or two days gets no reminder.
      */
     fun scheduleTrialReminder(context: Context, days: Int) {
-        if (days <= 3) return
-        val at = java.time.LocalDate.now().plusDays(days - 3L).atTime(10, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val date = app.hisn.android.nativeshell.trialReminderDate(java.time.LocalDate.now(), days) ?: return
+        val at = date.atTime(10, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         prefs(context).edit().putLong("trial.remindAt", at).apply()
         arm(context, ACTION_TRIAL_REQ, UnlurePlusAlarm.ACTION_TRIAL, at)
     }
@@ -156,7 +180,8 @@ internal object PlusMoments {
         if (ends <= System.currentTimeMillis() || !UnrotPlus.storeSaysSubscribed(context)) return
         // The day the trial ends, as the paywall named it ("Nothing is charged before …").
         val date = java.time.Instant.ofEpochMilli(ends).atZone(ZoneId.systemDefault()).toLocalDate()
-            .format(DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH))
+            .format(context.resources.configuration.let { androidx.core.os.ConfigurationCompat.getLocales(it)[0] }.let { l ->
+                if (l?.language == "de" && !Edition.islamic) DateTimeFormatter.ofPattern("d. MMMM", l) else DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH) })
         post(context, ID_TRIAL, context.getString(R.string.trial_note_title, date), context.getString(R.string.trial_note_body), null)
     }
 

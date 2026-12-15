@@ -66,15 +66,11 @@ internal enum class SetupStepKey { Sites, Watch, Usage, Battery }
 
 internal data class SetupStep(val key: SetupStepKey, val done: Boolean)
 
-/**
- * The steps, from the switches and Android's own readings. "Done" means the person did their
- * part; a running problem after that (the filter crashed, another VPN took the slot) is still
- * reported by the Shield status, not here.
- */
+/** Show a stopped service as unfinished, even when its permission was granted. */
 internal fun unrotSetupSteps(state: HisnState): List<SetupStep> = buildList {
-    add(SetupStep(SetupStepKey.Sites, state.dns.on))
-    // Paused inside the app on purpose is a choice, not a missing step.
-    add(SetupStep(SetupStepKey.Watch, state.permissions["accessibility"] == true || state.guardPaused))
+    add(SetupStep(SetupStepKey.Sites, state.runtime.sitesActive))
+    // Pausing inside the app is a choice, not a missing permission.
+    add(SetupStep(SetupStepKey.Watch, state.guardReady || state.guardPaused))
     add(SetupStep(SetupStepKey.Usage, state.permissions["usage"] == true))
     // Only phones whose maker we know how to guide; the same reading as the old "may pause" card.
     if (state.phone.maker.isNotEmpty()) add(SetupStep(
@@ -134,15 +130,29 @@ internal fun UnrotSetupCard(state: HisnState, modifier: Modifier = Modifier) {
         Text(stringResource(R.string.setup_progress, done, steps.size),
             style = MaterialTheme.typography.bodySmall, color = status.onWarningContainer.copy(alpha = 0.8f))
         steps.forEachIndexed { index, step ->
+            val problem = when (step.key) {
+                SetupStepKey.Sites -> state.runtime.siteProblem
+                SetupStepKey.Watch -> if (state.apps.on && !state.guardReady) R.string.attention_guard_disconnected else null
+                else -> null
+            }
             SetupRow(
                 number = index + 1,
                 title = stepTitle(step.key, state),
-                why = if (index == next) stepWhy(step.key) else null,
+                why = problem?.let { stringResource(it) } ?: if (index == next) stepWhy(step.key) else null,
+                busy = step.key == SetupStepKey.Sites && state.runtime.siteRepairBusy,
+                repair = problem != null,
                 done = step.done,
                 isNext = index == next,
                 ink = status.onWarningContainer,
                 accent = status.warning,
-                onClick = { haptics.tap(); open = step.key.name }
+                onClick = {
+                    haptics.tap()
+                    when {
+                        problem == null -> open = step.key.name
+                        step.key == SetupStepKey.Sites -> state.fixDns()
+                        else -> state.openPermission("accessibility")
+                    }
+                }
             )
         }
     }
@@ -163,6 +173,8 @@ private fun SetupRow(
     number: Int,
     title: String,
     why: String?,
+    busy: Boolean,
+    repair: Boolean,
     done: Boolean,
     isNext: Boolean,
     ink: Color,
@@ -175,7 +187,7 @@ private fun SetupRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .then(if (done) Modifier.semantics(mergeDescendants = true) { contentDescription = "$title, $doneLabel" }
-                else Modifier.clickable(role = Role.Button, onClick = onClick)),
+                else Modifier.clickable(enabled = !busy, role = Role.Button, onClick = onClick)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -195,8 +207,8 @@ private fun SetupRow(
             if (why != null) Text(why, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
         }
         when {
-            done -> {}
-            isNext -> FilledTonalButton(onClick = onClick) { Text(stringResource(R.string.setup_show_me)) }
+            done || busy -> {}
+            isNext -> FilledTonalButton(onClick = onClick) { Text(stringResource(if (repair) R.string.bo_fix_now else R.string.setup_show_me)) }
             else -> Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ink.copy(alpha = 0.7f))
         }
     }

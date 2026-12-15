@@ -1,5 +1,6 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.ui.semantics.contentDescription
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -338,10 +339,11 @@ internal fun UnrotRulesList(
                     })
                 InsetDivider(start = 72.dp)
                 ShieldRow(Icons.Rounded.Apps, TilePaper, stringResource(R.string.rules_scan_all),
-                    lockText(state.scanAll.on,
+                    if (state.tags.on) stringResource(R.string.rules_scan_all_adult)
+                    else lockText(state.scanAll.on,
                         if (state.scanAll.on) stringResource(R.string.rules_scan_all_on)
                         else stringResource(R.string.rules_scan_all_off, state.scannedCount)),
-                    checked = state.scanAll.on, lockedOn = locked && state.scanAll.on,
+                    checked = state.scanAll.on, lockedOn = (locked && state.scanAll.on) || state.tags.on,
                     onChecked = { wanted -> if (wanted) onScanAll() else state.scanAll.set(false) })
                 if (flagged.isNotEmpty()) {
                     InsetDivider(start = 72.dp)
@@ -370,180 +372,10 @@ internal fun UnrotRulesList(
 
 // Health check.
 
-private data class Check(
-    val icon: ImageVector,
-    val title: String,
-    val line: String,
-    val ok: Boolean?,
-    val fix: (() -> Unit)?
-)
-
+/** The health check, as "Every check" (UnrotBestPages.kt). */
 @Composable
-internal fun UnrotHealthScreen(state: HisnState, onBack: () -> Unit, onOpen: (String) -> Unit) {
-    val context = LocalContext.current
-    val resources = LocalResources.current
-    val snackbar = LocalHisnSnackbar.current
-    val haptics = rememberHisnHaptics()
-    val status = LocalHisnStatusColors.current
-    val runtime = state.runtime
-    var checkedAt by remember { mutableStateOf(LocalDateTime.now()) }
-    val format = java.text.NumberFormat.getIntegerInstance()
-    val blockedText = format.format(remember(state.blockedLookups) { app.hisn.android.StepIns.keptOutToday(context) })
-    val checks = buildList {
-        add(Check(
-            Icons.Rounded.Language, stringResource(R.string.health_filter),
-            when {
-                !state.dns.on -> stringResource(R.string.health_off)
-                runtime.dnsReady && state.check == DnsVpnService.CheckState.PASSED ->
-                    stringResource(R.string.health_filter_passed, blockedText)
-                runtime.dnsReady -> stringResource(R.string.health_filter_running, blockedText)
-                else -> stringResource(R.string.health_filter_stopped)
-            },
-            ok = if (!state.dns.on) null else runtime.dnsReady && state.check != DnsVpnService.CheckState.FAILED,
-            fix = if (state.dns.on && !runtime.dnsReady) state::fixDns else null
-        ))
-        add(Check(
-            Icons.Rounded.Apps, stringResource(R.string.health_apps),
-            stringResource(if (state.guardReady) R.string.health_connected else R.string.health_not_connected),
-            ok = if (!state.apps.on) null else state.guardReady,
-            fix = if (state.apps.on && !state.guardReady) ({ state.openPermission("accessibility") }) else null
-        ))
-        if (state.shortVideos.on) add(Check(
-            Icons.AutoMirrored.Rounded.ViewList, stringResource(R.string.health_feeds),
-            stringResource(if (state.guardReady) R.string.health_feeds_ok else R.string.health_feeds_wait),
-            ok = state.guardReady, fix = null
-        ))
-        val batteryOk = state.phone.batteryUnrestricted && state.phone.backgroundRestricted != true
-        add(Check(
-            Icons.Rounded.BatteryChargingFull, stringResource(R.string.health_battery),
-            stringResource(if (batteryOk) R.string.health_battery_ok else R.string.health_battery_bad),
-            ok = batteryOk, fix = if (batteryOk) null else ({ onOpen("phone") })
-        ))
-        val notify = state.permissions["notifications"] == true
-        add(Check(
-            Icons.Rounded.Notifications, stringResource(R.string.health_notify),
-            stringResource(if (notify) R.string.health_notify_ok else R.string.health_notify_bad),
-            ok = notify, fix = if (notify) null else ({ state.openPermission("notifications") })
-        ))
-    }
-    val needs = checks.count { it.ok == false }
-    val canRoute = (state.dnsState == DnsVpnService.State.RUNNING || state.dnsState == DnsVpnService.State.DEGRADED) &&
-        state.check != DnsVpnService.CheckState.CHECKING
-    val res = androidx.compose.ui.platform.LocalResources.current
-    val report = remember(checks, res) {
-        buildString {
-            append(res.getString(R.string.health_title)).append('\n')
-            append("${app.hisn.android.Edition.NAME} ${BuildConfig.VERSION_NAME} · Android ${android.os.Build.VERSION.RELEASE}\n")
-            checks.forEach { append("- ").append(it.title).append(": ").append(it.line).append('\n') }
-        }
-    }
-
-    DetailScaffold(stringResource(R.string.health_title), onBack) { innerPadding ->
-        LazyColumn(
-            Modifier.padding(innerPadding).fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                val shape = MaterialTheme.shapes.extraLarge
-                val ok = needs == 0
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .unrotFrame(shape, hero = true)
-                        .background(if (ok) status.successContainer else status.warningContainer, shape)
-                        .padding(18.dp)
-                        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(Modifier.size(44.dp).background(if (ok) status.onSuccessContainer else status.onWarningContainer, CircleShape),
-                        contentAlignment = Alignment.Center) {
-                        Icon(if (ok) Icons.Rounded.Check else Icons.Rounded.HealthAndSafety, contentDescription = null,
-                            tint = if (ok) status.successContainer else status.warningContainer)
-                    }
-                    Column {
-                        Text(
-                            if (ok) stringResource(R.string.health_all_ok) else pluralStringResource(R.plurals.health_needs, needs, needs),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = if (ok) status.onSuccessContainer else status.onWarningContainer,
-                            modifier = Modifier.semantics { heading() }
-                        )
-                        Text(
-                            stringResource(R.string.health_checked_at, checkedAt.format(DateTimeFormatter.ofPattern("HH:mm"))),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (ok) status.onSuccessContainer else status.onWarningContainer
-                        )
-                    }
-                }
-            }
-            item {
-                PaperCard {
-                    checks.forEachIndexed { index, check ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp)
-                                .semantics(mergeDescendants = true) {},
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            RowTile(check.icon, when (check.ok) { true -> TileSage; false -> TileButter; null -> TilePaper })
-                            Column(Modifier.weight(1f)) {
-                                Text(check.title, style = MaterialTheme.typography.titleMedium)
-                                Text(check.line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            when {
-                                check.fix != null -> androidx.compose.material3.FilledTonalButton(onClick = check.fix) {
-                                    Text(stringResource(R.string.health_fix))
-                                }
-                                check.ok == true -> Icon(Icons.Rounded.Check, contentDescription = null, tint = status.success,
-                                    modifier = Modifier.popIn(index))
-                            }
-                        }
-                        if (index < checks.lastIndex) InsetDivider(start = 72.dp)
-                    }
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    androidx.compose.material3.Button(
-                        onClick = {
-                            haptics.tick()
-                            state.refreshAll()
-                            if (canRoute) state.confirmNetworkCheck()
-                            checkedAt = LocalDateTime.now()
-                        },
-                        enabled = state.check != DnsVpnService.CheckState.CHECKING,
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)
-                    ) {
-                        Text(stringResource(
-                            if (state.check == DnsVpnService.CheckState.CHECKING) R.string.health_running else R.string.health_run
-                        ))
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(app.hisn.android.Edition.NAME, report))
-                            haptics.confirm()
-                            snackbar(HisnMessage(resources.getString(R.string.diagnostics_copied)))
-                        },
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)
-                    ) { Text(stringResource(R.string.health_copy)) }
-                }
-            }
-            item {
-                Text(stringResource(R.string.health_copy_note), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth())
-            }
-            item {
-                TextButton(onClick = { onOpen("diagnostics:full") }) {
-                    Text(stringResource(R.string.health_support))
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
-                }
-            }
-        }
-    }
-}
+internal fun UnrotHealthScreen(state: HisnState, onBack: () -> Unit, onOpen: (String) -> Unit) =
+    UnrotEveryCheckScreen(state, onBack, onOpen)
 
 // Protection lock.
 
@@ -632,6 +464,22 @@ internal fun UnrotAboutYouScreen(state: HisnState, onBack: () -> Unit) {
                         onValueChange = { note = limitCodePoints(it, app.hisn.core.PersonalProfile.MAX_REASON_CODE_POINTS) },
                         label = { Text(stringResource(R.string.about_note)) },
                         placeholder = { Text(stringResource(R.string.about_note_hint)) },
+                        // The brass pencil, and a ring that fills as the line nears its limit (premium pass 3).
+                        leadingIcon = { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.unlure_obj_pencil), null, Modifier.size(30.dp)) },
+                        trailingIcon = {
+                            val used = note.codePointCount(0, note.length)
+                            val max = app.hisn.core.PersonalProfile.MAX_REASON_CODE_POINTS
+                            val part = (used.toFloat() / max).coerceIn(0f, 1f)
+                            val ringColor = if (max - used <= 10) Color(0xFFE58F7A) else Color(0xFFE7C684)
+                            androidx.compose.foundation.Canvas(Modifier.size(22.dp).semantics { contentDescription = "$used / $max" }) {
+                                val w = 2.5.dp.toPx()
+                                val tl = androidx.compose.ui.geometry.Offset(w / 2, w / 2)
+                                val sz = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
+                                drawArc(Color.White.copy(alpha = .12f), 0f, 360f, false, tl, sz, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                                if (part > 0f) drawArc(ringColor, -90f, 360f * part, false, tl, sz,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                            }
+                        },
                         textStyle = MaterialTheme.typography.titleMedium.storySerif(),
                         minLines = 2, maxLines = 3,
                         shape = RoundedCornerShape(18.dp),

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lc_sub">KI-Coach · bald in Unlimited</string>
+    <string name="lc_tag_coming">Bald</string>
+    <string name="lc_tag_listed">Auf der Liste</string>
+    <string name="lc_card_say">Es ist spät, und du hast gesagt, Nächte sind schwer. Erst zehn Minuten gehen?</string>
+    <string name="lc_private">Privat · nie auf geteilten Karten</string>
+    <string name="lc_card_desc">Lumen, KI-Coach, bald in Unlimited. Zeigt, was er tun wird.</string>
+    <string name="lc_meet">Lerne Lumen kennen</string>
+    <string name="lc_meet_sub">Bald in Unlure Unlimited</string>
+    <string name="lc_example">Beispiel</string>
+    <string name="lc_ex_1">Es ist 23 Uhr und ich will scrollen.</string>
+    <string name="lc_ex_2">Das ist die Stunde, die du als die schwerste genannt hast. Erst drei langsame Atemzüge, dann kommt das Handy ins andere Zimmer?</string>
+    <string name="lc_ex_3">Ok.</string>
+    <string name="lc_ex_4">Gut. Ich melde mich morgen früh bei dir.</string>
+    <string name="lc_p1">Kennt deine schweren Stunden</string>
+    <string name="lc_p1_b">Aus deinen eigenen Regeln und Notizen</string>
+    <string name="lc_p2">Privat von Anfang an</string>
+    <string name="lc_p2_b">Nie verkauft, nie auf geteilten Karten</string>
+    <string name="lc_p3">Plant mit dir</string>
+    <string name="lc_p3_b">Jeden Tag ein kleiner Schritt</string>
+    <string name="lc_first">Wobei soll er zuerst helfen?</string>
+    <string name="lc_o_nights">Schwere Nächte</string>
+    <string name="lc_o_why">Warum ich rückfällig werde</string>
+    <string name="lc_o_week">Meine Woche</string>
+    <string name="lc_o_calm">Beruhig mich jetzt</string>
+    <string name="lc_notify">Sag mir Bescheid</string>
+    <string name="lc_listed">Du stehst auf der Liste</string>
+    <string name="lc_listed_toast">Du erfährst es als Erstes</string>
+    <string name="lc_free">Unlimited-Mitglieder bekommen ihn zuerst.</string>
+    <string name="lc_pill_on">%1$d von %2$d an</string>
+    <string name="lc_first_day">Erster Tag · %1$d von %2$d</string>
+</resources>

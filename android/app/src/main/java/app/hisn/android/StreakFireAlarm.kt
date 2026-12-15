@@ -47,8 +47,8 @@ class StreakFireAlarm : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "StreakFireAlarm"
-        const val ACTION_EVENING = "app.unlure.android.FIRE_EVENING"
-        const val ACTION_DAY_END = "app.unlure.android.FIRE_DAY_END"
+        const val ACTION_EVENING = "app.unlureAddiction.android.FIRE_EVENING"
+        const val ACTION_DAY_END = "app.unlureAddiction.android.FIRE_DAY_END"
         private const val CHANNEL = "streak_fire"
         private const val CHANNEL_NIGHT = "streak_night"
         private const val ID_EVENING = 0x4649
@@ -173,7 +173,7 @@ class StreakFireAlarm : BroadcastReceiver() {
                 // Android 7+: the countdown ticks in the header, so the line says when.
                 ticking && dayEndHour == 0 -> context.getString(R.string.uf_night_counts, next)
                 ticking -> context.getString(R.string.uf_night_counts_at, next, "%02d:00".format(dayEndHour))
-                else -> context.getString(R.string.uf_night_in, next, StreakNight.left(left, true))
+                else -> context.getString(R.string.uf_night_in, next, app.hisn.android.nativeshell.streakLeftWords(left, true))
             }
             val builder = Compat.builder(context, CHANNEL_NIGHT, NotificationManager.IMPORTANCE_LOW)
                 .setSmallIcon(R.drawable.ic_streak_fire).setColor(FireOrange.toArgb())

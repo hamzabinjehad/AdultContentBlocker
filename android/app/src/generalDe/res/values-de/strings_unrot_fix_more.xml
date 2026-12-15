@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot: small wording fixes from the 28 Nov polish run. -->
+<resources>
+    <string name="fxm_milestone_quiet">Du bist drangeblieben, Tag für Tag. Das war jedes Mal deine Entscheidung.</string>
+</resources>

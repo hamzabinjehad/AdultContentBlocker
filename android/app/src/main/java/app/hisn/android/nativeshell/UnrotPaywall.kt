@@ -1,5 +1,7 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.offset
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -52,6 +54,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -78,15 +81,16 @@ import java.util.Locale
  * One screen, four designs and four plan pairs, picked by [PlusTest]. Every design keeps the same
  * promises: prices and trial lengths are the store's own; the billed price is the largest price;
  * the terms sit under the button; "Continue with Free" is always there; Restore, Terms and Privacy
- * are on the page. Only what Plus really holds today is listed ("Every app rule"), then a small
- * line of what is coming, with no date. Never shown on an urge, block, Breathe or Help screen.
- * Unlure only; English only for now.
+ * are on the page. Only what Plus really holds today is listed; unfinished features are not
+ * advertised. Never shown on an urge, block, Breathe or Help screen.
+ * Unlure only; English and German.
  */
 
 private val PwPage = Color(0xFF09090A)
 private const val TERMS_URL = "https://unlure.app/terms"
 private const val PRIVACY_URL = "https://unlure.app/privacy"
-private val Day: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
+private val Day: DateTimeFormatter
+    get() = if (isGermanUi()) DateTimeFormatter.ofPattern("d. MMM", Locale.GERMAN) else DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
 /** Feed minutes a day as days a year, the person's own number from setup; 0 when unknown. */
 internal fun daysAYear(minutesADay: Int): Int = if (minutesADay <= 0) 0 else Math.round(minutesADay * 365f / 1440f)
@@ -98,11 +102,14 @@ internal fun daysAYear(minutesADay: Int): Int = if (minutesADay <= 0) 0 else Mat
  * @param onFree "Continue with Free", "Keep Free" or "Stay on Free": arms the gift for this arm, then leaves.
  * @param onDone leaves after Plus turned on ("Plus is on" → "Go to Today").
  * @param onAddRule "Add a rule" on "Plus is on"; null shows only "Go to Today".
+ * @param hard the gate's paywall: no free exit anywhere, no "Basic keeps …" claims, and a 24-hour
+ * offline pass only when the store itself cannot be reached ([UnlureGate]).
  */
 @Composable
 internal fun UnrotPaywall(
     store: PlusStore?, minutesADay: Int,
-    onFree: () -> Unit, onDone: () -> Unit, onAddRule: (() -> Unit)? = null
+    onFree: () -> Unit, onDone: () -> Unit, onAddRule: (() -> Unit)? = null,
+    hard: Boolean = false
 ) {
     val context = LocalContext.current
     val haptics = rememberHisnHaptics()
@@ -120,6 +127,15 @@ internal fun UnrotPaywall(
     val pair = remember(all, placement) { pairOffers(all, placement.plans) }
     var pickedPlan by rememberSaveable { mutableStateOf<String?>(null) }
     val picked = pair.offers.firstOrNull { it.plan.name == pickedPlan } ?: pair.offers.firstOrNull { it.plan == pair.first } ?: pair.offers.firstOrNull()
+    var retry by remember { mutableStateOf(0) }
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(store, all.isEmpty(), retry) {
+        slow = false
+        if (all.isEmpty()) {
+            kotlinx.coroutines.delay(12_000)
+            slow = true
+        }
+    }
     var page by rememberSaveable { mutableStateOf(0) }
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<PlusOffer?>(null) }
@@ -132,6 +148,9 @@ internal fun UnrotPaywall(
             bought = true
         }
     }
+    // The offline pass ends a hard paywall as a purchase would; the gate itself lifts on the bump.
+    val passed = remember(UnrotPlus.version.intValue) { hard && UnlureGate.passValid(context) }
+    LaunchedEffect(passed) { if (passed) onDone() }
     val free = { haptics.tap(); PlusMoments.freeChosen(context, placement.gift); onFree() }
     val buy: (PlusOffer?) -> Unit = { offer ->
         haptics.confirm()
@@ -149,37 +168,110 @@ internal fun UnrotPaywall(
 
     PwFrame {
         if (bought) { PlusIsOn(pending, onDone, onAddRule); return@PwFrame }
-        if (!settled) return@PwFrame
+        if (!settled) {
+            Spacer(Modifier.weight(1f))
+            StatusLine(stringResource(R.string.pw_loading))
+            Spacer(Modifier.weight(1f))
+            return@PwFrame
+        }
+        // An empty catalogue is not proof of being offline. Keep the existing pass policy.
+        if (all.isEmpty() && (slow || store == null || !store.reachable.value)) {
+            Spacer(Modifier.weight(1f))
+            Glow(R.drawable.unlure_obj_key, 72.dp)
+            S3Title(stringResource(R.string.pw_b_title), center = true, size = 27.sp)
+            StatusLine(stringResource(R.string.pw_unreachable_hard))
+            if (store != null) {
+                SetupCta(stringResource(R.string.try_live_again), {
+                    haptics.tap()
+                    slow = false
+                    retry++
+                    store.retryOffers(context)
+                })
+                TextLink(stringResource(R.string.plus_restore), Modifier.fillMaxWidth()) {
+                    pending = null
+                    store.restore(context)
+                }
+            }
+            if (!hard) TextLink(stringResource(R.string.pw_free), Modifier.fillMaxWidth(), free)
+            else if (store == null || !store.reachable.value) {
+                TextLink(stringResource(R.string.pw_pass), Modifier.fillMaxWidth()) { UnlureGate.grantPass(context) }
+            }
+            Spacer(Modifier.weight(1f))
+            return@PwFrame
+        }
         val status = when {
-            store == null || !store.reachable.value -> stringResource(R.string.pw_unreachable)
+            store == null || !store.reachable.value -> stringResource(if (hard) R.string.pw_unreachable_hard else R.string.pw_unreachable)
             all.isEmpty() -> stringResource(R.string.pw_loading)
             else -> null
         }
         val ctx = PwContext(placement, pair, picked, status, minutesADay,
+            hard = hard, unreachable = store == null || store.reachable.value == false,
             onPick = { haptics.tick(); pickedPlan = it.plan.name },
             onBuy = { buy(picked) }, onFree = free, onClose = { haptics.tap(); sheet = "exit" },
-            onAll = { haptics.tap(); sheet = "all" }, onRestore = { haptics.tap(); store?.restore(context) })
+            onAll = { haptics.tap(); sheet = "all" }, onRestore = { haptics.tap(); pending = null; store?.restore(context) },
+            onPass = { haptics.tap(); UnlureGate.grantPass(context) })
         when (placement.design) {
             PlusTest.Design.A -> DesignA(ctx)
             PlusTest.Design.B -> DesignB(ctx)
             PlusTest.Design.C -> if (page == 0) DesignC1(ctx) { haptics.nav(); page = 1 } else DesignB(ctx, journey = true)
             PlusTest.Design.D -> DesignD(ctx)
+            PlusTest.Design.E -> DesignE(ctx)
+            PlusTest.Design.F -> DesignF(ctx) { haptics.tap(); sheet = "cantpay" }
         }
     }
     PwSheet(sheet == "exit", onDismiss = { sheet = null }) {
-        ExitSheet(placement.plans, all, onBuy = { buy(it) }, onFree = free, onBack = { haptics.tap(); sheet = null })
+        ExitSheet(placement.plans, all, hard = hard, onBuy = { buy(it) }, onFree = free, onBack = { haptics.tap(); sheet = null })
     }
     PwSheet(sheet == "all", onDismiss = { sheet = null }) {
         AllPlansSheet(all, picked) { buy(it) }
+    }
+    PwSheet(sheet == "cantpay", onDismiss = { sheet = null }) {
+        CantPaySheet { sheet = null }
     }
 }
 
 /** What every design needs to draw itself. */
 private class PwContext(
     val placement: PlusTest.Placement, val pair: Pair2, val picked: PlusOffer?, val status: String?, val minutes: Int,
+    val hard: Boolean = false, val unreachable: Boolean = false,
     val onPick: (PlusOffer) -> Unit, val onBuy: () -> Unit, val onFree: () -> Unit, val onClose: () -> Unit,
-    val onAll: () -> Unit, val onRestore: () -> Unit
+    val onAll: () -> Unit, val onRestore: () -> Unit, val onPass: () -> Unit = {}
 )
+
+internal val PlusOffer.isTrialWeek: Boolean get() = plan == PlusPlan.WEEKLY && trialDays == 7
+internal val PlusOffer.isMonthGift: Boolean get() = gift && trialDays == 30
+
+@Composable
+private fun purchaseLabel(offer: PlusOffer?): String = when {
+    offer == null || offer.trialDays <= 0 -> stringResource(R.string.pw_continue)
+    offer.isMonthGift -> stringResource(R.string.gift_h_go)
+    offer.isTrialWeek -> stringResource(R.string.pw_e_go)
+    else -> stringResource(R.string.pw_try, offer.trialDays)
+}
+
+internal fun savingAgainst(year: PlusOffer, other: PlusOffer?): Int? {
+    if (year.plan != PlusPlan.YEARLY || year.currency.isBlank() || other == null || other.currency != year.currency) return null
+    return when (other.plan) {
+        PlusPlan.WEEKLY -> save(year.micros / 52, other.micros)
+        PlusPlan.MONTHLY -> save(year.micros / 12, other.micros)
+        else -> null
+    }
+}
+
+@Composable
+private fun TrialTimeline(offer: PlusOffer) {
+    val today = LocalDate.now()
+    val days = offer.trialDays
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp).s3Lit(18.dp).padding(horizontal = 15.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TimeDot(R.drawable.unlure_obj_key, stringResource(R.string.pw_c_today), stringResource(R.string.pw_d_today))
+        trialReminderDate(today, days)?.let { reminder ->
+            TimeDot(R.drawable.unlure_obj_bell, reminder.format(Day), stringResource(R.string.pw_d_remind))
+        }
+        TimeDot(R.drawable.unlure_obj_star, today.plusDays(days.toLong()).format(Day),
+            stringResource(R.string.pw_d_charge, pricePer(offer)))
+    }
+}
 
 /** The two plans a test arm offers, in order, and the one picked first. */
 internal class Pair2(val offers: List<PlusOffer>, val first: PlusPlan, val plans: PlusTest.Plans)
@@ -194,6 +286,7 @@ internal fun pairOffers(all: List<PlusOffer>, plans: PlusTest.Plans): Pair2 {
     var shown = order.mapNotNull { p -> all.firstOrNull { it.plan == p } }
     // A plan the store does not sell is left out; with neither, show what it does sell.
     if (shown.isEmpty()) shown = all.filter { it.plan != PlusPlan.LIFETIME }.take(2)
+    if (shown.isEmpty()) shown = all.take(1)
     return Pair2(shown, shown.firstOrNull()?.plan ?: order.first(), plans)
 }
 
@@ -201,20 +294,24 @@ internal fun pairOffers(all: List<PlusOffer>, plans: PlusTest.Plans): Pair2 {
 
 @Composable
 private fun ColumnScope.DesignA(c: PwContext) {
+    // The brass key, whole, over the title (best version, 7 Dec: as the iPhone's Plus page).
+    Glow(R.drawable.unlure_obj_key, 76.dp)
     val days = daysAYear(c.minutes)
-    if (days > 0) S3Title(stringResource(R.string.pw_a_title, days), stringResource(R.string.pw_a_title_em, days), center = true, size = 25.sp, modifier = Modifier.padding(top = 8.dp))
+    // Hard mode never claims a free tier: the table's "Basic ✓" column would be a lie behind the gate.
+    if (c.hard) S3Title(stringResource(R.string.pw_b_title), stringResource(R.string.pw_b_title_em), center = true, size = 25.sp, modifier = Modifier.padding(top = 8.dp))
+    else if (days > 0) S3Title(stringResource(R.string.pw_a_title, days), stringResource(R.string.pw_a_title_em, days), center = true, size = 25.sp, modifier = Modifier.padding(top = 8.dp))
     else S3Title(stringResource(R.string.pw_a_title_plain), stringResource(R.string.pw_a_title_plain_em), center = true, size = 25.sp, modifier = Modifier.padding(top = 8.dp))
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp).s3Lit(18.dp).padding(horizontal = 14.dp, vertical = 6.dp)) {
+    if (c.hard) Features(hard = true)
+    else Column(Modifier.fillMaxWidth().padding(top = 14.dp).s3Lit(18.dp).padding(horizontal = 14.dp, vertical = 6.dp)) {
         CompareRow("", stringResource(R.string.plo_col_free), stringResource(R.string.plo_col_plus), head = true)
         CompareRow(stringResource(R.string.pw_a_row_adult), "✓", "✓")
         CompareRow(stringResource(R.string.pw_a_row_help), "✓", "✓")
         CompareRow(stringResource(R.string.pw_a_row_rules), app.hisn.core.PlusGate.FREE_RULES.toString(), stringResource(R.string.pw_a_row_all), strong = true)
-        CompareRow(stringResource(R.string.pw_a_row_coming), "–", stringResource(R.string.pw_a_coming), strong = true, small = true)
     }
     Spacer(Modifier.height(14.dp))
     PlanCards(c)
     Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
-    BuyBlock(c, if (c.picked?.trialDays ?: 0 > 0) stringResource(R.string.pw_try, c.picked!!.trialDays) else stringResource(R.string.pw_continue))
+    BuyBlock(c, purchaseLabel(c.picked))
 }
 
 @Composable
@@ -223,13 +320,14 @@ private fun ColumnScope.DesignB(c: PwContext, journey: Boolean = false) {
     Glow(R.drawable.unlure_obj_key, 64.dp)
     when {
         journey -> S3Title(stringResource(R.string.pw_c_title2), stringResource(R.string.pw_c_title2_em), center = true, size = 27.sp)
-        c.pair.plans == PlusTest.Plans.WY -> { S3Title(stringResource(R.string.pw_e_title), stringResource(R.string.pw_e_title_em), center = true, size = 27.sp); S3Sub(stringResource(R.string.pw_e_sub), center = true) }
-        c.pair.plans == PlusTest.Plans.MY -> { S3Title(stringResource(R.string.pw_f_title), stringResource(R.string.pw_f_title_em), center = true, size = 27.sp)
+        c.pair.plans == PlusTest.Plans.WY && c.picked?.isTrialWeek == true -> { S3Title(stringResource(R.string.pw_e_title), stringResource(R.string.pw_e_title_em), center = true, size = 27.sp); S3Sub(stringResource(R.string.pw_e_sub), center = true) }
+        c.pair.plans == PlusTest.Plans.MY && c.picked?.plan == PlusPlan.MONTHLY -> { S3Title(stringResource(R.string.pw_f_title), stringResource(R.string.pw_f_title_em), center = true, size = 27.sp)
             c.picked?.trialDays?.takeIf { it > 0 }?.let { S3Sub(stringResource(R.string.pw_f_sub, it), center = true) } }
         else -> S3Title(stringResource(R.string.pw_b_title), stringResource(R.string.pw_b_title_em), center = true, size = 27.sp)
     }
-    Features()
-    Text(stringResource(R.string.pw_adult_free), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = S3Ink2,
+    Features(hard = c.hard)
+    // "Adult blocking is always included" reassures someone who keeps a free tier; the gate has none.
+    if (!c.hard) Text(stringResource(R.string.pw_adult_free), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = S3Ink2,
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
     Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
     PlanCards(c)
@@ -237,8 +335,7 @@ private fun ColumnScope.DesignB(c: PwContext, journey: Boolean = false) {
         S3Tick(Modifier.size(13.dp)); Spacer(Modifier.width(6.dp))
         Text(stringResource(R.string.pw_no_commitment), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = S3Gold2)
     }
-    val weekFirst = c.picked?.plan == PlusPlan.WEEKLY && (c.picked.trialDays) > 0 && c.pair.plans == PlusTest.Plans.WY
-    BuyBlock(c, stringResource(when { journey -> R.string.pw_c_go; weekFirst -> R.string.pw_e_go; else -> R.string.pw_continue }) + " ›", allPlans = true)
+    BuyBlock(c, purchaseLabel(c.picked) + " ›", allPlans = true)
 }
 
 @Composable
@@ -257,25 +354,19 @@ private fun ColumnScope.DesignC1(c: PwContext, onNext: () -> Unit) {
     }
     Spacer(Modifier.weight(1f).heightIn(min = 20.dp))
     SetupCta(stringResource(R.string.pw_continue) + " ›", onNext)
-    TextLink(stringResource(R.string.pw_free), Modifier.fillMaxWidth(), c.onFree)
+    if (!c.hard) TextLink(stringResource(R.string.pw_free), Modifier.fillMaxWidth(), c.onFree)
+    else if (c.unreachable) TextLink(stringResource(R.string.pw_pass), Modifier.fillMaxWidth(), c.onPass)
 }
 
 @Composable
 private fun ColumnScope.DesignD(c: PwContext) {
     CloseRow(c.onClose)
     Glow(R.drawable.unlure_obj_bell, 84.dp)
-    S3Title(stringResource(R.string.pw_d_title), stringResource(R.string.pw_d_title_em), center = true, size = 27.sp)
-    S3Sub(stringResource(R.string.pw_d_sub), center = true)
     val offer = c.picked
-    if (offer != null && offer.trialDays > 0) {
-        val today = LocalDate.now()
-        val n = offer.trialDays
-        Column(Modifier.fillMaxWidth().padding(top = 14.dp).s3Lit(18.dp).padding(horizontal = 15.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TimeDot(R.drawable.unlure_obj_key, stringResource(R.string.pw_c_today), stringResource(R.string.pw_d_today))
-            if (n > 3) TimeDot(R.drawable.unlure_obj_bell, stringResource(R.string.pw_c_day, today.plusDays(n - 3L).format(Day), n - 2), stringResource(R.string.pw_d_remind))
-            TimeDot(R.drawable.unlure_obj_star, stringResource(R.string.pw_c_day, today.plusDays(n - 1L).format(Day), n), stringResource(R.string.pw_d_charge, pricePer(offer)))
-        }
-    }
+    if (offer?.trialDays == 7) S3Title(stringResource(R.string.pw_d_title), stringResource(R.string.pw_d_title_em), center = true, size = 27.sp)
+    else S3Title(stringResource(R.string.pw_b_title), stringResource(R.string.pw_b_title_em), center = true, size = 27.sp)
+    if ((offer?.trialDays ?: 0) > 0) S3Sub(stringResource(R.string.pw_d_sub), center = true)
+    if (offer != null && offer.trialDays > 0) TrialTimeline(offer)
     Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
     if (offer != null && offer.trialDays > 0) Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         S3Tick(Modifier.size(14.dp)); Spacer(Modifier.width(6.dp))
@@ -283,7 +374,156 @@ private fun ColumnScope.DesignD(c: PwContext) {
     }
     // One plan in view; the others one tap away.
     if (c.pair.offers.size > 1) PlanCards(c) else if (c.status != null) StatusLine(c.status)
-    BuyBlock(c, if ((offer?.trialDays ?: 0) > 0) stringResource(R.string.pw_try, offer!!.trialDays) + " ›" else stringResource(R.string.pw_continue), allPlans = true, showStatus = false)
+    BuyBlock(c, purchaseLabel(offer), allPlans = true, showStatus = false)
+}
+
+/**
+ * E · the hybrid (owner, 10 Dec 2026, from design/unlure-paywall-2026-12-06/RESEARCH.md): A's own
+ * number in the headline, D's trial timeline with its "no payment due now", B's three-row list and
+ * commitment line. Everything on it is a piece the other arms already draw.
+ */
+@Composable
+private fun ColumnScope.DesignE(c: PwContext) {
+    CloseRow(c.onClose)
+    Glow(R.drawable.unlure_obj_key, 64.dp)
+    val days = daysAYear(c.minutes)
+    if (days > 0) S3Title(stringResource(R.string.pw_a_title, days), stringResource(R.string.pw_a_title_em, days), center = true, size = 27.sp)
+    else S3Title(stringResource(R.string.pw_b_title), stringResource(R.string.pw_b_title_em), center = true, size = 27.sp)
+    val offer = c.picked
+    if (offer != null && offer.trialDays > 0) TrialTimeline(offer)
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        FeatureRow(R.drawable.unlure_obj_hourglass, stringResource(R.string.pw_feat_rules), if (c.hard) null else stringResource(R.string.pw_feat_rules_sub, app.hisn.core.PlusGate.FREE_RULES))
+        FeatureRow(R.drawable.unrot_3d_target, stringResource(R.string.pw_feat_focus), if (c.hard) null else stringResource(R.string.pw_feat_focus_sub))
+        FeatureRow(R.drawable.unrot_3d_bell, stringResource(R.string.pw_feat_report), null)
+    }
+    Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
+    PlanCards(c)
+    if (offer != null && offer.trialDays > 0) Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        S3Tick(Modifier.size(14.dp)); Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.pw_d_no_payment), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), color = S3Ink)
+    }
+    BuyBlock(c, purchaseLabel(offer), allPlans = true, showStatus = false)
+}
+
+/**
+ * F · Hero (owner, 11 Dec, after the competitor's green paywall, in Unlure's dark and gold): the
+ * tree under glass as the picture, one title, what Unlimited really gives as cards to swipe (no
+ * invented ratings or reviews), two plans side by side, one big button, and a quiet "Can't pay
+ * right now?" for anyone money would keep out.
+ */
+@Composable
+private fun ColumnScope.DesignF(c: PwContext, onCantPay: () -> Unit) {
+    CloseRow(c.onClose)
+    Box(Modifier.fillMaxWidth().height(186.dp).drawBehind {
+        drawCircle(Brush.radialGradient(listOf(S3Gold.copy(alpha = .32f), Color.Transparent), center = center, radius = size.height * .75f), radius = size.height * .75f, center = center)
+    }, contentAlignment = Alignment.Center) {
+        // The painting's dark ground melts into the page: no square edge.
+        Image(painterResource(R.drawable.unlure_jar3_tree), contentDescription = null, modifier = Modifier.height(176.dp)
+            .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+            .drawWithContent {
+                drawContent()
+                drawRect(Brush.radialGradient(0f to Color.Black, .62f to Color.Black, 1f to Color.Transparent, center = center, radius = size.minDimension / 2),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            })
+    }
+    S3Title(stringResource(R.string.pw_hero_title), stringResource(R.string.pw_hero_title_em), center = true, size = 29.sp)
+    val days = daysAYear(c.minutes)
+    if (days > 0) Text(stringResource(R.string.pw_hero_back, maxOf(1, days / 2)), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = S3Ink2,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+    // What the person pays for, all of it, each with why it matters (owner, 11 Dec: "show what we
+    // give and why the user should pay"). Every row is a working part of the app.
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp).s3Lit(20.dp).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(stringResource(R.string.pw_hero_included).uppercase(appLocale()), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp),
+            color = S3Gold2, modifier = Modifier.padding(bottom = 4.dp))
+        listOf(
+            Triple(R.drawable.unlure_obj_eye, R.string.pw_hero_inc_adult, R.string.pw_hero_inc_adult_line),
+            Triple(R.drawable.unlure_obj_hourglass, R.string.pw_hero_inc_rules, R.string.pw_hero_inc_rules_line),
+            Triple(R.drawable.unlure_obj_infinity, R.string.pw_hero_inc_focus, R.string.pw_hero_inc_focus_line),
+            Triple(R.drawable.unlure_obj_lifebuoy, R.string.pw_hero_inc_help, R.string.pw_hero_inc_help_line),
+            Triple(R.drawable.unlure_obj_sprout, R.string.pw_hero_inc_tree, R.string.pw_hero_inc_tree_line),
+            Triple(R.drawable.unlure_obj_bell, R.string.pw_hero_inc_report, R.string.pw_hero_inc_report_line)
+        ).forEachIndexed { i, (art, title, line) ->
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .06f)))
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Image(painterResource(art), contentDescription = null, modifier = Modifier.size(34.dp))
+                Column {
+                    Text(stringResource(title), style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold), color = S3Ink)
+                    Text(stringResource(line), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = S3Ink3)
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+    PlanTiles(c)
+    Spacer(Modifier.weight(1f).heightIn(min = 14.dp))
+    c.picked?.let { Fine(paywallTerms(it)) }
+    Spacer(Modifier.height(8.dp))
+    SetupCta(stringResource(R.string.pw_continue), c.onBuy, enabled = c.picked != null)
+    TextLink(stringResource(R.string.pw_cant_pay), Modifier.fillMaxWidth().padding(top = 2.dp), onCantPay)
+    if (!c.hard) TextLink(stringResource(R.string.pw_free), Modifier.fillMaxWidth(), c.onFree)
+    else if (c.unreachable) TextLink(stringResource(R.string.pw_pass), Modifier.fillMaxWidth(), c.onPass)
+    Links(null, c.onRestore)
+}
+
+/** The two plans side by side, the first picked; greyed shapes while the store answers, never an empty gap. */
+@Composable
+private fun PlanTiles(c: PwContext) {
+    if (c.pair.offers.isEmpty()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            repeat(2) { Box(Modifier.weight(1f).height(104.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF151413))) }
+        }
+        c.status?.let { StatusLine(it) }
+        return
+    }
+    val week = c.pair.offers.firstOrNull { it.plan == PlusPlan.WEEKLY }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        c.pair.offers.forEach { o ->
+            val selected = o === c.picked
+            val saving = if (o.plan == PlusPlan.YEARLY) savingAgainst(o, week) else null
+            val sub = when (o.plan) {
+                PlusPlan.YEARLY -> money(o, o.micros / 52)?.let { stringResource(R.string.pw_a_week, it) }
+                PlusPlan.WEEKLY -> stringResource(R.string.pw_hero_billed_weekly)
+                PlusPlan.MONTHLY, PlusPlan.LIFETIME -> trialSub(o)
+            }
+            Box(Modifier.weight(1f)) {
+                Column(Modifier.fillMaxWidth().heightIn(min = 104.dp).s3Lit(20.dp, selected = selected)
+                    .clickable(role = Role.RadioButton) { c.onPick(o) }.semantics { this.selected = selected }
+                    .padding(start = 14.dp, end = 14.dp, top = if (saving != null) 20.dp else 14.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(planName(o.plan).uppercase(appLocale()), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = .6.sp),
+                        color = if (selected) S3Gold2 else S3Ink3)
+                    Text(o.price, style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, fontWeight = FontWeight.SemiBold), color = S3Ink, maxLines = 1)
+                    if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp), color = S3Ink3, maxLines = 2)
+                }
+                if (saving != null) Text(stringResource(R.string.pw_hero_save, saving), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp),
+                    color = Color(0xFF1C1404), modifier = Modifier.padding(start = 12.dp).offset(y = (-9).dp).clip(RoundedCornerShape(50)).background(S3Gold).padding(horizontal = 9.dp, vertical = 3.dp))
+            }
+        }
+    }
+}
+
+/**
+ * "Can't pay right now?": nobody is kept from protection by money. One honest way in: ask us, by
+ * email, for a pass; we answer with a Play promo code. Nothing is sent by the app itself.
+ */
+@Composable
+private fun ColumnScope.CantPaySheet(onClose: () -> Unit) {
+    val context = LocalContext.current
+    val subject = stringResource(R.string.pw_cant_pay_subject)
+    Image(painterResource(R.drawable.unlure_obj_heart), null, Modifier.size(52.dp).align(Alignment.CenterHorizontally))
+    S3Title(stringResource(R.string.pw_cant_pay_title), stringResource(R.string.pw_cant_pay_title_em), center = true, size = 24.sp)
+    Text(stringResource(R.string.pw_cant_pay_body), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp), color = S3Ink2, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+    Spacer(Modifier.height(16.dp))
+    SetupCta(stringResource(R.string.pw_cant_pay_ask), {
+        runCatching {
+            context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:info@unlure.app"))
+                .putExtra(android.content.Intent.EXTRA_SUBJECT, subject).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        onClose()
+    })
+    Fine(stringResource(R.string.pw_cant_pay_fine))
+    TextLink(stringResource(R.string.pw_close), Modifier.fillMaxWidth(), onClose)
 }
 
 // ─────────────────────────────── pieces ───────────────────────────────
@@ -327,42 +567,38 @@ private fun Glow(art: Int, size: Dp) {
 }
 
 
-/** What Plus holds today, then what is coming, small and dateless (BUILD.md). */
+/** What Plus holds today; every row is a working benefit. */
 @Composable
-private fun Features() {
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.unlure_obj_hourglass), contentDescription = null, modifier = Modifier.size(38.dp))
+private fun Features(hard: Boolean = false) {
+    // Every row is something PlusGate really opens in this version. The "Basic keeps …" note only
+    // exists where a free tier does; the hard gate never shows one.
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).s3Lit(18.dp).padding(horizontal = 14.dp, vertical = 4.dp)) {
+        FeatureRow(R.drawable.unlure_obj_hourglass, stringResource(R.string.pw_feat_rules), if (hard) null else stringResource(R.string.pw_feat_rules_sub, app.hisn.core.PlusGate.FREE_RULES))
+        FeatureRow(R.drawable.unrot_3d_target, stringResource(R.string.pw_feat_focus), if (hard) null else stringResource(R.string.pw_feat_focus_sub))
+        FeatureRow(R.drawable.unrot_3d_sun, stringResource(R.string.pw_feat_day), null)
+        FeatureRow(R.drawable.unrot_3d_chart, stringResource(R.string.pw_feat_history), if (hard) null else stringResource(R.string.pw_feat_history_sub))
+        FeatureRow(R.drawable.unrot_3d_book, stringResource(R.string.pw_feat_library), null)
+        FeatureRow(R.drawable.unrot_3d_bell, stringResource(R.string.pw_feat_report), null)
+    }
+}
+
+@Composable
+private fun FeatureRow(art: Int, title: String, free: String?) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(art), contentDescription = null, modifier = Modifier.size(30.dp))
         Spacer(Modifier.width(10.dp))
-        Column {
-            Text(stringResource(R.string.pw_feat_rules), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), color = S3Ink)
-            Text(stringResource(R.string.pw_feat_rules_sub, app.hisn.core.PlusGate.FREE_RULES), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = S3Ink3)
-        }
-    }
-    Coming()
-}
-
-@Composable
-private fun Coming() {
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.pw_coming), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, letterSpacing = .6.sp, fontWeight = FontWeight.SemiBold),
-            color = S3Gold2, modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(S3Gold.copy(alpha = .14f)).padding(horizontal = 6.dp, vertical = 3.dp))
-        listOf(R.drawable.unlure_obj_chat to R.string.pw_coming_coach, R.drawable.unlure_obj_people to R.string.pw_coming_community,
-            R.drawable.unlure_obj_globe to R.string.pw_coming_devices).forEach { (art, words) ->
-            Spacer(Modifier.width(8.dp))
-            Image(painterResource(art), contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(3.dp))
-            Text(stringResource(words), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = S3Ink2, maxLines = 1)
-        }
+        Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Medium), color = S3Ink, modifier = Modifier.weight(1f))
+        if (free != null) Text(free, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp), color = S3Ink3)
     }
 }
 
 @Composable
-private fun CompareRow(label: String, free: String, plus: String, head: Boolean = false, strong: Boolean = false, small: Boolean = false) {
+private fun CompareRow(label: String, free: String, plus: String, head: Boolean = false, strong: Boolean = false) {
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = if (head) 4.dp else 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = if (strong) S3Ink else S3Ink2, modifier = Modifier.weight(1f))
         Text(free, style = MaterialTheme.typography.bodySmall.copy(fontSize = if (head) 11.sp else 13.sp), color = if (head) S3Ink3 else S3Gold2.copy(alpha = if (free == "✓") 1f else .75f),
             textAlign = TextAlign.Center, modifier = Modifier.width(46.dp))
-        Text(plus, style = MaterialTheme.typography.bodySmall.copy(fontSize = if (head) 11.sp else if (small) 11.sp else 13.sp, fontWeight = if (head) FontWeight.Normal else FontWeight.SemiBold),
+        Text(plus, style = MaterialTheme.typography.bodySmall.copy(fontSize = if (head) 11.sp else 13.sp, fontWeight = if (head) FontWeight.Normal else FontWeight.SemiBold),
             color = if (head) S3Ink3 else S3Gold2, textAlign = TextAlign.Center, modifier = Modifier.width(56.dp))
     }
 }
@@ -434,7 +670,9 @@ private fun BuyBlock(c: PwContext, label: String, allPlans: Boolean = false, sho
     Spacer(Modifier.height(10.dp))
     SetupCta(label, c.onBuy, enabled = c.picked != null)
     c.picked?.let { Fine(paywallTerms(it)) }
-    TextLink(stringResource(R.string.pw_free), Modifier.fillMaxWidth().padding(top = 2.dp), c.onFree)
+    // The gate shows no free exit; only a phone that truly cannot reach the store gets the day pass.
+    if (!c.hard) TextLink(stringResource(R.string.pw_free), Modifier.fillMaxWidth().padding(top = 2.dp), c.onFree)
+    else if (c.unreachable) TextLink(stringResource(R.string.pw_pass), Modifier.fillMaxWidth().padding(top = 2.dp), c.onPass)
     Links(if (allPlans) c.onAll else null, c.onRestore)
 }
 
@@ -495,7 +733,7 @@ private fun PwSheet(open: Boolean, onDismiss: () -> Unit, content: @Composable C
 }
 
 @Composable
-private fun ColumnScope.ExitSheet(plans: PlusTest.Plans, all: List<PlusOffer>, onBuy: (PlusOffer) -> Unit, onFree: () -> Unit, onBack: () -> Unit) {
+private fun ColumnScope.ExitSheet(plans: PlusTest.Plans, all: List<PlusOffer>, hard: Boolean = false, onBuy: (PlusOffer) -> Unit, onFree: () -> Unit, onBack: () -> Unit) {
     // Yearly first offers a month; month first offers a week; week first and yearly + weekly have nothing smaller.
     val smaller = when (plans) {
         PlusTest.Plans.YM -> all.firstOrNull { it.plan == PlusPlan.MONTHLY }
@@ -504,6 +742,14 @@ private fun ColumnScope.ExitSheet(plans: PlusTest.Plans, all: List<PlusOffer>, o
     }
     if (smaller == null) {
         Glow(R.drawable.unlure_obj_shield, 64.dp)
+        // Hard: closing the sheet is the only way "back" — there is no free tier to keep.
+        if (hard) {
+            S3Title(stringResource(R.string.pw_exit_hard_title), stringResource(R.string.pw_exit_hard_title_em), center = true, size = 25.sp)
+            S3Sub(stringResource(R.string.pw_exit_hard_sub), center = true)
+            Spacer(Modifier.height(16.dp))
+            SetupCta(stringResource(R.string.pw_back_to_plus), onBack)
+            return
+        }
         S3Title(stringResource(R.string.pw_exit_free), stringResource(R.string.pw_exit_free_em), center = true, size = 25.sp)
         S3Sub(stringResource(R.string.pw_exit_free_sub), center = true)
         Spacer(Modifier.height(16.dp))
@@ -513,13 +759,15 @@ private fun ColumnScope.ExitSheet(plans: PlusTest.Plans, all: List<PlusOffer>, o
     }
     val month = smaller.plan == PlusPlan.MONTHLY
     S3Title(stringResource(if (month) R.string.pw_exit_year else R.string.pw_exit_month), stringResource(if (month) R.string.pw_exit_year_em else R.string.pw_exit_month_em), center = true, size = 25.sp)
-    S3Sub(stringResource(if (month) R.string.pw_exit_year_sub else R.string.pw_exit_month_sub), center = true)
+    // The "or keep Basic" half of the sub only exists where Basic does.
+    S3Sub(stringResource(if (hard) R.string.pw_exit_hard_sub else if (month) R.string.pw_exit_year_sub else R.string.pw_exit_month_sub), center = true)
     Spacer(Modifier.height(14.dp))
     PlanCard(smaller, selected = true, sub = trialSub(smaller), badge = null) {}
     Spacer(Modifier.height(12.dp))
-    SetupCta(stringResource(if (month) R.string.pw_exit_month_go else R.string.pw_e_go), { onBuy(smaller) })
+    SetupCta(purchaseLabel(smaller), { onBuy(smaller) })
     Fine(paywallTerms(smaller))
-    TextLink(stringResource(R.string.pw_exit_stay), Modifier.fillMaxWidth(), onFree)
+    if (hard) TextLink(stringResource(R.string.pw_back_to_plus), Modifier.fillMaxWidth(), onBack)
+    else TextLink(stringResource(R.string.pw_exit_stay), Modifier.fillMaxWidth(), onFree)
 }
 
 @Composable
@@ -547,7 +795,9 @@ private fun ColumnScope.PlusIsOn(offer: PlusOffer?, onDone: () -> Unit, onAddRul
     S3Title(stringResource(R.string.pw_on_title), center = true, size = 30.sp)
     val n = offer?.trialDays ?: 0
     val today = LocalDate.now()
-    S3Sub(if (n > 3) stringResource(R.string.pw_on_trial, today.plusDays(n - 3L).format(Day), today.plusDays(n.toLong()).format(Day)) else stringResource(R.string.pw_on_paid), center = true)
+    // A trial of 3 days or more is promised its reminder (see UnlurePlusAlarm); shorter ones get the plain paid line.
+    val reminder = trialReminderDate(today, n)
+    S3Sub(if (reminder != null) stringResource(R.string.pw_on_trial, reminder.format(Day), today.plusDays(n.toLong()).format(Day)) else stringResource(R.string.pw_on_paid), center = true)
     Spacer(Modifier.weight(1f))
     if (onAddRule != null) { SetupCta(stringResource(R.string.pw_on_rule) + " ›", onAddRule); TextLink(stringResource(R.string.pw_on_today), Modifier.fillMaxWidth(), onDone) }
     else SetupCta(stringResource(R.string.pw_on_today), onDone)
@@ -588,7 +838,7 @@ private fun trialWords(offer: PlusOffer): String =
 @Composable
 private fun trialSub(offer: PlusOffer): String? = when {
     offer.trialDays <= 0 -> null
-    offer.gift -> stringResource(R.string.pw_month_free)
+    offer.isMonthGift -> stringResource(R.string.pw_month_free)
     offer.plan == PlusPlan.WEEKLY && offer.trialDays == 7 -> stringResource(R.string.pw_week_free)
     else -> stringResource(R.string.pw_days_free, offer.trialDays)
 }
@@ -602,9 +852,9 @@ private fun planSub(offer: PlusOffer, pair: Pair2): String? {
     val perWeek = money(offer, offer.micros / 52)
     val perMonth = money(offer, offer.micros / 12)
     return when (pair.plans) {
-        PlusTest.Plans.WY -> perWeek?.let { w -> save(offer.micros / 52, week?.micros)?.let { stringResource(R.string.pw_a_week_save, w, it) } ?: stringResource(R.string.pw_a_week, w) }
+        PlusTest.Plans.WY -> perWeek?.let { w -> savingAgainst(offer, week)?.let { stringResource(R.string.pw_a_week_save, w, it) } ?: stringResource(R.string.pw_a_week, w) }
         PlusTest.Plans.YW -> perWeek?.let { stringResource(R.string.pw_a_week, it) }
-        PlusTest.Plans.MY -> perMonth?.let { m -> save(offer.micros / 12, month?.micros)?.let { stringResource(R.string.pw_save_month, it, m) } ?: stringResource(R.string.pw_a_month, m) }
+        PlusTest.Plans.MY -> perMonth?.let { m -> savingAgainst(offer, month)?.let { stringResource(R.string.pw_save_month, it, m) } ?: stringResource(R.string.pw_a_month, m) }
         PlusTest.Plans.YM -> perMonth?.let { stringResource(R.string.pw_a_month, it) }
     }
 }
@@ -612,7 +862,7 @@ private fun planSub(offer: PlusOffer, pair: Pair2): String? {
 @Composable
 private fun planBadge(offer: PlusOffer, pair: Pair2): String? {
     if (offer.trialDays <= 0) return null
-    if (offer.gift) return if (offer.plan == pair.first) stringResource(R.string.pw_month_free_badge) else null
+    if (offer.isMonthGift) return if (offer.plan == pair.first) stringResource(R.string.pw_month_free_badge) else null
     if (offer.plan == PlusPlan.WEEKLY && offer.trialDays == 7) return stringResource(R.string.pw_week_free_badge)
     // The badge sits on the plan picked first, and on yearly when it leads.
     return if (offer.plan == pair.first) stringResource(R.string.pw_days_free_badge, offer.trialDays) else null
@@ -629,7 +879,7 @@ internal fun save(per: Long, against: Long?): Int? {
 private fun money(offer: PlusOffer, micros: Long): String? {
     if (micros <= 0L || offer.currency.isBlank()) return null
     return runCatching {
-        NumberFormat.getCurrencyInstance(Locale.ENGLISH).apply {
+        NumberFormat.getCurrencyInstance(if (isGermanUi()) Locale.GERMANY else Locale.ENGLISH).apply {
             currency = Currency.getInstance(offer.currency)
             maximumFractionDigits = 2; minimumFractionDigits = 2
         }.format(micros / 1_000_000.0)
@@ -692,7 +942,7 @@ internal fun UnrotGiftScreen(store: PlusStore?, onLeave: () -> Unit) {
     }
     val ctx = PwContext(PlusTest.Placement(PlusTest.Design.B, PlusTest.Plans.YM, kind), pair, picked, status, 0,
         onPick = { haptics.tick(); pickedPlan = it.plan.name }, onBuy = buy, onFree = leave, onClose = leave,
-        onAll = {}, onRestore = { haptics.tap(); store?.restore(context) })
+        onAll = {}, onRestore = { haptics.tap(); pending = null; store?.restore(context) })
 
     PwFrame {
         if (done) { PlusIsOn(pending, onLeave, null); return@PwFrame }
@@ -705,7 +955,7 @@ internal fun UnrotGiftScreen(store: PlusStore?, onLeave: () -> Unit) {
                 Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
                 val normal = pairOffers(all.filter { !it.gift }, PlusTest.Plans.YM)
                 val endPick = normal.offers.firstOrNull { it.plan.name == pickedPlan } ?: normal.offers.firstOrNull()
-                val endCtx = PwContext(ctx.placement, normal, endPick, status, 0, ctx.onPick,
+                val endCtx = PwContext(ctx.placement, normal, endPick, status, 0, onPick = ctx.onPick,
                     onBuy = { haptics.confirm(); val a = context.pwActivity(); if (a != null && endPick != null && store != null) { pending = endPick; store.buy(a, endPick) } },
                     onFree = leave, onClose = leave, onAll = {}, onRestore = ctx.onRestore)
                 PlanCards(endCtx)
@@ -735,21 +985,17 @@ internal fun UnrotGiftScreen(store: PlusStore?, onLeave: () -> Unit) {
             else -> {
                 CloseRow(leave)
                 Glow(R.drawable.unlure_obj_gift, 64.dp)
-                S3Title(stringResource(R.string.gift_h_title), stringResource(R.string.gift_h_title_em), center = true, size = 27.sp)
-                val n = picked?.trialDays ?: 0
-                if (n > 3) {
-                    val today = LocalDate.now()
-                    Column(Modifier.fillMaxWidth().padding(top = 12.dp).s3Lit(18.dp).padding(horizontal = 15.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                        TimeDot(R.drawable.unlure_obj_key, stringResource(R.string.pw_c_today), stringResource(R.string.pw_d_today))
-                        TimeDot(R.drawable.unlure_obj_bell, stringResource(R.string.pw_c_day, today.plusDays(n - 3L).format(Day), n - 2), stringResource(R.string.gift_h_remind))
-                        TimeDot(R.drawable.unlure_obj_star, stringResource(R.string.pw_c_day, today.plusDays(n - 1L).format(Day), n), stringResource(R.string.gift_h_starts))
-                    }
+                if (picked?.isMonthGift == true) {
+                    S3Title(stringResource(R.string.gift_h_title), stringResource(R.string.gift_h_title_em), center = true, size = 27.sp)
+                } else {
+                    S3Title(stringResource(R.string.pw_b_title), center = true, size = 27.sp)
                 }
+                if (picked != null && picked.trialDays > 0) TrialTimeline(picked)
                 Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
                 PlanCards(ctx)
                 if (status != null && pair.offers.isNotEmpty()) StatusLine(status)
                 Spacer(Modifier.height(10.dp))
-                SetupCta(stringResource(R.string.gift_h_go) + " ›", buy, enabled = picked != null)
+                SetupCta(purchaseLabel(picked) + " ›", buy, enabled = picked != null)
                 picked?.let { Fine(paywallTerms(it)) }
                 TextLink(stringResource(R.string.gift_not_now), Modifier.fillMaxWidth(), leave)
                 Links(null, ctx.onRestore)

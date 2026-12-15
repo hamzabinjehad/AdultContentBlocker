@@ -154,28 +154,26 @@ private fun CpInsteadCard(pick: CpPick, modifier: Modifier, onStart: () -> Unit)
     val desc = stringResource(R.string.cp_instead_start_desc, pick.title)
     val shape = RoundedCornerShape(20.dp)
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Column(
+    // As the iPhone's "Or do this instead" (4 Dec picture 13): the object whole, its name, a small gold Start.
+    Row(
         modifier.touchLift(interaction, 0.97f, shape).s3Lit(20.dp)
             .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button) { haptics.confirm(); onStart() }
             .clearAndSetSemantics { contentDescription = desc; role = Role.Button }
-            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .heightIn(min = 56.dp)
+            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(
-            Modifier.size(64.dp).drawBehind {
-                drawCircle(Brush.radialGradient(listOf(S3Gold.copy(alpha = .18f), Color.Transparent), radius = size.minDimension * .6f), radius = size.minDimension * .6f)
-            },
-            contentAlignment = Alignment.Center
-        ) { Image(painterResource(pick.art), contentDescription = null, modifier = Modifier.size(56.dp)) }
+        S3Obj(pick.art, 40.dp)
         Text(pick.title, style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 16.sp, fontWeight = FontWeight.Normal),
-            color = S3Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+            color = S3Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Box(
-            Modifier.padding(top = 8.dp).heightIn(min = 32.dp).clip(CircleShape)
+            Modifier.heightIn(min = 28.dp).clip(CircleShape)
                 .background(Brush.verticalGradient(listOf(Color(0xFFF8E8C0), Color(0xFFE4C079), Color(0xFFC59A4F))))
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = 11.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(stringResource(R.string.cp_instead_start), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            Text(stringResource(R.string.cp_instead_start), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
                 color = Color(0xFF1C1404))
         }
     }

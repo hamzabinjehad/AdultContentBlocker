@@ -94,4 +94,28 @@
     <string name="ur_rec_go">اكتب هذه القاعدة</string>
     <string name="ur_day_said">يومك من منتصف الليل إلى منتصف الليل، مع الساعات التي تعمل فيها قواعدك</string>
     <string name="ur_for_goal">لهدفك</string>
+    <string name="rn_in_feeds">في الخلاصات اليوم</string>
+    <string name="rn_pauses">وقفات</string>
+    <string name="rn_pauses_today">وقفات اليوم</string>
+    <string name="rn_until_quiet">حتى الهدوء</string>
+    <string name="rn_rules_on">قواعد مفعّلة</string>
+    <string name="rn_rules_yet">قواعد بعد</string>
+    <string name="rn_feed_apps">تطبيقات خلاصات</string>
+    <plurals name="rn_rules"><item quantity="zero">%d قاعدة</item><item quantity="one">قاعدة %d</item><item quantity="two">%d قاعدتان</item><item quantity="few">%d قواعد</item><item quantity="many">%d قاعدة</item><item quantity="other">%d قاعدة</item></plurals>
+    <string name="rn_on_now">تعمل الآن</string>
+    <string name="rn_later">لاحقًا اليوم</string>
+    <string name="rn_try">جرّب بعدها</string>
+    <string name="rn_start_from">أو ابدأ من</string>
+    <string name="rn_left">بقي %1$s</string>
+    <string name="rn_used">%1$s من %2$s</string>
+    <string name="rn_pause_chip">وقفة %1$d ث</string>
+    <string name="rn_grows">تطول كل مرة</string>
+    <string name="rn_each">قبل كل فتح</string>
+    <string name="rn_always">دائمًا</string>
+    <string name="rn_quiet_rule">أهدأ من %1$s إلى %2$s</string>
+    <string name="rn_in">بعد %1$s</string>
+    <string name="rn_wait_first">انتظر أولًا</string>
+    <string name="rn_wait_line">وقفة قصيرة</string>
+    <string name="rn_limit_line">وقت لكل تطبيق</string>
+    <string name="rn_web">انقله إلى الويب</string>
 </resources>

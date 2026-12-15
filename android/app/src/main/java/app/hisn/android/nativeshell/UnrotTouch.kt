@@ -8,6 +8,7 @@ import android.hardware.SensorManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.InteractionSource
@@ -227,7 +228,11 @@ internal fun rememberRoomTilt(): State<Offset> {
  */
 @Composable
 internal fun Modifier.dockLight(selected: Int, count: Int, color: Color, trailing: androidx.compose.ui.unit.Dp = 0.dp): Modifier {
-    val pos by animateFloatAsState(selected.toFloat(), spring(dampingRatio = 0.72f, stiffness = 300f), label = "dock light")
+    val pos by animateFloatAsState(
+        selected.toFloat(),
+        if (LocalReduceMotion.current) snap() else spring(dampingRatio = 0.82f, stiffness = 420f),
+        label = "dock light"
+    )
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     return drawWithContent {
         drawContent()
@@ -250,7 +255,11 @@ internal fun Modifier.dockLight(selected: Int, count: Int, color: Color, trailin
     }
 }
 
-/** A tab's glyph rises and swells a little when its tab is chosen, and settles with one small bounce. */
+/** A tab's glyph rises and swells a little when its tab is chosen, without an excessive bounce. */
 @Composable
 internal fun tabLift(selected: Boolean): State<Float> =
-    animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.42f, stiffness = 380f), label = "tab lift")
+    animateFloatAsState(
+        if (selected) 1f else 0f,
+        if (LocalReduceMotion.current) snap() else spring(dampingRatio = 0.78f, stiffness = 500f),
+        label = "tab lift"
+    )

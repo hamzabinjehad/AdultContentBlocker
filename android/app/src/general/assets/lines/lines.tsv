@@ -24,6 +24,17 @@ B	proverbs	Proverbs	King James Bible		1611	gutenberg:8020
 B	emerson	Essays, First Series	Ralph Waldo Emerson		1841	gutenberg:2944
 B	selfhelp	Self-Help	Samuel Smiles		1859	gutenberg:935
 B	character	Character	Samuel Smiles		1871	gutenberg:2541
+B	sonnets	Sonnets	William Shakespeare		1609	gutenberg:1041
+B	venus	Venus and Adonis	William Shakespeare		1593	gutenberg:1045
+B	hamlet	Hamlet	William Shakespeare		1603	gutenberg:1524
+B	dhammapada	The Dhammapada	The Buddha (attributed)	F. Max Müller	1881	gutenberg:2017
+B	jekyll	Strange Case of Dr Jekyll and Mr Hyde	Robert Louis Stevenson		1886	gutenberg:43
+B	spinoza	Ethics	Benedict de Spinoza	R. H. M. Elwes	1883	gutenberg:3800
+B	comus	Comus	John Milton		1637	gutenberg:19819
+B	dialogues	Minor Dialogues	Seneca	Aubrey Stewart	1889	gutenberg:64576
+B	teachers	Talks to Teachers on Psychology	William James		1899	gutenberg:16287
+B	lawrence	The Practice of the Presence of God	Brother Lawrence	Anonymous (Revell edition)	1895	gutenberg:13871
+B	kreutzer	The Kreutzer Sonata (author's afterword)	Leo Tolstoy	Benjamin R. Tucker	1890	gutenberg:689
 Q	letters	Letter 1	time	Hold every hour in your grasp. Lay hold of to-day’s task, and you will not need to depend so much upon to-morrow’s. While we are postponing, life speeds by.
 Q	letters	Letter 1	time	Nothing, Lucilius, is ours, except time.
 Q	letters	Letter 1	time	What man can you show me who places any value on his time, who reckons the worth of each day, who understands that he is dying daily?
@@ -64,6 +75,9 @@ Q	meditations	Book VIII, 36	time,fall	Do not disturb thyself by thinking of the 
 Q	meditations	Book VIII, 47	focus	If thou art pained by any external thing, it is not this thing that disturbs thee, but thy own judgment about it. And it is in thy power to wipe out this judgment now.
 Q	meditations	Book X, 16	self	No longer talk at all about the kind of man that a good man ought to be, but be such.
 Q	meditations	Book XII, 4	self	I have often wondered how it is that every man loves himself more than all the rest of men, but yet sets less value on his own opinion of himself than on the opinion of others.
+Q	meditations	Book V, 9	fall	Be not disgusted, nor discouraged, nor dissatisfied, if thou dost not succeed in doing everything according to right principles, but when thou hast failed, return back again
+Q	meditations	Book VII, 2	fall	To recover thy life is in thy power. Look at things again as thou didst use to look at them; for in this consists the recovery of thy life.
+Q	meditations	Book IX, 7	urge	Wipe out imagination; check desire: extinguish appetite: keep the ruling faculty in its own power.
 Q	discourses	Discourses II, 18	habit	Every habit and faculty is maintained and increased by the corresponding actions: the habit of walking by walking, the habit of running by running.
 Q	discourses	Discourses II, 18	habit	If then you wish not to be of an angry temper, do not feed the habit: throw nothing on it which will increase it
 Q	discourses	Discourses II, 18	urge	But in the first place, be not hurried away by the rapidity of the appearance, but say, Appearances, wait for me a little; let me see who you are, and what you are about; let me put you to the test.
@@ -72,10 +86,18 @@ Q	discourses	Discourses II, 18	urge	This is the true athlete, the man who exerci
 Q	discourses	Discourses II, 18	urge	Great is the combat, divine is the work; it is for kingship, for freedom, for happiness, for freedom from perturbation.
 Q	discourses	Encheiridion 1	self	Of things some are in our power, and others are not.
 Q	discourses	Encheiridion 5	focus	Men are disturbed not by the things which happen, but by the opinions about the things
+Q	discourses	Discourses II, 18	urge	Do not allow the appearance to lead you on and draw lively pictures of the things which will follow; for if you do, it will carry you off wherever it pleases.
+Q	discourses	Discourses II, 18	habit	If you would make anything a habit, do it; if you would not make it a habit, do not do it, but accustom yourself to do something else in place of it.
+Q	discourses	Discourses II, 18	self	Be willing at length to be approved by yourself
+Q	discourses	Encheiridion 34	urge	Let the thing wait for you, and allow yourself a certain delay on your own part.
+Q	discourses	Encheiridion 34	urge	Think of both times, of the time when you will enjoy the pleasure, and of the time after the enjoyment of the pleasure, when you will repent and will reproach yourself.
+Q	discourses	Encheiridion 34	urge	Take care that the charm of it, and the pleasure, and the attraction of it shall not conquer you; but set on the other side the consideration, how much better it is to be conscious that you have gained this victory.
 Q	golden	Fragment XII (attributed)	urge	Exceed due measure, and the most delightful things become the least delightful.
 Q	golden	Fragment XIV (attributed)	urge	Chastise thy passions that they avenge not themselves upon thee.
 Q	golden	Fragment XV (attributed)	self	No man is free who is not master of himself.
 Q	golden	Fragment XX (attributed)	habit	Choose the life that is noblest, for custom can make it sweet to thee.
+Q	golden	Saying LXXV	urge,habit	If overcome by a temptation of the flesh, do not reckon it a single defeat, but that you have also strengthened your dissolute habits.
+Q	golden	Saying CLIII	self	My pleasure lies in seeing that I myself grow better day by day.
 Q	principles	Ch. IV, Habit	habit	Could the young but realize how soon they will become mere walking bundles of habits, they would give more heed to their conduct while in the plastic state.
 Q	principles	Ch. IV, Habit	habit	Never suffer an exception to occur till the new habit is securely rooted in your life.
 Q	principles	Ch. IV, Habit	fall,habit	Each lapse is like the letting fall of a ball of string which one is carefully winding up; a single slip undoes more than a great many turns will wind again.
@@ -116,6 +138,7 @@ Q	thinketh	Thought and Character	focus	A man is literally what he thinks, his ch
 Q	thinketh	Serenity	self	Self-control is strength; Right Thought is mastery; Calmness is power.
 Q	thinketh	Thought and Purpose	self	He who would accomplish little must sacrifice little; he who would achieve much must sacrifice much; he who would attain highly must sacrifice greatly.
 Q	pensees	139	focus	I have discovered that all the unhappiness of men arises from one single fact, that they cannot stay quietly in their own chamber.
+Q	pensees	358	self,fall	Man is neither angel nor brute, and the unfortunate thing is that he who would act the angel acts the brute.
 Q	imitation	Book I, Ch. XI	habit	Withstand thy will at the beginning, and unlearn an evil habit, lest it lead thee little by little into worse difficulties.
 Q	imitation	Book I, Ch. XIII	urge	For first cometh to the mind the simple suggestion, then the strong imagination, afterwards pleasure, evil affection, assent.
 Q	imitation	Book I, Ch. XIII	urge	And the longer a man delayeth his resistance, the weaker he groweth, and the stronger groweth the enemy against him.
@@ -124,10 +147,19 @@ Q	imitation	Book I, Ch. XX	urge	The desires of sensuality draw thee abroad, but 
 Q	imitation	Book I, Ch. XXI	habit	Strive manfully; custom is overcome by custom.
 Q	imitation	Book III, Ch. XII	habit	Long-accustomed habit will oppose, but it shall be overcome by better habit.
 Q	imitation	Book III, Ch. XX	fall	I resolve that I will act bravely, but when a little temptation cometh, immediately I am in a great strait.
+Q	imitation	Book I, Ch. XIII	urge	Oftentimes we know not what strength we have; but temptation revealeth to us what we are.
+Q	imitation	Book I, Ch. XIII	urge	We must watch, especially in the beginnings of temptation; for then is the foe the more easily mastered, when he is not suffered to enter within the mind, but is met outside the door as soon as he hath knocked.
+Q	imitation	Book I, Ch. XIII	urge	In the midst of temptation often seek counsel; and deal not hardly with one who is tempted, but comfort and strengthen him as thou wouldest have done unto thyself.
+Q	imitation	Book I, Ch. XIX	urge	Bridle thine appetite, and thou wilt soon be able to bridle every inclination of the flesh.
+Q	imitation	Book III, Ch. LVII	fall	All is not frustrated, though thou find thyself very often afflicted or grievously tempted. Thou art man, not God; thou art flesh, not an angel.
 Q	confessions	Book VIII	urge,habit	For of a forward will, was a lust made; and a lust served, became custom; and custom not resisted, became necessity.
 Q	confessions	Book VIII	urge	Give me chastity and continency, only not yet.
 Q	confessions	Book VIII	urge	The very toys of toys, and vanities of vanities, my ancient mistresses, still held me
 Q	confessions	Book VIII	habit	A violent habit saying to me, "Thinkest thou, thou canst live without them?"
+Q	confessions	Book VIII	urge	Bound as I was, not with another's irons, but by my own iron will.
+Q	confessions	Book VIII	urge,time	But "presently, presently," had no present, and my "little while" went on for a long while
+Q	confessions	Book VIII	urge	I said with myself, "Be it done now, be it done now."
+Q	confessions	Book VIII	habit	The worse whereto I was inured, prevailed more with me than the better whereto I was unused
 Q	ethics	Book II	habit	By doing the actions of self-mastery we come to be perfected in self-mastery
 Q	bacon	Of Nature in Men	fall	Nature is often hidden; sometimes overcome; seldom extinguished.
 Q	bacon	Of Nature in Men	fall	But let not a man trust his victory over his nature, too far; for nature will lay buried a great time, and yet revive, upon the occasion or temptation.
@@ -151,3 +183,31 @@ Q	selfhelp	Ch. XI	self	Man cannot aspire if he look down; if he will rise, he mu
 Q	character	Ch. V	self	The will, which is the central force of character, must be trained to habits of decision—otherwise it will neither be able to resist evil nor to follow good.
 Q	character	Ch. VI	self	Self-control is at the root of all the virtues. Let a man give the reins to his impulses and passions, and from that moment he yields up his moral freedom.
 Q	character	Ch. VI	urge	He is carried along the current of life, and becomes the slave of his strongest desire for the time being.
+Q	sonnets	Sonnet 129	urge	Enjoy’d no sooner but despised straight; Past reason hunted; and no sooner had, Past reason hated, as a swallow’d bait, On purpose laid to make the taker mad
+Q	sonnets	Sonnet 129	urge	A bliss in proof, and proved, a very woe; Before, a joy propos’d; behind a dream.
+Q	sonnets	Sonnet 129	urge,fall	All this the world well knows; yet none knows well To shun the heaven that leads men to this hell.
+Q	venus	Lines 799-800	urge	Love comforteth like sunshine after rain, But lust’s effect is tempest after sun
+Q	venus	Lines 803-804	urge	Love surfeits not, lust like a glutton dies; Love is all truth, lust full of forged lies.
+Q	hamlet	Act III, Scene 4	urge,habit	Refrain tonight, And that shall lend a kind of easiness To the next abstinence. The next more easy; For use almost can change the stamp of nature
+Q	hamlet	Act III, Scene 4	habit,self	Assume a virtue, if you have it not.
+Q	dhammapada	Verse 14	urge	As rain does not break through a well-thatched house, passion will not break through a well-reflecting mind.
+Q	dhammapada	Verse 103	self	If one man conquer in battle a thousand times thousand men, and if another conquer himself, he is the greatest of conquerors.
+Q	dhammapada	Verse 122	habit,fall	Even by the falling of water-drops a water-pot is filled; the wise man becomes full of good, even if he gather it little by little.
+Q	dhammapada	Verse 186	urge	There is no satisfying lusts, even by a shower of gold pieces; he who knows that lusts have a short taste and cause pain, he is wise
+Q	dhammapada	Verse 290	urge	If by leaving a small pleasure one sees a great pleasure, let a wise man leave the small pleasure, and look to the great.
+Q	dhammapada	Verse 326	urge,focus	This mind of mine went formerly wandering about as it liked, as it listed, as it pleased; but I shall now hold it in thoroughly, as the rider who holds the hook holds in the furious elephant.
+Q	dhammapada	Verse 336	urge	He who overcomes this fierce thirst, difficult to be conquered in this world, sufferings fall off from him, like water-drops from a lotus leaf.
+Q	dhammapada	Verse 342	urge	Men, driven on by thirst, run about like a snared hare; held in fetters and bonds, they undergo pain for a long time, again and again.
+Q	jekyll	Henry Jekyll's Full Statement	fall	It fell out with me, as it falls with so vast a majority of my fellows, that I chose the better part and was found wanting in the strength to keep to it.
+Q	spinoza	Part IV, Preface	self,urge	When a man is a prey to his emotions, he is not his own master, but lies at the mercy of fortune: so much so, that he is often compelled, while seeing that which is better for him, to follow that which is worse.
+Q	spinoza	Part V, Prop. III	urge	An emotion, which is a passion, ceases to be a passion, as soon as we form a clear and distinct idea thereof.
+Q	spinoza	Part V, Prop. III	urge,focus	An emotion therefore becomes more under our control, and the mind is less passive in respect to it, in proportion as it is more known to us.
+Q	spinoza	Part V, end	self	All things excellent are as difficult as they are rare.
+Q	comus	Lines 381-385	self	He that has light within his own clear breast May sit i' the centre, and enjoy bright day: But he that hides a dark soul and foul thoughts Benighted walks under the mid-day sun; Himself is his own dungeon.
+Q	dialogues	On the Happy Life, IV	urge	On the day on which he becomes proof against pleasure he also becomes proof against pain.
+Q	dialogues	On the Happy Life, VII	urge	Pleasure dies at the very moment when it charms us most: it has no great scope, and therefore it soon cloys and wearies us, and fades away as soon as its first impulse is over
+Q	dialogues	On the Happy Life, VII	urge	Some unhappy people are not without pleasure, nay, it is owing to pleasure itself that they are unhappy
+Q	dialogues	On the Shortness of Life, I	time	We do not receive a short life, but we make it a short one, and we are not poor in days, but wasteful of them.
+Q	teachers	Ch. XV, The Will	urge,focus	Every one knows only too well how the mind flinches from looking at considerations hostile to the reigning mood of feeling.
+Q	lawrence	Second Conversation	fall	He was very sensible of his faults, but not discouraged by them
+Q	kreutzer	Afterword	fall,self	The weaker my hand, the greater the need that my model should be perfect.

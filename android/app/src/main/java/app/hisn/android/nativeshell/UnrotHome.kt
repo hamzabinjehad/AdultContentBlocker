@@ -177,7 +177,7 @@ internal fun UnrotHomeActions(state: HisnState, onOpen: (String) -> Unit, modifi
                     Icon(Icons.Rounded.SentimentSatisfied, contentDescription = null, tint = Color(0xFFE7C684), modifier = Modifier.size(22.dp))
                     Text(stringResource(R.string.three_checkin), style = MaterialTheme.typography.titleSmall, color = Color.White, fontWeight = FontWeight.Bold)
                 } else {
-                    Text(listOf("😞", "😕", "😐", "🙂", "😄")[today.first.coerceIn(0, 4)], fontSize = 22.sp)
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(moodArt[today.first.coerceIn(0, 4)]), null, Modifier.size(26.dp))
                     Text(stringResource(R.string.home_today), style = MaterialTheme.typography.titleSmall, color = Color(0xFFA99D86), fontWeight = FontWeight.Bold)
                 }
             }
@@ -251,10 +251,7 @@ internal fun UnrotInsteadSheet(state: HisnState, onDismiss: () -> Unit) {
                         .background(Color(0xFF1A1915), RoundedCornerShape(18.dp))
                         .clickable(role = Role.Button) {
                             haptics.confirm()
-                            feedsClosed = false
-                            if (state.apps.on && apps.isNotEmpty() && FocusSession.until(context) <= System.currentTimeMillis()) {
-                                FocusSession.start(context, 10, apps.toSet()); feedsClosed = true
-                            }
+                            feedsClosed = state.guardReady && apps.isNotEmpty() && FocusSession.start(context, 10, apps.toSet())
                             session = CpPick(key, res.getString(UnrotAnswers.insteadTitle(key)), CpInstead.art(key))
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp),

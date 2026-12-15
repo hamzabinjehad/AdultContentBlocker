@@ -8,8 +8,8 @@ package app.hisn.android.nativeshell
  *   adb -s <emulator> shell settings put global unrot_debug_clock 15:30
  *   adb -s <emulator> shell am instrument -w -e site 1 \
  *     -e class app.hisn.android.nativeshell.UnlureSiteShots \
- *     app.unlure.android.visualcheck.test/androidx.test.runner.AndroidJUnitRunner
- *   adb -s <emulator> pull /sdcard/Android/data/app.unlure.android.visualcheck/files/site
+ *     app.unlureAddiction.android.visualcheck.test/androidx.test.runner.AndroidJUnitRunner
+ *   adb -s <emulator> pull /sdcard/Android/data/app.unlureAddiction.android.visualcheck/files/site
  */
 
 import android.content.Context

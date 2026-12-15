@@ -4,6 +4,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -145,13 +146,17 @@ internal fun S3Toggle(on: Boolean, modifier: Modifier = Modifier) {
  * The three adult switches around one ring: each switch that is on closes a third of it, and when all
  * three are on the ring seals and the page says so plainly, with the real size of the list on this phone.
  */
+internal fun activeSetupLayers(dns: OnboardingProtectionState, guard: Boolean, words: Boolean): List<Boolean> =
+    listOf(dns == OnboardingProtectionState.ON, guard, guard && words)
+
 @Composable
 internal fun ColumnScope.S3Switches(actions: UnrotSetupActions, refresh: Int) {
     val haptics = rememberHisnHaptics()
     val dns = remember(refresh) { actions.protectionState("dns") }
     val access = remember(refresh) { actions.protectionState("accessibility") }
     var words by remember(refresh) { mutableStateOf(actions.checkOn("tags")) }
-    val on = listOf(dns == OnboardingProtectionState.ON, access == OnboardingProtectionState.ON, words)
+    val on = activeSetupLayers(dns, access == OnboardingProtectionState.ON, words)
+    val reduceMotion = LocalReduceMotion.current
     val count = on.count { it }
     val all = count == 3
     // A firm tap each time a switch turns on; the coin in the middle pops on every change.
@@ -161,14 +166,17 @@ internal fun ColumnScope.S3Switches(actions: UnrotSetupActions, refresh: Int) {
         if (count == before) return@LaunchedEffect
         if (count > before) haptics.confirm() else haptics.tick()
         before = count
-        coin.snapTo(1.12f); coin.animateTo(1f, spring(dampingRatio = .45f, stiffness = 380f))
+        if (!reduceMotion) {
+            coin.snapTo(1.12f)
+            coin.animateTo(1f, spring(dampingRatio = .45f, stiffness = 380f))
+        }
     }
-    val sealed by animateFloatAsState(if (all) 1f else 0f, tween(700), label = "sealed")
+    val sealed by animateFloatAsState(if (all) 1f else 0f, tween(if (reduceMotion) 0 else 700), label = "sealed")
     Spacer(Modifier.height(12.dp))
     S3Title(stringResource(R.string.s3_sw_title), stringResource(R.string.s3_sw_title_em))
     val spoken = pluralStringResource(R.plurals.s3_sw_ring, count, count)
     Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(150.dp).semantics { contentDescription = spoken }, contentAlignment = Alignment.Center) {
-        val arcs = on.map { animateFloatAsState(if (it) 1f else 0f, tween(600), label = "arc").value }
+        val arcs = on.map { animateFloatAsState(if (it) 1f else 0f, tween(if (reduceMotion) 0 else 600), label = "arc").value }
         Canvas(Modifier.size(150.dp)) {
             drawCircle(Brush.radialGradient(listOf(S3Gold.copy(alpha = .10f + .16f * sealed), Color.Transparent)), size.minDimension * .5f)
             val pad = 11.dp.toPx(); val box = Size(size.width - pad * 2, size.height - pad * 2)
@@ -183,10 +191,10 @@ internal fun ColumnScope.S3Switches(actions: UnrotSetupActions, refresh: Int) {
     Column(Modifier.fillMaxWidth().padding(top = 6.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (all) stringResource(R.string.s3_sw_closed) else stringResource(R.string.s3_sw_count, count),
             style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Normal), color = if (all) S3Gold2 else S3Ink, textAlign = TextAlign.Center)
-        val tag by animateFloatAsState(if (count > 0) 1f else 0f, tween(500), label = "protected")
+
         Text(stringResource(if (all) R.string.s3_sw_protected else R.string.s3_sw_so_far).uppercase(appLocale()),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold), color = S3Gold2,
-            modifier = Modifier.padding(top = 4.dp).heightIn(min = 16.dp).graphicsLayer { alpha = tag }.then(if (count == 0) Modifier.clearAndSetSemantics {} else Modifier))
+            modifier = Modifier.padding(top = 4.dp).heightIn(min = 16.dp))
     }
     // Before Android's own screen opens, a picture of it (round 4): the VPN consent dialog, or the Accessibility list.
     var asking by rememberSaveable { mutableStateOf<String?>(null) }
@@ -200,10 +208,25 @@ internal fun ColumnScope.S3Switches(actions: UnrotSetupActions, refresh: Int) {
         S3SwitchSheet(key, onOpen = { asking = null; pending = key; haptics.tick(); actions.request(key) }, onDismiss = { asking = null })
     }
     Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        SwitchRow(R.drawable.unlure_obj_globe, R.string.unrot_setup_switch_sites, R.string.s3_sw_sites, dns, 0) { haptics.tick(); asking = "dns" }
-        SwitchRow(R.drawable.unlure_obj_phone, R.string.unrot_setup_switch_apps, R.string.s3_sw_apps, access, 1) { haptics.tick(); asking = "accessibility" }
-        SwitchRow(R.drawable.unlure_obj_notebook, R.string.unrot_setup_switch_words, R.string.s3_sw_words,
-            if (words) OnboardingProtectionState.ON else OnboardingProtectionState.OFF, 2) { haptics.tick(); actions.setCheck("tags", true); words = actions.checkOn("tags") }
+        fun requestLayer(key: String, status: OnboardingProtectionState) {
+            haptics.tick()
+            if (status == OnboardingProtectionState.NEEDS_ATTENTION) actions.request(key) else asking = key
+        }
+        SwitchRow(R.drawable.unlure_obj_globe, R.string.unrot_setup_switch_sites,
+            actions.protectionIssue("dns") ?: R.string.s3_sw_sites, dns, 0) { requestLayer("dns", dns) }
+        SwitchRow(R.drawable.unlure_obj_phone, R.string.unrot_setup_switch_apps,
+            actions.protectionIssue("accessibility") ?: R.string.s3_sw_apps, access, 1) { requestLayer("accessibility", access) }
+        val waitingForAccess = words && access != OnboardingProtectionState.ON
+        SwitchRow(R.drawable.unlure_obj_notebook, R.string.unrot_setup_switch_words,
+            if (waitingForAccess) R.string.health_feeds_wait else R.string.s3_sw_words,
+            when {
+                waitingForAccess -> OnboardingProtectionState.NEEDS_ATTENTION
+                words -> OnboardingProtectionState.ON
+                else -> OnboardingProtectionState.OFF
+            }, 2) {
+            if (waitingForAccess) requestLayer("accessibility", access)
+            else { haptics.tick(); actions.setCheck("tags", true); words = actions.checkOn("tags") }
+        }
     }
     val listSize = java.text.NumberFormat.getIntegerInstance(appLocale()).format(BuildConfig.DOMAIN_SEED_COUNT)
     Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
@@ -218,21 +241,28 @@ internal fun ColumnScope.S3Switches(actions: UnrotSetupActions, refresh: Int) {
 @Composable
 private fun SwitchRow(art: Int, title: Int, body: Int, state: OnboardingProtectionState, index: Int, onTurnOn: () -> Unit) {
     val on = state == OnboardingProtectionState.ON
-    val stateWord = stringResource(when (state) { OnboardingProtectionState.ON -> R.string.unrot_setup_on; OnboardingProtectionState.STARTING -> R.string.unrot_setup_starting; else -> R.string.s3_off })
+    val stateWord = stringResource(when (state) { OnboardingProtectionState.ON -> R.string.unrot_setup_on; OnboardingProtectionState.STARTING -> R.string.unrot_setup_starting; OnboardingProtectionState.NEEDS_ATTENTION -> R.string.state_attention; else -> R.string.s3_off })
     Row(
         Modifier.fillMaxWidth().riseIn(index).s3Lit(18.dp, on)
-            .clickable(enabled = !on, role = Role.Switch, onClickLabel = stringResource(R.string.unrot_setup_turn_on), onClick = onTurnOn)
+            .clickable(enabled = !on && state != OnboardingProtectionState.STARTING, role = Role.Switch,
+                onClickLabel = stringResource(if (state == OnboardingProtectionState.NEEDS_ATTENTION) R.string.health_fix else R.string.unrot_setup_turn_on),
+                onClick = onTurnOn)
             .semantics(mergeDescendants = true) { stateDescription = stateWord }
             .padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        StoneWell(art, 56.dp)
+        StoneWell(art, 46.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp), color = if (on) S3Gold2 else S3Ink)
-            Text(stringResource(body), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 16.5.sp), color = S3Ink2)
+            Text(stringResource(body), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = S3Ink2)
+            if (state == OnboardingProtectionState.NEEDS_ATTENTION || state == OnboardingProtectionState.STARTING) {
+                Text(stateWord, style = MaterialTheme.typography.labelMedium, color = if (state == OnboardingProtectionState.STARTING) S3Gold2 else S3Ember)
+            }
         }
-        if (state == OnboardingProtectionState.STARTING) Text(stateWord, style = MaterialTheme.typography.labelMedium, color = S3Ink2)
-        else S3Toggle(on)
+        if (state == OnboardingProtectionState.STARTING) {
+            if (LocalReduceMotion.current) S3Seal(false)
+            else androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(24.dp), color = S3Gold, strokeWidth = 2.dp)
+        } else S3Toggle(on)
     }
 }
 
@@ -409,6 +439,7 @@ private infix fun androidx.compose.animation.EnterTransition.togetherWithS3(exit
 /** "1 h 12 m" or "38 m". */
 internal fun s3Duration(ms: Long): String {
     val m = (ms / 60_000L).toInt()
+    if (isGermanUi()) return if (m >= 60) "${m / 60} Std. ${m % 60} Min." else "$m Min."
     return if (m >= 60) "${m / 60} h ${m % 60} m" else "$m m"
 }
 
@@ -456,46 +487,59 @@ internal fun ColumnScope.S3FirstDay(switchesOn: Int, firstApp: String?, eveningO
 // ───────────────────────────── Your plan ─────────────────────────────
 
 /**
- * First the person's own answers appear one at a time and turn into rules (about five seconds, a tap
- * skips it): no fake "calculating", only what they said and what each answer set. Then the plan itself:
+ * First the plan's real steps appear one at a time, each ticked when done (about ten seconds, owner 12 Dec;
+ * a tap skips it): no invented work, only what the app does or readies (the flow's `steps`). Then the plan itself:
  * the night as a band, and one row for each thing that will be on. A tap on a row goes back to change it.
  */
 @Composable
 internal fun ColumnScope.S3Plan(
     name: String, plan: SetupPlan, labels: Map<String, String>, switchesOn: Int, instead: String?, note: String,
-    answers: List<Triple<Int?, String, String>>, live: Int = 0, lit: Int = 0, asleepBy: String? = null, onGo: (String) -> Unit
+    steps: List<String>, live: Int = 0, lit: Int = 0, asleepBy: String? = null, onGo: (String) -> Unit
 ) {
     val haptics = rememberHisnHaptics()
     val reduce = LocalReduceMotion.current
-    var built by rememberSaveable { mutableStateOf(reduce || answers.isEmpty()) }
+    var built by rememberSaveable { mutableStateOf(reduce || steps.isEmpty()) }
     // "Make it live" pressed while the answers were still arriving: show the plan at once.
     LaunchedEffect(live) { if (live > 0) built = true }
-    var shown by rememberSaveable { mutableIntStateOf(if (built) answers.size else 0) }
+    var shown by rememberSaveable { mutableIntStateOf(if (built) steps.size else 0) }
     LaunchedEffect(Unit) {
         if (built) return@LaunchedEffect
-        delay(400); while (shown < answers.size) { shown++; haptics.tick(); delay(900) }
-        delay(700); built = true
+        // About ten seconds in all, whatever the number of lines.
+        val each = (10_000L / steps.size).coerceIn(1_500L, 2_600L)
+        delay(500); while (shown < steps.size && !built) { delay(each); shown++; haptics.tick() }
+        delay(900); built = true
     }
     if (!built) {
         Column(Modifier.weight(1f).fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = stringResource(R.string.s3_plan_skip)) { built = true },
             verticalArrangement = Arrangement.Center) {
-            S3Label(stringResource(R.string.s3_plan_answers), Modifier.fillMaxWidth().wrapContentWidth())
             S3Title(if (name.isBlank()) stringResource(R.string.s3_plan_building) else stringResource(R.string.s3_plan_building_name, name.trim()), null, Modifier.padding(top = 6.dp), center = true, size = 28.sp)
-            Column(Modifier.padding(top = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                answers.forEachIndexed { i, (art, from, to) ->
-                    val on by animateFloatAsState(if (shown > i) 1f else 0f, tween(550, easing = CubicBezierEasing(.2f, .8f, .2f, 1f)), label = "answer")
-                    val arrow by animateFloatAsState(if (shown > i) 1f else 0f, tween(450, delayMillis = 350), label = "rule")
-                    Row(Modifier.fillMaxWidth().graphicsLayer { alpha = on; translationY = (1f - on) * 14.dp.toPx() }.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        S3Well(art, 56.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(from, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = S3Ink3)
-                            Text("→ $to", style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal), color = S3Gold2,
-                                modifier = Modifier.graphicsLayer { alpha = arrow; translationX = (arrow - 1f) * 8.dp.toPx() })
+            Column(Modifier.padding(top = 28.dp, start = 6.dp, end = 6.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                steps.forEachIndexed { i, line ->
+                    val done = shown > i
+                    val now = !done && shown == i
+                    val tick by animateFloatAsState(if (done) 1f else 0f, spring(dampingRatio = .6f, stiffness = 400f), label = "tick")
+                    Row(Modifier.fillMaxWidth().graphicsLayer { alpha = if (done || now) 1f else .45f }.semantics(mergeDescendants = true) {},
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                val r = size.minDimension / 2
+                                if (done) drawCircle(S3Gold.copy(alpha = .18f * tick), r)
+                                drawCircle(if (done) S3Gold else Color.White.copy(alpha = .18f), r - .75.dp.toPx(), style = Stroke(1.5.dp.toPx()))
+                                if (done) {
+                                    val p = androidx.compose.ui.graphics.Path().apply {
+                                        moveTo(size.width * .30f, size.height * .52f); lineTo(size.width * .44f, size.height * .66f); lineTo(size.width * .71f, size.height * .37f)
+                                    }
+                                    drawPath(p, Color(0xFFF6DFA6).copy(alpha = tick), style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                                }
+                            }
+                            if (now && !reduce) androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = S3Gold2, strokeWidth = 2.dp)
                         }
+                        Text(line, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = if (done || now) FontWeight.Medium else FontWeight.Normal),
+                            color = if (done) S3Ink else if (now) S3Gold2 else S3Ink3, modifier = Modifier.weight(1f))
                     }
                 }
             }
-            Text(stringResource(R.string.s3_plan_skip), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = S3Ink3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 24.dp))
+            Text(stringResource(R.string.s3_plan_skip), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = S3Ink3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 28.dp))
         }
         return
     }
@@ -506,9 +550,10 @@ internal fun ColumnScope.S3Plan(
     // Only with real usage: the hours a week the rules are sure to give back (see s3HoursBack).
     s3HoursBack(plan, s3Weeks(plan.apps.keys))?.let { S3HoursBack(it) }
     val great = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, 29) }.timeInMillis
-    Row(Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Image(painterResource(R.drawable.unrot_tree_pine), contentDescription = null, modifier = Modifier.size(34.dp))
-        S3Title(stringResource(R.string.s3_plan_great, s3DayLong(great)), s3DayLong(great), size = 15.5.sp)
+    // The first great tree's day as the hero (onboarding detail pass, 12 Dec): the goal you can see, then the plan.
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(painterResource(R.drawable.unrot_tree_pine), contentDescription = null, modifier = Modifier.size(84.dp))
+        S3Title(stringResource(R.string.s3_plan_great, s3DayLong(great)), s3DayLong(great), Modifier.padding(top = 4.dp), center = true, size = 21.sp)
     }
     Column(Modifier.weight(1f).padding(top = 10.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(0.dp, androidx.compose.ui.BiasAlignment.Vertical(-.5f))) {
         Column(Modifier.fillMaxWidth().s3Lit(20.dp)) {
@@ -544,11 +589,11 @@ internal fun ColumnScope.S3Plan(
                         drawLine(S3Edge, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
                     }
                     .clickable(enabled = live == 0, onClickLabel = stringResource(R.string.s3_plan_change)) { haptics.tick(); onGo(go) }
-                    .semantics { if (on) stateDescription = onWord }.padding(horizontal = 12.dp, vertical = 9.dp),
+                    .semantics { if (on) stateDescription = onWord }.padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { icon() }
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { icon() }
                     Column(Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp), color = S3Ink, maxLines = 1)
+                        Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp), color = S3Ink, maxLines = 1)
                         Text(sub, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = if (warn) S3Ember else S3Ink2, maxLines = 2)
                     }
                     // Empty until the plan goes live, then gold with a dark tick and a soft glow.

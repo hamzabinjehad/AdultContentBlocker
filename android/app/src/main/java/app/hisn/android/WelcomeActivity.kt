@@ -28,6 +28,8 @@ import app.hisn.android.nativeshell.HisnOnboarding
 import app.hisn.android.nativeshell.LocalReduceMotion
 import app.hisn.android.nativeshell.systemReduceMotion
 import app.hisn.android.nativeshell.OnboardingActions
+import app.hisn.android.nativeshell.ProtectionRuntime
+import app.hisn.android.nativeshell.dnsIssue
 import app.hisn.android.nativeshell.OnboardingProtectionState
 import app.hisn.android.nativeshell.OnboardingProtectionState.NEEDS_ATTENTION
 import app.hisn.android.nativeshell.OnboardingProtectionState.OFF
@@ -73,6 +75,8 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
         } catch (unavailable: RuntimeException) {
             null
         }
+        val welcome = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!welcome.getBoolean(SEEN, false)) welcome.edit().putBoolean(STARTED, true).apply()
         val saved = PersonalStore(this).profile()
         val theme = getSharedPreferences("hisn-native", Context.MODE_PRIVATE)
             .getString("ui.theme", "system")
@@ -121,8 +125,23 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        app.hisn.android.nativeshell.UnrotWaves.paused()
+    }
+
+    override fun onDestroy() {
+        // Left on purpose (back on the first page): no longer "in progress", so it does not reopen.
+        if (isFinishing && !isChangingConfigurations) {
+            val welcome = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (!welcome.getBoolean(SEEN, false)) welcome.edit().remove(STARTED).apply()
+        }
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
+        app.hisn.android.nativeshell.UnrotWaves.resumed(this)
         if (!TextGuardService.connected && Permissions.accessibility(this)) {
             // As in the shell, ask a live guard instance to rearm after an Android rebind.
             runCatching { sendBroadcast(Intent(TextGuardService.ACTION_REARM).setPackage(packageName)) }
@@ -159,15 +178,19 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
         else -> ProtectionReading(NEEDS_ATTENTION, R.string.welcome_guard_unready)
     }
 
-    private fun readDnsProtection(): ProtectionReading = when (val state = DnsVpnService.state) {
-        DnsVpnService.State.OFF -> ProtectionReading(OFF)
-        DnsVpnService.State.STARTING -> ProtectionReading(STARTING)
-        DnsVpnService.State.ERROR -> ProtectionReading(NEEDS_ATTENTION, R.string.attention_dns_error)
-        DnsVpnService.State.RUNNING, DnsVpnService.State.DEGRADED -> when {
-            DnsVpnService.privateDnsStrict -> ProtectionReading(NEEDS_ATTENTION, R.string.attention_private_dns)
-            state == DnsVpnService.State.DEGRADED ->
-                ProtectionReading(NEEDS_ATTENTION, R.string.attention_dns_degraded)
-            else -> ProtectionReading(ON)
+    private fun readDnsProtection(): ProtectionReading {
+        val runtime = ProtectionRuntime(
+            dns = DnsVpnService.state,
+            dnsRequested = DnsVpnService.resumeRequested(this),
+            dnsLockdown = DnsVpnService.lockdown,
+            privateDnsStrict = DnsVpnService.privateDnsStrict,
+            dnsCheck = DnsVpnService.connectionCheck.state
+        )
+        runtime.dnsIssue?.let { return ProtectionReading(NEEDS_ATTENTION, it) }
+        return when (runtime.dns) {
+            DnsVpnService.State.STARTING -> ProtectionReading(STARTING)
+            DnsVpnService.State.RUNNING -> ProtectionReading(ON)
+            else -> ProtectionReading(OFF)
         }
     }
 
@@ -176,6 +199,15 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
         when (key) {
             "accessibility" -> requestAccessibility()
             "dns" -> when (val issue = protectionIssue(key) ?: 0) {
+                R.string.attention_dns_lockdown -> openSettings(Intent(Settings.ACTION_VPN_SETTINGS), issue)
+                R.string.attention_route_failed -> android.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.network_check_button)
+                    .setMessage(R.string.network_check_disclosure)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.network_check_start) { _, _ ->
+                        if (!DnsVpnService.requestConnectionCheck()) toast(R.string.network_check_failed)
+                        refresh++
+                    }.show()
                 R.string.attention_private_dns, R.string.attention_dns_degraded ->
                     openNetworkSettings(issue)
                 else -> requestDns()
@@ -336,6 +368,21 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
         refresh++
     }
 
+    override fun blockApp(packageName: String): Boolean {
+        val saved = runCatching {
+            val store = settings ?: return@runCatching false
+            val rules = store.snapshot()
+            if (packageName !in rules.blockedApps) {
+                store.update(store.domainText(), store.wordText(), rules.blockedApps + packageName,
+                    rules.scannedApps, rules.adultWordsEnabled)
+            }
+            packageName in store.snapshot().blockedApps
+        }.getOrDefault(false)
+        if (!saved) toast(R.string.policy_unavailable)
+        refresh++
+        return saved
+    }
+
     private fun saveCheck(key: String, on: Boolean) {
         val store = settings ?: return
         try {
@@ -353,18 +400,6 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
         }
         refresh++
     }
-    override fun blockApp(packageName: String) {
-        val store = settings ?: return
-        try {
-            val rules = store.snapshot()
-            if (packageName in rules.blockedApps) return
-            store.update(store.domainText(), store.wordText(), rules.blockedApps + packageName, rules.scannedApps, rules.adultWordsEnabled)
-        } catch (refused: RuntimeException) {
-            toast(R.string.policy_unavailable)
-        }
-        refresh++
-    }
-
 
     private fun confirm(title: Int, short: Int, disclosure: Int, accept: Int, onAccept: () -> Unit) {
         Disclosure.show(this, title, short, disclosure, accept, onAccept)
@@ -462,11 +497,18 @@ class WelcomeActivity : ComponentActivity(), UnrotSetupActions {
     companion object {
         private const val PREFS = "welcome"
         private const val SEEN = "seen"
+        private const val STARTED = "started"
 
-        /** A fresh install sees it once; rules already saved mean an upgrade, so no welcome. */
+        /**
+         * A fresh install sees it once; rules already saved mean an upgrade, so no welcome. A setup
+         * that has begun and not ended always comes back: switching protection on halfway saves
+         * rules, and that must not open the app on its protection page before setup is done.
+         */
         @JvmStatic
         fun shouldShow(context: Context, settings: PolicyStore?): Boolean {
-            if (context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(SEEN, false)) return false
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (prefs.getBoolean(SEEN, false)) return false
+            if (prefs.getBoolean(STARTED, false)) return true
             return try {
                 settings != null && !settings.snapshot().hasConfiguredRestrictions()
             } catch (unreadable: RuntimeException) {

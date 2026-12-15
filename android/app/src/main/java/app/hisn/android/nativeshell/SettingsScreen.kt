@@ -64,10 +64,12 @@ fun SettingsScreen(
     /**
      * Unrot splits this page in two, as the mockup draws it: the You tab keeps the person, their
      * commitments and what keeps the app alive; "More" (one row deeper) keeps tools, appearance
-     * and help. The Islamic edition shows the whole list ([YouPart.All]).
+     * and help. [onForest] opens the weekly summary's real history. The Islamic edition shows the
+ * whole list ([YouPart.All]).
      */
     part: YouPart = if (unrotEdition) YouPart.You else YouPart.All,
-    padding: PaddingValues = PaddingValues(0.dp)
+    padding: PaddingValues = PaddingValues(0.dp),
+    onForest: () -> Unit = {}
 ) {
     val you = part != YouPart.More
     val more = part != YouPart.You
@@ -139,7 +141,7 @@ fun SettingsScreen(
     ) {
         if (unrotEdition && you) {
             // You, app v2: the person, This week, Your day and More (UnrotYou.kt).
-            item { UnrotYouPage(state = state, onOpen = onOpen) }
+            item { UnrotYouPage(state = state, onOpen = onOpen, onForest = onForest) }
             // Debug builds only: a wood of sample days, to look at the trees without weeks of history.
             if (app.hisn.android.BuildConfig.DEBUG) item {
                 androidx.compose.material3.TextButton(onClick = { onOpen("wood:preview") }) { Text("Wood preview (debug)") }
@@ -313,14 +315,17 @@ fun SettingsScreen(
         item { SectionHeader(tr("Appearance")) }
         item {
             HisnCard {
-                SettingRow(
-                    icon = Icons.Rounded.DarkMode,
-                    title = tr("Theme"),
-                    supporting = themeSupporting,
-                    trailing = { ValueTrailing(themeLabel) },
-                    onClick = { showThemeSheet = true }
-                )
-                InsetDivider()
+                // Unlure is dark only (owner, 11 Dec): no theme to pick.
+                if (!unrotEdition) {
+                    SettingRow(
+                        icon = Icons.Rounded.DarkMode,
+                        title = tr("Theme"),
+                        supporting = themeSupporting,
+                        trailing = { ValueTrailing(themeLabel) },
+                        onClick = { showThemeSheet = true }
+                    )
+                    InsetDivider()
+                }
                 SwitchRow(
                     icon = Icons.Rounded.ColorLens,
                     title = tr("Use system colors"),
@@ -339,14 +344,17 @@ fun SettingsScreen(
                         checked = vibration,
                         onCheckedChange = { vibration = it; UnrotFeel.setVibration(feelContext, it) }
                     )
-                    var weekly by remember { mutableStateOf(app.hisn.android.WeeklyReport.isOn(feelContext)) }
+                    val weeklyLocked = remember(UnrotPlus.version.intValue) { PlusKeys.locked(feelContext, app.hisn.core.PlusGate.Feature.SUNDAY_REPORT) }
+                    var weeklyKey by remember { mutableStateOf(false) }
+                    PlusKeySheet(if (weeklyKey) app.hisn.core.PlusGate.Feature.SUNDAY_REPORT else null) { weeklyKey = false }
+                    var weekly by remember(weeklyLocked) { mutableStateOf(!weeklyLocked && app.hisn.android.WeeklyReport.isOn(feelContext)) }
                     InsetDivider()
                     SwitchRow(
                         icon = Icons.Rounded.DateRange,
                         title = stringResource(R.string.weekly_setting),
                         supporting = stringResource(R.string.weekly_setting_body),
                         checked = weekly,
-                        onCheckedChange = { weekly = it; app.hisn.android.WeeklyReport.set(feelContext, it) }
+                        onCheckedChange = { if (it && weeklyLocked) weeklyKey = true else { weekly = it; app.hisn.android.WeeklyReport.set(feelContext, it) } }
                     )
                 }
                 InsetDivider()

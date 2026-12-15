@@ -46,6 +46,7 @@ public final class GuardTestSetupActivity extends Activity {
                         + " DNS_MALFORMED " + DnsVpnService.malformedPackets.get()
                         + " NETWORK_CHANGES " + DnsVpnService.networkChanges.get()
                         + " NETWORK_MONITOR " + DnsVpnService.networkMonitoring
+                        + " DNS_SESSION " + DnsVpnService.serviceSession
                         + " ADULT_ASSETS " + AdultPolicyAssets.state
                         + " " + DnsVpnService.browserCanaryStatus());
                 return;
@@ -79,6 +80,17 @@ public final class GuardTestSetupActivity extends Activity {
                         + " CONNECTED " + TextGuardService.connected + " OUTCOME " + TextGuardService.inspectionOutcome);
                 return;
             }
+            if ("visual-status".equals(mode)) {
+                // The picture check's counters and the last model scores; never pixels.
+                report("PASS " + mode + " ENABLED " + PolicyStore.get(this).snapshot().visualEnabled
+                        + " STATE " + VisualGuard.health.current() + " ELIGIBILITY " + VisualGuard.eligibility
+                        + " BACKEND " + VisualGuard.backend + " CAPTURES " + VisualGuard.captures
+                        + " SAMPLES " + VisualGuard.samples + " INTERVENTIONS " + VisualGuard.interventions
+                        + " UNCONFIRMED " + VisualGuard.unconfirmed + " CAPTURE_ERROR " + VisualGuard.lastCaptureError
+                        + " LAST_INFERENCE_MS " + VisualGuard.lastInferenceMillis
+                        + " SCORES " + TfliteClassifier.lastScores);
+                return;
+            }
             if ("address-status".equals(mode)) {
                 report("PASS " + mode + " ADDRESS_INTERVENTIONS " + TextGuardService.addressInterventions
                         + " CONNECTED " + TextGuardService.connected + " OUTCOME " + TextGuardService.inspectionOutcome);
@@ -96,6 +108,19 @@ public final class GuardTestSetupActivity extends Activity {
                 }
                 AdultPolicyAssets.ensureLoaded(this);
                 report("PASS " + mode + " SCANS " + store.snapshot().scannedApps);
+                return;
+            }
+            if ("setup-adult-pictures".equals(mode)) {
+                // Adult blocking (every app read) plus picture checks, as after setup. Only adds coverage.
+                PolicyStore store = PolicyStore.get(this);
+                synchronized (store) {
+                    PolicyStore.Snapshot rules = store.snapshot();
+                    store.update(store.domainText(), store.wordText(), rules.blockedApps, rules.scannedApps, true);
+                    store.updateVisual(true);
+                }
+                AdultPolicyAssets.ensureLoaded(this);
+                PolicyStore.Snapshot now = store.snapshot();
+                report("PASS " + mode + " ADULT " + now.adultWordsEnabled + " VISUAL " + now.visualEnabled);
                 return;
             }
             if ("schedule-policy-test".equals(mode)) {
@@ -136,6 +161,33 @@ public final class GuardTestSetupActivity extends Activity {
             if ("network-change".equals(mode)) {
                 if (!DnsVpnService.simulateNetworkChange()) throw new IllegalStateException("No live DNS session");
                 report("PASS network-change");
+                return;
+            }
+            if ("adult-no-browsers".equals(mode)) {
+                // Adult blocking and the picture check on, but no app chosen by name: a browser
+                // installed after setup. Every browser must still be read.
+                PolicyStore store = PolicyStore.get(this);
+                synchronized (store) {
+                    PolicyStore.Snapshot rules = store.snapshot();
+                    store.update(store.domainText(), store.wordText(), rules.blockedApps,
+                            java.util.Collections.<String>emptySet(), true);
+                    store.updateVisual(true);
+                }
+                PolicyStore.Snapshot now = store.snapshot();
+                report("PASS " + mode + " SCANS " + now.scannedApps + " ADULT " + now.adultWordsEnabled
+                        + " VISUAL " + now.visualEnabled + " CHROME_READ "
+                        + TextGuardService.scansPictures(now, "com.android.chrome") + " X_APP_READ " + TextGuardService.scansPictures(now, "com.twitter.android"));
+                return;
+            }
+            if ("network-stop".equals(mode)) {
+                // The same path as the notification's Stop: clears the saved choice and the tunnel.
+                DnsVpnService.stopFiltering(this);
+                report("PASS network-stop");
+                return;
+            }
+            if ("network-reader-fail".equals(mode)) {
+                if (!DnsVpnService.simulateReaderFailure()) throw new IllegalStateException("No live DNS session");
+                report("PASS network-reader-fail");
                 return;
             }
             if ("network-old-failure".equals(mode)) {

@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -170,8 +171,8 @@ fun Modifier.pressScale(
 ): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = HisnMotion.spatialFast(),
+        targetValue = if (pressed && !LocalReduceMotion.current) pressedScale else 1f,
+        animationSpec = if (LocalReduceMotion.current) snap() else HisnMotion.spatialFast(),
         label = "press scale"
     )
     return this.graphicsLayer {

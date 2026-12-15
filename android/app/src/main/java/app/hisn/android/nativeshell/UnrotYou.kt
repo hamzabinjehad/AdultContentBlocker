@@ -1,5 +1,7 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloat
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -13,6 +15,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,9 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.sp
@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,7 +45,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -73,9 +71,8 @@ private val YouMuted = Color(0xFFA99D86)
  * level down). Counts come from the forest ([UnrotTrees]); nothing here is about adult content.
  */
 @Composable
-internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit) {
+internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit, onForest: () -> Unit) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val haptics = rememberHisnHaptics()
     var resumes by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumes++; onPauseOrDispose { } }
@@ -100,24 +97,8 @@ internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit) {
     val notesAll = remember(resumes, noteDays) { noteDays.sumOf { Notes.day(context, java.time.LocalDate.ofEpochDay(it)).size } }
     val locale = appLocale()
     val since = remember(summary.day, locale) {
-        LocalDate.now().minusDays((summary.day - 1).coerceAtLeast(0).toLong()).format(DateTimeFormatter.ofPattern("d MMM", locale))
+        LocalDate.now().minusDays((summary.day - 1).coerceAtLeast(0).toLong()).format(DateTimeFormatter.ofPattern(datePattern("d MMM"), locale))
     }
-    var tools by remember { mutableStateOf(false) }
-    var instead by remember { mutableStateOf(false) }
-    var checkIn by remember { mutableStateOf(false) }
-    var hard by remember { mutableStateOf(false) }
-    if (instead) UnrotInsteadSheet(state, onDismiss = { instead = false })
-    if (checkIn) CheckInDialog(onDismiss = { checkIn = false })
-    if (hard) UnrotHardMomentSheet(state, forest, onDismiss = { hard = false })
-    if (tools) UnrotTodayMoreSheet(
-        onDismiss = { tools = false },
-        onBreathe = state::openPause,
-        onHard = { hard = true },
-        onTab = { YouTabRequest.value = it },
-        onOpen = onOpen,
-        onInstead = { instead = true },
-        onCheckIn = { checkIn = true }
-    )
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // The person: today's tree as the avatar, their name, and their reason in their own words.
@@ -128,35 +109,70 @@ internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            // The tree as a portrait medallion with this week as seven beads over it (premium pass 3):
+            // gold for a day that grew a tree, a ring for today, faint for the rest.
+            val week = remember(forest) {
+                (0..6).map { i ->
+                    val d = weekFrom + i
+                    when {
+                        d == forest.today -> 2
+                        forest.trees.any { it.day == d && !it.dry } -> 1
+                        else -> 0
+                    }
+                }
+            }
+            val beadsDesc = androidx.compose.ui.res.pluralStringResource(R.plurals.you_week_beads, treesThisWeek, treesThisWeek)
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(64.dp)
-                        .drawBehind { drawCircle(Brush.radialGradient(listOf(YouGold.copy(alpha = .22f), Color.Transparent), radius = size.minDimension * .8f), radius = size.minDimension * .8f) }
-                        .clip(CircleShape)
-                        .background(Brush.radialGradient(listOf(Color(0xFF3A2C14), Color(0xFF100C07))))
-                        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f), Color.White.copy(alpha = .04f))), CircleShape)
-                        .clearAndSetSemantics { },
+                    Modifier.size(148.dp).semantics { contentDescription = beadsDesc }
+                        .drawBehind {
+                            val c = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2)
+                            val r = size.minDimension / 2 - 6.dp.toPx()
+                            fun at(i: Int): androidx.compose.ui.geometry.Offset {
+                                val a = Math.toRadians((-195.0 + i * 35.0))
+                                return androidx.compose.ui.geometry.Offset(c.x + r * Math.cos(a).toFloat(), c.y + r * Math.sin(a).toFloat())
+                            }
+                            drawArc(Color(0xFF3D372E), -195f, 210f, false, androidx.compose.ui.geometry.Offset(c.x - r, c.y - r),
+                                androidx.compose.ui.geometry.Size(r * 2, r * 2), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                            week.forEachIndexed { i, v ->
+                                val p = at(i)
+                                when (v) {
+                                    1 -> { drawCircle(YouGold.copy(alpha = .30f), 7.dp.toPx(), p); drawCircle(YouGold, 4.5.dp.toPx(), p) }
+                                    2 -> { drawCircle(Color(0xFF151412), 6.dp.toPx(), p); drawCircle(YouGold, 6.dp.toPx(), p, style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx())) }
+                                    else -> { drawCircle(Color(0xFF151412), 4.5.dp.toPx(), p); drawCircle(Color.White.copy(alpha = .14f), 4.5.dp.toPx(), p, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())) }
+                                }
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(painterResource(treeStageArt(stage, forest.todayKind, forest.todayDry)), contentDescription = null, modifier = Modifier.size(50.dp))
+                    Box(
+                        Modifier.size(104.dp)
+                            .drawBehind { drawCircle(Brush.radialGradient(listOf(YouGold.copy(alpha = .26f), Color.Transparent), radius = size.minDimension * .85f), radius = size.minDimension * .85f) }
+                            .clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(Color(0xFF3A2C14), Color(0xFF100C07))))
+                            .border(1.2.dp, Brush.verticalGradient(listOf(YouGold.copy(alpha = .55f), Color.White.copy(alpha = .05f))), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(painterResource(treeStageArt(stage, forest.todayKind, forest.todayDry)), contentDescription = null, modifier = Modifier.size(82.dp))
+                    }
                 }
-                Column(Modifier.weight(1f)) {
-                    if (summary.name.isBlank()) Text(stringResource(R.string.you_add_name),
-                        style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 23.sp), color = YouMuted,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onOpen("personal") }
-                            .heightIn(min = 40.dp).semantics { heading() })
-                    else Text(summary.name, style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 25.sp),
-                        color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
-                    if (summary.day == 1) Text(stringResource(R.string.you_gardener_today, since),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    else if (summary.day > 0) Text(stringResource(R.string.you_day_since, summary.day, since),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                if (summary.name.isBlank()) Text(stringResource(R.string.you_add_name),
+                    style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 23.sp), color = YouMuted,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onOpen("personal") }
+                        .heightIn(min = 40.dp).padding(horizontal = 8.dp).semantics { heading() })
+                else Text(summary.name, style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 25.sp),
+                    color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+                if (summary.day == 1) Text(stringResource(R.string.you_gardener_today, since),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else if (summary.day > 0) Text(stringResource(R.string.you_day_since, summary.day, since),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (summary.reason.isEmpty()) {
                 // Until it is written, the reason is the one thing this page asks for, with its only gold button.
-                Text(stringResource(R.string.you_ask_title), style = MaterialTheme.typography.titleLarge.storySerif(), color = Color.White)
-                Text(stringResource(R.string.you_ask_body), style = MaterialTheme.typography.bodyMedium, color = YouMuted)
+                Text(stringResource(R.string.you_ask_title), style = MaterialTheme.typography.titleLarge.storySerif(), color = Color.White,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.you_ask_body), style = MaterialTheme.typography.bodyMedium, color = YouMuted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 UnrotGoldButton(stringResource(R.string.you_ask_go), Modifier.fillMaxWidth().padding(top = 4.dp)) { onOpen("personal") }
             } else {
                 // The reason as the brass notebook (UnrotIdeasNote.kt): closed with the name and the day,
@@ -164,11 +180,24 @@ internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit) {
                 val written = remember(resumes, summary.reason) { CpNote.writtenDay(context) }
                 CpNotebook(summary.name, summary.reason, written, Modifier.fillMaxWidth(), size = 132.dp,
                     onEdit = { haptics.tap(); onOpen("personal") })
+                // See how the reason greets you when a page is closed (premium pass 3). Counts nothing.
+                Text(stringResource(R.string.you_preview_block), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = YouGold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) {
+                        haptics.tap()
+                        context.startActivity(android.content.Intent(context, app.hisn.android.BlockActivity::class.java)
+                            .putExtra("word", true).putExtra("preview", true))
+                    }.padding(vertical = 10.dp))
             }
         }
 
         YouGroup(stringResource(R.string.you2_week))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                .clickable(role = Role.Button, onClick = { haptics.nav(); onForest() })
+                .semantics(mergeDescendants = true) {},
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             RecordTile(treesThisWeek.toString(), androidx.compose.ui.res.pluralStringResource(R.plurals.you2_trees, treesThisWeek), Modifier.weight(1f))
             RecordTile(if (givenWeek >= 60_000L) Wins.short(givenWeek) else "0", stringResource(R.string.you2_given), Modifier.weight(1f))
             RecordTile(notesThisWeek.toString(), androidx.compose.ui.res.pluralStringResource(R.plurals.you2_notes, notesThisWeek), Modifier.weight(1f))
@@ -182,6 +211,34 @@ internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit) {
                 androidx.compose.ui.res.pluralStringResource(R.plurals.you2_notes_body, notesAll, notesAll)) { haptics.tap(); onOpen("notes") }
         }
 
+        // Unlimited as an engraved brass plate (premium pass 3): the key floats, the name is cut in gold.
+        run {
+            val owned = remember(UnrotPlus.version.intValue) { UnrotPlus.active(context) }
+            val float = androidx.compose.animation.core.rememberInfiniteTransition(label = "key")
+            val bob by float.animateFloat(-3f, 3f, androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(2600), androidx.compose.animation.core.RepeatMode.Reverse), label = "bob")
+            val reduce = LocalReduceMotion.current
+            val plateShape = RoundedCornerShape(22.dp)
+            Row(
+                Modifier.padding(top = 12.dp).fillMaxWidth().clip(plateShape)
+                    .background(Brush.linearGradient(listOf(Color(0xFF2B2416), Color(0xFF17140F), Color(0xFF241E13))))
+                    .border(1.dp, Brush.verticalGradient(listOf(YouGold.copy(alpha = .65f), YouGold.copy(alpha = .15f))), plateShape)
+                    .clickable(role = Role.Button) { haptics.tap(); onOpen("plus") }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Image(painterResource(R.drawable.unlure_obj_key), contentDescription = null,
+                    modifier = Modifier.size(52.dp).graphicsLayer { translationY = if (reduce) 0f else bob.dp.toPx(); rotationZ = if (reduce) 0f else bob * 2f })
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.plus_title), style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 21.sp,
+                        shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = .6f), androidx.compose.ui.geometry.Offset(0f, 2f), 3f)), color = YouGold)
+                    Text(stringResource(if (owned) R.string.plus_row_owned else R.string.plus_row_sub), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Chevron()
+            }
+        }
+
         YouGroup(stringResource(R.string.you2_more))
         YouCard {
             // Keep Unlure running (BEST-OF-BOTH 12): the maker's battery steps and the permissions, with how many need a look.
@@ -191,17 +248,9 @@ internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit) {
                 haptics.tap(); onOpen(if (state.phone.open > 0) "phone" else "permissions")
             }
             YouDivider()
-            val owned = remember(UnrotPlus.version.intValue) { UnrotPlus.active(context) }
-            YouRow(R.drawable.unrot_3d_star, stringResource(R.string.plus_title),
-                stringResource(if (owned) R.string.plus_row_owned else R.string.plus_row_sub)) { haptics.tap(); onOpen("plus") }
-            YouDivider()
-            YouRow(R.drawable.unrot_3d_dial, stringResource(R.string.you2_tools), stringResource(R.string.you2_tools_body)) { haptics.tap(); tools = true }
-            YouDivider()
-            YouRow(R.drawable.unrot_3d_heart, stringResource(R.string.fr2_share), stringResource(R.string.fr2_share_body)) {
-                haptics.tap()
-                val level = resources.getString(forestLevelName(app.hisn.core.TreeRuns.level(forest.planted)))
-                val big = resources.getQuantityString(R.plurals.tr_chip_trees, forest.planted, forest.planted)
-                shareTreeCard(context, treeKindArt(forest.todayKind), level, big, resources.getString(R.string.share_sprout_line))
+            val wavesOn = remember(UnrotWaves.version.intValue) { UnrotWaves.on(context) }
+            YouSwitchRow(R.drawable.unrot_3d_leaf, stringResource(R.string.you2_waves), stringResource(R.string.you2_waves_body), wavesOn) {
+                haptics.tap(); UnrotWaves.set(context, it)
             }
             YouDivider()
             YouRow(R.drawable.unrot_3d_point, stringResource(R.string.co_again), stringResource(R.string.co_again_sub)) {
@@ -213,9 +262,6 @@ internal fun UnrotYouPage(state: HisnState, onOpen: (String) -> Unit) {
         }
     }
 }
-
-/** Set by "More tools" on You when a tool lives on another tab; the shell switches to it. */
-internal val YouTabRequest = androidx.compose.runtime.mutableStateOf<Int?>(null)
 
 @Composable
 private fun YouGroup(text: String) {
@@ -250,13 +296,31 @@ internal fun YouRow(icon: Int, title: String, body: String, onClick: () -> Unit)
     }
 }
 
+/** A row on You with a switch in place of the chevron; the whole row flips it. */
+@Composable
+private fun YouSwitchRow(icon: Int, title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(34.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), maxLines = 2)
+            Text(body, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        }
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = null, colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedTrackColor = YouGold, checkedThumbColor = Color(0xFF1A1610), checkedBorderColor = YouGold))
+    }
+}
+
 @Composable
 private fun RecordTile(value: String, label: String, modifier: Modifier) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         modifier.unrotFrame(shape).clip(shape).background(Color(0xFF151412))
-            .padding(horizontal = 12.dp, vertical = 12.dp)
-            .clearAndSetSemantics { contentDescription = "$value, $label" },
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(value, style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 22.sp), color = Color(0xFFF5F1E9), maxLines = 1)

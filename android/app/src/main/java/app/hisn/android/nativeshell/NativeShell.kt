@@ -148,11 +148,8 @@ fun NativeShell(state: HisnState, initialTab: Int = 0, tabRequest: Int = 0, init
     val copy = protectionCopy(
         androidx.core.os.ConfigurationCompat.getLocales(configuration)[0] ?: java.util.Locale.ENGLISH
     )
-    val dark = if (app.hisn.android.Edition.islamic) HisnLooks.load(context).let { HisnLooks.current.value.dark } else when (state.themeMode) {
-        "dark" -> true
-        "light" -> false
-        else -> isSystemInDarkTheme()
-    }
+    // Unlure is dark only (owner, 11 Dec): its gold, brass and painted art are made for the dark room.
+    val dark = if (app.hisn.android.Edition.islamic) HisnLooks.load(context).let { HisnLooks.current.value.dark } else true
     val reduceMotion = systemReduceMotion(context)
     // Poll only while the screen is visible; a backgrounded shell does no work.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -261,10 +258,12 @@ fun NativeShell(state: HisnState, initialTab: Int = 0, tabRequest: Int = 0, init
     ) {
         HisnTheme(darkTheme = dark, dynamicColor = state.systemColors.on) {
             SystemBars(dark)
-            // "Focus now", from Today's button or the launcher shortcut: only over Today itself,
-            // never over another page, and wherever Today's list is scrolled.
-            if (unrotEdition && FocusRequest.open.value && selectedTab == 0 && detail == null) {
-                UnrotFocusSheet(state) { FocusRequest.open.value = false }
+            // Protect and Forest also launch Focus. Dismissing returns to the origin.
+            if (unrotEdition && FocusRequest.open.value && detail == null) {
+                UnrotFocusSheet(state, onHome = {
+                    FocusRequest.open.value = false
+                    selectedTab = 0
+                }) { FocusRequest.open.value = false }
             }
             BoxWithConstraints(
                 modifier = Modifier

@@ -18,6 +18,8 @@ import java.util.Map;
 public final class SignedManifest {
     public static final String DOMAINS = "domains_core.txt";
     public static final String TERMS = "terms.json";
+    /** Adult-purpose apps found after a release (AdultApps), one package per line. Optional. */
+    public static final String ADULT_APPS = "adult_apps.txt";
     public static final int MAX_MANIFEST_BYTES = 64 * 1024;
     public static final int MIN_DOMAINS = 1_000;
     public static final int MAX_DOMAINS = 250_000;
@@ -98,7 +100,7 @@ public final class SignedManifest {
             if (!(entry.getValue() instanceof Map)) throw new Invalid("artifact");
             Map<?, ?> meta = (Map<?, ?>) entry.getValue();
             // Only the artifacts this client can use are allowed; unknown files are not fetched.
-            if (!DOMAINS.equals(name) && !TERMS.equals(name)) continue;
+            if (!DOMAINS.equals(name) && !TERMS.equals(name) && !ADULT_APPS.equals(name)) continue;
             Object sha = meta.get("sha256");
             Object bytes = meta.get("bytes");
             if (!(sha instanceof String) || !((String) sha).matches("[0-9a-f]{64}")) {
@@ -117,6 +119,7 @@ public final class SignedManifest {
 
     public Artifact domains() { return artifacts.get(DOMAINS); }
     public Artifact terms() { return artifacts.get(TERMS); }
+    public Artifact adultApps() { return artifacts.get(ADULT_APPS); }
     public byte[] exactBytes() { return exactBytes.clone(); }
 
     private static int integer(Map<String, Object> root, String key, int min, int max) {

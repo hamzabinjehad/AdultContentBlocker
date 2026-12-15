@@ -1,0 +1,10 @@
+# Adult-purpose Android apps found after a release. Published with every signed
+# list as adult_apps.txt; Unlure closes these while adult blocking is on, on top
+# of the built-in list in android/core/.../AdultApps.java.
+#
+# One package id per line; '#' starts a note. Add only apps whose purpose is
+# adult content (record the evidence in docs/ADULT_APPS_RESEARCH.md), never a
+# general player, browser or messenger. Core phone apps are refused by the app
+# whatever this file says (AdultApps.NEVER).
+
+com.vibecast.vistata          # Lplayer-VistaWave, owner report 2026-12-12

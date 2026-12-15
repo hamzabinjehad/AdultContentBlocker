@@ -76,7 +76,8 @@ internal object CheckIns {
     }
 }
 
-private val moodFaces = listOf("😞", "😕", "😐", "🙂", "😄")
+/** The five moods as brass faces, never emoji (heavy, low, okay, good, great). */
+internal val moodArt = listOf(R.drawable.unlure_mood_heavy, R.drawable.unlure_mood_low, R.drawable.unlure_mood_okay, R.drawable.unlure_mood_good, R.drawable.unlure_mood_great)
 private val moodNames = intArrayOf(R.string.checkin_mood_0, R.string.checkin_mood_1, R.string.checkin_mood_2, R.string.checkin_mood_3, R.string.checkin_mood_4)
 private val pullNames = intArrayOf(R.string.checkin_pull_bored, R.string.checkin_pull_tired, R.string.checkin_pull_stress, R.string.checkin_pull_alone, R.string.checkin_pull_none)
 
@@ -176,7 +177,7 @@ internal fun CheckInDialog(onDismiss: () -> Unit) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        moodFaces.forEachIndexed { i, face ->
+                        moodArt.forEachIndexed { i, face ->
                             val label = stringResource(moodNames[i])
                             Column(
                                 Modifier.selectable(selected = mood == i, role = Role.RadioButton, onClick = { mood = i }),
@@ -187,7 +188,7 @@ internal fun CheckInDialog(onDismiss: () -> Unit) {
                                         .background(if (mood == i) Color(0x33E7C684) else Color.White.copy(alpha = .06f), CircleShape)
                                         .border(1.dp, if (mood == i) Color(0xFFE7C684) else Color.Transparent, CircleShape),
                                     contentAlignment = Alignment.Center
-                                ) { Text(face, fontSize = 22.sp) }
+                                ) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(face), null, Modifier.size(34.dp)) }
                                 Text(label, style = MaterialTheme.typography.labelSmall,
                                     color = if (mood == i) Color(0xFFE7C684) else MaterialTheme.colorScheme.onSurfaceVariant)
                             }

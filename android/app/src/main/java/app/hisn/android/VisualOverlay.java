@@ -95,7 +95,7 @@ final class VisualOverlay implements AutoCloseable {
         this.allow = allow;
         show(null, R.string.protected_overlay_title, R.string.protected_overlay_body,
                 R.string.protected_overlay_hint);
-        if (safeButton != null) safeButton.setVisibility(View.VISIBLE);
+        if (safeButton != null) safeButton.setVisibility(allow == null ? View.GONE : View.VISIBLE);
     }
 
     private void show(Bitmap colors, int title, int body, int hint) {

@@ -35,7 +35,47 @@ import java.util.Locale
 import java.util.TimeZone
 
 /** Arabic or English copy, side by side so neither can drift from the other. */
-internal fun ia(en: String, ar: String): String = if (isArabicUi()) hisnWords(ar) else en
+internal fun ia(en: String, ar: String): String = when {
+    isArabicUi() -> hisnWords(ar)
+    isGermanUi() -> GermanShell[en] ?: en
+    else -> en
+}
+
+/** English or German copy for Unlure; every other language keeps the English. */
+internal fun lang(en: String, de: String): String = if (isGermanUi()) de else en
+
+/**
+ * A word set inside a sentence: English lowers it ("oak tree"), German keeps its capital,
+ * because German nouns ("Eiche", "Setzling") are always written with one.
+ */
+internal fun String.lowerInSentence(locale: Locale): String = if (isGermanUi()) this else lowercase(locale)
+
+/** Time left before midnight for the streak fire: "3 h 20 m" in English, "3 Std. 20 Min." in German. */
+internal fun streakLeftWords(totalMinutes: Int, minutes: Boolean): String {
+    if (!isGermanUi()) return app.hisn.core.StreakNight.left(totalMinutes, minutes)
+    val all = maxOf(0, totalMinutes); val h = all / 60; val m = all % 60
+    return when {
+        h == 0 -> "${maxOf(1, m)} Min."
+        !minutes || m == 0 -> "$h Std."
+        else -> "$h Std. $m Min."
+    }
+}
+
+/** As [lowerInSentence], for the first letter only ("Sapling at 11" → "sapling at 11"). */
+internal fun String.lowerFirstInSentence(locale: Locale): String =
+    if (isGermanUi()) this else replaceFirstChar { it.lowercase(locale) }
+
+/**
+ * A date pattern as German writes it: a dot after the day ("d. MMM", "EEE, d. MMM").
+ * Other languages get the pattern unchanged.
+ */
+internal fun datePattern(pattern: String): String {
+    if (!isGermanUi()) return pattern
+    return pattern
+        .replace(Regex("^(E{3,4}),? d "), "$1, d. ")
+        .replace(Regex("(?<![dD.])\\bd (M{3,4})"), "d. $1")
+        .replace(Regex("\\bdd (M{3,4})"), "dd. $1")
+}
 
 private const val AR_WORD = "[\\u0621-\\u0652\\u0670]+"
 private val WordRules = listOf(
@@ -75,6 +115,18 @@ internal fun hisnWords(text: String): String {
 
 internal fun isArabicUi(): Boolean = UiLanguage.arabic ?: (Locale.getDefault().language == "ar")
 
+/** German is Unlure's second language; the Islamic edition has no German words, so it never counts there. */
+internal fun isGermanUi(): Boolean =
+    !app.hisn.android.Edition.islamic && (UiLanguage.german ?: (Locale.getDefault().language == "de"))
+
+/** The locale for dates and numbers the app writes itself: the phone's when the app has that language, else English. */
+internal fun shownLocale(system: Locale?): Locale = when {
+    system == null -> Locale.ENGLISH
+    system.language == "ar" -> system
+    system.language == "de" && !app.hisn.android.Edition.islamic -> system
+    else -> Locale.ENGLISH
+}
+
 /**
  * The language the screen is drawn in, set by [HisnTheme] from the activity's configuration.
  * Locale.getDefault() is not enough: when the protection service starts the process before any
@@ -82,6 +134,7 @@ internal fun isArabicUi(): Boolean = UiLanguage.arabic ?: (Locale.getDefault().l
  */
 internal object UiLanguage {
     @Volatile var arabic: Boolean? = null
+    @Volatile var german: Boolean? = null
 }
 
 /**

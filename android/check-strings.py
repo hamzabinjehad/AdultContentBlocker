@@ -49,6 +49,45 @@ def value_problems(where, text):
     return problems
 
 
+def german(problems):
+    """German is Unlure's second language: app/src/generalDe/res/values-de mirrors every strings
+    file of src/main/res/values except Hisn's habit words, key for key."""
+    count = 0
+    german_res = ROOT / "app/src/generalDe/res/values-de"
+    for source in sorted((RES / "values").glob("strings*.xml")):
+        if source.name == "strings_hisn_habit.xml":
+            continue
+        twin = german_res / source.name
+        if not twin.exists():
+            problems.append(f"values-de/{source.name}: missing")
+            continue
+        en_strings, en_plurals = load(source)
+        de_strings, de_plurals = load(twin)
+        fixed = {e.get("name") for e in ET.parse(source).getroot() if e.get("translatable") == "false"}
+        for kind, en, de in (("string", en_strings, de_strings), ("plurals", en_plurals, de_plurals)):
+            for name in sorted(set(en) - set(de) - fixed):
+                problems.append(f"{kind} {name}: missing from values-de/{source.name}")
+            for name in sorted(set(de) - set(en)):
+                problems.append(f"{kind} {name}: only in values-de/{source.name}")
+        for name in sorted(set(en_strings) & set(de_strings)):
+            if placeholders(en_strings[name]) != placeholders(de_strings[name]):
+                problems.append(f"string {name}: German placeholders differ from English")
+            problems.extend(value_problems(f"values-de/{name}", de_strings[name]))
+            if re.search(r"\bHisn\b", de_strings[name]):
+                problems.append(f"string {name}: the German file is Unlure's own and names Unlure")
+            count += 1
+        for name in sorted(set(en_plurals) & set(de_plurals)):
+            if set(de_plurals[name]) != {"one", "other"}:
+                problems.append(f"plurals {name} (de): quantities {sorted(de_plurals[name])}")
+            expected = placeholders(en_plurals[name].get("other", ""))
+            for quantity, text in de_plurals[name].items():
+                problems.extend(value_problems(f"values-de/{name}/{quantity}", text))
+                if not set(placeholders(text)) <= set(expected):
+                    problems.append(f"plurals {name} (de/{quantity}): unknown placeholder")
+                count += 1
+    return count
+
+
 def main():
     en_strings, en_plurals = load(RES / "values/strings.xml")
     ar_strings, ar_plurals = load(RES / "values-ar/strings.xml")
@@ -103,11 +142,13 @@ def main():
         if name not in (en_strings if kind == "string" else en_plurals):
             problems.append(f"{source.relative_to(ROOT)}: R.{kind}.{name} does not exist")
 
+    german_count = german(problems)
+
     if problems:
         print("\n".join(problems), file=sys.stderr)
         raise SystemExit(f"String parity check failed ({len(problems)} problems)")
     print(f"String parity passed ({len(en_strings)} strings, {len(en_plurals)} plurals, "
-          f"{len(referenced)} source references, English and Arabic)")
+          f"{len(referenced)} source references, English and Arabic; {german_count} German values)")
 
 
 if __name__ == "__main__":

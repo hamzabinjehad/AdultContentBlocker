@@ -68,12 +68,12 @@ object Usage {
 
     /** "under a minute", "12 min", "1 h 5 min" — a limit row should never read as a bare zero. */
     fun formatDuration(milliseconds: Long): String {
-        if (milliseconds < 60_000L) return if (milliseconds <= 0L) "0 min" else "under a minute"
+        if (milliseconds < 60_000L) return if (milliseconds <= 0L) lang("0 min", "0 Min.") else lang("under a minute", "unter einer Minute")
         val minutes = milliseconds / 60_000L
-        if (minutes < 60L) return "$minutes min"
+        if (minutes < 60L) return lang("$minutes min", "$minutes Min.")
         val hours = minutes / 60L
         val rest = minutes % 60L
-        return if (rest == 0L) "$hours h" else "$hours h $rest min"
+        return if (rest == 0L) lang("$hours h", "$hours Std.") else lang("$hours h $rest min", "$hours Std. $rest Min.")
     }
 
     fun openSettings(context: Context) {

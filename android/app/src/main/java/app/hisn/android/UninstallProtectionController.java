@@ -359,7 +359,7 @@ final class UninstallProtectionController {
     static String releaseManagedMode(Context context) {
         Status status = read(context);
         if (!status.deviceOwner) return "not-managed";
-        if (!status.mayRelease()) return "locked";
+        if (!status.mayRelease() || MacLockStore.paired(context)) return "locked";
         if (status.error != null) return status.error;
         DevicePolicyManager manager = context.getSystemService(DevicePolicyManager.class);
         UserManager users = context.getSystemService(UserManager.class);

@@ -26,12 +26,48 @@ public final class AdultPolicyAssets {
 
     public static AdultTextPolicy policy() { return policy; }
 
+    /** The meaning judge beside the word policy; null until read, and null for good when the
+     * bundled file is missing or damaged. The word policy then decides alone, as before. */
+    private static volatile app.hisn.core.IntentModel intent;
+    private static volatile boolean intentTried;
+    static final String INTENT_ASSET = "intent.bin";
+    static final int INTENT_MAX_BYTES = 64 * 1024 * 1024;
+
+    public static app.hisn.core.IntentModel intent() { return intent; }
+
+    /** Read and verify the bundled model once per process, off the caller's thread. */
+    private static void loadIntent(Context application) {
+        synchronized (AdultPolicyAssets.class) {
+            if (intentTried) return;
+            intentTried = true;
+        }
+        try (InputStream input = application.getAssets().open(INTENT_ASSET)) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream(16 * 1024 * 1024);
+            byte[] buffer = new byte[65536];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                if (bytes.size() + count > INTENT_MAX_BYTES) throw new IOException("Intent model too large");
+                bytes.write(buffer, 0, count);
+            }
+            byte[] raw = bytes.toByteArray();
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(raw);
+            StringBuilder hex = new StringBuilder(64);
+            for (byte value : digest) hex.append(Character.forDigit((value >>> 4) & 15, 16))
+                    .append(Character.forDigit(value & 15, 16));
+            if (!BuildConfig.INTENT_SHA256.contentEquals(hex)) throw new IOException("Intent model digest mismatch");
+            intent = new app.hisn.core.IntentModel(raw);
+        } catch (Exception | OutOfMemoryError unavailable) {
+            intent = null;
+        }
+    }
+
     public static synchronized void ensureLoaded(Context context) {
         if (state != State.IDLE) return;
         state = State.LOADING;
         final int token = ++loadToken;
         Context application = context.getApplicationContext() == null ? context : context.getApplicationContext();
         new Thread(() -> {
+            loadIntent(application);
             // A verified list generation carries terms; prefer the installed copy
             // so the text and DNS layers read the same vocabulary.
             try {
@@ -115,6 +151,10 @@ public final class AdultPolicyAssets {
         Both(HostTermPolicy host, AdultTextPolicy text) { this.host = host; this.text = text; }
     }
 
+    /** Seed languages the on-device text policy reads; Arabizi is "ar-latn". */
+    static final java.util.Set<String> TERM_LANGUAGES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(
+            java.util.Arrays.asList("en", "ar", "ar-latn", "de", "es", "fr", "it", "pt")));
+
     private static AdultTextPolicy textPolicy(JSONObject data) throws Exception {
         JSONArray terms = data.getJSONArray("terms");
         JSONArray negatives = data.getJSONArray("negatives");
@@ -126,7 +166,10 @@ public final class AdultPolicyAssets {
             String language = term.getString("l");
             // Franco-Arabic (Arabizi) is tagged so the policy applies its reviewed context rules.
             boolean arabizi = "ar-latn".equals(language);
-            if ("en".equals(language) || "ar".equals(language) || arabizi)
+            // Every language the browser extension reads (extension/lib/language.js). German is
+            // Unlure's second language; before 9 Dec 2026 its terms were dropped here, so "titten"
+            // or "sexfilme" typed on a German phone passed every text check.
+            if (TERM_LANGUAGES.contains(language))
                 rules.add(new AdultTextPolicy.Rule(term.getString("t"), weight(term, false), arabizi));
         }
         for (int i = 0; i < negatives.length(); i++) {
@@ -165,6 +208,9 @@ public final class AdultPolicyAssets {
         List<String> never = strings(data.getJSONArray("never_keyword"), 5000);
         JSONArray exempt = data.optJSONArray("keyword_exempt_hosts");
         List<String> exemptHosts = exempt == null ? new ArrayList<>() : strings(exempt, 200);
+        // Reviewed local additions, not extra signed-seed entries (as with the text policy below).
+        exemptHosts = new ArrayList<>(exemptHosts);
+        exemptHosts.addAll(HostTermPolicy.reviewedExemptHosts());
         try {
             return new HostTermPolicy(tokens, substrings, never, exemptHosts);
         } catch (IllegalArgumentException invalid) {

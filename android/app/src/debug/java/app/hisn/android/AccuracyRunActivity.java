@@ -52,7 +52,8 @@ public final class AccuracyRunActivity extends Activity {
         setContentView(status);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         try {
-            if (!"app.hisn.android.visualcheck".equals(getPackageName()))
+            // Either edition's isolated copy (app.hisn.android.visualcheck, app.unlureAddiction.android.visualcheck).
+            if (!getPackageName().endsWith(".visualcheck"))
                 throw new IllegalStateException("Isolated benchmark package required");
             directory = new File(getFilesDir(), "visual_accuracy");
             JSONObject manifest = new JSONObject(new String(
@@ -117,13 +118,15 @@ public final class AccuracyRunActivity extends Activity {
         if (copy == null) throw new IllegalArgumentException("Image decode failed");
         if (!image.delete()) image.deleteOnExit();
         if (index % 10 == 0) status.setText("Accuracy run\n\n" + (index + 1) + " / " + cases.length());
-        Bitmap screen = null, crop = null, faces = null;
+        Bitmap screen = null, crop = null, faces = null, tiled = null;
         try {
             screen = VisualGuard.scaleFrame(copy, VisualGuard.FRAME_EDGE);
             crop = VisualGuard.adultPictureFrame(copy);
+            tiled = VisualGuard.tileFrame(copy);
             if (PersonBlur.on(people)) faces = VisualGuard.scaleFrame(copy, VisualGuard.PERSON_FRAME_EDGE);
-            inspect(id, screen, crop, faces);
+            inspect(id, screen, crop, tiled, faces);
         } finally {
+            if (tiled != null && tiled != copy) tiled.recycle();
             if (faces != null && faces != copy && faces != screen && faces != crop) faces.recycle();
             if (crop != null && crop != copy && crop != screen) crop.recycle();
             if (screen != null && screen != copy) screen.recycle();
@@ -131,7 +134,7 @@ public final class AccuracyRunActivity extends Activity {
         }
     }
 
-    private void inspect(String id, Bitmap screen, Bitmap crop, Bitmap faces) {
+    private void inspect(String id, Bitmap screen, Bitmap crop, Bitmap tiled, Bitmap faces) {
         long frameStart = SystemClock.elapsedRealtimeNanos();
         boolean cropped = crop != null;
         java.util.function.Consumer<VisualResult> judged = verdict -> {
@@ -140,6 +143,7 @@ public final class AccuracyRunActivity extends Activity {
                 results.put(new JSONObject().put("id", id).put("actual", verdict.verdict)
                         .put("strong", verdict.strong).put("person", verdict.personBlur)
                         .put("cropped", cropped).put("roundtrip_ms", Math.round(elapsed * 10) / 10.0)
+                        .put("scores", TfliteClassifier.lastScores)
                         .put("faces", verdict.detail == null ? JSONObject.NULL : new JSONArray(verdict.detail)));
                 index++;
                 if (index % 25 == 0) { report.put("results", results); save(); }
@@ -150,8 +154,8 @@ public final class AccuracyRunActivity extends Activity {
         };
         Bitmap primary = cropped ? crop : screen;
         Bitmap context = cropped ? screen : null;
-        if (faces == null) ((TfliteClassifier) classifier).inspect(primary, context, judged);
-        else ((HybridRuntime) classifier).inspect(primary, context, faces, judged);
+        if (faces == null) ((TfliteClassifier) classifier).inspect(primary, context, tiled, judged);
+        else ((HybridRuntime) classifier).inspect(primary, context, tiled, faces, judged);
     }
 
     private void finishReport(String state, String error) {

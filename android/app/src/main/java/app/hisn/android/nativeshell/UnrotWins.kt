@@ -302,6 +302,7 @@ internal object Wins {
     /** "3 h 10", "45 m": short enough for a big number. */
     fun short(ms: Long): String {
         val minutes = (ms.coerceAtLeast(0L) / 60_000L)
+        if (isGermanUi()) return if (minutes < 60) "$minutes Min." else "${minutes / 60}:${"%02d".format(minutes % 60)} Std."
         return if (minutes < 60) "$minutes m" else "${minutes / 60} h ${"%02d".format(minutes % 60)}"
     }
 
@@ -427,7 +428,7 @@ private fun BeforeLine(summary: WinsSummary) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val progress = grow(1f, 200)
     val locale = appLocale()
-    val startLabel = summary.start.format(DateTimeFormatter.ofPattern("d MMM", locale))
+    val startLabel = summary.start.format(DateTimeFormatter.ofPattern(datePattern("d MMM"), locale))
     val description = stringResource(R.string.wins_line_description, Wins.short(summary.base.feedMs), Wins.short(summary.nowFeedMs))
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -483,14 +484,14 @@ internal fun UnrotGivenBackCard(summary: WinsSummary, onShare: () -> Unit) {
         hours < 24 -> 24; hours < 48 -> 48; hours < 168 -> 168
         else -> ((hours / 168) + 1) * 168
     }
-    val since = summary.start.format(DateTimeFormatter.ofPattern("d MMM", appLocale()))
+    val since = summary.start.format(DateTimeFormatter.ofPattern(datePattern("d MMM"), appLocale()))
     WinsCard(color = card, index = 2) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Caps(stringResource(R.string.wins_given_since, since), sub)
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${countUp(hours.toLong())} h", style = MaterialTheme.typography.headlineLarge.storySerif())
-                    Text(" $minutes m", style = MaterialTheme.typography.titleMedium, color = sub,
+                    Text("${countUp(hours.toLong())} ${lang("h", "Std.")}", style = MaterialTheme.typography.headlineLarge.storySerif())
+                    Text(" $minutes ${lang("m", "Min.")}", style = MaterialTheme.typography.titleMedium, color = sub,
                         modifier = Modifier.padding(bottom = 4.dp))
                 }
             }
@@ -844,7 +845,7 @@ internal fun UnrotKeptOutCard(state: HisnState, resumes: Int) {
     val week = androidx.compose.runtime.remember(resumes) { app.hisn.android.StepIns.range(context, today.minusDays(6), today) }
     val adult = week[app.hisn.android.StepIns.ADULT] ?: 0
     val sites = week[app.hisn.android.StepIns.SITES] ?: 0
-    val filterOn = state.dns.on
+    val filterOn = state.runtime.sitesActive
     val colors = MaterialTheme.colorScheme
     WinsCard(index = 2) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -855,7 +856,7 @@ internal fun UnrotKeptOutCard(state: HisnState, resumes: Int) {
         }
         Spacer(Modifier.height(10.dp))
         if (!filterOn) {
-            Text(stringResource(R.string.bo_kept_off), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(state.runtime.siteProblem ?: R.string.bo_kept_off), style = MaterialTheme.typography.bodyLarge)
         } else if (adult == 0 && sites == 0) {
             Text(stringResource(R.string.wins_kept_none), style = MaterialTheme.typography.bodyLarge)
         } else {

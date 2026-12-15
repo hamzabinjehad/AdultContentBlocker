@@ -23,9 +23,9 @@ public final class ManagedRestrictionsTest {
         Set<ManagedRestrictions.Restriction> strictAll =
                 EnumSet.allOf(ManagedRestrictions.Restriction.class);
         Set<ManagedRestrictions.Restriction> all = ManagedRestrictions.desired(true, true, true, 0, 36);
-        check(all.equals(basicAll), "not all eight basic restrictions desired on a supported Android");
+        check(all.equals(basicAll), "not all nine basic restrictions desired on a supported Android");
         check(ManagedRestrictions.desired(true, true, true, 0, 36, true).equals(strictAll),
-                "not all nine strict restrictions desired on a supported Android");
+                "not all eleven strict restrictions desired on a supported Android");
         check(!all.contains(ManagedRestrictions.Restriction.INSTALL_UNKNOWN_SOURCES),
                 "strict key leaked into the basic set");
 
@@ -56,13 +56,18 @@ public final class ManagedRestrictionsTest {
         check(ManagedRestrictions.desired(true, true, true, 0, 34).equals(basicAll),
                 "Android 14 is missing the default-app restriction");
 
-        // Strict adds only unknown-source installs, from Android 10.
-        check(ManagedRestrictions.desired(true, true, true, 0, 27, true).equals(api27),
+        // Strict adds USB debugging everywhere, and unknown-source installs from Android 10.
+        Set<ManagedRestrictions.Restriction> strict27 = EnumSet.copyOf(api27);
+        strict27.add(ManagedRestrictions.Restriction.DEBUGGING_FEATURES);
+        check(ManagedRestrictions.desired(true, true, true, 0, 27, true).equals(strict27),
                 "strict Android 8 was asked for a key it does not know");
-        check(ManagedRestrictions.desired(true, true, true, 0, 28, true).equals(api28),
+        Set<ManagedRestrictions.Restriction> strict28 = EnumSet.copyOf(api28);
+        strict28.add(ManagedRestrictions.Restriction.DEBUGGING_FEATURES);
+        check(ManagedRestrictions.desired(true, true, true, 0, 28, true).equals(strict28),
                 "strict Android 9 was asked for a key it does not know");
         Set<ManagedRestrictions.Restriction> strict29 = EnumSet.copyOf(api29);
         strict29.add(ManagedRestrictions.Restriction.INSTALL_UNKNOWN_SOURCES);
+        strict29.add(ManagedRestrictions.Restriction.DEBUGGING_FEATURES);
         check(ManagedRestrictions.desired(true, true, true, 0, 29, true).equals(strict29),
                 "strict Android 10 is missing the unknown-source key");
 
@@ -83,7 +88,8 @@ public final class ManagedRestrictionsTest {
         check(ManagedRestrictions.extra(EnumSet.of(ManagedRestrictions.Restriction.SAFE_BOOT), all)
                 .equals(missing), "extra set wrong");
         check(ManagedRestrictions.extra(all, strictAll).equals(EnumSet.of(
-                        ManagedRestrictions.Restriction.INSTALL_UNKNOWN_SOURCES)),
+                        ManagedRestrictions.Restriction.INSTALL_UNKNOWN_SOURCES,
+                        ManagedRestrictions.Restriction.DEBUGGING_FEATURES)),
                 "strict extra set wrong");
 
         // Apply order is stable and release order is its reverse, so Safe Mode
@@ -94,6 +100,7 @@ public final class ManagedRestrictionsTest {
                         ManagedRestrictions.Restriction.APPS_CONTROL,
                         ManagedRestrictions.Restriction.FACTORY_RESET,
                         ManagedRestrictions.Restriction.ADD_USER,
+                        ManagedRestrictions.Restriction.ADD_MANAGED_PROFILE,
                         ManagedRestrictions.Restriction.CONFIG_DATE_TIME,
                         ManagedRestrictions.Restriction.CONFIG_DEFAULT_APPS,
                         ManagedRestrictions.Restriction.CONFIG_VPN,
@@ -105,6 +112,7 @@ public final class ManagedRestrictionsTest {
                         ManagedRestrictions.Restriction.CONFIG_VPN,
                         ManagedRestrictions.Restriction.CONFIG_DEFAULT_APPS,
                         ManagedRestrictions.Restriction.CONFIG_DATE_TIME,
+                        ManagedRestrictions.Restriction.ADD_MANAGED_PROFILE,
                         ManagedRestrictions.Restriction.ADD_USER,
                         ManagedRestrictions.Restriction.FACTORY_RESET,
                         ManagedRestrictions.Restriction.APPS_CONTROL,
@@ -123,11 +131,13 @@ public final class ManagedRestrictionsTest {
                         ManagedRestrictions.Restriction.APPS_CONTROL,
                         ManagedRestrictions.Restriction.FACTORY_RESET,
                         ManagedRestrictions.Restriction.ADD_USER,
+                        ManagedRestrictions.Restriction.ADD_MANAGED_PROFILE,
                         ManagedRestrictions.Restriction.CONFIG_DATE_TIME,
                         ManagedRestrictions.Restriction.CONFIG_DEFAULT_APPS,
                         ManagedRestrictions.Restriction.INSTALL_UNKNOWN_SOURCES,
                         ManagedRestrictions.Restriction.CONFIG_VPN,
-                        ManagedRestrictions.Restriction.CONFIG_PRIVATE_DNS}),
+                        ManagedRestrictions.Restriction.CONFIG_PRIVATE_DNS,
+                        ManagedRestrictions.Restriction.DEBUGGING_FEATURES}),
                 "strict apply order changed");
 
         // The uninstall state must not read PROTECTED over a restriction that
@@ -162,8 +172,14 @@ public final class ManagedRestrictionsTest {
         check(ManagedRestrictions.Restriction.INSTALL_UNKNOWN_SOURCES.strictOnly, "unknown-source not strict");
         check(ManagedRestrictions.Restriction.CONFIG_PRIVATE_DNS.minSdk == 29, "private-DNS API gate");
         check(ManagedRestrictions.Restriction.ADD_USER.minSdk == 21, "add-user API gate");
+        check(ManagedRestrictions.Restriction.ADD_MANAGED_PROFILE.key.equals("no_add_managed_profile"),
+                "managed-profile key");
+        check(!ManagedRestrictions.Restriction.ADD_MANAGED_PROFILE.strictOnly, "managed-profile is strict");
+        check(ManagedRestrictions.Restriction.DEBUGGING_FEATURES.key.equals("no_debugging_features"),
+                "debugging key");
+        check(ManagedRestrictions.Restriction.DEBUGGING_FEATURES.strictOnly, "debugging not strict");
 
-        System.out.println("ManagedRestrictions tests passed: opt-in matrix, API-gated eight basic and one strict restriction, "
+        System.out.println("ManagedRestrictions tests passed: opt-in matrix, API-gated nine basic and two strict restrictions, "
                 + "exact readback, apply/release order and combined protection state");
     }
 

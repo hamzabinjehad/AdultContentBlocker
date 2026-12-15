@@ -67,12 +67,13 @@ internal object CpTour {
     val debugStop = mutableStateOf<Int?>(null)
 }
 
+/** A stop: what it lights, its one line, and the words of that line shown in pale gold (as the iPhone tour). */
 private class CpStop(val target: String, val title: Int, val body: Int, val round: Boolean)
 
 private val CpStops = listOf(
-    CpStop("today-plant", R.string.cp_tour_plant_t, R.string.cp_tour_plant_b, round = true),
-    CpStop("today-helpnow", R.string.cp_tour_help_t, R.string.cp_tour_help_b, round = false),
-    CpStop("tab-protect", R.string.cp_tour_protect_t, R.string.cp_tour_protect_b, round = true)
+    CpStop("today-plant", R.string.bp_tour_1, R.string.bp_tour_1_em, round = true),
+    CpStop("today-helpnow", R.string.bp_tour_2, R.string.bp_tour_2_em, round = true),
+    CpStop("tab-protect", R.string.bp_tour_3, R.string.bp_tour_3_em, round = true)
 )
 
 /** The tour over Today. Call it last, over the whole shell (NativeShell), only while Today shows. */
@@ -139,18 +140,18 @@ internal fun UnrotIdeasTour() {
         }
         val heightPx = with(density) { maxHeight.toPx() }
         val below = cy < heightPx * .45f
-        val cardTop = with(density) { if (below) (cy + h / 2f).toDp() + 28.dp else (cy - h / 2f).toDp() - 196.dp }
+        val cardTop = with(density) { if (below) (cy + h / 2f).toDp() + 28.dp else (cy - h / 2f).toDp() - 150.dp }
         CpTourCard(
             step = at + 1, of = live.size, title = stringResource(stop.title), body = stringResource(stop.body),
             nextLabel = nextLabel, showSkip = !last,
             onNext = ::next, onSkip = ::finish,
-            modifier = Modifier.offset(y = cardTop.coerceIn(24.dp, maxHeight - 200.dp)).padding(horizontal = 20.dp)
+            modifier = Modifier.offset(y = cardTop.coerceIn(24.dp, maxHeight - 160.dp)).padding(horizontal = 20.dp)
                 .widthIn(max = 520.dp).fillMaxWidth().align(Alignment.TopCenter)
         )
     }
 }
 
-/** The caption: "1 of 3", a serif title in pale gold, one line, Skip and a small gold Next. */
+/** The caption, as the iPhone's: one serif line with its key words in pale gold, then "1 of 3", Skip and a gold Next. */
 @Composable
 private fun CpTourCard(step: Int, of: Int, title: String, body: String, nextLabel: String, showSkip: Boolean,
     onNext: () -> Unit, onSkip: () -> Unit, modifier: Modifier = Modifier) {
@@ -159,22 +160,29 @@ private fun CpTourCard(step: Int, of: Int, title: String, body: String, nextLabe
         modifier.clip(shape)
             .background(Brush.verticalGradient(listOf(Color(0xFF26231E), Color(0xFF181715))))
             .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .14f), Color.White.copy(alpha = .03f))), shape)
-            .padding(start = 18.dp, end = 12.dp, top = 15.dp, bottom = 10.dp)
+            .padding(start = 18.dp, end = 12.dp, top = 16.dp, bottom = 10.dp)
             .semantics { liveRegion = LiveRegionMode.Polite }
     ) {
-        Text(stringResource(R.string.cp_tour_step, step, of).uppercase(appLocale()),
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Medium),
-            color = S3Gold.copy(alpha = .8f))
-        Text(title, style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 23.sp, fontWeight = FontWeight.Normal),
-            color = S3Gold2, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
-        Text(body, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp), color = S3Ink2,
-            modifier = Modifier.padding(top = 2.dp, end = 6.dp))
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (showSkip) Box(
-                Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onSkip).padding(horizontal = 6.dp),
-                contentAlignment = Alignment.Center
-            ) { Text(stringResource(R.string.cp_tour_skip), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp), color = S3Ink3) }
+        // [title] is the whole line; [body] is the part of it in gold.
+        val at = title.indexOf(body)
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                if (at < 0) append(title) else {
+                    append(title.substring(0, at))
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = S3Gold2)); append(body); pop()
+                    append(title.substring(at + body.length))
+                }
+            },
+            style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Normal),
+            color = S3Ink, modifier = Modifier.padding(end = 6.dp).semantics { heading() }
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.cp_tour_step, step, of), style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp), color = S3Ink3)
             Spacer(Modifier.weight(1f))
+            if (showSkip) Box(
+                Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onSkip).padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center
+            ) { Text(stringResource(R.string.cp_tour_skip), style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = S3Ink2) }
             Box(
                 Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).clip(CircleShape)
                     .background(Brush.verticalGradient(listOf(Color(0xFFF8E8C0), Color(0xFFE4C079), Color(0xFFC59A4F))))

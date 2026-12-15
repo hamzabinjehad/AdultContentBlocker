@@ -1,10 +1,13 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -53,7 +58,7 @@ import kotlinx.coroutines.delay
 /** The round seal on an answer: an empty ring, or gold with a tick once picked. */
 @Composable
 internal fun S3Seal(on: Boolean, modifier: Modifier = Modifier) {
-    val fill by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = .6f, stiffness = 500f), label = "seal")
+    val fill by animateFloatAsState(if (on) 1f else 0f, if (LocalReduceMotion.current) snap() else spring(dampingRatio = .6f, stiffness = 500f), label = "seal")
     Box(modifier.size(24.dp).drawBehind {
         drawCircle(Color(0x3DFFFFFF), style = Stroke(1.5.dp.toPx()), alpha = 1f - fill.coerceIn(0f, 1f))
         if (fill > 0f) drawCircle(Brush.verticalGradient(listOf(Color(0xFFF6DFA6), Color(0xFFD1A85B))), radius = size.minDimension / 2 * fill.coerceAtMost(1.1f))
@@ -65,9 +70,10 @@ internal fun S3Seal(on: Boolean, modifier: Modifier = Modifier) {
 /** One answer as a full-width row: an object on the left when there is one, serif words, the seal. */
 @Composable
 internal fun S3Row(text: String, on: Boolean, art: Int? = null, minHeight: Dp = 56.dp, index: Int = 0, burst: Boolean = false, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().s3PickBurst(on, burst, fromEnd = 26.dp).riseIn(index).heightIn(min = minHeight).s3Lit(16.dp, on)
-            .clickable(role = Role.Checkbox, onClick = onClick).semantics { selected = on }
+        Modifier.fillMaxWidth().s3PickBurst(on, burst, fromEnd = 26.dp).riseIn(index).pressScale(source, .985f).heightIn(min = minHeight).s3Lit(16.dp, on)
+            .clickable(interactionSource = source, indication = ripple(), role = Role.Checkbox, onClick = onClick).semantics { selected = on }
             .padding(start = if (art != null) 10.dp else 18.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -82,15 +88,16 @@ internal fun S3Row(text: String, on: Boolean, art: Int? = null, minHeight: Dp = 
 @Composable
 internal fun S3Chip(text: String, on: Boolean, art: Int? = null, outline: Boolean = false, burst: Boolean = false, onClick: () -> Unit) {
     val shape = CircleShape
+    val source = remember { MutableInteractionSource() }
     Row(
-        Modifier.s3PickBurst(on, burst).heightIn(min = 48.dp).clip(shape)
+        Modifier.s3PickBurst(on, burst).pressScale(source, .975f).heightIn(min = 48.dp).clip(shape)
             .background(if (outline) Color.Transparent else if (on) Color(0x33E7C684) else Color(0xFF1D1D20))
             .drawWithContent {
                 drawContent()
                 val c = if (on) S3Gold.copy(alpha = .9f) else if (outline) S3Gold.copy(alpha = .45f) else S3Edge
                 drawRoundRect(c, cornerRadius = CornerRadius(size.height / 2, size.height / 2), style = Stroke(1.5.dp.toPx()))
             }
-            .clickable(role = Role.Checkbox, onClick = onClick).semantics { selected = on }
+            .clickable(interactionSource = source, indication = ripple(), role = Role.Checkbox, onClick = onClick).semantics { selected = on }
             .padding(start = if (art != null) 9.dp else 18.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -99,10 +106,13 @@ internal fun S3Chip(text: String, on: Boolean, art: Int? = null, outline: Boolea
     }
 }
 
-/** A text field on stone: a small label, large serif words, a gold caret. */
+/** A text field on stone: a small label, large serif words, a gold caret. [autoFocus] opens the keyboard as the page arrives. */
 @Composable
 internal fun S3Field(value: String, onValue: (String) -> Unit, label: String, placeholder: String = "", max: Int = 24, words: Boolean = true,
-                     modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null, onDone: () -> Unit = {}) {
+                     modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null, autoFocus: Boolean = false, onDone: () -> Unit = {}) {
+    val focus = remember { FocusRequester() }
+    // Where we ask for words, the keyboard is already up when the page lands (owner, 10 Dec).
+    if (autoFocus) LaunchedEffect(Unit) { focus.requestFocus() }
     Row(modifier.fillMaxWidth().s3Lit(18.dp).padding(start = 18.dp, end = 10.dp, top = 11.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (label.isNotEmpty()) S3Label(label, color = S3Ink3)
@@ -114,7 +124,7 @@ internal fun S3Field(value: String, onValue: (String) -> Unit, label: String, pl
                 cursorBrush = SolidColor(S3Gold),
                 keyboardOptions = KeyboardOptions(capitalization = if (words) KeyboardCapitalization.Words else KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onDone() }),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label.ifEmpty { placeholder } },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label.ifEmpty { placeholder } },
                 decorationBox = { inner ->
                     Box { if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 23.sp), color = S3Ink3, maxLines = 1); inner() }
                 }
@@ -147,13 +157,12 @@ internal fun S3PauseCard(line: String, live: Boolean, modifier: Modifier = Modif
 
 /** The name goes onto the brass plate of the person's own seed as it is typed. */
 @Composable
-internal fun ColumnScope.S3Name(name: String, onName: (String) -> Unit) {
+internal fun ColumnScope.S3Name(name: String, onName: (String) -> Unit, onDone: () -> Unit = {}) {
     val haptics = rememberHisnHaptics()
     val press = remember { Animatable(1f) }
     LaunchedEffect(name) { if (name.isNotEmpty()) { press.snapTo(1.04f); press.animateTo(1f, tween(160)) } }
-    S3QuestionCount(1)
     S3Title(stringResource(R.string.s3_name_title), stringResource(R.string.s3_name_title_em))
-    S3Field(name, { if (name.isEmpty() && it.isNotEmpty()) haptics.tick(); onName(it) }, stringResource(R.string.name_label), modifier = Modifier.padding(top = 18.dp))
+    S3Field(name, { if (name.isEmpty() && it.isNotEmpty()) haptics.tick(); onName(it) }, "", placeholder = stringResource(R.string.name_label), autoFocus = true, modifier = Modifier.padding(top = 18.dp), onDone = onDone)
     S3Private(stringResource(R.string.s3_name_private), Modifier.padding(top = 12.dp))
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         val jar = minOf(maxHeight * .92f, 240.dp)
@@ -190,15 +199,15 @@ internal fun ColumnScope.S3GoalsStep(goals: Set<String>, onToggle: (String) -> U
     val haptics = rememberHisnHaptics()
     // Tall tiles where the phone is tall (prototype: 148 on a 812 screen), so the page has no dead band.
     val tile = ((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 640) * .22f + 140f).coerceIn(140f, 176f).dp
-    S3QuestionCount(2)
     S3Title(stringResource(R.string.s3_goals_title), stringResource(R.string.s3_goals_title_em))
     Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         S3Goals.chunked(2).forEachIndexed { r, pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEachIndexed { c, (key, art, text) ->
                     val on = key in goals
-                    Box(Modifier.weight(1f).s3PickBurst(on).riseIn(r * 2 + c).height(tile).s3Lit(20.dp, on)
-                        .clickable(role = Role.Checkbox) { haptics.tick(); onToggle(key) }.semantics { selected = on }.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 14.dp)) {
+                    val source = remember(key) { MutableInteractionSource() }
+                    Box(Modifier.weight(1f).s3PickBurst(on).riseIn(r * 2 + c).pressScale(source, .985f).height(tile).s3Lit(20.dp, on)
+                        .clickable(interactionSource = source, indication = ripple(), role = Role.Checkbox) { haptics.tick(); onToggle(key) }.semantics { selected = on }.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 14.dp)) {
                         S3Obj(art, 84.dp)
                         S3Seal(on, Modifier.align(Alignment.TopEnd).padding(top = 2.dp))
                         Text(stringResource(text.first), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
@@ -247,7 +256,6 @@ internal val S3When = listOf(
 @Composable
 internal fun ColumnScope.S3WhenStep(picked: Set<String>, quiet: Pair<Int, Int>, onToggle: (String) -> Unit) {
     val haptics = rememberHisnHaptics()
-    S3QuestionCount(4)
     S3Title(stringResource(R.string.s3_when_title), stringResource(R.string.s3_when_title_em))
     S3AirAbove()
     Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -274,44 +282,53 @@ internal fun s3Clock(minutes: Int): String = String.format(java.util.Locale.ROOT
 internal fun ColumnScope.S3Sleep(name: String, bed: Int, wake: Int, onBed: (Int) -> Unit, onWake: (Int) -> Unit) {
     val haptics = rememberHisnHaptics()
     val len = ((wake - bed) % 1440 + 1440) % 1440
+    // Which time is being set in Android's own clock dial: "bed", "wake" or none.
+    var picking by rememberSaveable { mutableStateOf("") }
     val title = if (name.isBlank()) stringResource(R.string.s3_sleep_title) else stringResource(R.string.s3_sleep_title_name, name.trim())
-    S3QuestionCount(5)
     S3Title(title, stringResource(R.string.s3_sleep_title_em))
     S3AirAbove()
+    // A tap on a time opens Android's own time picker, the clock dial of the Clock app's alarms
+    // (owner, 11 Dec: − / + was slow and dragging harder; the gold ball did not read as "wake up").
     Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf(Triple(R.drawable.unlure_obj_moon, R.string.s3_sleep_bed, true), Triple(R.drawable.unlure_obj_sun, R.string.s3_sleep_wake, false)).forEach { (art, label, isBed) ->
-            val value = if (isBed) bed else wake
-            val set = { d: Int -> haptics.tick(); val v = ((value + d) % 1440 + 1440) % 1440; if (isBed) onBed(v) else onWake(v) }
-            val spoken = stringResource(label) + " " + s3Clock(value)
-            Column(Modifier.weight(1f).s3Lit(20.dp).padding(horizontal = 10.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        listOf(Triple(R.drawable.unlure_obj_moon, R.string.s3_sleep_bed, "bed"), Triple(R.drawable.unlure_obj_alarm, R.string.s3_sleep_wake, "wake")).forEach { (art, label, key) ->
+            val value = if (key == "bed") bed else wake
+            val change = stringResource(R.string.s3_sleep_change)
+            Column(Modifier.weight(1f).s3Lit(20.dp).clickable(role = Role.Button, onClickLabel = change) { haptics.tick(); picking = key }
+                .padding(horizontal = 10.dp, vertical = 14.dp).semantics(mergeDescendants = true) {},
+                horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Image(painterResource(art), contentDescription = null, modifier = Modifier.size(30.dp))
                     S3Label(stringResource(label), color = S3Ink2)
                 }
                 Text(s3Clock(value), style = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 40.sp, fontWeight = FontWeight.Light), color = S3Ink,
-                    modifier = Modifier.padding(top = 6.dp).semantics { contentDescription = spoken })
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    S3Step("−", stringResource(R.string.s3_earlier)) { set(-15) }
-                    S3Step("+", stringResource(R.string.s3_later)) { set(15) }
-                }
+                    modifier = Modifier.padding(top = 6.dp))
+                Text(change, style = MaterialTheme.typography.labelMedium, color = S3Gold2, modifier = Modifier.padding(top = 2.dp))
             }
         }
     }
-    // noon to noon, so the night is one unbroken band in the middle
+    if (picking.isNotEmpty()) S3TimeDialog(if (picking == "bed") bed else wake, onDismiss = { picking = "" }) { v ->
+        haptics.confirm(); if (picking == "bed") onBed(v) else onWake(v); picking = ""
+    }
+    // Noon to noon, so the night is one unbroken band in the middle, the moon and the clock at its ends.
     val x = { m: Int -> (((m - 720) % 1440 + 1440) % 1440) / 1440f }
     val left by animateFloatAsState(x(bed), tween(300), label = "band left")
     val width by animateFloatAsState(len / 1440f, tween(300), label = "band width")
     Row(Modifier.fillMaxWidth().padding(top = 20.dp, start = 2.dp, end = 2.dp).clearAndSetSemantics {}, horizontalArrangement = Arrangement.SpaceBetween) {
         listOf("12", "18", "00", "06", "12").forEach { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = S3Ink3) }
     }
-    Canvas(Modifier.fillMaxWidth().padding(top = 7.dp).height(12.dp)) {
-        val r = CornerRadius(size.height / 2, size.height / 2)
-        drawRoundRect(Color(0xFF1F1F24), cornerRadius = r)
-        val l = size.width * left; val w = (size.width * width).coerceAtMost(size.width - l)
-        drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF2B3A6B), Color(0xFF4B4A80), Color(0xFF6D5A8A), S3Gold), startX = l, endX = l + w), Offset(l, 0f), Size(w, size.height), r)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp).height(30.dp).clearAndSetSemantics {}) {
+        val w = maxWidth
+        Canvas(Modifier.fillMaxWidth().height(12.dp).align(Alignment.Center)) {
+            val r = CornerRadius(size.height / 2, size.height / 2)
+            drawRoundRect(Color(0xFF1F1F24), cornerRadius = r)
+            val l = size.width * left; val bw = (size.width * width).coerceAtMost(size.width - l)
+            drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF2B3A6B), Color(0xFF4B4A80), Color(0xFF6D5A8A), S3Gold), startX = l, endX = l + bw), Offset(l, 0f), Size(bw, size.height), r)
+        }
+        Image(painterResource(R.drawable.unlure_obj_moon), null, Modifier.size(26.dp).align(Alignment.CenterStart).offset(x = w * left - 13.dp))
+        Image(painterResource(R.drawable.unlure_obj_alarm), null, Modifier.size(26.dp).align(Alignment.CenterStart).offset(x = (w * (left + width)).coerceAtMost(w - 13.dp) - 13.dp))
     }
     Text(if (len % 60 == 0) stringResource(R.string.s3_sleep_len_h, len / 60) else stringResource(R.string.s3_sleep_len, len / 60, len % 60),
-        style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 19.sp, fontWeight = FontWeight.Normal), color = S3Gold2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+        style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 19.sp, fontWeight = FontWeight.Normal), color = S3Gold2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
     S3Changes(listOf(
         stringResource(R.string.s3_sleep_ch_quiet, s3Clock(bed - 30)),
         stringResource(R.string.s3_sleep_ch_day, s3Clock(wake))
@@ -319,13 +336,26 @@ internal fun ColumnScope.S3Sleep(name: String, bed: Int, wake: Int, onBed: (Int)
     S3AirBelow()
 }
 
-/** A round − or + button, 44 dp so it is easy to hit. */
+/** Android's own time picker (the Clock app's dial), in the setup's dark and gold. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-internal fun S3Step(sign: String, spoken: String, onClick: () -> Unit) {
-    Box(Modifier.size(width = 54.dp, height = 44.dp).clip(CircleShape).background(Color(0xFF26262A)).clickable(role = Role.Button, onClickLabel = spoken, onClick = onClick)
-        .semantics { contentDescription = spoken }, contentAlignment = Alignment.Center) {
-        Text(sign, style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp), color = S3Gold2, modifier = Modifier.clearAndSetSemantics {})
-    }
+private fun S3TimeDialog(minutes: Int, onDismiss: () -> Unit, onSet: (Int) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val state = androidx.compose.material3.rememberTimePickerState(minutes / 60, minutes % 60, android.text.format.DateFormat.is24HourFormat(context))
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF1A1814),
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onSet(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.s3_sleep_set), color = S3Gold2) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel), color = S3Ink2) } },
+        text = {
+            androidx.compose.material3.TimePicker(state, colors = androidx.compose.material3.TimePickerDefaults.colors(
+                clockDialColor = Color(0xFF26231E), selectorColor = S3Gold, clockDialSelectedContentColor = Color(0xFF1C1404),
+                clockDialUnselectedContentColor = S3Ink, timeSelectorSelectedContainerColor = S3Gold.copy(alpha = .25f),
+                timeSelectorUnselectedContainerColor = Color(0xFF26231E), timeSelectorSelectedContentColor = S3Gold2,
+                timeSelectorUnselectedContentColor = S3Ink, periodSelectorSelectedContainerColor = S3Gold.copy(alpha = .25f),
+                periodSelectorSelectedContentColor = S3Gold2, periodSelectorUnselectedContentColor = S3Ink2))
+        }
+    )
 }
 
 // ───────────────────────────── How it leaves you ─────────────────────────────
@@ -343,7 +373,7 @@ internal fun ColumnScope.S3FeelStep(feel: Set<String>, own: String, onToggle: (S
     var open by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
     val locale = appLocale()
-    S3QuestionCount(6)
+    S3QuestionCount(5)
     S3Title(stringResource(R.string.s3_feel_title), stringResource(R.string.s3_feel_title_em))
     val cells = S3Feel.map { (key, art) -> S3Cell(stringResource(UnrotAnswers.feelTitle(key)), key in feel, art) { haptics.tick(); onToggle(key) } } +
         (if (own.isNotBlank()) S3Cell(own, true, R.drawable.unlure_obj_pencil) { haptics.tick(); onOwn("") }
@@ -358,7 +388,7 @@ internal fun ColumnScope.S3FeelStep(feel: Set<String>, own: String, onToggle: (S
     }
     if (open && own.isBlank()) {
         val add = { val v = draft.trim(); if (v.isNotEmpty()) { onOwn(v.lowercase(locale)); draft = ""; open = false; haptics.tick() } }
-        S3Field(draft, { draft = it }, "", stringResource(R.string.s3_feel_own_hint), max = 40, words = false, modifier = Modifier.padding(top = 12.dp), onDone = add,
+        S3Field(draft, { draft = it }, "", stringResource(R.string.s3_feel_own_hint), max = 40, words = false, modifier = Modifier.padding(top = 12.dp), autoFocus = true, onDone = add,
             trailing = { S3Chip(stringResource(R.string.s3_add), true) { add() } })
     }
     Spacer(Modifier.weight(1f).heightIn(min = 20.dp))
@@ -375,25 +405,27 @@ internal class S3Cell(val text: String, val on: Boolean, val art: Int?, val outl
 @Composable
 internal fun S3GridChip(cell: S3Cell, modifier: Modifier = Modifier) {
     val on = cell.on
+    val source = remember { MutableInteractionSource() }
     Row(
-        modifier.s3PickBurst(on, !cell.outline).height(58.dp).clip(CircleShape)
+        modifier.s3PickBurst(on, !cell.outline).pressScale(source, .975f).height(58.dp).clip(CircleShape)
             .background(if (cell.outline) Color.Transparent else if (on) Color(0x33E7C684) else Color(0xFF1D1D20))
             .drawWithContent {
                 drawContent()
                 val c = if (on) S3Gold.copy(alpha = .9f) else if (cell.outline) S3Gold.copy(alpha = .45f) else S3Edge
                 drawRoundRect(c, cornerRadius = CornerRadius(size.height / 2, size.height / 2), style = Stroke(1.5.dp.toPx()))
             }
-            .clickable(role = Role.Checkbox, onClick = cell.onClick).semantics { selected = on }
-            .padding(start = if (cell.art != null) 9.dp else 18.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
+            .clickable(interactionSource = source, indication = ripple(), role = Role.Checkbox, onClick = cell.onClick).semantics { selected = on }
+            .padding(start = if (cell.art != null) 8.dp else 18.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (cell.art != null) Image(painterResource(cell.art), contentDescription = null, modifier = Modifier.size(38.dp))
+        if (cell.art != null) Image(painterResource(cell.art), contentDescription = null, modifier = Modifier.size(36.dp))
         else Text("+", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = S3Gold2, modifier = Modifier.clearAndSetSemantics {})
         androidx.compose.foundation.text.BasicText(
             cell.text.removePrefix("+ ").removePrefix("＋ "),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.5.sp, color = if (on || cell.outline) S3Gold2 else S3Ink),
-            maxLines = 1, softWrap = false,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 16.5.sp, stepSize = .5.sp),
+            // One line where it fits, a little smaller where it nearly does, two short lines on a narrow phone.
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.5.sp, lineHeight = 18.sp, color = if (on || cell.outline) S3Gold2 else S3Ink),
+            maxLines = 2, softWrap = true,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 16.5.sp, stepSize = .5.sp),
             modifier = Modifier.weight(1f)
         )
     }

@@ -226,7 +226,7 @@ private fun StayOffer(state: HisnState, onBack: () -> Unit, onStart: () -> Unit)
     val name = appName()
     val locale = appLocale()
     val remaining = state.lockRemainingMillis
-    val ends = remember(remaining) { LocalDateTime.now().plusSeconds(remaining.coerceAtLeast(0L) / 1000L).format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", locale)) }
+    val ends = remember(remaining) { LocalDateTime.now().plusSeconds(remaining.coerceAtLeast(0L) / 1000L).format(DateTimeFormatter.ofPattern(datePattern("EEE d MMM, HH:mm"), locale)) }
     StayFrame(onBack, corner = null, bottom = {
         when {
             Stay.onPhone -> {
@@ -442,7 +442,7 @@ private fun StayDone(state: HisnState, onBack: () -> Unit, onOpen: (String) -> U
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Stay.ensureGuards(context) }; ensured = true; state.refreshAll() }
     val held = remember(state.lockRemainingMillis, state.uninstallSummary, ensured) { Stay.held(context) }
     val running = held.remainingMillis > 0L
-    val ends = remember(held.remainingMillis) { LocalDateTime.now().plusSeconds(held.remainingMillis.coerceAtLeast(0L) / 1000L).format(DateTimeFormatter.ofPattern("EEE d MMM", locale)) }
+    val ends = remember(held.remainingMillis) { LocalDateTime.now().plusSeconds(held.remainingMillis.coerceAtLeast(0L) / 1000L).format(DateTimeFormatter.ofPattern(datePattern("EEE d MMM"), locale)) }
     StayFrame(onBack, corner = null, bottom = {
         if (running) GoldButton(stringResource(R.string.stay_done_signin)) { haptics.confirm(); Stay.openAccounts(context) }
         else {

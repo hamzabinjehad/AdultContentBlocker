@@ -1,8 +1,16 @@
 package app.hisn.android
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import app.hisn.android.nativeshell.Wins
 import app.hisn.android.nativeshell.whyLabel
 import app.hisn.android.nativeshell.UnrotStoneButton
+import app.hisn.android.nativeshell.UnrotLines
+import app.hisn.android.nativeshell.MomentBookLine
 import app.hisn.android.nativeshell.UnrotGoldButton
 import app.hisn.android.nativeshell.ShieldInRing
 import app.hisn.android.nativeshell.arabicDigitsContext
@@ -90,6 +98,8 @@ class BlockActivity : ComponentActivity() {
 
     private enum class Reason { FEED, WHOLE_FEED, LIMIT, QUIET, FOCUS, APP, PAGE_WORD, PAGE_VISUAL }
 
+    private var preview = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -112,7 +122,9 @@ class BlockActivity : ComponentActivity() {
             }
             return
         }
-        if (savedInstanceState == null) { ShieldMoments.mark(this); StepIns.record(this, StepIns.CLOSED) }
+        // A preview from You (see how your reason greets you) counts nothing: no crack, no walk-away, no block.
+        preview = intent.getBooleanExtra("preview", false)
+        if (savedInstanceState == null && !preview) StepIns.record(this, StepIns.CLOSED)
         // Only an installed app is named: an unknown package would show as a raw ID.
         val raw = intent.getStringExtra("app")?.takeIf { it.isNotEmpty() && it != packageName }
         val app = raw?.takeIf { packageManager.getLaunchIntentForPackage(it) != null }
@@ -126,19 +138,20 @@ class BlockActivity : ComponentActivity() {
             intent.getBooleanExtra("word", false) -> Reason.PAGE_WORD
             else -> Reason.APP
         }
-        if (savedInstanceState == null && (reason == Reason.PAGE_VISUAL || reason == Reason.PAGE_WORD)) {
+        if (savedInstanceState == null && !preview && (reason == Reason.PAGE_VISUAL || reason == Reason.PAGE_WORD)) {
             StepIns.record(this, StepIns.ADULT)
             GlassMoments.cracked(this)
         }
         // A rotation is the same block: count it once, like every other pause screen.
-        val tally = PauseCount.record(this, savedInstanceState == null).count
+        val tally = PauseCount.record(this, savedInstanceState == null && !preview).count
         val profile = PersonalStore(this).profile()
         val note = if (profile.hasReason()) PersonalStore.reasonLabel(this, profile) else ""
         val label = app?.let { appLabel(this, it) }
         val reopens = quietEnd()
         val theme = getSharedPreferences("hisn-native", MODE_PRIVATE).getString("ui.theme", "system")
         setContent {
-            val dark = when (theme) {
+            // Unlure is dark only (owner, 11 Dec); the Islamic edition keeps its own choice.
+            val dark = if (!Edition.islamic) true else when (theme) {
                 "dark" -> true
                 "light" -> false
                 else -> isSystemInDarkTheme()
@@ -166,6 +179,7 @@ class BlockActivity : ComponentActivity() {
               }
             }
         }
+        if (savedInstanceState == null && !preview) ShieldMoments.mark(raw)
     }
 
     /** When quiet hours end, as "07:00", from the saved schedule; null when unreadable. */
@@ -297,9 +311,15 @@ class BlockActivity : ComponentActivity() {
                         CpNotebook(owner, note, written, size = 150.dp)
                     }
                 }
+                val context = androidx.compose.ui.platform.LocalContext.current
+                // After an adult page stayed closed, one short line from a book on urges; their own note,
+                // when they wrote one, speaks instead.
+                if (adultPage && note.isEmpty()) {
+                    val line = androidx.compose.runtime.remember { UnrotLines.momentLine(context, "urge") }
+                    if (line != null) MomentBookLine(line, Modifier.riseIn(2).padding(top = 6.dp))
+                }
                 // The person's own answers from setup: how scrolling leaves them, and what they
                 // said they would rather do. Only shown when they gave them.
-                val context = androidx.compose.ui.platform.LocalContext.current
                 val feelLine = androidx.compose.runtime.remember { UnrotAnswers.feelLine(context) }
                 if (feelLine != null) {
                     Text(feelLine, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
@@ -307,12 +327,35 @@ class BlockActivity : ComponentActivity() {
                 // What they said they would rather do, each one a Start: a calm timed page, not just an intention.
                 CpInsteadGrid(picks, Modifier.riseIn(3)) { session = it.key }
                 if (tally > 0) {
+                    // Today's walk-aways as gold beads (premium pass 5): leaving reads as a win. The newest one pops in.
+                    val shown = tally.coerceAtMost(10)
+                    val pop = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+                    androidx.compose.runtime.LaunchedEffect(Unit) { pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .45f, stiffness = 300f)) }
+                    Row(Modifier.padding(top = 4.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        repeat(shown) { i ->
+                            val last = i == shown - 1
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.size(11.dp)
+                                    .graphicsLayer { val k = if (last) pop.value else 1f; scaleX = k; scaleY = k }
+                                    .drawBehind {
+                                        drawCircle(Color(0xFFE7C684).copy(alpha = .22f), size.minDimension * .72f)
+                                        drawCircle(Color(0xFFE7C684), size.minDimension / 2)
+                                    }
+                            )
+                        }
+                        if (tally > shown) Text("+${tally - shown}", style = MaterialTheme.typography.labelMedium, color = Color(0xFFE7C684))
+                    }
                     Text(
                         pluralStringResource(R.plurals.block_tally, tally, tally),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant
                     )
                 }
+                // The pull as a wave that settles over one minute (premium pass 5): an urge rises and passes.
+                if (adultPage) UrgeWave(Modifier.riseIn(3).padding(top = 4.dp))
+                // Private, so it never feels watched (premium pass 5).
+                if (adultPage) Text(stringResource(R.string.checkin_private), style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant.copy(alpha = .7f), modifier = Modifier.padding(top = 2.dp))
             }
             Column(
                 Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 16.dp, top = 8.dp),
@@ -356,6 +399,7 @@ class BlockActivity : ComponentActivity() {
     }
 
     private fun goHome() {
+        if (preview) { finish(); return }
         runCatching {
             startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -363,3 +407,36 @@ class BlockActivity : ComponentActivity() {
         finish()
     }
 }
+
+/** A wave that calms over sixty seconds, with the seconds left; then one quiet line that it passed. */
+@androidx.compose.runtime.Composable
+private fun UrgeWave(modifier: Modifier = Modifier) {
+    val reduce = app.hisn.android.nativeshell.LocalReduceMotion.current
+    var left by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(60) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { while (left > 0) { kotlinx.coroutines.delay(1000); left-- } }
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "urge")
+    val phase by t.animateFloat(0f, (2 * Math.PI).toFloat(),
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "ph")
+    val calm = left / 60f
+    val gold = Color(0xFFE7C684)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    val said = if (left > 0) stringResource(R.string.urge_wave_left, left) else stringResource(R.string.urge_wave_done)
+    Column(modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = .04f))
+        .semantics(mergeDescendants = true) { contentDescription = said }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(44.dp)) {
+            val mid = size.height / 2
+            val amp = size.height * .42f * (.08f + .92f * calm)
+            val path = androidx.compose.ui.graphics.Path()
+            val steps = 64
+            for (i in 0..steps) {
+                val x = size.width * i / steps
+                val y = mid + amp * kotlin.math.sin(i / steps.toFloat() * 4f * Math.PI.toFloat() + if (reduce) 0f else phase)
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path, gold.copy(alpha = .9f), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        }
+        Text(said, style = MaterialTheme.typography.bodyMedium, color = if (left > 0) Color.White.copy(alpha = .78f) else gold,
+            modifier = Modifier.padding(top = 6.dp))
+    }
+}
+

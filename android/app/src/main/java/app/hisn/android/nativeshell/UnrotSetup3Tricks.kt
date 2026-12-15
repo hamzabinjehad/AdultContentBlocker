@@ -130,7 +130,8 @@ private fun TrickScroll(onLesson: (String) -> Unit) {
                     Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(74.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(hue(h, .26f, .26f), hue(h + 60, .22f, .14f)))).padding(8.dp), contentAlignment = Alignment.BottomStart) {
                         Text(stringResource(caps[n % caps.size]), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = Color(0xD9FFFFFF))
                     }
-                    Text("♥ ${"%.1f".format(java.util.Locale.ROOT, ((n * 7919) % 900 + 12) / 10f)}K     Reply     Share", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = S3Ink3, modifier = Modifier.padding(top = 7.dp))
+                    Text(if (isGermanUi()) "♥ ${"%.1f".format(java.util.Locale.GERMAN, ((n * 7919) % 900 + 12) / 10f)} Tsd.     Antworten     Teilen"
+                        else "♥ ${"%.1f".format(java.util.Locale.ROOT, ((n * 7919) % 900 + 12) / 10f)}K     Reply     Share", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = S3Ink3, modifier = Modifier.padding(top = 7.dp))
                 }
             }
         }

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot's Rules (design/unrot-phone-prototype-2026-11-24). Unrot only. -->
+<resources>
+    <string name="ur_sub">Heute %1$s in Feeds · %2$s</string>
+    <string name="ur_sub_unknown">Feed-Zeit braucht Nutzungsdatenzugriff · %1$s</string>
+    <plurals name="ur_pauses">
+        <item quantity="one">%d Pause</item>
+        <item quantity="other">%d Pausen</item>
+    </plurals>
+    <string name="ur_now">Jetzt</string>
+    <string name="ur_upcoming">Demnächst</string>
+    <string name="ur_ideas">Ideen</string>
+
+    <string name="ur_pill_focusing">Fokus</string>
+    <string name="ur_pill_limiting">Begrenzt</string>
+    <string name="ur_wait_body">%1$d s Pause · wird jedes Mal länger</string>
+    <string name="ur_wait_body_fixed">%1$d s Pause vor jedem Öffnen</string>
+    <string name="ur_pill_pausing">Pausiert</string>
+    <string name="ur_pill_closed">Zu</string>
+    <string name="ur_feeds_body">Shorts, Reels, Spotlight und TikTok geschlossen</string>
+    <string name="ur_pill_on">An</string>
+    <plurals name="ur_always_body">
+        <item quantity="one">%d App</item>
+        <item quantity="other">%d Apps</item>
+    </plurals>
+
+
+    <string name="ur_focus_now">Fokus starten</string>
+    <string name="ur_new_rule">Neue Regel</string>
+    <string name="ur_idea_feeds">Nur Feeds</string>
+    <string name="ur_idea_feeds_body">Start-Feeds und Shorts ausblenden. Die Suche funktioniert weiter.</string>
+    <string name="ur_idea_wait">Warten vor dem Öffnen</string>
+    <string name="ur_idea_wait_body">Ein kurzer Atemzug vor den Apps, die am stärksten ziehen.</string>
+    <string name="ur_idea_limit">Tageslimit</string>
+    <string name="ur_idea_limit_body">Etwas Zeit für eine App, dann ist sie bis morgen zu.</string>
+    <string name="ur_idea_web">Eine App ins Web verlegen</string>
+    <string name="ur_idea_web_body">App löschen, Nachrichten behalten. Wieder reinzukommen dauert länger.</string>
+    <string name="ur_add">+ Hinzufügen</string>
+    <string name="ur_see_how">So geht’s</string>
+
+    <string name="unr_title">Neue Regel</string>
+    <string name="unr_body">Starte mit einer davon. Du kannst danach alles ändern.</string>
+    <string name="unr_limit">Tageslimit</string>
+    <string name="unr_limit_body">Zeit für jede App, die du wählst</string>
+    <string name="unr_wait">Warten vor dem Öffnen</string>
+    <string name="unr_wait_body">Eine kurze Pause, Öffnungen pro Tag</string>
+    <string name="unr_hours">Arbeitszeit</string>
+    <string name="unr_hours_body">Zu festen Zeiten zu</string>
+    <string name="unr_feeds">Nur Feeds</string>
+    <string name="unr_feeds_body">Start-Feeds und Shorts ausblenden</string>
+    <string name="unr_quiet">Ruhezeiten</string>
+    <string name="unr_quiet_body">Das Handy kommt nachts zur Ruhe</string>
+    <string name="unr_always">Immer zu</string>
+    <string name="unr_always_body">Für immer</string>
+    <string name="unr_one_schedule">Arbeitszeit und Ruhezeiten teilen sich auf diesem Handy vorerst einen Zeitplan.</string>
+
+    <string name="uw_back">Regeln</string>
+    <string name="uw_title">%1$s im Web nutzen</string>
+    <string name="uw_sub">App löschen. Nachrichten behalten.</string>
+    <string name="uw_pick">Welche App?</string>
+    <string name="uw_none">Keine der üblichen Feed-Apps ist auf diesem Handy.</string>
+    <string name="uw_step1">App löschen</string>
+    <string name="uw_step1_body">Unlure öffnet das Deinstallieren-Fenster. Du bestätigst.</string>
+    <string name="uw_step2">Verhindern, dass sie zurückkommt</string>
+    <string name="uw_step2_body">Wird %1$s wieder installiert, schließt Unlure die App.</string>
+    <string name="uw_step3">Stattdessen %1$s öffnen</string>
+    <string name="uw_step3_body">Unlure legt eine Verknüpfung auf deinen Startbildschirm. Sie öffnet sich im Browser.</string>
+    <string name="uw_go">%1$s ins Web verlegen</string>
+    <string name="uw_keep">App vorerst behalten</string>
+    <string name="uw_done">%1$s wird geschlossen, falls die App zurückkommt. Die Verknüpfung öffnet die Website.</string>
+    <string name="ur_feeds_off_title">Feeds wieder öffnen?</string>
+    <string name="ur_feeds_off_body">Shorts, Reels, Spotlight und TikTok sind in ihren Apps wieder offen.</string>
+    <string name="ur_feeds_off_yes">Öffnen</string>
+    <string name="ur_feeds_off_keep">Geschlossen lassen</string>
+    <string name="ur_day">Dein Tag</string>
+    <string name="ur_day_none">noch keine Zeitregel</string>
+    <string name="ur_day_hint">Die Umrisslinie sind Ruhezeiten. Füg sie hinzu, dann füllt sie sich.</string>
+    <string name="ur_day_quiet_now">jetzt Ruhezeit</string>
+    <string name="ur_day_quiet_in">Ruhezeit in %1$s</string>
+    <string name="ur_day_focus">Fokus bis %1$s</string>
+    <string name="ur_more_ideas">Mehr Ideen</string>
+    <string name="ur_rec_label">Fang hiermit an</string>
+    <string name="ur_rec_sentence_app">Wenn ich [%1$s] öffne, [warte ich %2$d Sekunden].</string>
+    <string name="ur_rec_sentence_any">Wenn ich [eine Feed-App] öffne, [warte ich %1$d Sekunden].</string>
+    <string name="ur_rec_why">Erst ein Atemzug. Meist ist der Drang weg, bevor die App aufgeht.</string>
+    <string name="ur_rec_go">Diese Regel anlegen</string>
+    <string name="ur_day_said">Dein Tag von Mitternacht bis Mitternacht, mit den Stunden, in denen deine Regeln laufen</string>
+    <string name="ur_for_goal">Für dein Ziel</string>
+    <string name="rn_in_feeds">heute in Feeds</string>
+    <string name="rn_pauses">Pausen gemacht</string>
+    <string name="rn_pauses_today">Pausen heute</string>
+    <string name="rn_until_quiet">bis zur Ruhe</string>
+    <string name="rn_rules_on">Regeln an</string>
+    <string name="rn_rules_yet">Regeln bisher</string>
+    <string name="rn_feed_apps">Feed-Apps</string>
+    <plurals name="rn_rules"><item quantity="one">%d Regel</item><item quantity="other">%d Regeln</item></plurals>
+    <string name="rn_on_now">Jetzt an</string>
+    <string name="rn_later">Später heute</string>
+    <string name="rn_try">Als Nächstes</string>
+    <string name="rn_start_from">Oder starte mit</string>
+    <string name="rn_left">Noch %1$s</string>
+    <string name="rn_used">%1$s von %2$s genutzt</string>
+    <string name="rn_pause_chip">%1$d s Pause</string>
+    <string name="rn_grows">wächst jedes Mal</string>
+    <string name="rn_each">vor jedem Öffnen</string>
+    <string name="rn_always">immer</string>
+    <string name="rn_quiet_rule">Ruhe von %1$s bis %2$s</string>
+    <string name="rn_in">In %1$s</string>
+    <string name="rn_wait_first">Erst warten</string>
+    <string name="rn_wait_line">Eine kurze Pause</string>
+    <string name="rn_limit_line">Zeit pro App</string>
+    <string name="rn_web">Ins Web wechseln</string>
+</resources>

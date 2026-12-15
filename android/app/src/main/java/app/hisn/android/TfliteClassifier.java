@@ -66,6 +66,14 @@ final class TfliteClassifier implements VisualRuntime {
     static final float MARQO_FLOOR = 0.3f, MARQO_NSFW = 0.5f;
     static final int MARQO_SIZE = 384;
     private static final String BACKEND = "tflite-cpu";
+    /** Tiles: a tall (or wide) screen is also judged as squares along its long side, each one the
+     * full width, so a photo inside a feed reaches the model at a third of the input instead of a
+     * sliver. Neighbouring tiles overlap by at least {@link #TILE_OVERLAP} of a side. */
+    static final float TILE_OVERLAP = 0.4f;
+    /** A screen closer to square than this is seen well enough whole. */
+    static final float TILE_MIN_ASPECT = 1.15f;
+    /** The last frame's scores, for the debug status page; numbers only, never pixels. */
+    static volatile String lastScores = "";
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "hisn-tflite");
@@ -158,16 +166,25 @@ final class TfliteClassifier implements VisualRuntime {
 
     /** screen is the uncropped input when frame is a picture isolated by the guard. */
     void inspect(Bitmap frame, Bitmap screen, Consumer<VisualResult> result) {
+        inspect(frame, screen, null, result);
+    }
+
+    /** tiled, when present, is the whole screen with its short edge at {@link #SIZE}: the source of
+     * the square tiles a feed's pictures are judged in. */
+    void inspect(Bitmap frame, Bitmap screen, Bitmap tiled, Consumer<VisualResult> result) {
         if (!ready || closed) { result.accept(new VisualResult("unknown", false)); return; }
         int width = frame.getWidth(), height = frame.getHeight();
         int[] source = pixels(frame);
         int[] context = screen == null ? null : pixels(screen);
         int screenWidth = screen == null ? 0 : screen.getWidth();
         int screenHeight = screen == null ? 0 : screen.getHeight();
+        int[] tiles = tiled == null ? null : pixels(tiled);
+        int tilesWidth = tiled == null ? 0 : tiled.getWidth(), tilesHeight = tiled == null ? 0 : tiled.getHeight();
         worker.execute(() -> {
             VisualResult value;
             try {
-                value = n017 != null ? classifyN017(source, width, height) : classify(source, width, height);
+                value = n017 != null ? classifyN017(source, width, height, tiles, tilesWidth, tilesHeight)
+                        : classify(source, width, height);
                 if (n017 == null && context != null && "block".equals(value.verdict)) {
                     float[] surrounding = scores(context, screenWidth, screenHeight,
                             0, 0, screenWidth, screenHeight, false);
@@ -180,6 +197,7 @@ final class TfliteClassifier implements VisualRuntime {
             finally {
                 Arrays.fill(source, 0);
                 if (context != null) Arrays.fill(context, 0);
+                if (tiles != null) Arrays.fill(tiles, 0);
                 inputFloats.clear();
                 inputFloats.put(ZEROS);
             }
@@ -198,26 +216,79 @@ final class TfliteClassifier implements VisualRuntime {
     /** The extension's rule (decisions.js n017Decision) on the whole frame, shape kept. A frame
      * between the strict and the normal bar gets one centred look; a block found that way is never
      * strong, so the guard waits for a second explicit capture before acting on it. */
-    private VisualResult classifyN017(int[] source, int width, int height) {
-        float full = n017Score(source, width, height, 0, 0, width, height);
-        if (Float.isNaN(full)) return new VisualResult("unknown", false);
-        if (full >= N017_BLOCK) return new VisualResult("block", false, full >= N017_STRONG);
-        if (full >= N017_NEAR) {
-            int cropWidth = Math.max(1, Math.round(width * CROP_FRACTION));
-            int cropHeight = Math.max(1, Math.round(height * CROP_FRACTION));
-            float crop = n017Score(source, width, height, (width - cropWidth) / 2, (height - cropHeight) / 2,
-                    cropWidth, cropHeight);
-            if (!Float.isNaN(crop) && crop >= N017_BLOCK) return new VisualResult("block", false, false);
+    private VisualResult classifyN017(int[] source, int width, int height, int[] tiles, int tilesWidth,
+            int tilesHeight) {
+        StringBuilder scores = new StringBuilder();
+        try {
+            float full = n017Score(source, width, height, 0, 0, width, height);
+            scores.append("full=").append(score(full));
+            if (Float.isNaN(full)) return new VisualResult("unknown", false);
+            if (full >= N017_BLOCK) return new VisualResult("block", false, full >= N017_STRONG);
+            if (full >= N017_NEAR) {
+                int cropWidth = Math.max(1, Math.round(width * CROP_FRACTION));
+                int cropHeight = Math.max(1, Math.round(height * CROP_FRACTION));
+                float crop = n017Score(source, width, height, (width - cropWidth) / 2, (height - cropHeight) / 2,
+                        cropWidth, cropHeight);
+                scores.append(" centre=").append(score(crop));
+                if (!Float.isNaN(crop) && crop >= N017_BLOCK) return new VisualResult("block", false, false);
+            }
+            // A picture in a feed, a grid or beside text fills only part of a tall screen, and the
+            // whole screen squeezed into the model's square shows it too small to judge. Each
+            // full-width square along the screen is judged too. One tile is a narrow view, and N017
+            // alone has read a hand holding a microphone as explicit there (0.999), so a tile
+            // blocks only when Marqo agrees on the same square. Never strong on its own: the
+            // guard waits for a second capture that agrees before acting on it.
+            if (tiles != null) {
+                int[][] regions = tiles(tilesWidth, tilesHeight);
+                for (int[] region : regions) {
+                    float tile = n017Score(tiles, tilesWidth, tilesHeight, region[0], region[1], region[2], region[3]);
+                    scores.append(scores.indexOf(" tiles=") < 0 ? " tiles=" : ",").append(score(tile));
+                    if (Float.isNaN(tile) || tile < N017_BLOCK) continue;
+                    float agree = marqoScore(tiles, tilesWidth, tilesHeight, region[0], region[1], region[2]);
+                    scores.append("(marqo ").append(score(agree)).append(")");
+                    if (agree >= MARQO_NSFW) return new VisualResult("block", false, false);
+                }
+            }
+            // Never strong: the guard waits for a second capture that agrees before acting on it.
+            if (full >= MARQO_FLOOR) {
+                float second = marqoScore(source, width, height);
+                scores.append(" marqo=").append(score(second));
+                if (second >= MARQO_NSFW) return new VisualResult("block", false, false);
+            }
+            return new VisualResult("allow", false);
+        } finally {
+            lastScores = scores.toString();
         }
-        // Never strong: the guard waits for a second capture that agrees before acting on it.
-        if (full >= MARQO_FLOOR && marqoScore(source, width, height) >= MARQO_NSFW) {
-            return new VisualResult("block", false, false);
+    }
+
+    private static String score(float value) {
+        return Float.isNaN(value) ? "nan" : String.format(java.util.Locale.ROOT, "%.3f", value);
+    }
+
+    /** {left, top, width, height} of the full-width squares along a tall screen (full-height ones
+     * along a wide screen), first and last at the ends, overlapping by at least TILE_OVERLAP; none
+     * for a screen close to square, which the whole-frame look already sees. */
+    static int[][] tiles(int width, int height) {
+        int side = Math.min(width, height), length = Math.max(width, height);
+        if (side < 16 || length < side * TILE_MIN_ASPECT) return new int[0][];
+        int step = Math.max(1, (int) Math.floor(side * (1 - TILE_OVERLAP)));
+        int count = (int) Math.ceil((length - side) / (double) step) + 1;
+        int[][] regions = new int[count][];
+        for (int i = 0; i < count; i++) {
+            int offset = count == 1 ? 0 : (int) Math.round((length - side) * (double) i / (count - 1));
+            regions[i] = width <= height ? new int[] {0, offset, side, side} : new int[] {offset, 0, side, side};
         }
-        return new VisualResult("allow", false);
+        return regions;
     }
 
     /** Marqo's NSFW probability for the centre square of the frame, or NaN if it cannot run. On the worker. */
     private float marqoScore(int[] source, int width, int height) {
+        int side = Math.min(width, height);
+        return marqoScore(source, width, height, (width - side) / 2, (height - side) / 2, side);
+    }
+
+    /** Marqo's NSFW probability for one square of the frame, or NaN if it cannot run. On the worker. */
+    private float marqoScore(int[] source, int width, int height, int left, int top, int side) {
         if (!marqoTried && !closed) {
             marqoTried = true;
             try {
@@ -230,7 +301,6 @@ final class TfliteClassifier implements VisualRuntime {
         Interpreter current = marqo;
         if (current == null) return Float.NaN;
         if (marqoInput == null) marqoInput = ByteBuffer.allocateDirect(MARQO_SIZE * MARQO_SIZE * 3 * 4).order(ByteOrder.nativeOrder());
-        int side = Math.min(width, height), left = (width - side) / 2, top = (height - side) / 2;
         FloatBuffer floats = marqoInput.asFloatBuffer();
         for (int y = 0; y < MARQO_SIZE; y++) {
             float sy = top + (y + 0.5f) * side / MARQO_SIZE - 0.5f;

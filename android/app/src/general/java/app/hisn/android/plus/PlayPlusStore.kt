@@ -52,7 +52,7 @@ internal class PlayPlusStore : PlusStore {
     override val offers: State<List<PlusOffer>> get() = offerState
     override val reachable: State<Boolean> get() = reachableState
 
-    private var client: BillingClient? = null
+    @Volatile private var client: BillingClient? = null
     private var app: Context? = null
     private var subscriptionOffers = emptyList<PlusOffer>()
     private var lifetimeOffers = emptyList<PlusOffer>()
@@ -75,13 +75,25 @@ internal class PlayPlusStore : PlusStore {
         client = billing
         billing.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(result: BillingResult) {
+                if (client !== billing) return
                 if (result.responseCode != BillingClient.BillingResponseCode.OK) { reachableState.value = false; return }
                 reachableState.value = true
                 loadOffers()
                 refresh(appContext)
             }
-            override fun onBillingServiceDisconnected() { reachableState.value = false }
+            override fun onBillingServiceDisconnected() { if (client === billing) reachableState.value = false }
         })
+    }
+
+    override fun retryOffers(context: Context) {
+        if (client?.isReady == true) {
+            reachableState.value = true
+            loadOffers()
+        } else {
+            close()
+            reachableState.value = true
+            connect(context)
+        }
     }
 
     private fun product(id: String, type: String) =
@@ -93,10 +105,12 @@ internal class PlayPlusStore : PlusStore {
         billing.queryProductDetailsAsync(
             QueryProductDetailsParams.newBuilder().setProductList(listOf(product(SUBSCRIPTION, BillingClient.ProductType.SUBS))).build()
         ) { result, answer ->
-            if (result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
+            if (client !== billing || result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
             subscriptionOffers = answer.productDetailsList.flatMap { details ->
                 listOf(YEARLY_PLAN to PlusPlan.YEARLY, MONTHLY_PLAN to PlusPlan.MONTHLY, WEEKLY_PLAN to PlusPlan.WEEKLY).flatMap { (planId, plan) ->
-                    val all = details.subscriptionOfferDetails.orEmpty().filter { it.basePlanId == planId }
+                    val all = details.subscriptionOfferDetails.orEmpty().filter { option ->
+                        option.basePlanId == planId && option.pricingPhases.pricingPhaseList.any { it.priceAmountMicros > 0L }
+                    }
                     val (gifts, plans) = all.partition { GIFT_TAG in it.offerTags }
                     // An offer with a free first phase (the trial) wins over the plain base plan.
                     val best = plans.firstOrNull { o -> o.pricingPhases.pricingPhaseList.any { it.priceAmountMicros == 0L } } ?: plans.firstOrNull()
@@ -108,7 +122,7 @@ internal class PlayPlusStore : PlusStore {
         billing.queryProductDetailsAsync(
             QueryProductDetailsParams.newBuilder().setProductList(listOf(product(LIFETIME, BillingClient.ProductType.INAPP))).build()
         ) { result, answer ->
-            if (result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
+            if (client !== billing || result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
             lifetimeOffers = answer.productDetailsList.mapNotNull { details ->
                 details.oneTimePurchaseOfferDetails?.let { PlusOffer(PlusPlan.LIFETIME, it.formattedPrice, 0, Handle(details, null), it.priceAmountMicros, it.priceCurrencyCode) }
             }
@@ -123,7 +137,10 @@ internal class PlayPlusStore : PlusStore {
         return PlusOffer(plan, paid.formattedPrice, days(trial), Handle(details, o.offerToken), paid.priceAmountMicros, paid.priceCurrencyCode, gift)
     }
 
-    private fun publish() { offerState.value = subscriptionOffers + lifetimeOffers }
+    private fun publish() {
+        reachableState.value = true
+        offerState.value = subscriptionOffers + lifetimeOffers
+    }
 
     /** Days in an ISO-8601 period such as P7D, P1W or P1M (a month counts as 30). */
     private fun days(period: String?): Int {
@@ -150,11 +167,11 @@ internal class PlayPlusStore : PlusStore {
         val billing = client ?: return
         val appContext = context.applicationContext
         billing.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()) { subsResult, subs ->
-            if (subsResult.responseCode != BillingClient.BillingResponseCode.OK) return@queryPurchasesAsync
+            if (client !== billing || subsResult.responseCode != BillingClient.BillingResponseCode.OK) return@queryPurchasesAsync
             reachableState.value = true
             if (offerState.value.isEmpty()) loadOffers()
-            billing.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) { onceResult, once ->
-                if (onceResult.responseCode != BillingClient.BillingResponseCode.OK) return@queryPurchasesAsync
+            billing.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) onceQuery@{ onceResult, once ->
+                if (client !== billing || onceResult.responseCode != BillingClient.BillingResponseCode.OK) return@onceQuery
                 fun owns(list: List<Purchase>, id: String) =
                     list.any { it.purchaseState == Purchase.PurchaseState.PURCHASED && id in it.products }
                 (subs + once).forEach { settle(it) }
@@ -164,7 +181,9 @@ internal class PlayPlusStore : PlusStore {
     }
 
     override fun close() {
-        runCatching { client?.endConnection() }
+        val old = client
         client = null
+        app = null
+        runCatching { old?.endConnection() }
     }
 }

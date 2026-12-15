@@ -13,5 +13,12 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fire_info" />
         </receiver>
         <receiver android:name="app.hisn.android.StreakFireAlarm" android:exported="false" />
+        <!-- One line from a book each day (LinesWidget): public lines only, never about urges. -->
+        <receiver android:name="app.hisn.android.LinesWidget" android:exported="false" android:label="@string/ln_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lines_info" />
+        </receiver>
     </application>
 </manifest>

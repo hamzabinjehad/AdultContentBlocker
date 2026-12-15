@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Plus locks: key sheet, focus ring, weekly card (design/unlure-plus-unlimited-2026-12-08/BUILD.md). English only for now. -->
+    <string name="pk_see">See Unlimited</string>
+    <string name="pk_not_now">Not now</string>
+    <string name="pk_rules">More rules with Unlimited</string>
+    <string name="pk_rules_b">Your first rule keeps working. Blocking an app is always included.</string>
+    <string name="pk_focus_again">Focus again with Unlimited</string>
+    <string name="pk_focus_again_b">Today’s focus is done. Tomorrow brings another.</string>
+    <string name="pk_focus_length">Longer focus is in Unlimited</string>
+    <string name="pk_focus_length_b">Up to an hour is yours. Unlimited goes to four.</string>
+    <string name="pk_focus_open">Open focus is in Unlimited</string>
+    <string name="pk_focus_open_b">Focus with no end, or in rounds.</string>
+    <string name="pk_focus_closes">Close more with Unlimited</string>
+    <string name="pk_focus_closes_b">Feeds close for everyone. Unlimited closes any app you choose.</string>
+    <string name="pk_focus_sound">Focus sounds are in Unlimited</string>
+    <string name="pk_focus_sound_b">Rain, wind and a low hum.</string>
+    <string name="pk_focus_preset">Save a focus with Unlimited</string>
+    <string name="pk_focus_preset_b">Start your usual focus in one tap.</string>
+    <string name="pk_history">All your history is in Unlimited</string>
+    <string name="pk_history_b">This week is yours. Unlimited shows every month.</string>
+    <string name="pk_day">Your day is in Unlimited</string>
+    <string name="pk_day_b">Today, hour by hour.</string>
+    <string name="pk_library">The whole library is in Unlimited</string>
+    <string name="pk_library_b">Today’s line is yours. Unlimited opens every book.</string>
+    <string name="pk_report">The Sunday report is in Unlimited</string>
+    <string name="pk_report_b">Your week, in one look.</string>
+    <string name="pk_ring">Focus length, %1$d minutes</string>
+    <string name="pk_ring_min">min</string>
+    <string name="pk_card_title">Your trial week</string>
+    <string name="pk_card_sub">All open, 7 days</string>
+    <string name="pk_card_open">Open</string>
+    <string name="pk_card_close">Hide for a week</string>
+    <string name="pk_today_focus">Today’s focus</string>
+    <string name="pw_feat_focus">Unlimited Focus</string>
+    <string name="pw_feat_focus_sub">Basic starts one a day</string>
+    <string name="pw_feat_day">Your day, by the hour</string>
+    <string name="pw_feat_history">All your history</string>
+    <string name="pw_feat_history_sub">Basic keeps this week</string>
+    <string name="pw_feat_library">The whole library</string>
+    <string name="pw_feat_report">Sunday report</string>
+</resources>

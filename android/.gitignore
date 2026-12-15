@@ -3,3 +3,7 @@ build/
 app/build/
 local.properties
 .kotlin/
+.android-sdk/
+.android-build/
+.sdk-packages.txt
+.test-tmp/

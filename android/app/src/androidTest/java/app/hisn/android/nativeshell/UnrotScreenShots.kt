@@ -1,13 +1,10 @@
 package app.hisn.android.nativeshell
 
-import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import app.hisn.android.BlockActivity
 import app.hisn.android.DnsVpnService
 import java.io.File
 import org.junit.Assume.assumeTrue
@@ -86,16 +83,9 @@ class UnrotScreenShots {
     @Test fun support() = shell("25-support", detail = "diagnostics:full")
     @Test fun progressDay() = shell("26-progress-day", detail = "progress:day:" + java.time.LocalDate.now().minusDays(1).toEpochDay())
 
-    private fun block(name: String, vararg extras: Pair<String, Any>) {
-        val intent = Intent(context, BlockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        extras.forEach { (k, v) -> if (v is Boolean) intent.putExtra(k, v) else intent.putExtra(k, v.toString()) }
-        ActivityScenario.launch<BlockActivity>(intent).use {
-            Thread.sleep(3000)
-            val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-            val dir = File(context.getExternalFilesDir(null), "screens").apply { mkdirs() }
-            File(dir, "$name.png").outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
-        }
-    }
+    // The block screens are shot by UnrotBlockShots, which has no Compose rule: with this class's rule
+    // present the separate BlockActivity window ran on the rule's paused test clock, so its headline,
+    // app badge and "instead" cards never finished coming in (the 7 Dec shots).
 
     @Test fun todayFirstWeek() {
         rule.showShell(actions(day = 3), tab = 0)
@@ -106,7 +96,8 @@ class UnrotScreenShots {
     @Test fun waitScreen() {
         // The breath never stops, so the test drives the clock past the wait itself.
         rule.setContent {
-            HisnTheme(darkTheme = LocalConfigurationDark()) {
+            // Unlure is dark only, as OpenWaitActivity draws it; the Islamic edition follows the phone.
+            HisnTheme(darkTheme = !app.hisn.android.Edition.islamic || LocalConfigurationDark()) {
                 OpenWaitScreen(
                     appLabel = "YouTube", appPackage = "com.google.android.youtube", seconds = 0,
                     openedToday = 2, closedToday = 5, reason = "Go to sleep. Tomorrow-you has a big day.",
@@ -123,11 +114,6 @@ class UnrotScreenShots {
     @androidx.compose.runtime.Composable
     private fun LocalConfigurationDark() = androidx.compose.foundation.isSystemInDarkTheme()
 
-    @Test fun blockFocus() {
-        app.hisn.android.FocusSession.start(context, 25, setOf("com.google.android.youtube"))
-        try { block("34-block-focus", "focus" to true, "app" to "com.google.android.youtube") }
-        finally { app.hisn.android.FocusSession.stop(context) }
-    }
     @Test fun focusSheet() {
         rule.showShell(actions(), tab = 0)
         rule.onNode(androidx.compose.ui.test.hasText("Focus") and androidx.compose.ui.test.hasClickAction())
@@ -135,11 +121,6 @@ class UnrotScreenShots {
         save("35-focus-sheet")
         FocusRequest.open.value = false
     }
-    @Test fun blockFeed() = block("30-block-feed", "shortvideo" to true, "app" to "com.google.android.youtube")
-    @Test fun blockQuiet() = block("31-block-quiet", "schedule" to true, "app" to "com.google.android.youtube")
-    @Test fun blockLimit() = block("32-block-limit", "limit" to true, "app" to "com.google.android.youtube")
-    @Test fun blockApp() = block("33-block-app", "app" to "com.google.android.youtube")
-
     @Test fun winsCard() {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val base = WinsBaseline(feedMs = 190 * 60_000L, opens = 71, firstMinute = 7 * 60 + 5, lastMinute = 40,

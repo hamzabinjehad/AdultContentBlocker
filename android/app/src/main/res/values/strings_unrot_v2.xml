@@ -99,16 +99,39 @@
     <string name="you2_tools">More tools</string>
     <string name="you2_tools_body">Check in, instead of the feed, open wait and the rest</string>
     <string name="you2_privacy">Privacy and help</string>
-    <string name="you2_privacy_body">No account · the lock, theme, how it works</string>
+    <string name="you2_privacy_body">No account · the lock, your data, how it works</string>
 
     <!-- Plus: what is bought, in the shop’s own price -->
     <string name="plus_offline">Can’t reach Google Play right now. Try again when you are online.</string>
     <string name="plus_price_year">%1$s a year</string>
     <string name="plus_price_month">%1$s a month</string>
     <string name="plus_price_once">%1$s once</string>
-    <string name="plus_terms_year_trial">%1$d days free, then %2$s a year. Renews until cancelled in Google Play.</string>
+    <string name="plus_terms_year_trial">%1$d-day trial, then %2$s a year. Renews until cancelled in Google Play.</string>
     <string name="plus_terms_year">%1$s a year. Renews until cancelled in Google Play.</string>
-    <string name="plus_terms_month_trial">%1$d days free, then %2$s a month. Renews until cancelled in Google Play.</string>
+    <string name="plus_terms_month_trial">%1$d-day trial, then %2$s a month. Renews until cancelled in Google Play.</string>
     <string name="plus_terms_month">%1$s a month. Renews until cancelled in Google Play.</string>
     <string name="plus_terms_once">%1$s once. Yours for good, nothing renews.</string>
+    <string name="you2_waves">Forest sound</string>
+    <string name="you2_waves_body">A quiet spring wood while the app is open</string>
+    <plurals name="you_week_beads"><item quantity="one">This week: %1$d day grew a tree</item><item quantity="other">This week: %1$d days grew a tree</item></plurals>
+    <string name="you_preview_block">See it on the block page</string>
+    <string name="ut2_not_protected">Not protected</string>
+    <string name="ut2_np_sub">%1$d of %2$d switches on</string>
+    <plurals name="ut2_close_doors"><item quantity="one">Close %1$d door</item><item quantity="other">Close %1$d doors</item></plurals>
+
+    <!-- Look deeper: the glowing line (14 Dec) -->
+    <string name="ut3_given_back">given back</string>
+    <string name="ut3_down">Down %1$s from last week</string>
+    <string name="ut3_up">Up %1$s from last week</string>
+    <string name="ut3_before">before: %1$s</string>
+    <string name="ut3_kept">%1$s kept</string>
+    <string name="ut3_feeds">%1$s in feeds</string>
+    <string name="ut3_over">%1$s over</string>
+    <string name="ut3_so_far">%1$s in feeds so far</string>
+    <string name="ut3_today">Today</string>
+    <string name="ut3_hint">Drag along the line to read a day. Tap to open it.</string>
+    <string name="ut3_legend">The line is your feed time each day. The gold under the dashed line is the time you kept.</string>
+    <string name="ut3_stat_avg">a day</string>
+    <string name="ut3_stat_under">days under before</string>
+    <string name="ut3_stat_light">lightest day</string>
 </resources>

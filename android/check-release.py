@@ -58,15 +58,23 @@ def run(*command):
     return result.stdout
 
 
-def gradle_values():
+def gradle_values(edition="hisn", distribution="play"):
     text = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
     found = {}
-    for key, pattern in (("package", r"applicationId\s+'([^']+)'"), ("versionCode", r"versionCode\s+(\d+)"),
+    package_pattern = r"applicationId\s+'([^']+)'"
+    code_pattern = r"versionCode\s+(\d+)"
+    if edition == "general":
+        package_pattern = r"def packages = \[general: '([^']+)'\]"
+        if distribution == "play":
+            code_pattern = r"def unlurePlayVersionCode = (\d+)"
+    for key, pattern in (("package", package_pattern), ("versionCode", code_pattern),
                          ("versionName", r"versionName\s+'([^']+)'")):
         match = re.findall(pattern, text)
         if len(match) != 1:
             sys.exit(f"check-release: expected one {key} in app/build.gradle, found {len(match)}")
         found[key] = match[0]
+    if edition not in ("general", "hisn"):
+        found["package"] += "." + edition
     return found
 
 
@@ -130,7 +138,8 @@ def main():
     if not apk.is_file():
         sys.exit(f"check-release: {apk} not found")
     aapt2, dexdump = tool("aapt2", arguments.build_tools), tool("dexdump", arguments.build_tools)
-    expected = gradle_values()
+    edition = re.match(r"app-([a-z]+)-release", apk.name)
+    expected = gradle_values(edition.group(1) if edition else "hisn", arguments.expect_distribution)
     components, classes = debug_only()
     failures = []
 
@@ -141,15 +150,6 @@ def main():
     expected_version = expected["versionName"]
     if arguments.expect_distribution == "direct":
         expected_version += "-direct"
-    # The file name says which edition was built: app-<edition>-release*.apk. Unlure ("general")
-    # has its own package (the `packages` map in app/build.gradle); any other edition carries the
-    # base package with its own suffix.
-    edition_packages = {"general": "app.unlure.android"}
-    edition = re.match(r"app-([a-z]+)-release", apk.name)
-    if edition and edition.group(1) in edition_packages:
-        expected["package"] = edition_packages[edition.group(1)]
-    elif edition and edition.group(1) != "hisn":
-        expected["package"] += "." + edition.group(1)
     for key, actual in zip(("package", "versionCode"), package.groups()):
         if actual != expected[key]:
             failures.append(f"{key} is {actual!r}, expected {expected[key]!r}")

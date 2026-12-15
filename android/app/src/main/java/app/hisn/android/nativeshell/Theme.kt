@@ -2,6 +2,7 @@ package app.hisn.android.nativeshell
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -430,7 +431,7 @@ private val HisnShapes = Shapes(
 @Composable
 private fun Color.animatedRole(label: String): Color = animateColorAsState(
     targetValue = this,
-    animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+    animationSpec = if (LocalReduceMotion.current) snap() else tween(durationMillis = 280, easing = FastOutSlowInEasing),
     label = label
 ).value
 
@@ -520,6 +521,9 @@ fun HisnTheme(
         androidx.core.os.ConfigurationCompat.getLocales(it)[0]?.language == "ar"
     }
     UiLanguage.arabic = arabic
+    UiLanguage.german = androidx.compose.ui.platform.LocalConfiguration.current.let {
+        androidx.core.os.ConfigurationCompat.getLocales(it)[0]?.language == "de"
+    }
     val unrot = !Edition.islamic
     val islamicBody = if (unrot) null else HisnType.body()
     val typography = if (unrot && !arabic) UnrotTypography else islamicBody?.let { HisnTypography.withFamily(it) } ?: HisnTypography

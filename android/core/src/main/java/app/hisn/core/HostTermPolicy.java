@@ -63,6 +63,21 @@ public final class HostTermPolicy {
     private static final Pattern TAIL_DIGITS = Pattern.compile("[0-9]+$");
     private static final Pattern REPEATS = Pattern.compile("(.)\\1{2,}");
 
+    /**
+     * Reviewed app-side names the keyword layer steps aside for, beside the signed
+     * {@code keyword_exempt_hosts}: sites whose NAME holds "porn" because they are about
+     * leaving it, or because a town is called that. Each was opened and checked on
+     * 8 December 2026: Your Brain On Porn, PornHelp.org, Fight the New Drug's research site,
+     * Net Nanny's help site, and the town of Pornichet. A word in a name is not
+     * what the site is. The domain list and the page-text check still apply to them, and a
+     * name is added only after the site has been looked at, never to let an adult site through.
+     */
+    public static List<String> reviewedExemptHosts() {
+        return Collections.unmodifiableList(java.util.Arrays.asList(
+                "yourbrainonporn.com", "pornhelp.org", "truthaboutporn.org", "pornaddictionhelp.com",
+                "pornichet.fr"));
+    }
+
     public HostTermPolicy(Collection<String> tokens, Collection<String> substrings,
             Collection<String> neverKeyword, Collection<String> exemptHosts) {
         this.tokens = normalizeSet(tokens, "token");

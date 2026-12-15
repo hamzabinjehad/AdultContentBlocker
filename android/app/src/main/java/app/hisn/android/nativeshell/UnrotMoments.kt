@@ -54,7 +54,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.hisn.android.R
@@ -115,18 +114,18 @@ internal fun BreathFlower(open: Float, progress: Float, modifier: Modifier = Mod
 internal fun UnrotGoldButton(text: String, modifier: Modifier = Modifier, icon: Int? = null, enabled: Boolean = true, onClick: () -> Unit) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        modifier.fillMaxWidth().heightIn(min = 58.dp).alpha(if (enabled) 1f else .35f).touchLift(interaction, 0.965f, CircleShape, glow = 0.34f)
+        modifier.fillMaxWidth().heightIn(min = 58.dp).alpha(if (enabled) 1f else .58f).touchLift(interaction, 0.965f, CircleShape, glow = 0.34f)
             .clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(MGoldHi, Color(0xFFE4C079), MGoldLo)))
+            .background(Brush.verticalGradient(listOf(Color(0xFFFFEAC0), Color(0xFFEBC983), Color(0xFFD8AB5D))))
             .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .7f), Color.Transparent)), CircleShape)
             .then(if (enabled) Modifier.goldSheen() else Modifier)
             .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 22.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
     ) {
         if (icon != null) { Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(26.dp)); Spacer(Modifier.width(10.dp)) }
         Text(text, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, fontWeight = FontWeight.Bold), color = Color(0xFF1C1404),
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+            textAlign = TextAlign.Center)
     }
 }
 
@@ -135,16 +134,16 @@ internal fun UnrotGoldButton(text: String, modifier: Modifier = Modifier, icon: 
 internal fun UnrotStoneButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
-        modifier.fillMaxWidth().heightIn(min = 54.dp).alpha(if (enabled) 1f else .35f).touchLift(interaction, 0.965f, CircleShape)
+        modifier.fillMaxWidth().heightIn(min = 54.dp).alpha(if (enabled) 1f else .58f).touchLift(interaction, 0.965f, CircleShape)
             .clip(CircleShape)
             .background(Brush.verticalGradient(listOf(Color(0xFF2A2A2E), Color(0xFF1B1B1E))))
             .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .12f), Color.Transparent)), CircleShape)
             .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 22.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFF5F1E9),
-            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            textAlign = TextAlign.Center)
     }
 }
 

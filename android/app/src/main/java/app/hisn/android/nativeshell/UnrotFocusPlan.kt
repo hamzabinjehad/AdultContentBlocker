@@ -6,7 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -28,6 +31,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -58,7 +65,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -144,18 +154,21 @@ internal fun focusJar(focusedMs: Long): Int = glassArt(when (FocusPlan.jarStage(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun FocusStones(kind: FocusPlan.Kind, minutes: Int, rounds: Boolean, onPick: (FocusPlan.Kind, Int) -> Unit, onExact: (Int) -> Unit) {
+internal fun FocusStones(kind: FocusPlan.Kind, minutes: Int, rounds: Boolean, onPick: (FocusPlan.Kind, Int) -> Unit, onExact: (Int) -> Unit, keyed: (Int) -> Boolean = { false }) {
     val exact = stringResource(R.string.ff_exact)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val lit = Brush.verticalGradient(listOf(GHi, G, Color(0xFFD8AB5D)))
+    val idle = Brush.verticalGradient(listOf(Color(0xFF2D302D), Color(0xFF1E211F)))
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(25, 50, 90, 0).forEach { m ->
             val open = m == 0
             val on = !rounds && if (open) kind == FocusPlan.Kind.OPEN else kind == FocusPlan.Kind.MINUTES && minutes == m
             val shape = RoundedCornerShape(18.dp)
             val label = if (open) stringResource(R.string.ff_open_desc) else stringResource(R.string.focus_minutes, m)
+            PlusKeyCorner(keyed(m), Modifier.weight(1f)) {
             Column(
-                Modifier.weight(1f).clip(shape)
-                    .background(if (on) Brush.verticalGradient(listOf(GHi, G, GLo)) else SolidColor(Card))
-                    .then(if (on) Modifier else Modifier.border(1.dp, Line, shape))
+                Modifier.fillMaxWidth().clip(shape)
+                    .background(if (on) lit else idle)
+                    .border(1.dp, if (on) GHi else Line, shape)
                     .combinedClickable(role = Role.RadioButton, onClickLabel = label, onLongClickLabel = exact,
                         onClick = { onPick(if (open) FocusPlan.Kind.OPEN else FocusPlan.Kind.MINUTES, if (open) minutes else m) },
                         onLongClick = { onExact(if (open) minutes else m) })
@@ -163,10 +176,11 @@ internal fun FocusStones(kind: FocusPlan.Kind, minutes: Int, rounds: Boolean, on
                     .padding(vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(if (open) "∞" else "$m", style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 23.sp, fontWeight = FontWeight.Normal),
+                Text(if (open) "∞" else "$m", style = MaterialTheme.typography.headlineSmall.storySerif().copy(fontSize = 25.sp, fontWeight = FontWeight.Normal),
                     color = if (on) Color(0xFF231C10) else Ink)
                 Text(stringResource(if (open) R.string.ff_open else R.string.ff_min), style = MaterialTheme.typography.labelSmall,
-                    color = if (on) Color(0xFF231C10).copy(alpha = .72f) else Mut)
+                    color = if (on) Color(0xFF392A10) else Mut)
+            }
             }
         }
     }
@@ -175,21 +189,27 @@ internal fun FocusStones(kind: FocusPlan.Kind, minutes: Int, rounds: Boolean, on
 @Composable
 internal fun FocusOptionRow(art: Int, label: String, value: String, onClick: () -> Unit, tiles: List<String> = emptyList()) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Image(painterResource(art), contentDescription = null, modifier = Modifier.size(32.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Mut, modifier = Modifier.weight(1f))
-        if (tiles.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy((-7).dp)) { tiles.take(3).forEach { AppIcon(it, size = 22.dp) } }
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1)
-        Text("›", color = Mut, fontSize = 18.sp)
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = Mut)
+            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Ink)
+        }
+        if (tiles.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy((-7).dp)) {
+            tiles.take(3).forEach { AppIcon(it, size = 22.dp) }
+        }
+        Chevron()
     }
 }
 
 @Composable
 internal fun FocusOptions(content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(20.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(Card).border(1.dp, Line, shape), content = content)
+    Column(Modifier.fillMaxWidth().clip(shape)
+        .background(Brush.verticalGradient(listOf(Color(0xFF252826), Color(0xFF191C1B))))
+        .border(1.dp, Line, shape), content = content)
 }
 
 @Composable
@@ -198,8 +218,8 @@ internal fun FocusDivider() = Box(Modifier.fillMaxWidth().height(1.dp).backgroun
 @Composable
 internal fun FocusSwitchRow(label: String, on: Boolean, onToggle: () -> Unit) {
     Row(
-        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Switch, onClick = onToggle)
-            .semantics { stateDescription = if (on) "on" else "off" }.padding(horizontal = 6.dp),
+        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+            .toggleable(value = on, role = Role.Switch) { onToggle() }.padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(Modifier.width(36.dp).height(22.dp).clip(CircleShape).background(if (on) G else Color(0xFF2E2A23)), contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) {
@@ -209,27 +229,79 @@ internal fun FocusSwitchRow(label: String, on: Boolean, onToggle: () -> Unit) {
     }
 }
 
+@Composable
+internal fun PresetNameDialog(initial: String, presets: List<FocusPlan.Preset>, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var draft by rememberSaveable { mutableStateOf(initial) }
+    val name = FocusPlan.clean(draft)
+    val duplicate = presets.any { it.name.equals(name, ignoreCase = true) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.ff_save_preset)) },
+        text = {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = FocusPlan.limitField(it) },
+                singleLine = true,
+                label = { Text(stringResource(R.string.ff_preset_name)) },
+                isError = duplicate,
+                supportingText = { if (duplicate) Text(stringResource(R.string.ff_preset_duplicate)) }
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank() && !duplicate, onClick = { onSave(name) }) {
+                Text(stringResource(R.string.ff_save_preset))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.notes_cancel)) } }
+    )
+}
+
 /** Saved Focus as one-tap starts, and the week's total. */
 @Composable
-internal fun FocusPresetsRow(presets: List<FocusPlan.Preset>, onStart: (FocusPlan.Preset) -> Unit) {
+internal fun FocusPresetsRow(presets: List<FocusPlan.Preset>, onStart: (FocusPlan.Preset) -> Unit, onRemove: (String) -> Unit) {
     if (presets.isEmpty()) return
-    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        presets.asReversed().forEach { p ->
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    deleting?.let { name ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.ff_remove_preset, name)) },
+            confirmButton = {
+                TextButton(onClick = { deleting = null; onRemove(name) }) { Text(stringResource(R.string.notes_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.notes_cancel)) } }
+        )
+    }
+    LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        itemsIndexed(presets.asReversed()) { _, p ->
             val shape = RoundedCornerShape(16.dp)
-            val label = stringResource(R.string.ff_start_preset, p.name)
+            val displayName = if (p.intention == null) whyLabel(p.name) else p.name
+            val label = stringResource(R.string.ff_start_preset, displayName)
+            val removeLabel = stringResource(R.string.ff_remove_action, displayName)
             Row(
-                Modifier.clip(shape).background(Card).border(1.dp, Line, shape).clickable(role = Role.Button, onClickLabel = label) { onStart(p) }
-                    .semantics { contentDescription = label }.padding(start = 8.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Modifier.clip(shape).background(Card).border(1.dp, Line, shape),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Image(painterResource(whyArt(p.name)), contentDescription = null, modifier = Modifier.size(28.dp))
-                Column {
-                    Text(p.name, style = MaterialTheme.typography.labelLarge, color = Ink)
-                    Text(lengthName(p.kind, p.minutes) + " · " + leaveName(p.strength), style = MaterialTheme.typography.labelSmall, color = Mut)
+                Row(
+                    Modifier.heightIn(min = 48.dp)
+                        .clickable(role = Role.Button, onClickLabel = label) { onStart(p) }
+                        .semantics { contentDescription = label }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Image(painterResource(whyArt(p.intention ?: p.name)), contentDescription = null, modifier = Modifier.size(28.dp))
+                    Column {
+                        Text(displayName, style = MaterialTheme.typography.labelLarge, color = Ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 190.dp))
+                        Text(lengthName(p.kind, p.minutes) + " · " + leaveName(p.strength), style = MaterialTheme.typography.labelSmall, color = Mut)
+                    }
+                    Box(Modifier.size(26.dp).clip(CircleShape).background(G), contentAlignment = Alignment.Center) {
+                        Text("▶", fontSize = 10.sp, color = Color(0xFF231C10))
+                    }
                 }
-                Box(Modifier.size(26.dp).clip(CircleShape).background(G), contentAlignment = Alignment.Center) {
-                    Text("▶", fontSize = 10.sp, color = Color(0xFF231C10))
-                }
+                androidx.compose.material3.IconButton(
+                    onClick = { deleting = p.name },
+                    modifier = Modifier.semantics { contentDescription = removeLabel }
+                ) { Text("×", color = Mut, fontSize = 22.sp) }
             }
         }
     }
@@ -246,7 +318,7 @@ internal fun FocusWeekRow(weekMs: Long, sessions: Int, onClick: () -> Unit) {
         WeekRing(weekMs, 34.dp)
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.ff_this_week), style = MaterialTheme.typography.labelLarge, color = Ink)
-            Text(stringResource(R.string.ff_week_line, Wins.short(weekMs), sessions), style = MaterialTheme.typography.labelSmall, color = Mut)
+            Text(stringResource(R.string.ff_week_line, Wins.short(weekMs), pluralStringResource(R.plurals.ff_sessions, sessions, sessions)), style = MaterialTheme.typography.labelSmall, color = Mut)
         }
         Text("›", color = Mut, fontSize = 18.sp)
     }
@@ -338,7 +410,7 @@ internal fun FocusChip(text: String, on: Boolean, onClick: () -> Unit) {
 
 @Composable
 internal fun DialSheet(minutes: Int, onUse: (Int) -> Unit, onDismiss: () -> Unit) {
-    var value by remember { mutableStateOf(FocusPlan.clampMinutes(minutes).toFloat()) }
+    var value by rememberSaveable(minutes) { mutableStateOf(FocusPlan.clampMinutes(minutes).toFloat()) }
     GlassSheet(onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             FocusSheetTitle(stringResource(R.string.ff_exact))
@@ -346,12 +418,19 @@ internal fun DialSheet(minutes: Int, onUse: (Int) -> Unit, onDismiss: () -> Unit
             Text("$m", style = MaterialTheme.typography.displayLarge.storySerif().copy(fontSize = 64.sp, fontWeight = FontWeight.Normal), color = Ink)
             Text(stringResource(R.string.fp_minutes), style = MaterialTheme.typography.bodySmall, color = Mut)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FocusChip("−5", false) { value = (value - 5f).coerceIn(5f, 240f) }
-                Slider(value = value, onValueChange = { value = ((it / 5f).toInt() * 5f).coerceIn(5f, 240f) }, valueRange = 5f..240f, steps = 46,
-                    modifier = Modifier.weight(1f).semantics { contentDescription = "$m min" },
+                androidx.compose.material3.TextButton(
+                    enabled = m > FocusPlan.MIN_MINUTES,
+                    onClick = { value = (value - 5f).coerceIn(5f, 240f) }
+                ) { Text("−5", color = if (m > FocusPlan.MIN_MINUTES) GHi else Mut) }
+                val contextLabel = stringResource(R.string.focus_minutes, m)
+                Slider(value = value, onValueChange = { value = ((it / 5f).roundToInt() * 5f).coerceIn(5f, 240f) }, valueRange = 5f..240f, steps = 46,
+                    modifier = Modifier.weight(1f).semantics { contentDescription = contextLabel },
                     colors = SliderDefaults.colors(thumbColor = GHi, activeTrackColor = G, inactiveTrackColor = Color.White.copy(alpha = .12f),
                         activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent))
-                FocusChip("+5", false) { value = (value + 5f).coerceIn(5f, 240f) }
+                androidx.compose.material3.TextButton(
+                    enabled = m < FocusPlan.MAX_MINUTES,
+                    onClick = { value = (value + 5f).coerceIn(5f, 240f) }
+                ) { Text("+5", color = if (m < FocusPlan.MAX_MINUTES) GHi else Mut) }
             }
             UnrotGoldButton(stringResource(R.string.ff_use_min, m), Modifier.fillMaxWidth().padding(top = 12.dp)) { onUse(m) }
         }
@@ -362,32 +441,72 @@ internal fun DialSheet(minutes: Int, onUse: (Int) -> Unit, onDismiss: () -> Unit
 @Composable
 internal fun ListSheet(chosen: Set<String>, onDone: (Set<String>) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val apps by produceState<List<app.hisn.android.ChosenApps.Entry>?>(null) {
-        value = withContext(Dispatchers.IO) { runCatching { app.hisn.android.ChosenApps.list(context) }.getOrDefault(emptyList()) }
+    val apps by produceState<List<app.hisn.android.ChosenApps.Entry>?>(null, chosen) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { app.hisn.android.ChosenApps.list(context) }.getOrDefault(emptyList())
+                .distinctBy { it.packageName }
+                .sortedWith(compareByDescending<app.hisn.android.ChosenApps.Entry> { it.packageName in chosen }
+                    .thenBy { it.label.lowercase() })
+        }
     }
-    var picked by remember { mutableStateOf(chosen) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var picked by rememberSaveable { mutableStateOf(ArrayList(chosen)) }
+    val matches = remember(apps, query) {
+        val term = query.trim()
+        apps.orEmpty().filter { it.label.contains(term, true) || it.packageName.contains(term, true) }
+    }
     GlassSheet(onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp).padding(bottom = 18.dp)) {
             FocusSheetTitle(stringResource(R.string.ff_list_title))
-            val shape = RoundedCornerShape(16.dp)
-            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).clip(shape).border(1.dp, Line, shape).verticalScroll(rememberScrollState())) {
-                (apps ?: emptyList()).sortedWith(compareByDescending<app.hisn.android.ChosenApps.Entry> { it.packageName in chosen }.thenBy { it.label.lowercase() })
-                    .forEachIndexed { i, e ->
-                        val on = e.packageName in picked
-                        if (i > 0) FocusDivider()
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Checkbox) { picked = if (on) picked - e.packageName else picked + e.packageName }
-                                .semantics { selected = on }.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            AppIcon(e.packageName, size = 28.dp)
-                            Text(e.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.weight(1f), maxLines = 1)
-                            Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(if (on) G else Color.Transparent)
-                                .border(1.5.dp, if (on) G else Color(0xFF5A5347), RoundedCornerShape(7.dp)))
-                        }
+            androidx.compose.material3.OutlinedTextField(
+                value = query, onValueChange = { query = it }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                placeholder = { Text(stringResource(R.string.apps_search), color = Mut) },
+                shape = RoundedCornerShape(16.dp),
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Ink, unfocusedTextColor = Ink, cursorColor = GHi,
+                    focusedBorderColor = G, unfocusedBorderColor = Line),
+                trailingIcon = {
+                    if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { query = "" }) {
+                        val clear = stringResource(R.string.apps_clear)
+                        Text("×", color = Ink, fontSize = 22.sp, modifier = Modifier.semantics { contentDescription = clear })
                     }
+                }
+            )
+            val shape = RoundedCornerShape(16.dp)
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            androidx.compose.runtime.LaunchedEffect(query) { listState.scrollToItem(0) }
+            androidx.compose.foundation.lazy.LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = 360.dp)
+                    .clip(shape).border(1.dp, Line, shape)
+            ) {
+                if (matches.isEmpty()) item {
+                    Text(stringResource(if (apps == null) R.string.loading_label else R.string.app_search_empty),
+                        color = Mut, modifier = Modifier.padding(16.dp))
+                }
+                itemsIndexed(matches, key = { _, app -> app.packageName }) { index, app ->
+                    val on = app.packageName in picked
+                    if (index > 0) FocusDivider()
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                            .toggleable(value = on, role = Role.Checkbox) { checked ->
+                                picked = ArrayList(picked).apply {
+                                    if (checked) add(app.packageName) else remove(app.packageName)
+                                }
+                            }.background(if (on) G.copy(alpha = .08f) else Color.Transparent)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        AppIcon(app.packageName, size = 28.dp)
+                        Text(app.label, style = MaterialTheme.typography.bodyMedium, color = Ink, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Checkbox(checked = on, onCheckedChange = null,
+                            colors = androidx.compose.material3.CheckboxDefaults.colors(
+                                checkedColor = G, uncheckedColor = Mut, checkmarkColor = Color(0xFF231C10)))
+                    }
+                }
             }
-            UnrotGoldButton(stringResource(R.string.ff_list_done, picked.size), Modifier.fillMaxWidth().padding(top = 12.dp), enabled = picked.isNotEmpty()) { onDone(picked) }
+            UnrotGoldButton(stringResource(R.string.ff_list_done, picked.size), Modifier.fillMaxWidth().padding(top = 12.dp), enabled = picked.isNotEmpty()) { onDone(picked.toSet()) }
         }
     }
 }
@@ -470,11 +589,24 @@ internal fun ColumnScope.FirmPage(emergency: Boolean, leftMs: Long, totalMs: Lon
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.FocusDonePage(
-    entry: FocusPlan.Entry, auto: Boolean, weekMs: Long, canSave: Boolean, saveName: String,
+    entry: FocusPlan.Entry, auto: Boolean, weekMs: Long, canSave: Boolean,
     onNote: (String) -> Unit, onFelt: (Int) -> Unit, onSave: () -> Unit, onAgain: () -> Unit, onHome: () -> Unit
 ) {
-    var note by remember { mutableStateOf(entry.note) }
-    var felt by remember { mutableStateOf(-1) }
+    var note by rememberSaveable(entry) { mutableStateOf(entry.note) }
+    var felt by rememberSaveable(entry) { mutableStateOf(-1) }
+    var lastSaved by rememberSaveable(entry) { mutableStateOf(entry.note) }
+    val noteLabel = stringResource(R.string.ff_note)
+    val keep = {
+        if (note != lastSaved && entry.focusedMs >= FocusPlan.MINUTE) {
+            onNote(note)
+            lastSaved = note
+        }
+    }
+    // Flush edits on dismissal too, including a cleared note and the Android back gesture.
+    androidx.compose.runtime.LaunchedEffect(note) {
+        if (note != lastSaved) { kotlinx.coroutines.delay(700); keep() }
+    }
+    androidx.compose.runtime.DisposableEffect(entry) { onDispose { keep() } }
     val eyebrow = stringResource(when { auto -> R.string.ff_ended_self; entry.early -> R.string.fp_left_early; else -> R.string.fp_complete }) +
         (if (entry.intention.isNotEmpty()) " · " + whyLabel(entry.intention) else "")
     Text(eyebrow, style = MaterialTheme.typography.labelLarge, color = G, modifier = Modifier.padding(top = 6.dp))
@@ -485,7 +617,7 @@ internal fun ColumnScope.FocusDonePage(
             Image(painterResource(focusJar(entry.focusedMs)), contentDescription = null, modifier = Modifier.size(150.dp).jarFade())
             Box(contentAlignment = Alignment.Center) {
                 WeekRing(weekMs, 74.dp)
-                Text("${weekMs / 3_600_000L}h", style = MaterialTheme.typography.titleMedium.storySerif(), color = Ink)
+                Text(if (weekMs < 3_600_000L) "${weekMs / 60_000L}${lang("m", " min")}" else "${weekMs / 3_600_000L}${lang("h", " h")}", style = MaterialTheme.typography.titleMedium.storySerif(), color = Ink)
             }
         }
         val shape = RoundedCornerShape(18.dp)
@@ -504,14 +636,15 @@ internal fun ColumnScope.FocusDonePage(
             }
         }
         val fieldShape = RoundedCornerShape(14.dp)
-        BasicTextField(
-            value = note, onValueChange = { note = it.take(80).replace('\n', ' '); onNote(note) }, singleLine = true,
+        // Under a minute is not kept in the week, so there is nothing to write a note on.
+        if (entry.focusedMs >= 60_000L) BasicTextField(
+            value = note, onValueChange = { note = FocusPlan.limitField(it).replace('\n', ' ') }, singleLine = true,
             textStyle = TextStyle(color = Ink, fontSize = 15.sp), cursorBrush = SolidColor(G),
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(fieldShape).background(Card).border(1.dp, Line, fieldShape)
-                .heightIn(min = 46.dp).semantics { contentDescription = "What got done" },
+                .heightIn(min = 46.dp).semantics { contentDescription = noteLabel },
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
-                    if (note.isEmpty()) Text(stringResource(R.string.ff_note), color = Mut.copy(alpha = .7f), fontSize = 15.sp)
+                    if (note.isEmpty()) Text(noteLabel, color = Mut.copy(alpha = .7f), fontSize = 15.sp)
                     inner()
                 }
             }
@@ -521,13 +654,18 @@ internal fun ColumnScope.FocusDonePage(
             listOf(R.string.fp_yes, R.string.fp_little, R.string.fp_not_yet).forEachIndexed { i, t -> FocusChip(stringResource(t), felt == i) { felt = i; onFelt(i) } }
         }
     }
-    if (canSave) UnrotGoldButton(stringResource(R.string.ff_save_as, saveName), Modifier.fillMaxWidth(), onClick = onSave)
-    else UnrotGoldButton(stringResource(R.string.ff_again), Modifier.fillMaxWidth(), onClick = onAgain)
-    UnrotTextLink(stringResource(R.string.fp_back_today), onHome)
+    if (canSave) UnrotGoldButton(stringResource(R.string.ff_save_preset), Modifier.fillMaxWidth()) { keep(); onSave() }
+    else UnrotGoldButton(stringResource(R.string.ff_again), Modifier.fillMaxWidth()) { keep(); onAgain() }
+    UnrotTextLink(stringResource(R.string.fp_back_today), { keep(); onHome() })
 }
 
 // ── the week ──
 
+/**
+ * The week of Focus (design/unlure-rules-2026-12-08): the 10-hour ring large with what is left and
+ * the pace that gets there, three numbers, the days as bars with that pace as a dashed line, the
+ * sessions, and one gold way back to start another.
+ */
 @Composable
 internal fun ColumnScope.FocusWeekPage(log: List<FocusPlan.Entry>, onBack: () -> Unit) {
     val today = java.time.LocalDate.now()
@@ -536,6 +674,17 @@ internal fun ColumnScope.FocusWeekPage(log: List<FocusPlan.Entry>, onBack: () ->
     val bars = FocusPlan.week(log, days)
     val weekMs = bars.sum()
     val inWeek = log.filter { it.day in days }
+    val goalMs = 10 * 3_600_000L
+    val leftMs = (goalMs - weekMs).coerceAtLeast(0L)
+    val paceMs = leftMs / (8 - today.dayOfWeek.value)
+    // Days in a row with any focus, counted back from today (or from yesterday while today is still empty).
+    val focused = remember(log) { log.filter { it.focusedMs > 0L }.map { it.day }.toSet() }
+    val row = remember(focused, today) {
+        var d = if (today.toString() in focused) today else today.minusDays(1); var n = 0
+        while (d.toString() in focused) { n++; d = d.minusDays(1) }
+        n
+    }
+    val longest = inWeek.maxOfOrNull { it.focusedMs } ?: 0L
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(CircleShape).border(1.dp, Line, CircleShape).clickable(role = Role.Button, onClickLabel = stringResource(R.string.ff_back), onClick = onBack),
             contentAlignment = Alignment.Center) { Text("‹", color = Mut, fontSize = 22.sp) }
@@ -543,43 +692,99 @@ internal fun ColumnScope.FocusWeekPage(log: List<FocusPlan.Entry>, onBack: () ->
             textAlign = TextAlign.Center, modifier = Modifier.weight(1f).semantics { heading() })
         Spacer(Modifier.size(44.dp))
     }
-    Text(stringResource(R.string.ff_week_line, Wins.short(weekMs), inWeek.size), style = MaterialTheme.typography.bodySmall, color = Mut, modifier = Modifier.padding(top = 4.dp))
-    val max = maxOf(bars.maxOrNull() ?: 0L, 3_600_000L)
-    Row(Modifier.fillMaxWidth().height(120.dp).padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-        bars.forEachIndexed { i, ms ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                val isToday = days[i] == today.toString()
-                Box(Modifier.fillMaxWidth().height((8 + 80 * ms / max).toInt().dp).clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-                    .background(if (ms > 0) Brush.verticalGradient(listOf(G, GLo)) else SolidColor(Color(0xFF2E2A23)))
-                    .then(if (isToday) Modifier.border(1.dp, GHi.copy(alpha = .7f), RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp)) else Modifier))
-                Text(monday.plusDays(i.toLong()).dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.getDefault()),
-                    style = MaterialTheme.typography.labelSmall, color = Mut, modifier = Modifier.padding(top = 4.dp))
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        val part = grow((weekMs.toFloat() / goalMs).coerceIn(0f, 1f), 150)
+        Box(Modifier.padding(top = 10.dp).size(172.dp).drawBehind {
+            val w = 14.dp.toPx(); val r = size.minDimension / 2f - w / 2f - 6.dp.toPx()
+            val tl = Offset(center.x - r, center.y - r); val box = Size(r * 2, r * 2)
+            drawCircle(Color(0xFF2A2620), r, style = Stroke(w))
+            if (part > 0f) {
+                // a soft light under the gold, then the gold itself
+                drawArc(G.copy(alpha = .10f), -90f, 360f * part, false, tl, box, style = Stroke(w + 8.dp.toPx(), cap = StrokeCap.Round))
+                drawArc(Brush.linearGradient(listOf(GHi, GLo)), -90f, 360f * part, false, tl, box, style = Stroke(w, cap = StrokeCap.Round))
+            }
+        }, contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(Wins.short(weekMs), style = MaterialTheme.typography.displaySmall.storySerif().copy(fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal), color = Ink)
+                Text(stringResource(R.string.ff_week_goal), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = Mut)
             }
         }
-    }
-    Column(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp).verticalScroll(rememberScrollState())) {
-        if (inWeek.isEmpty()) Text(stringResource(R.string.ff_week_none), style = MaterialTheme.typography.bodyMedium, color = Mut, modifier = Modifier.padding(top = 10.dp))
-        inWeek.asReversed().forEach { e ->
-            FocusDivider()
-            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Image(painterResource(whyArt(e.intention)), contentDescription = null, modifier = Modifier.size(30.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(whyLabel(e.intention), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Ink)
-                    if (e.note.isNotEmpty()) Text("“${e.note}”", style = MaterialTheme.typography.labelSmall, color = Mut, maxLines = 1)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(Wins.short(e.focusedMs), style = MaterialTheme.typography.labelMedium, color = Ink)
-                    Text(lengthName(e.kind, e.minutes) + " · " + leaveName(e.strength), style = MaterialTheme.typography.labelSmall, color = Mut)
+        Text(if (leftMs > 0L) stringResource(R.string.fw_to_go, Wins.short(leftMs), Wins.short(paceMs)) else stringResource(R.string.fw_reached),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFF2DBA8),
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WeekStat(inWeek.size.toString(), pluralStringResource(R.plurals.fw_sessions, inWeek.size))
+            WeekStat(row.toString(), pluralStringResource(R.plurals.fw_row, row))
+            WeekStat(Wins.short(longest), stringResource(R.string.fw_longest))
+        }
+        // The days: bars to scale, today marked in gold, and the pace still needed as a dashed line.
+        val card = RoundedCornerShape(24.dp)
+        val top = maxOf(bars.maxOrNull() ?: 0L, 3_600_000L, paceMs).toFloat()
+        val barMax = 88
+        Box(Modifier.padding(top = 10.dp).fillMaxWidth().clip(card).background(Card).border(1.dp, Line, card).padding(horizontal = 14.dp, vertical = 12.dp)) {
+            if (leftMs > 0L) {
+                val lineUp = (8 + (barMax - 8) * paceMs / top).dp + 34.dp
+                Box(Modifier.align(Alignment.BottomStart).padding(bottom = lineUp).fillMaxWidth().height(1.5.dp).drawBehind {
+                    drawLine(G.copy(alpha = .45f), Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = size.height,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
+                })
+                Text(stringResource(R.string.fw_pace), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = Mut,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = lineUp + 3.dp))
+            }
+            Row(Modifier.fillMaxWidth().height((barMax + 60).dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                bars.forEachIndexed { i, ms ->
+                    val isToday = days[i] == today.toString()
+                    val h = (8 + (barMax - 8) * grow(ms / top, 200 + i * 60)).dp
+                    val shape = RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        // The time sits inside a tall bar, so it never crosses the pace line; a short bar carries it above.
+                        val inside = ms > 0L && ms / top >= .34f
+                        val time = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        if (ms > 0L && !inside) Text(Wins.short(ms), style = time, color = Ink, maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = 4.dp))
+                        Box(Modifier.fillMaxWidth().height(h).clip(shape)
+                            .background(if (ms > 0) Brush.verticalGradient(listOf(Color(0xFFF2DBA8), GLo)) else SolidColor(Color(0xFF2E2A23))),
+                            contentAlignment = Alignment.TopCenter) {
+                            if (inside) Text(Wins.short(ms), style = time, color = Color(0xFF1C1404), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 6.dp))
+                        }
+                        Box(Modifier.padding(top = 6.dp).size(24.dp).clip(CircleShape).then(if (isToday) Modifier.background(G) else Modifier), contentAlignment = Alignment.Center) {
+                            Text(monday.plusDays(i.toLong()).dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.getDefault()),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), color = if (isToday) Color(0xFF1C1404) else Mut)
+                        }
+                    }
                 }
             }
         }
+        if (inWeek.isEmpty()) Text(stringResource(R.string.ff_week_none), style = MaterialTheme.typography.bodyMedium, color = Mut, modifier = Modifier.padding(top = 16.dp))
+        else {
+            RuleLabel(stringResource(R.string.fw_list))
+            Column(Modifier.fillMaxWidth().clip(card).background(Card).border(1.dp, Line, card).padding(horizontal = 14.dp, vertical = 2.dp)) {
+                inWeek.asReversed().forEachIndexed { i, e ->
+                    if (i > 0) FocusDivider()
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Image(painterResource(whyArt(e.intention)), contentDescription = null, modifier = Modifier.size(40.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(whyLabel(e.intention), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Ink)
+                            val day = runCatching { java.time.LocalDate.parse(e.day).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()) }.getOrDefault("")
+                            Text(if (e.note.isNotEmpty()) "$day · “${e.note}”" else day, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.5.sp), color = Mut, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(Wins.short(e.focusedMs), style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 18.sp), color = Ink)
+                            Text(lengthName(e.kind, e.minutes) + " · " + leaveName(e.strength), style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.5.sp), color = Mut)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
     }
+    UnrotGoldButton(stringResource(R.string.ur_focus_now), Modifier.fillMaxWidth().padding(top = 8.dp), icon = R.drawable.unrot_3d_target, onClick = onBack)
+}
+
+@Composable
+private fun RowScope.WeekStat(number: String, label: String) {
     val shape = RoundedCornerShape(18.dp)
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(shape).background(Card).border(1.dp, Line, shape).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        WeekRing(weekMs, 44.dp)
-        Column {
-            Text(Wins.short(weekMs) + " " + stringResource(R.string.ff_week_goal), style = MaterialTheme.typography.labelLarge, color = Ink)
-        }
+    Column(Modifier.weight(1f).clip(shape).background(Card).border(1.dp, Line, shape).padding(horizontal = 12.dp, vertical = 11.dp)) {
+        Text(number, style = MaterialTheme.typography.titleLarge.storySerif().copy(fontSize = 23.sp, lineHeight = 26.sp), color = Color(0xFFF2DBA8), maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.5.sp), color = Mut, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

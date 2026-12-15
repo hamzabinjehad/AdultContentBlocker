@@ -42,11 +42,15 @@ public final class ManagedRestrictions {
         APPS_CONTROL("no_control_apps", 21, false),
         FACTORY_RESET("no_factory_reset", 21, false),
         ADD_USER("no_add_user", 21, false),
+        // Work profiles and Samsung Secure Folder: a second space outside Unlure's reach.
+        ADD_MANAGED_PROFILE("no_add_managed_profile", 21, false),
         CONFIG_DATE_TIME("no_config_date_time", 28, false),
         CONFIG_DEFAULT_APPS("disallow_config_default_apps", 34, false),
         INSTALL_UNKNOWN_SOURCES("no_install_unknown_sources_globally", 29, true),
         CONFIG_VPN("no_config_vpn", 21, false),
-        CONFIG_PRIVATE_DNS("disallow_config_private_dns", 29, false);
+        CONFIG_PRIVATE_DNS("disallow_config_private_dns", 29, false),
+        // Closes USB debugging, so `adb uninstall` and `dpm remove-active-admin` stop working.
+        DEBUGGING_FEATURES("no_debugging_features", 21, true);
 
         public final String key;
         /** The first API level whose UserManager knows this key. */
@@ -62,9 +66,9 @@ public final class ManagedRestrictions {
 
         /** Apply order, and the reverse of it is the release order. */
         public static final Restriction[] APPLY_ORDER = {
-                SAFE_BOOT, APPS_CONTROL, FACTORY_RESET, ADD_USER, CONFIG_DATE_TIME,
-                CONFIG_DEFAULT_APPS, INSTALL_UNKNOWN_SOURCES, CONFIG_VPN,
-                CONFIG_PRIVATE_DNS
+                SAFE_BOOT, APPS_CONTROL, FACTORY_RESET, ADD_USER, ADD_MANAGED_PROFILE,
+                CONFIG_DATE_TIME, CONFIG_DEFAULT_APPS, INSTALL_UNKNOWN_SOURCES, CONFIG_VPN,
+                CONFIG_PRIVATE_DNS, DEBUGGING_FEATURES
         };
     }
 

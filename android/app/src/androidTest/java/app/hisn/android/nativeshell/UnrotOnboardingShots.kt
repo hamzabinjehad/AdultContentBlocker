@@ -101,6 +101,30 @@ class UnrotOnboardingShots {
         }
     }
 
+    /** The sleep page's time dial (Android's own picker), opened from "Change": `-e shots 1 -e dial 1`. */
+    @Test fun sleepDial() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("dial") == "1")
+        rule.setContent { HisnTheme(darkTheme = true) { UnrotOnboarding(actions = actions, refresh = 0, initialReason = "", startAt = "Sleep") } }
+        rule.waitForIdle(); Thread.sleep(1500)
+        rule.onAllNodes(hasText("Change", substring = true) and hasClickAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.waitForIdle(); Thread.sleep(1500)
+        shotNamed("SleepDial")
+    }
+
+    /** Paywall design F with sample plans, then its "Can't pay right now?" sheet: `-e shots 1 -e paywall 1`. */
+    @Test fun paywallF() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("paywall") == "1")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        PlusTest.force(context, "F,yw,demo")
+        rule.setContent { HisnTheme(darkTheme = true) { UnrotPaywall(DemoPlusStore(), minutesADay = 112, onFree = {}, onDone = {}, hard = true) } }
+        rule.waitForIdle(); Thread.sleep(3500)
+        shotNamed("PaywallF")
+        rule.onAllNodes(hasText("pay right now", substring = true) and hasClickAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.waitForIdle(); Thread.sleep(1500)
+        shotNamed("PaywallF-cantpay")
+        PlusTest.force(context, null)
+    }
+
     private fun shotNamed(name: String) {
         val bitmap: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
         val dir = File(rule.activity.getExternalFilesDir(null), "pages").apply { mkdirs() }

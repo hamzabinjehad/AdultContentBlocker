@@ -127,7 +127,7 @@
     <string name="you2_tools">أدوات أخرى</string>
     <string name="you2_tools_body">اطمئنان، بدل الخلاصة، انتظار الفتح وغيرها</string>
     <string name="you2_privacy">الخصوصية والمساعدة</string>
-    <string name="you2_privacy_body">لا شيء يغادر هذا الهاتف · القفل، المظهر، كيف يعمل</string>
+    <string name="you2_privacy_body">لا شيء يغادر هذا الهاتف · القفل، بياناتك، كيف يعمل</string>
 
     <string name="plus_offline">لا يمكن الوصول إلى Google Play الآن. حاول مجددًا حين تتصل بالإنترنت.</string>
     <string name="plus_price_year">%1$s في السنة</string>
@@ -138,4 +138,27 @@
     <string name="plus_terms_month_trial">%1$d أيام مجانًا، ثم %2$s في الشهر. يتجدد حتى تلغيه في Google Play.</string>
     <string name="plus_terms_month">%1$s في الشهر. يتجدد حتى تلغيه في Google Play.</string>
     <string name="plus_terms_once">%1$s مرة واحدة. لك إلى الأبد، ولا شيء يتجدد.</string>
+    <string name="you2_waves">صوت الغابة</string>
+    <string name="you2_waves_body">غابة ربيعية هادئة ما دام التطبيق مفتوحًا</string>
+    <plurals name="you_week_beads"><item quantity="zero">هذا الأسبوع: لا أيام بشجرة</item><item quantity="one">هذا الأسبوع: يوم واحد بشجرة</item><item quantity="two">هذا الأسبوع: يومان بشجرة</item><item quantity="few">هذا الأسبوع: %1$d أيام بشجرة</item><item quantity="many">هذا الأسبوع: %1$d يومًا بشجرة</item><item quantity="other">هذا الأسبوع: %1$d يوم بشجرة</item></plurals>
+    <string name="you_preview_block">شاهده في صفحة الحجب</string>
+    <string name="ut2_not_protected">غير محمي</string>
+    <string name="ut2_np_sub">%1$d من %2$d مفاتيح مفعّلة</string>
+    <plurals name="ut2_close_doors"><item quantity="zero">أغلق %1$d أبواب</item><item quantity="one">أغلق بابًا واحدًا</item><item quantity="two">أغلق بابين</item><item quantity="few">أغلق %1$d أبواب</item><item quantity="many">أغلق %1$d بابًا</item><item quantity="other">أغلق %1$d باب</item></plurals>
+
+    <!-- Look deeper: the glowing line (14 Dec) -->
+    <string name="ut3_given_back">استعدتها</string>
+    <string name="ut3_down">أقل بـ%1$s من الأسبوع الماضي</string>
+    <string name="ut3_up">أكثر بـ%1$s من الأسبوع الماضي</string>
+    <string name="ut3_before">قبل: %1$s</string>
+    <string name="ut3_kept">%1$s محفوظة</string>
+    <string name="ut3_feeds">%1$s في التمرير</string>
+    <string name="ut3_over">%1$s زيادة</string>
+    <string name="ut3_so_far">%1$s في التمرير حتى الآن</string>
+    <string name="ut3_today">اليوم</string>
+    <string name="ut3_hint">اسحب على الخط لقراءة يوم. اضغط لفتحه.</string>
+    <string name="ut3_legend">الخط هو وقت التمرير كل يوم. الذهبي تحت الخط المتقطع هو الوقت الذي حفظته.</string>
+    <string name="ut3_stat_avg">في اليوم</string>
+    <string name="ut3_stat_under">أيام تحت السابق</string>
+    <string name="ut3_stat_light">أخف يوم</string>
 </resources>

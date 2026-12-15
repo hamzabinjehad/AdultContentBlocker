@@ -1,8 +1,12 @@
 package app.hisn.android.nativeshell
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -97,7 +101,7 @@ import app.hisn.android.R
  * one app's look cannot move the other's.
  */
 
-private data class UnrotNavItem(val label: String, val selected: ImageVector, val unselected: ImageVector)
+private data class UnrotNavItem(val label: String, val selected: ImageVector, val unselected: ImageVector, val art: Int)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,10 +120,10 @@ internal fun UnrotScaffold(
         stringResource(R.string.tab_you)
     )
     val navItems = listOf(
-        UnrotNavItem(titles[0], UnrotGlyphs.today, UnrotGlyphs.today),
-        UnrotNavItem(titles[1], UnrotGlyphs.progress, UnrotGlyphs.progress),
-        UnrotNavItem(titles[2], UnrotGlyphs.shield, UnrotGlyphs.shield),
-        UnrotNavItem(titles[3], UnrotGlyphs.you, UnrotGlyphs.you)
+        UnrotNavItem(titles[0], UnrotGlyphs.today, UnrotGlyphs.today, R.drawable.unlure_obj_sun),
+        UnrotNavItem(titles[1], UnrotGlyphs.progress, UnrotGlyphs.progress, R.drawable.unlure_obj_sprout),
+        UnrotNavItem(titles[2], UnrotGlyphs.shield, UnrotGlyphs.shield, R.drawable.unlure_obj_shield),
+        UnrotNavItem(titles[3], UnrotGlyphs.you, UnrotGlyphs.you, R.drawable.unlure_obj_people)
     )
     val tagline = todayLine()
     // The prototype's living colour belongs to a screen: Today and Forest grow green, while Protect
@@ -134,10 +138,11 @@ internal fun UnrotScaffold(
     if (addSheet) UnrotNewRuleSheet(state, onDismiss = { addSheet = false }, onOpen = onOpen)
     var helpSheet by rememberSaveable { mutableStateOf(false) }
     if (helpSheet) ProgressExplainerSheet(onDismiss = { helpSheet = false })
-    // "More tools" on You asks for another tab (a tool that lives on Protect or Forest).
-    YouTabRequest.value?.let { tab ->
-        androidx.compose.runtime.LaunchedEffect(tab) { YouTabRequest.value = null; onSelect(tab) }
-    }
+    // The lifebuoy opens Help now: a red hard-moment button first, then the other ways (14 Dec).
+    var helpNow by rememberSaveable { mutableStateOf(false) }
+    if (helpNow) UnrotHelpNowSheet(state, onOpen, onDismiss = { helpNow = false })
+    // The Add action belongs to Feeds, never to the adult-protection area.
+    var protectFeeds by rememberSaveable { mutableStateOf(false) }
     // "This tree has dried": the hard-moment sheet sets it when adult content got through (UnrotTrees.kt).
     UnrotTrees.slip.value?.let { slip ->
         UnrotSlipMoment(slip, onBreathe = state::openPause, onNote = { onOpen("notes") }, onShield = { onSelect(UNROT_TAB_PROTECT) },
@@ -159,7 +164,7 @@ internal fun UnrotScaffold(
             scrollBehavior = scrollBehavior,
             state = state,
             // "+" once a rule exists; before it, the written rule on Protect leads (BEST-OF-BOTH 5).
-            onAdd = if (selectedTab == UNROT_TAB_PROTECT && hasRule) ({ addSheet = true }) else null,
+            onAdd = if (selectedTab == UNROT_TAB_PROTECT && protectFeeds && hasRule) ({ addSheet = true }) else null,
             onHelp = if (selectedTab == UNROT_TAB_FOREST) ({ helpSheet = true }) else null
         )
     }
@@ -191,13 +196,14 @@ internal fun UnrotScaffold(
                     }
                     if (selectedTab != 0) {
                         Spacer(Modifier.height(16.dp))
-                        HelpNowRing(onClick = state::openPause)
+                        HelpNowRing(onClick = { helpNow = true })
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.widthIn(max = 840.dp).fillMaxHeight()) {
                         topBar()
-                        UnrotTabContent(PaddingValues(0.dp), selectedTab, copy, state, onOpen, scrollBehavior, onSelect) { addSheet = true }
+                        UnrotTabContent(PaddingValues(0.dp), selectedTab, copy, state, onOpen, scrollBehavior, onSelect,
+                            onProtectAreaChange = { protectFeeds = it }) { addSheet = true }
                     }
                 }
             }
@@ -208,44 +214,87 @@ internal fun UnrotScaffold(
                 contentColor = MaterialTheme.colorScheme.onBackground,
                 topBar = topBar,
                 bottomBar = {
-                    // Android's own navigation bar, in the bar colour of the moment, with a gold pill.
-                    val scheme = MaterialTheme.colorScheme
-                    NavigationBar(
-                        modifier = Modifier.dockLight(selectedTab, navItems.size, scheme.primary, trailing = if (selectedTab != 0) 64.dp else 0.dp),
-                        containerColor = scheme.surfaceContainerLow,
-                        tonalElevation = 0.dp
-                    ) {
-                        navItems.forEachIndexed { index, item ->
-                            NavigationBarItem(
-                                selected = selectedTab == index,
-                                onClick = { onSelect(index) },
-                                modifier = if (index == UNROT_TAB_PROTECT) Modifier.coachTarget("tab-protect") else Modifier,
-                                icon = { UnrotNavIcon(selectedTab == index, item) },
-                                label = {
-                                    Text(item.label, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium)
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = scheme.primary,
-                                    selectedTextColor = scheme.primary,
-                                    indicatorColor = Color.Transparent,
-                                    unselectedIconColor = scheme.onSurface.copy(alpha = .42f),
-                                    unselectedTextColor = scheme.onSurface.copy(alpha = .46f)
-                                )
-                            )
-                        }
-                        // Help now from every other tab: a painted lifebuoy in a gold ring. On Today
-                        // the gold Help now button is already under the thumb.
-                        if (selectedTab != 0) Box(
-                            Modifier.align(Alignment.CenterVertically).padding(start = 2.dp, end = 10.dp)
-                        ) { HelpNowRing(onClick = state::openPause) }
-                    }
+                    // The same dock as the iPhone: a floating capsule with the four places as painted
+                    // objects, and Help now as its own circle on every tab but Today.
+                    UnrotDock(navItems, selectedTab, onSelect, onHelp = { helpNow = true })
                 }
             ) { innerPadding ->
-                UnrotTabContent(innerPadding, selectedTab, copy, state, onOpen, scrollBehavior, onSelect) { addSheet = true }
+                UnrotTabContent(innerPadding, selectedTab, copy, state, onOpen, scrollBehavior, onSelect,
+                    onProtectAreaChange = { protectFeeds = it }) { addSheet = true }
             }
         }
     }
 }
+}
+
+/**
+ * The phone's tab bar, as the iPhone draws it: a floating stone capsule, each place a painted object
+ * (full colour when chosen, nearly grey when not) over its name, the chosen one on a lighter pill.
+ * Help now sits beside it as its own circle with the lifebuoy.
+ */
+@Composable
+private fun UnrotDock(items: List<UnrotNavItem>, selected: Int, onSelect: (Int) -> Unit, onHelp: (() -> Unit)?) {
+    // The dock is always dark, including over the ivory background.
+    val gold = Color(0xFFFFE3A4)
+    val stone = Brush.verticalGradient(listOf(Color(0xFF2A2D2B), Color(0xFF171A19)))
+    val edge = Brush.verticalGradient(listOf(Color.White.copy(alpha = .21f), Color.White.copy(alpha = .055f)))
+    val selectedFill = Brush.verticalGradient(listOf(Color(0xFF56472F), Color(0xFF352F24)))
+    val shell = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
+    val tabShape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+    val grey = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(.15f) }) }
+    Row(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            Modifier.weight(1f).height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+                .shadow(12.dp, shell, clip = false).clip(shell).background(stone)
+                .border(1.dp, edge, shell).padding(4.dp).selectableGroup()
+        ) {
+            items.forEachIndexed { index, item ->
+                val on = selected == index
+                val lift = tabLift(on)
+                Column(
+                    Modifier.weight(1f).heightIn(min = 58.dp).fillMaxHeight().clip(tabShape)
+                        .then(if (on) Modifier.background(selectedFill).border(1.dp, gold.copy(alpha = .36f), tabShape) else Modifier)
+                        .selectable(selected = on, role = androidx.compose.ui.semantics.Role.Tab) { onSelect(index) }
+                        // The tour's third stop lights the real Protect tab (UnrotIdeasTour.kt).
+                        .then(if (index == UNROT_TAB_PROTECT) Modifier.coachTarget("tab-protect") else Modifier)
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+                ) {
+                    androidx.compose.foundation.Image(
+                        androidx.compose.ui.res.painterResource(item.art), contentDescription = null,
+                        colorFilter = if (on) null else grey, alpha = if (on) 1f else .7f,
+                        modifier = Modifier.size(28.dp).graphicsLayer {
+                            val s = 1f + 0.12f * lift.value
+                            scaleX = s; scaleY = s
+                            translationY = -1.dp.toPx() * lift.value
+                        }
+                    )
+                    Text(item.label, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (on) gold else Color(0xFFE0E3DF), maxLines = if (largeText) 2 else 1,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+        }
+        if (onHelp != null) {
+            val label = stringResource(R.string.ut_help_now)
+            Box(
+                Modifier.size(58.dp).coachTarget("today-helpnow").shadow(10.dp, CircleShape, clip = false).clip(CircleShape)
+                    .background(Brush.verticalGradient(listOf(Color(0xFF493530), Color(0xFF271F1D))))
+                    .border(1.dp, UnrotBlush.copy(alpha = .46f), CircleShape)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label, onClick = onHelp)
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.unlure_obj_lifebuoy), contentDescription = null,
+                    modifier = Modifier.size(38.dp))
+            }
+        }
+    }
 }
 
 @Composable
@@ -273,6 +322,7 @@ private fun UnrotTopBar(
     onHelp: (() -> Unit)?
 ) {
     val bg = MaterialTheme.colorScheme.background
+    val reduceMotion = LocalReduceMotion.current
     TopAppBar(
         actions = {
             if (onHelp != null) {
@@ -299,8 +349,12 @@ private fun UnrotTopBar(
                     AnimatedContent(
                         targetState = selectedTab,
                         transitionSpec = {
-                            (fadeIn(tween(200)) + slideInHorizontally(tween(240)) { it / 8 }) togetherWith
-                                (fadeOut(tween(90)) + slideOutHorizontally(tween(140)) { -it / 10 })
+                            if (reduceMotion) {
+                                fadeIn(snap()) togetherWith fadeOut(snap())
+                            } else {
+                                (fadeIn(tween(180)) + slideInHorizontally(tween(220)) { it / 10 }) togetherWith
+                                    (fadeOut(tween(80)) + slideOutHorizontally(tween(120)) { -it / 12 })
+                            }
                         },
                         label = "unrot top bar title"
                     ) { tab ->
@@ -343,9 +397,11 @@ private fun UnrotTabContent(
     onOpen: (String) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
     onSelectTab: (Int) -> Unit,
+    onProtectAreaChange: (Boolean) -> Unit,
     onNewRule: () -> Unit
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val reduceMotion = LocalReduceMotion.current
     Box(
         modifier = Modifier
             .padding(innerPadding)
@@ -356,16 +412,19 @@ private fun UnrotTabContent(
         AnimatedContent(
             targetState = selectedTab,
             transitionSpec = {
-                // Tab order is start -> end; in RTL the slide mirrors.
-                val direction = if (isRtl) -1 else 1
-                val sign = if (targetState > initialState) direction else -direction
-                // the new page glides in on a spring and settles; the old one leaves quickly
-                (slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 320f,
-                    visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1))) { sign * it / 5 } +
-                    scaleIn(tween(260, easing = FastOutSlowInEasing), initialScale = 0.985f) +
-                    fadeIn(tween(180))) togetherWith
-                    (slideOutHorizontally(tween(HisnMotion.MediumMs, easing = FastOutSlowInEasing)) { -sign * it / 8 } +
-                        fadeOut(tween(110)))
+                if (reduceMotion) {
+                    fadeIn(snap()) togetherWith fadeOut(snap())
+                } else {
+                    // Tab order is start -> end; in RTL the slide mirrors.
+                    val direction = if (isRtl) -1 else 1
+                    val sign = if (targetState > initialState) direction else -direction
+                    // A short, quiet move preserves context without delaying the next task.
+                    (slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { sign * it / 8 } +
+                        scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.99f) +
+                        fadeIn(tween(160))) togetherWith
+                        (slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) { -sign * it / 12 } +
+                            fadeOut(tween(90)))
+                }
             },
             modifier = Modifier.fillMaxSize(),
             label = "unrot tab content"
@@ -373,10 +432,11 @@ private fun UnrotTabContent(
             when (tab) {
                 0 -> UnrotTodayScreen(state = state, onOpen = onOpen, onSelectTab = onSelectTab, innerPadding = PaddingValues(0.dp))
                 UNROT_TAB_FOREST -> ProgressContent(state = state, onOpen = onOpen)
-                // Protect: the adult protection first, then the feeds rules (UnrotProtect.kt).
+                // Protect switches between adult layers and feed rules (UnrotProtect.kt).
                 UNROT_TAB_PROTECT -> UnrotProtectScreen(state = state, onOpen = onOpen,
-                    onFocus = { FocusRequest.open.value = true }, onNewRule = onNewRule)
-                else -> SettingsScreen(state = state, onOpen = onOpen)
+                    onFocus = { FocusRequest.open.value = true }, onNewRule = onNewRule,
+                    onAreaChange = onProtectAreaChange)
+                else -> SettingsScreen(state = state, onOpen = onOpen, onForest = { onSelectTab(UNROT_TAB_FOREST) })
             }
         }
         // "Yes, I did": five seconds to undo before today's tree dries (UnrotTrees.brokeSoon).
@@ -458,7 +518,7 @@ private fun RoundBarButton(onClick: () -> Unit, label: String, gold: Boolean, ic
 /** Every colour of the scheme eases to its new value, so a tab change never flashes. */
 @Composable
 private fun animateUnrotScheme(target: androidx.compose.material3.ColorScheme): androidx.compose.material3.ColorScheme {
-    val spec = androidx.compose.animation.core.tween<Color>(450)
+    val spec = if (LocalReduceMotion.current) snap() else tween<Color>(280)
     @Composable fun a(c: Color) = androidx.compose.animation.animateColorAsState(c, spec, label = "scheme").value
     return target.copy(
         primary = a(target.primary), onPrimary = a(target.onPrimary),

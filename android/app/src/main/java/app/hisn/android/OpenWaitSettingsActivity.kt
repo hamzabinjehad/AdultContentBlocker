@@ -40,7 +40,8 @@ class OpenWaitSettingsActivity : ComponentActivity() {
         enableEdgeToEdge()
         val theme = getSharedPreferences("hisn-native", Context.MODE_PRIVATE).getString("ui.theme", "system")
         setContent {
-            val dark = when (theme) {
+            // Unlure is dark only (owner, 11 Dec); the Islamic edition keeps its own choice.
+            val dark = if (!Edition.islamic) true else when (theme) {
                 "dark" -> true
                 "light" -> false
                 else -> isSystemInDarkTheme()

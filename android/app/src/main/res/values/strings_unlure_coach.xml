@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lumen, the AI coach, shown as coming (owner, 9 Dec 2026): a teaser only, nothing works behind it before launch. -->
+<resources>
+    <string name="lc_name" translatable="false">Lumen</string>
+    <string name="lc_sub">AI coach · coming to Unlimited</string>
+    <string name="lc_tag_coming">Coming</string>
+    <string name="lc_tag_listed">On the list</string>
+    <string name="lc_card_say">It’s late, and you said nights are hard. Walk for ten minutes first?</string>
+    <string name="lc_private">Private · never on share cards</string>
+    <string name="lc_card_desc">Lumen, AI coach, coming to Unlimited. Opens what it will do.</string>
+    <string name="lc_meet">Meet Lumen</string>
+    <string name="lc_meet_sub">Coming to Unlure Unlimited</string>
+    <string name="lc_example">Example</string>
+    <string name="lc_ex_1">It’s 11 pm and I want to scroll.</string>
+    <string name="lc_ex_2">That’s the hour you named as hardest. Three slow breaths first, then the phone goes in the other room?</string>
+    <string name="lc_ex_3">Ok.</string>
+    <string name="lc_ex_4">Good. I’ll check in with you tomorrow morning.</string>
+    <string name="lc_p1">Knows your hard hours</string>
+    <string name="lc_p1_b">From your own rules and notes</string>
+    <string name="lc_p2">Private by design</string>
+    <string name="lc_p2_b">Never sold, never on share cards</string>
+    <string name="lc_p3">Plans with you</string>
+    <string name="lc_p3_b">One small step each day</string>
+    <string name="lc_first">What should it help with first?</string>
+    <string name="lc_o_nights">Hard nights</string>
+    <string name="lc_o_why">Why I slip</string>
+    <string name="lc_o_week">My week</string>
+    <string name="lc_o_calm">Calm me now</string>
+    <string name="lc_notify">Notify me</string>
+    <string name="lc_listed">You’re on the list</string>
+    <string name="lc_listed_toast">We’ll tell you first</string>
+    <string name="lc_free">Unlimited members get it first.</string>
+    <string name="lc_pill_on">%1$d of %2$d on</string>
+    <string name="lc_first_day">First day · %1$d of %2$d</string>
+</resources>

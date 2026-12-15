@@ -290,4 +290,23 @@
     <string name="sp_ch_4_line">شاهده قبل أن تشغّل أي شيء.</string>
     <string name="sp_ch_5">والآن، ابنِ خطتك</string>
     <string name="sp_ch_5_line">نحو دقيقتين.</string>
+    <string name="rb_wait_sentence">حين أفتح [%1$s]، [أنتظر %2$d ثوانٍ].</string>
+    <string name="rb_limit_sentence">أحدّ [%1$s] بـ[%2$d دقيقة] في اليوم.</string>
+    <string name="rb_close_sentence">أُبقي [%1$s] مغلقًا.</string>
+    <string name="rb_should">ماذا تفعل</string>
+    <string name="rb_for">لأي تطبيق</string>
+    <string name="rb_wait">انتظار</string>
+    <string name="rb_limit">حدّ</string>
+    <string name="rb_close">إغلاق</string>
+    <string name="rb_a_day">في اليوم</string>
+    <string name="rb_secs">%1$d ث</string>
+    <string name="rb_mins">%1$d د</string>
+    <string name="rb_see">سترى</string>
+    <string name="rb_breath">نفَس %1$d ثوانٍ</string>
+    <string name="rb_then_opens">ثم يفتح %1$s</string>
+    <string name="rb_today">اليوم</string>
+    <string name="rb_left_then">بقي %1$s ثم يُغلق</string>
+    <string name="rb_stays_closed">%1$s يبقى مغلقًا</string>
+    <string name="rb_grows">تطول كل مرة</string>
+    <string name="rb_shared">نفس وقفة تطبيقاتك الأخرى.</string>
 </resources>

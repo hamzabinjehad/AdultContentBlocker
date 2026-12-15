@@ -103,17 +103,22 @@ internal fun ColumnScope.S3SecondSpace() {
 
 /** Page 2: what is now closed. */
 @Composable
-internal fun ColumnScope.S3DoorsClosed(privateOn: Boolean, chromeOn: Boolean, picturesOn: Boolean, spaceBlocked: Boolean) {
+internal fun ColumnScope.S3DoorsClosed(privateOn: Boolean, chromeOn: Boolean, picturesOn: Boolean, spaceBlocked: Boolean, accessOn: Boolean) {
     Spacer(Modifier.height(8.dp))
     StoneWell(R.drawable.unlure_obj_shield, 104.dp, Modifier.align(Alignment.CenterHorizontally))
     S3Title(stringResource(R.string.s3_closed_title), modifier = Modifier.padding(top = 14.dp), center = true, size = 29.sp)
-    S3Sub(stringResource(R.string.s3_closed_sub), Modifier.padding(top = 6.dp), center = true)
     val lines = buildList {
         if (privateOn) add(R.string.s3_closed_private)
         if (chromeOn) add(R.string.s3_closed_chrome)
         if (picturesOn) add(R.string.s3_closed_pictures)
         if (spaceBlocked) add(R.string.s3_closed_space)
     }
+    val summary = when {
+        lines.isEmpty() -> R.string.s3_sw_fine_some
+        !accessOn -> R.string.attention_guard_permission
+        else -> R.string.s3_closed_sub
+    }
+    S3Sub(stringResource(summary), Modifier.padding(top = 6.dp), center = true)
     if (lines.isEmpty()) return
     Column(Modifier.padding(top = 22.dp).fillMaxWidth().s3Lit(22.dp).padding(vertical = 6.dp)) {
         lines.forEachIndexed { i, line ->

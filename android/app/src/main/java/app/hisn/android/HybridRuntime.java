@@ -35,9 +35,11 @@ import org.json.JSONObject;
  */
 final class HybridRuntime implements VisualRuntime {
     /** Native FaceRes: a face is shown only when it leans the other way at least this strongly.
-     * Same reasons as decisions.js FACERES_OPPOSITE. The browser extension lowered
-     * its women bar to 0.75 on 2026-12-02; this app keeps 0.80 until it is measured here. */
-    static final float WOMEN_SHOW_MALE = 0.80f, MEN_SHOW_FEMALE = 0.60f;
+     * Same values and reasons as decisions.js FACERES_OPPOSITE. 2026-12-12: the women bar went
+     * from 0.80 to 0.75 to match it, after men's faces were reported covered on the phone; on
+     * 40 Commons portraits 0.80 covered 6 of 20 men, 0.75 covers 3, and no covered woman is lost.
+     * 2026-12-13: the men bar went from 0.60 to 0.38, because women in niqab read 0.29 to 0.53 as men and were covered in the men setting; every man read 0.68 or more. */
+    static final float WOMEN_SHOW_MALE = 0.75f, MEN_SHOW_FEMALE = 0.38f;
     private final TfliteClassifier adult;
     /** The WebView face engine: only for non-native appearance settings, or as the fallback
      * when the native detector cannot load. Null while the native detector is in use. */
@@ -260,12 +262,18 @@ final class HybridRuntime implements VisualRuntime {
 
     /** adultContext, when present, is the uncropped view used to corroborate the adult crop. */
     void inspect(Bitmap adultFrame, Bitmap adultContext, Bitmap peopleFrame, Consumer<VisualResult> result) {
+        inspect(adultFrame, adultContext, null, peopleFrame, result);
+    }
+
+    /** adultTiles, when present, is the whole screen the adult check also judges in square tiles. */
+    void inspect(Bitmap adultFrame, Bitmap adultContext, Bitmap adultTiles, Bitmap peopleFrame,
+            Consumer<VisualResult> result) {
         if (closed || !adultReady || !facesReady || faceresLoading || detectorLoading) {
             result.accept(new VisualResult("unknown", false));
             return;
         }
         Request request = new Request(result);
-        adult.inspect(adultFrame, adultContext, request::adult);
+        adult.inspect(adultFrame, adultContext, adultTiles, request::adult);
         if (closed || request.answered) return;
         FaceFrame frame;
         try { frame = new FaceFrame(peopleFrame, request); }
@@ -348,7 +356,7 @@ final class HybridRuntime implements VisualRuntime {
                 try {
                     float[] boxes = found.detect(pixels, frame.width, frame.height, closer);
                     if (boxes.length == 0) answer = new VisualResult("allow", false, false, evaluate ? "[]" : null);
-                    else if (model != null) answer = judge(model, pixels, frame.width, frame.height, boxes);
+                    else if (model != null) answer = judge(model, pixels, frame.width, frame.height, boxes, closer);
                     else answer = new VisualResult("allow", true, false, null, null, boxes);
                 } catch (Throwable failure) {
                     answer = new VisualResult("unknown", false);
@@ -368,10 +376,11 @@ final class HybridRuntime implements VisualRuntime {
     private void judgeNatively(FaceFrame frame, float[] boxes) {
         int[] pixels = frame.takePixels();
         FaceresClassifier model = faceres;
+        boolean everyFace = bodies;
         try {
             worker.execute(() -> {
                 VisualResult answer;
-                try { answer = judge(model, pixels, frame.width, frame.height, boxes); }
+                try { answer = judge(model, pixels, frame.width, frame.height, boxes, everyFace); }
                 catch (Throwable failure) { answer = new VisualResult("unknown", false); }
                 finally { Arrays.fill(pixels, 0); }
                 final VisualResult result = answer;
@@ -383,9 +392,12 @@ final class HybridRuntime implements VisualRuntime {
         }
     }
 
-    /** The faces the selected setting covers, judged one by one with FaceRes. Worker thread only. */
-    private VisualResult judge(FaceresClassifier model, int[] pixels, int width, int height, float[] boxes)
-            throws org.json.JSONException {
+    /** The faces the selected setting covers, judged one by one with FaceRes. Worker thread only.
+     * everyFace: the face-only blur needs every matched position. Otherwise the whole screen is
+     * covered for one match, so judging stops at the first covered face (FaceRes is the costliest
+     * step, about as long as finding the faces, once per face). Accuracy runs judge them all. */
+    private VisualResult judge(FaceresClassifier model, int[] pixels, int width, int height, float[] boxes,
+            boolean everyFace) throws org.json.JSONException {
         boolean covered = false;
         JSONArray detail = evaluate ? new JSONArray() : null;
         float[] matched = new float[boxes.length];
@@ -398,9 +410,9 @@ final class HybridRuntime implements VisualRuntime {
                     .put("w", boxes[i + 2]).put("h", boxes[i + 3]).put("faceresMale", male));
             if (!shown) {
                 covered = true;
-                // Every matched face is judged: the face-only blur needs each position.
                 System.arraycopy(boxes, i, matched, kept, 4);
                 kept += 4;
+                if (!everyFace && detail == null) break;
             }
         }
         return new VisualResult("allow", covered, false, detail == null ? null : detail.toString(),

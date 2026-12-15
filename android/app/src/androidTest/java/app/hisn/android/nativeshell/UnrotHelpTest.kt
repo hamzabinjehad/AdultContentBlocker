@@ -37,7 +37,7 @@ class UnrotHelpTest {
         rule.showShell(actions, tour = true)
         rule.waitForIdle()
         // Three stops lit on the real controls (UnrotIdeasTour.kt): today's tree, Help now, Protect.
-        rule.onNodeWithText("It grows through the day. Tap it to see how.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("It grows with the clock.", substring = true).assertIsDisplayed()
         rule.onNode(hasText("Next") and hasClickAction()).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Hit an urge? Tap here.", substring = true).assertIsDisplayed()
@@ -56,7 +56,8 @@ class UnrotHelpTest {
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(row)
         rule.onNode(row).assertIsDisplayed().performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(context.getString(app.hisn.android.R.string.schedule_editor_intro)).assertIsDisplayed()
+        // Unlure's quiet page (UnrotQuietPage.kt): the dial and when the phone sleeps and wakes.
+        rule.onNodeWithText(context.getString(app.hisn.android.R.string.bp_quiet_sleeps)).assertIsDisplayed()
     }
 
     // The "?" lives on the Forest tab now (tab 1), not on the old Progress tab.

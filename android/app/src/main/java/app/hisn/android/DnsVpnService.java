@@ -238,6 +238,17 @@ public final class DnsVpnService extends VpnService {
         }
     }
 
+    /** Debug fixture only: make the live reader fail as a dropped tunnel would. */
+    static boolean simulateReaderFailure() {
+        if (!BuildConfig.DEBUG) return false;
+        synchronized (CHECK_LOCK) {
+            Session current = activeService == null ? null : activeService.session;
+            if (current == null || current.closed || current.transport == null) return false;
+            current.injectedFailure = true;
+            return true;
+        }
+    }
+
     static boolean simulateOldNetworkFailure() {
         if (!BuildConfig.DEBUG) return false;
         synchronized (CHECK_LOCK) {
@@ -461,6 +472,8 @@ public final class DnsVpnService extends VpnService {
     private static final long RETRY_WINDOW = 10 * 60 * 1000;
     private int retries;
     private long firstRetryAt;
+    /** Set in onDestroy: a retry posted before the service ended must not start a new one. */
+    private volatile boolean destroyed;
 
     /**
      * A failed reader gets up to three rebuilds in ten minutes before the service gives up and
@@ -473,8 +486,10 @@ public final class DnsVpnService extends VpnService {
         long delay = RETRY_DELAYS[retries++];
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
             synchronized (CHECK_LOCK) {
-                // Stopped, revoked or already replaced while waiting: nothing to rebuild.
-                if (activeService != this || !resumeRequested(this)) return;
+                // The failed session has already closed itself, which cleared activeService, so
+                // that cannot be the test (it made every retry return and left DNS unfiltered).
+                // Stopped, revoked, destroyed or already restarted while waiting: nothing to rebuild.
+                if (destroyed || session != null || !resumeRequested(this)) return;
             }
             closeSession();
             try {
@@ -536,6 +551,7 @@ public final class DnsVpnService extends VpnService {
     }
 
     @Override public void onDestroy() {
+        destroyed = true;
         closeSession();
         if (state != State.ERROR) state = State.OFF;
         Compat.stopForeground(this);
@@ -572,6 +588,8 @@ public final class DnsVpnService extends VpnService {
         // strict mode fails closed, so it is never answered NXDOMAIN.
         private volatile String privateDnsName;
         private volatile boolean closed;
+        // Debug fixture only (simulateReaderFailure).
+        private volatile boolean injectedFailure;
         // Reader thread only: what the ongoing notification currently says.
         private DnsNotice postedNotice = DnsNotice.STARTING;
         private volatile ParcelFileDescriptor tunnel;
@@ -685,6 +703,7 @@ public final class DnsVpnService extends VpnService {
                     HostDecision.Policy current = composedPolicy(active, settings.snapshot(), terms);
                     return current.enforce(hostname);
                 };
+                // Adult blocking runs with or without Unlimited (owner, 15 Dec 2026): no paywall check here.
                 DnsPolicy.Rules rules = hostname -> EncryptedDnsProviders.blocks(hostname, privateDnsName)
                         ? DomainPolicy.Decision.BLOCK : browserTest.evaluate(hostname, savedRules);
                 android.content.SharedPreferences dnsChoices = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -728,6 +747,7 @@ public final class DnsVpnService extends VpnService {
                     byte[] buffer = new byte[1501];
                     long checkpointAt = android.os.SystemClock.elapsedRealtime();
                     while (!closed) {
+                        if (injectedFailure) throw new IOException("Injected reader failure");
                         refreshNotice();
                         if (!tcp.idle()) emitTcp(tcp.poll(android.os.SystemClock.elapsedRealtime()), tcpExchange, output);
                         if (android.os.SystemClock.elapsedRealtime() - checkpointAt >= 60000) {
@@ -775,8 +795,14 @@ public final class DnsVpnService extends VpnService {
                     if (!closed && session == this) {
                         errors.incrementAndGet();
                         if (scheduleRetry()) {
-                            // The tunnel is rebuilt shortly; the dashboard shows the gap until then.
+                            // The tunnel is rebuilt shortly; the dashboard and the ongoing
+                            // notification show the gap until then, never "filtering".
                             state = State.DEGRADED;
+                            if (postedNotice != DnsNotice.DEGRADED) {
+                                postedNotice = DnsNotice.DEGRADED;
+                                try { getSystemService(NotificationManager.class).notify(STATUS_ID, statusNotification(DnsNotice.DEGRADED)); }
+                                catch (RuntimeException unavailable) { /* The dashboard still shows the state. */ }
+                            }
                         } else {
                             state = State.ERROR; stopSelf();
                             // Posted under the lock so a concurrent revocation's notice always lands last.

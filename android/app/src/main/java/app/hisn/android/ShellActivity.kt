@@ -2,6 +2,7 @@ package app.hisn.android
 
 import app.hisn.android.nativeshell.arabicDigitsContext
 import app.hisn.android.nativeshell.ia
+import app.hisn.android.nativeshell.lang
 import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
@@ -56,25 +57,36 @@ class ShellActivity : ComponentActivity(), ShellActions {
         Shortcuts.sync(this)
         runCatching { WeeklyReport.schedule(this) }
         runCatching { DayWidget.update(this) }
-        if (savedInstanceState == null) {
-            val settings = try {
-                PolicyStore.get(this)
-            } catch (unavailable: RuntimeException) {
-                null
-            }
-            if (WelcomeActivity.shouldShow(this, settings)) {
-                startActivity(Intent(this, WelcomeActivity::class.java))
-            }
-        }
         val native = HisnState(this, this)
         state = native
         setContent {
-            NativeShell(state = native, initialTab = requestedTab, tabRequest = tabRequest, initialDetail = requestedDetail.value)
+            // The hard gate: without an active Unlimited plan the whole shell sits behind the
+            // paywall. Recomputed when the plan version bumps — a purchase or the offline pass
+            // lifts it without a restart.
+            val gated = androidx.compose.runtime.remember(app.hisn.android.nativeshell.UnrotPlus.version.intValue) {
+                app.hisn.android.nativeshell.UnlureGate.locked(this@ShellActivity)
+            }
+            if (gated) {
+                app.hisn.android.nativeshell.UnlureHardGate()
+            } else {
+                NativeShell(state = native, initialTab = requestedTab, tabRequest = tabRequest, initialDetail = requestedDetail.value)
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
+        app.hisn.android.nativeshell.UnrotWaves.resumed(this)
+        // An unfinished setup stays in front: the app shows only once setup ends. A notification or
+        // widget can open this screen above the setup; this brings the same setup page back.
+        val settings = try {
+            PolicyStore.get(this)
+        } catch (unavailable: RuntimeException) {
+            null
+        }
+        if (WelcomeActivity.shouldShow(this, settings)) {
+            startActivity(Intent(this, WelcomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        }
         keepLayersInStep()
         ensureDnsRunning()
         DnsVpnService.refreshAndroidVpnSettings()
@@ -104,6 +116,7 @@ class ShellActivity : ComponentActivity(), ShellActions {
         }
         LayerWatchdog.syncSchedule(this)
         super.onPause()
+        app.hisn.android.nativeshell.UnrotWaves.paused()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -128,8 +141,10 @@ class ShellActivity : ComponentActivity(), ShellActions {
             if (gift) PlusMoments.debugGift(this, app.hisn.android.nativeshell.PlusTest.placement(this, emptyMap()).gift)
             return if (gift) PlusMoments.ROUTE_GIFT else "plus"
         }
+        // The "From a book" widget opens the lines page on the line it showed (LinesWidget).
+        intent?.getStringExtra(LinesWidget.EXTRA_LINE)?.let { app.hisn.android.nativeshell.UnrotLines.openOnce = it }
         return intent?.getStringExtra(HisnReminders.EXTRA_OPEN)?.takeIf {
-            (Edition.islamic && it.startsWith("hisn:")) || (!Edition.islamic && it == PlusMoments.ROUTE_GIFT)
+            (Edition.islamic && it.startsWith("hisn:")) || (!Edition.islamic && (it == PlusMoments.ROUTE_GIFT || it == "lines"))
         }
     }
 
@@ -643,12 +658,17 @@ class ShellActivity : ComponentActivity(), ShellActions {
     override fun openGrayScreenHelp() {
         val command = "adb shell pm grant $packageName android.permission.WRITE_SECURE_SETTINGS"
         AlertDialog.Builder(this)
-            .setTitle(ia("Gray screen needs one adb grant", "الشاشة الرمادية تحتاج إذنًا واحدًا عبر الحاسوب"))
+            .setTitle(ia(lang("Gray screen needs one adb grant", "Graustufen braucht eine adb-Freigabe"), "الشاشة الرمادية تحتاج إذنًا واحدًا عبر الحاسوب"))
             .setMessage(
                 ia(
-                    "Android only lets an app switch the grayscale filter with WRITE_SECURE_SETTINGS, " +
-                        "which is granted once over a computer:\n\n$command\n\n" +
-                        "Without it, Settings › Accessibility › Color correction › Grayscale still works.",
+                    lang(
+                        "Android only lets an app switch the grayscale filter with WRITE_SECURE_SETTINGS, " +
+                            "which is granted once over a computer:\n\n$command\n\n" +
+                            "Without it, Settings › Accessibility › Color correction › Grayscale still works.",
+                        "Android lässt eine App den Graustufen-Filter nur mit WRITE_SECURE_SETTINGS schalten. " +
+                            "Das wird einmal über einen Computer erlaubt:\n\n$command\n\n" +
+                            "Ohne das geht es weiter über Einstellungen › Bedienungshilfen › Farbkorrektur › Graustufen."
+                    ),
                     "لا يسمح أندرويد للتطبيق بتشغيل الشاشة الرمادية إلا بإذن WRITE_SECURE_SETTINGS، " +
                         "ويُمنح مرة واحدة من حاسوب:\n\n$command\n\n" +
                         "وبدونه يمكنك تشغيلها من الإعدادات › تسهيلات الاستخدام › تصحيح الألوان › تدرّج الرمادي."

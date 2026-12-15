@@ -266,6 +266,18 @@ final class HostListStore {
                     textPolicy = null;
                 }
             }
+            // Adult apps found after release; optional, and a damaged file only drops this layer.
+            java.util.Set<String> apps = null;
+            if (manifest.adultApps() != null) {
+                try {
+                    byte[] raw = read(new File(dir, SignedManifest.ADULT_APPS), manifest.adultApps().bytes);
+                    if (raw.length == manifest.adultApps().bytes
+                            && sha256(raw).equals(manifest.adultApps().sha256)) {
+                        apps = app.hisn.core.AdultApps.parse(raw);
+                    }
+                } catch (IOException | RuntimeException damaged) { apps = null; }
+            }
+            app.hisn.core.AdultApps.publish(apps);
             return new Active(seed.policy, generation, Source.INSTALLED, null, hostTerms, textPolicy);
         } catch (RuntimeException | IOException invalid) {
             return null;

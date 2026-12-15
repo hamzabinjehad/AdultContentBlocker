@@ -51,7 +51,6 @@ object OpenWaitOverlay {
 
     @JvmStatic
     fun show(service: AccessibilityService, app: String): Boolean {
-        ShieldMoments.mark(service)
         if (view != null) hide(service)
         val manager = service.getSystemService(WindowManager::class.java) ?: return false
         val label = runCatching {
@@ -66,7 +65,8 @@ object OpenWaitOverlay {
         val seconds = OpenWaitStore.waitFor(service, app)
         val opened = OpenWaitStore.openedToday(service, app)
         val closed = OpenWaitStore.closedToday(service, app)
-        val dark = when (service.getSharedPreferences("hisn-native", Context.MODE_PRIVATE)
+        // Unlure is dark only (owner, 11 Dec); the Islamic edition keeps its own choice.
+        val dark = if (!Edition.islamic) true else when (service.getSharedPreferences("hisn-native", Context.MODE_PRIVATE)
             .getString("ui.theme", "system")) {
             "dark" -> true
             "light" -> false
@@ -117,6 +117,7 @@ object OpenWaitOverlay {
             this.manager = manager
             this.app = app
             shownAt = android.os.SystemClock.elapsedRealtime()
+            ShieldMoments.mark(app)
             true
         } catch (unavailable: RuntimeException) {
             android.util.Log.w("HisnWait", "The wait overlay was refused", unavailable)

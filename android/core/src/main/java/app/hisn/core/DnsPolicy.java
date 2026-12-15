@@ -182,7 +182,8 @@ public final class DnsPolicy {
         return domains.evaluate(name.substring(dot + 1));
     }
 
-    /** A CNAME answer with the question intact and no upstream records. */
+    /** A CNAME answer with the question intact and no upstream records. For an address
+     * question {@link DnsExchange} appends the target's addresses before it is sent. */
     private static byte[] cnameResponse(byte[] query, int questionEnd, String target) {
         byte[] wire = encodeName(target);
         byte[] response = new byte[questionEnd + 12 + wire.length];
@@ -204,7 +205,7 @@ public final class DnsPolicy {
         return response;
     }
 
-    private static byte[] encodeName(String target) {
+    static byte[] encodeName(String target) {
         if (target == null || target.isEmpty() || target.length() > 253) {
             throw new IllegalArgumentException("Invalid rewrite target");
         }

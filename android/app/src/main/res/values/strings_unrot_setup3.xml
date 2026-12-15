@@ -18,17 +18,18 @@
     <string name="s3_pick_least">Pick at least one</string>
     <string name="s3_short_setup">Short setup</string>
 
-    <string name="s3_hello_spoken">Block adult content. Win your life back.</string>
+    <string name="s3_hello_spoken">Win your life back.</string>
     <string name="s3_hello_block">Block</string>
     <string name="s3_hello_win">Win your life back.</string>
     <string name="s3_hello_side">A blocker that is on your side.</string>
-    <string name="s3_hello_p1">Adult content closed first</string>
+    <string name="s3_hello_p1">Block adult sites, pause distracting feeds and make time for what matters.</string>
     <string name="s3_hello_p2">A breath before feeds</string>
     <string name="s3_hello_p3">A tree for every clean day</string>
     <string name="s3_hello_go">Start</string>
-    <string name="s3_trust_1">No account</string>
+    <string name="s3_trust_1">Nothing sold</string>
     <string name="s3_trust_2">Private</string>
     <string name="s3_trust_3">Off any time</string>
+    <string name="s3_trust_4">Free, every feature</string>
 
     <string name="s3_sees_title">First: see what Unlure can\u00A0see.</string>
     <string name="s3_sees_title_em">can\u00A0see</string>
@@ -46,7 +47,7 @@
     <string name="s3_sees_c2_em">Which app is open</string>
     <string name="s3_sees_c3">Only with the adult words check on: it reads words on screen, on this phone. None are kept.</string>
     <string name="s3_sees_c3_em">None are kept</string>
-    <string name="s3_sees_p1">No account, ever</string>
+    <string name="s3_sees_p1">Nothing sold, ever</string>
     <string name="s3_sees_p2">Off until you switch it on</string>
     <string name="s3_sees_p3">No copy on any server</string>
     <string name="s3_sees_go">Good. Let’s begin</string>
@@ -79,12 +80,12 @@
     <string name="s3_name_plate">Your name</string>
     <string name="s3_name_foot">Your seed, your name.</string>
 
-    <string name="s3_goals_title">What brings you here?</string>
-    <string name="s3_goals_title_em">here</string>
+    <string name="s3_goals_title">What do you want to stop?</string>
+    <string name="s3_goals_title_em">stop</string>
     <string name="s3_goal_adult">Adult content</string>
-    <string name="s3_goal_feeds">Endless feeds</string>
-    <string name="s3_goal_time">Phone time</string>
-    <string name="s3_goal_nights">Late nights</string>
+    <string name="s3_goal_feeds">Mindless scrolling</string>
+    <string name="s3_goal_time">Too much screen time</string>
+    <string name="s3_goal_nights">Staying up too late</string>
     <string name="s3_goal_adult_ch">Adult content closed everywhere</string>
     <string name="s3_goal_feeds_ch">Feeds close, the apps stay</string>
     <string name="s3_goal_time_ch">A daily limit on the apps you pick</string>
@@ -99,8 +100,8 @@
     <string name="s3_tried_few_ch">A steady start: a breath, and a daily limit.</string>
     <string name="s3_tried_many_ch">A firm start: the feeds close. You can soften it any time.</string>
 
-    <string name="s3_when_title">When does scrolling get you most?</string>
-    <string name="s3_when_title_em">most</string>
+    <string name="s3_when_title">When is it hardest to stop?</string>
+    <string name="s3_when_title_em">hardest</string>
     <string name="s3_when_ch_quiet">Quiet hours %1$s–%2$s</string>
     <string name="s3_when_ch_breath">A breath before your apps</string>
     <string name="s3_when_ch_help">Help now, for hard moments</string>
@@ -122,19 +123,19 @@
     <string name="s3_feel_pause">Remember: it leaves you %1$s.</string>
     <string name="s3_feel_pause_empty">Pick how it leaves you</string>
 
-    <string name="s3_instead_title">What will you do instead?</string>
-    <string name="s3_instead_title_em">instead</string>
+    <string name="s3_instead_title">What would you rather do?</string>
+    <string name="s3_instead_title_em">rather</string>
     <string name="s3_instead_sub">We’ll show it when you pause.</string>
     <string name="s3_instead_own_hint">Like “play guitar”</string>
     <string name="s3_instead_pause_empty">Pick what you would rather do</string>
-    <string name="s3_last_question">Last question. Your plan is next.</string>
+    <string name="s3_last_question">Last question about you.</string>
 
     <string name="s3_unlure_spoken">Unlure</string>
     <string name="s3_unlure_a1">A lure is bait with a hook.</string>
     <string name="s3_unlure_a2">Feeds are built as lures.</string>
     <string name="s3_unlure_b1">Unlure takes the hook out.</string>
     <string name="s3_unlure_b2">Adult content closed. Feeds paused. Your time back.</string>
-    <string name="s3_unlure_go">Show me how</string>
+    <string name="s3_unlure_go">Close the door</string>
 
     <string name="s3_off">Off</string>
     <string name="s3_sw_title">First, close the door to adult content.</string>
@@ -144,9 +145,9 @@
     <plurals name="s3_sw_ring"><item quantity="one">%d of 3 switches on</item><item quantity="other">%d of 3 switches on</item></plurals>
     <plurals name="s3_sw_left"><item quantity="one">%d switch left. About 20 seconds.</item><item quantity="other">%d switches left. About a minute.</item></plurals>
     <string name="s3_sw_list">%1$s adult sites on this phone’s list, updated daily.</string>
-    <string name="s3_sw_sites">Adult sites close in every browser.</string>
-    <string name="s3_sw_apps">Adult apps stay shut. Feeds can pause.</string>
-    <string name="s3_sw_words">Caught inside other apps too.</string>
+    <string name="s3_sw_sites">Filter sites on the adult blocklist.</string>
+    <string name="s3_sw_apps">Block adult apps and pause selected feeds.</string>
+    <string name="s3_sw_words">Check visible text in selected apps.</string>
     <string name="s3_sw_foot">Each one is yours to turn off again in Protect.</string>
 
     <string name="s3_rule_wait">%1$d s breath first</string>
@@ -158,12 +159,12 @@
     <string name="s3_sort_title_em">what</string>
     <string name="s3_sort_slow">Breathe first</string>
     <string name="s3_sort_closed">Blocked</string>
-    <string name="s3_sort_free">Free</string>
+    <string name="s3_sort_free">Open</string>
     <string name="s3_sort_breathe">Breathe</string>
     <string name="s3_sort_close">Close</string>
     <string name="s3_sort_feed">Feed</string>
     <string name="s3_sort_untouched">Never touched</string>
-    <plurals name="s3_sort_others"><item quantity="one">%d other app stays free</item><item quantity="other">%d other apps stay free</item></plurals>
+    <plurals name="s3_sort_others"><item quantity="one">%d other app stays open</item><item quantity="other">%d other apps stay open</item></plurals>
     <string name="s3_sort_others_sub">Only the apps you pick get a rule.</string>
 
     <string name="s3_firm_count">How firm · %1$d of %2$d</string>
@@ -203,6 +204,8 @@
     <string name="s3_fd_evening_on">One honest tap this evening.</string>
     <string name="s3_fd_evening_off">It is off. Turn it on in You.</string>
     <string name="s3_fd_go">Continue</string>
+    <string name="s3_fd_unlimited">Unlimited included</string>
+    <string name="s3_fd_unlimited_sub">Every feature is yours — nothing is locked, ever.</string>
     <string name="s3_skip">Skip</string>
 
     <string name="s3_wave_title">An urge is a wave.</string>
@@ -266,11 +269,19 @@
     <string name="s3_start_go">That’s my day</string>
     <string name="s3_start_real">Use my real numbers</string>
     <string name="s3_note_title">A note to future you.</string>
-
-    <string name="s3_plan_answers">Your answers</string>
     <string name="s3_plan_building">Putting it together.</string>
     <string name="s3_plan_building_name">Putting it together, %1$s.</string>
     <string name="s3_plan_skip">Tap to skip</string>
+    <string name="s3_plan_step_list">Checking the adult site list (%1$s sites)</string>
+    <string name="s3_plan_step_filter">Readying the adult site filter</string>
+    <plurals name="s3_plan_step_answers">
+        <item quantity="one">Turning your answer into a rule</item>
+        <item quantity="other">Turning your %1$d answers into rules</item>
+    </plurals>
+    <string name="s3_plan_step_apps">Preparing your app pauses</string>
+    <string name="s3_plan_step_quiet">Preparing quiet hours, %1$s–%2$s</string>
+    <string name="s3_plan_step_note">Saving your note</string>
+    <string name="s3_plan_step_seed">Readying your first seed</string>
     <string name="s3_plan_title">Here’s your plan.</string>
     <string name="s3_plan_title_name">%1$s, here’s your plan.</string>
     <string name="s3_plan_title_em">plan</string>
@@ -396,15 +407,15 @@
     <string name="s3_unlured_next">Next: your first day</string>
     <string name="s3_unlured_go">Continue</string>
     <string name="s3_plan_turning">Turning it on…</string>
-    <string name="s3_plan_live">It’s live</string>
+    <string name="s3_plan_live">Plan saved</string>
     <string name="s3_plan_row_on">On</string>
-    <string name="s3_sw_count">%1$d of 3 closed</string>
-    <string name="s3_sw_closed">The door is closed</string>
-    <string name="s3_sw_so_far">Protected so far</string>
-    <string name="s3_sw_protected">You are protected</string>
+    <string name="s3_sw_count">%1$d of 3 layers on</string>
+    <string name="s3_sw_closed">All three layers are on</string>
+    <string name="s3_sw_so_far">Protection status</string>
+    <string name="s3_sw_protected">Ready</string>
     <string name="s3_sw_fine_none">%1$s adult sites are on the list. Nothing is closed yet.</string>
     <string name="s3_sw_fine_some">Finish the rest later in Protect.</string>
-    <string name="s3_sw_fine_all">Checked just now · %1$s adult sites on the list</string>
+    <string name="s3_sw_fine_all">Three layers running · %1$s sites on the list</string>
     <string name="s3_pledge_title">Your promise to yourself.</string>
     <string name="s3_pledge_title_name">%1$s, your promise to yourself.</string>
     <string name="s3_pledge_title_em">promise</string>
@@ -434,8 +445,8 @@
     <string name="s3_an_few">You have tried before</string>
     <string name="s3_an_few_b">A steady start: a breath and a limit.</string>
     <string name="s3_note_title_em">future you</string>
-    <string name="s3_note_sub">You’ll read it at %1$s, when you reach for %2$s.</string>
-    <string name="s3_note_sub_app">You’ll read it when you reach for %1$s.</string>
+    <string name="s3_note_sub">Shown at %1$s, in %2$s.</string>
+    <string name="s3_note_sub_app">Shown when you open %1$s.</string>
     <string name="s3_note_your_phone">your phone</string>
     <string name="s3_note_words">Your words</string>
     <string name="s3_note_empty">Your note shows here.</string>
@@ -447,7 +458,7 @@
     <string name="s3_note_i_one">Do the one thing first.</string>
     <string name="s3_feel_lonely">Lonely</string>
     <string name="s3_feel_word_lonely">lonely</string>
-    <string name="s3_notify_ok">We’ll keep it gentle.</string>
+    <string name="s3_notify_ok">You can change this in Settings.</string>
     <string name="s3_notify_later">No problem. Change it any time.</string>
     <string name="s3_sort_more">Tap to give one a rule.</string>
     <string name="s3_demo1_title">You open Shorts. The feed closes.</string>
@@ -492,19 +503,16 @@
     <string name="s3_sh_open">Open it</string>
     <string name="s3_sh_not_now">Not now</string>
     <string name="s3_sw_on_react">On. One less door.</string>
-    <string name="s3_rail_2">The cost</string>
-    <string name="s3_ch1_line">Seven quick questions, all together. About a minute.</string>
-    <string name="s3_ch4_line">Watch it work, before you pick your apps.</string>
-    <string name="s3_plus_eyebrow">Unlure Plus</string>
+    <string name="s3_plus_eyebrow">Unlure Unlimited</string>
     <string name="s3_plus_title">More rules, when you want them.</string>
     <string name="s3_plus_title_em">when you want them</string>
-    <string name="s3_plus_free_line">Blocking adult content is free, for good.</string>
+    <string name="s3_plus_free_line">Blocking adult content is always included.</string>
     <string name="s3_plus_price_later">Price set at launch</string>
-    <string name="s3_plus_trial_then">%1$d days free · then %2$s</string>
+    <string name="s3_plus_trial_then">%1$d-day trial · then %2$s</string>
     <string name="s3_plus_instead">%1$s instead</string>
-    <string name="s3_plus_today">Every Plus rule opens. No payment due now.</string>
+    <string name="s3_plus_today">Every Unlimited rule opens. No payment due now.</string>
     <string name="s3_plus_charge">The first charge, %1$s, unless you cancelled.</string>
-    <string name="s3_plus_try">Try Plus free for %1$d days</string>
+    <string name="s3_plus_try">Try Unlimited for %1$d days</string>
     <string name="s3_plus_cancel">Cancel any time in your Google Play subscriptions.</string>
     <string name="s3_film_protected">Protected</string>
     <string name="s3_film_saved">Nothing saved about what it was.</string>
@@ -535,7 +543,6 @@
     <string name="s3_lives_seal_s">A breath seals it.</string>
     <string name="s3_apps_title_named">%1$s, which apps take more than they give?</string>
     <string name="s3_apps_em">give</string>
-    <string name="s3_apps_sub">Pick the ones you open without meaning to.</string>
     <string name="s3_apps_most">Most used</string>
     <string name="s3_apps_line">%1$s a day · opened %2$d×</string>
     <string name="s3_apps_line_time">%1$s a day</string>
@@ -549,7 +556,7 @@
     <string name="s3_firm_next_app">Next app</string>
     <string name="s3_firm_set">Set.</string>
     <string name="s3_try_em">safely</string>
-    <string name="s3_try_sub">Nothing is blocked yet.</string>
+    <string name="s3_try_sub">Your app rules are not on yet.</string>
     <string name="s3_try_caption">Android · the real pause screen ·</string>
     <string name="s3_try_again">↻ again</string>
     <string name="s3_quiet_em">quiet</string>
@@ -585,24 +592,40 @@
     <string name="s3_doors_title_em">back doors</string>
     <string name="s3_doors_sub">The ways people slip past a blocker.</string>
     <string name="s3_doors_private">Private tabs</string>
-    <string name="s3_doors_private_body">Closed in every browser</string>
+    <string name="s3_doors_private_body">Close private tabs in supported browsers</string>
     <string name="s3_doors_chrome">Only Chrome</string>
     <string name="s3_doors_chrome_body">Other browsers close</string>
     <string name="s3_doors_pictures">Adult pictures</string>
     <string name="s3_doors_pictures_body">Checked on this phone</string>
     <string name="s3_doors_later">You can change these later on Protect.</string>
-    <string name="s3_doors_go">Keep them closed</string>
+    <string name="s3_doors_go">Review choices</string>
     <string name="s3_space_title">One more door</string>
     <string name="s3_space_sub">Your phone has a Secure Folder.</string>
     <string name="s3_space_name">Secure Folder</string>
     <string name="s3_space_body">Its apps and browsers run where Unlure can\u2019t see.</string>
-    <string name="s3_space_note">It opens, then Unlure closes it.</string>
+    <string name="s3_space_note">Unlure can close Secure Folder when app protection is connected.</string>
     <string name="s3_space_go">Block Secure Folder</string>
     <string name="s3_space_skip">Not now</string>
-    <string name="s3_closed_title">Doors closed</string>
-    <string name="s3_closed_sub">Nothing slips round the side.</string>
-    <string name="s3_closed_private">Private tabs closed</string>
+    <string name="s3_closed_title">Your protection settings</string>
+    <string name="s3_closed_sub">These settings are saved. You can review them in Protect.</string>
+    <string name="s3_closed_private">Private tab blocking enabled</string>
     <string name="s3_closed_chrome">Only Chrome</string>
-    <string name="s3_closed_pictures">Adult pictures checked</string>
-    <string name="s3_closed_space">Secure Folder blocked</string>
+    <string name="s3_closed_pictures">Image checks enabled</string>
+    <string name="s3_closed_space">Secure Folder added to blocked apps</string>
+    <!-- The four parts of the guided setup bar (11 Dec). -->
+    <string name="s3_bar_you">About you</string>
+    <string name="s3_bar_cost">The cost</string>
+    <string name="s3_bar_protect">Protection</string>
+    <string name="s3_bar_plan">Your plan</string>
+    <string name="s3_sleep_change">Change</string>
+    <string name="s3_sleep_set">Set</string>
+    <string name="s3_quick_hint">Go straight to protection</string>
+    <string name="s3_quick_doors">Privacy settings</string>
+    <string name="s3_quick_apps">Choose apps</string>
+    <string name="s3_quick_test">Check your plan</string>
+    <string name="s3_save_error">Some settings could not be saved.</string>
+    <string name="s3_save_detail">Your choices are still here. Try saving again or continue and review your settings in Protect.</string>
+    <string name="s3_save_retry">Try saving again</string>
+    <string name="s3_save_later">Review later</string>
+    <string name="s3_test_missing">This app could not open. Go back to choose another app or skip the test.</string>
 </resources>

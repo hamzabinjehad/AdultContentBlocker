@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- تبويب الغابة وصندوق البذور والجوائز (design/unlure-forest-ux-2026-12-13). -->
+<resources>
+    <plurals name="fr4_clean_days">
+        <item quantity="zero">يوم نظيف</item>
+        <item quantity="one">يوم نظيف</item>
+        <item quantity="two">يومان نظيفان</item>
+        <item quantity="few">أيام نظيفة</item>
+        <item quantity="many">يومًا نظيفًا</item>
+        <item quantity="other">يوم نظيف</item>
+    </plurals>
+    <string name="fr4_today_kind">%1$s اليوم</string>
+    <plurals name="fr4_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">%1$d يوم</item>
+        <item quantity="two">%1$d يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <string name="fr4_to_prize">حتى %1$s</string>
+    <string name="fr4_look_deeper">نظرة أعمق</string>
+    <string name="fr4_prizes">الجوائز</string>
+    <string name="fr4_count_of">%1$d من %2$d</string>
+    <string name="fr4_earned_on">حصلت عليها في %1$s</string>
+    <plurals name="fr4_to_go">
+        <item quantity="zero">بقي %1$d يوم</item>
+        <item quantity="one">بقي %1$d يوم</item>
+        <item quantity="two">بقي %1$d يومان</item>
+        <item quantity="few">بقيت %1$d أيام</item>
+        <item quantity="many">بقي %1$d يومًا</item>
+        <item quantity="other">بقي %1$d يوم</item>
+    </plurals>
+    <string name="fr4_check_ins">تسجيلات</string>
+    <string name="fr4_kept_out">محجوب</string>
+    <string name="fr4_watch_grow">شاهدها تنمو</string>
+    <string name="fr4_choose_seed">اختر هذه البذرة</string>
+    <string name="fr4_willow_rule">تنمو في اليوم التالي ليوم صعب</string>
+    <string name="fr4_from_hour">من %1$s</string>
+    <string name="fr4_hold">اضغط مطولاً</string>
+    <string name="fr4_keep_growing">واصل النمو</string>
+    <string name="fr4_tab_apps">التطبيقات</string>
+    <string name="fr4_tab_helps">ما يساعد</string>
+    <string name="fr4_tab_hours">الساعات</string>
+    <string name="fr4_tab_back">ما استعدته</string>
+    <string name="fr4_tab_your_day">يومك</string>
+    <string name="fr4_close">إغلاق</string>
+</resources>

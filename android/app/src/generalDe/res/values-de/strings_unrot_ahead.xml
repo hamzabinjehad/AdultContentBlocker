@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ahead of the hard hours, and what the time is for (nativeshell/UnrotAhead.kt). -->
+    <plurals name="ah_in_minutes">
+        <item quantity="one">IN %1$d MINUTE</item>
+        <item quantity="other">IN %1$d MINUTEN</item>
+    </plurals>
+    <string name="ah_now">JETZT</string>
+    <string name="ah_card_title">Deine schweren Stunden beginnen um %1$s</string>
+    <string name="ah_card_body">Die meisten deiner Pausen liegen zwischen %1$s und %2$s.</string>
+    <string name="ah_plan_it">Planen</string>
+    <string name="ah_page_title">Die nächsten Stunden sind deine schwersten.</string>
+    <string name="ah_page_sub">%1$d deiner %2$d Pausen lagen zwischen %3$s und %4$s. Jetzt zu entscheiden ist leichter als dann.</string>
+    <string name="ah_page_unknown">Es gibt noch zu wenige Pausen, um deine schweren Stunden zu kennen.</string>
+    <string name="ah_close_feeds">Feeds bis %1$s schließen</string>
+    <string name="ah_no_feeds">Noch keine Feed-Apps gewählt, also gibt es nichts zu schließen.</string>
+    <string name="ah_breathe">Zwei Minuten atmen</string>
+    <string name="ah_instead">Stattdessen: %1$s</string>
+    <string name="ah_not_tonight">Heute nicht</string>
+    <string name="ah_done_closed">Feeds sind bis %1$s geschlossen.</string>
+    <string name="ah_done_instead">Heute Abend: %1$s.</string>
+    <string name="ah_planned_title">Du hast deine schweren Stunden geplant</string>
+    <string name="ah_planned_focus">Die Feeds sind dafür geschlossen</string>
+    <string name="ah_planned_breathe">Erst ein Atemzug</string>
+    <string name="ah_planned_instead">Heute Abend: %1$s</string>
+    <string name="ah_last_night">Gestern Abend hast du deine schweren Stunden geplant</string>
+    <plurals name="ah_nights">
+        <item quantity="one">Bisher %1$d Abend</item>
+        <item quantity="other">Bisher %1$d Abende</item>
+    </plurals>
+    <string name="ah_for_gain">GESTERN %1$s ZURÜCKGEWONNEN</string>
+    <string name="ah_for_new_day">EIN NEUER TAG</string>
+    <string name="ah_for_title">Wofür ist deine Zeit heute?</string>
+    <string name="ah_for_skip">Heute nicht</string>
+    <string name="ah_for_set">Deine Zeit heute ist für %1$s</string>
+    <string name="ah_for_set_body">Zum Ändern tippen</string>
+    <string name="ah_tree_for">Sie war für %1$s.</string>
+    <string name="ah_went_title">Deine Zeit ging am meisten an %1$s.</string>
+    <plurals name="ah_went_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <plurals name="ah_went_fine">
+        <item quantity="one">Gezählt aus %1$d Tag, dem du ein Ziel gegeben hast.</item>
+        <item quantity="other">Gezählt aus den %1$d Tagen, denen du ein Ziel gegeben hast.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unrot's Today (design/unrot-phone-prototype-2026-11-24). Unrot only; the Islamic edition never shows these. -->
+<resources>
+    <string name="ut_chip_cracked">Gesprungen</string>
+
+    <string name="ut_stage_broken">Neues Glas</string>
+    <string name="ut_stage_resting">Ruht · Ruhezeiten</string>
+    <string name="ut_seal_left">bis der Riss mit Gold versiegelt ist</string>
+
+    <string name="ut_nothing_lost">Nichts ist verloren</string>
+
+
+
+
+
+    <string name="ut_help_now">Hilfe jetzt</string>
+    <string name="ut_help_seal">Atme, um ihn zu versiegeln</string>
+
+    <string name="ut_hard_title">Schwerer Moment gehabt</string>
+    <string name="ut_hard_stopped">Ich habe gesucht, und es wurde gesperrt</string>
+
+    <string name="ut_more_title">Mehr</string>
+    <string name="ut_more_help_body">Atme dich hindurch</string>
+    <string name="ut_more_hard">Schwerer Moment</string>
+    <string name="ut_more_hard_body">Sag, was passiert ist</string>
+    <string name="ut_more_keep_out">Fernhalten</string>
+    <string name="ut_more_your_time">Deine Zeit</string>
+    <string name="ut_more_grow">Wachsen sehen</string>
+    <string name="ut_more_shield">Schutz</string>
+    <string name="ut_more_lists">Sperrlisten</string>
+    <string name="ut_more_lock">Sperre</string>
+    <string name="ut_more_quiet">Ruhezeiten</string>
+    <string name="ut_more_focus">Fokus</string>
+    <string name="ut_more_wait">Warten</string>
+    <string name="ut_more_rules">Regeln</string>
+    <string name="ut_more_instead">Stattdessen</string>
+    <string name="ut_more_woods">Dein Gehölz</string>
+    <string name="ut_more_progress">Fortschritt</string>
+    <string name="ut_more_notes">Notizen</string>
+    <string name="ut_more_checkin">Check-in</string>
+
+    <string name="ut_breathe">Atmen</string>
+    <string name="ut_new_rule">Neue Regel</string>
+    <string name="ut_return_back">Gestern hast du %1$s zurückgewonnen.</string>
+    <plurals name="ut_return_walked">
+        <item quantity="one">Gestern bist du einmal von einer App weggegangen.</item>
+        <item quantity="other">Gestern bist du %d-mal von einer App weggegangen.</item>
+    </plurals>
+    <string name="ut_grew">%1$s erreicht</string>
+    <string name="ut_first_rule">Deine erste Regel hat gerade gegriffen.</string>
+    <string name="ut_stages_here">du bist hier</string>
+</resources>

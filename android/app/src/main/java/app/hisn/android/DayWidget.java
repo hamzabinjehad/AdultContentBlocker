@@ -26,6 +26,7 @@ public final class DayWidget extends AppWidgetProvider {
         HisnWidgets.updateAll(context);
         // Unlure: the streak fire widget reads the same days.
         if (!Edition.islamic) StreakFireWidget.update(context);
+        if (!Edition.islamic) LinesWidget.update(context);
         try {
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
             if (manager == null) return;

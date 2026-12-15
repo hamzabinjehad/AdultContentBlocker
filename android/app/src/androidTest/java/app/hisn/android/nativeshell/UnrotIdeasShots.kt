@@ -13,9 +13,9 @@ package app.hisn.android.nativeshell
  *     -e class app.hisn.android.nativeshell.UnrotIdeasShots#ideas \
  *     -e ideas "tour1,tour2,tour3,unlock,breathPick,insteadGrid,insteadSession,notebookClosed,notebookOpen,noteReplay" \
  *     -e wait 2500 \
- *     app.unlure.android.visualcheck.test/androidx.test.runner.AndroidJUnitRunner
+ *     app.unlureAddiction.android.visualcheck.test/androidx.test.runner.AndroidJUnitRunner
  * Pull:
- *   adb -s emulator-5554 pull /sdcard/Android/data/app.unlure.android.visualcheck/files/ideas
+ *   adb -s emulator-5554 pull /sdcard/Android/data/app.unlureAddiction.android.visualcheck/files/ideas
  *
  * Also: "noteSaved" (the end of the setup's note page). `-e wait` is the time in ms given to each
  * thing's entrance before the shot (the replay shows about one word per 350 ms after a 700 ms rest;

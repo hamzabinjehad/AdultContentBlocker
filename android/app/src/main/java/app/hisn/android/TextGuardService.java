@@ -40,6 +40,7 @@ import app.hisn.core.SelfProtectionScreens;
 import app.hisn.core.SelfProtectionScreens.Guard;
 import app.hisn.core.PrivateBrowsing;
 import app.hisn.core.AddressBarHost;
+import app.hisn.core.AdultTextPolicy;
 import app.hisn.core.ShortVideoSurfaces;
 import app.hisn.core.VisibleTextSample;
 
@@ -742,9 +743,30 @@ public final class TextGuardService extends AccessibilityService {
                         addressInterventions++;
                         if (intervene(window.app, window.id, window.active, true, false, false, false, false)) {
                             inspectionOutcome = "address-bar-intervention";
+                            if (BuildConfig.DEBUG) android.util.Log.i("HisnGuard", "address-bar " + window.app);
                         }
                         return;
                     }
+                }
+            }
+            if (rules.adultWordsEnabled) {
+                // An adult search typed into any app's search box or a browser's address bar.
+                for (GuardWindows.Window window : windows) {
+                    if (!window.active || !scans(rules, window.app)) continue;
+                    AccessibilityNodeInfo surface = windowRoot(this, window);
+                    if (surface == null) continue;
+                    int typed;
+                    try { typed = typedSearch(surface, window.app, rules); }
+                    finally { surface.recycle(); }
+                    if (typed == TYPED_PENDING) shortVideoOnScreen = true; // Look again once it settles.
+                    if (typed != TYPED_BLOCK) continue;
+                    recordInspection(InspectionHealth.Outcome.COMPLETE, PolicyReceipt.Kind.TEXT_SCAN);
+                    typedSearchInterventions++;
+                    if (intervene(window.app, window.id, window.active, true, false, false, false, false)) {
+                        inspectionOutcome = "typed-search-intervention";
+                        if (BuildConfig.DEBUG) android.util.Log.i("HisnGuard", "typed-search " + window.app);
+                    }
+                    return;
                 }
             }
             privateTabsOn = PrivateTabsStore.on(this);
@@ -780,6 +802,8 @@ public final class TextGuardService extends AccessibilityService {
                     } finally { surface.recycle(); }
                 }
             }
+            // A search being typed is judged by typedSearch above, not by its suggestions' echo.
+            if (scanned.removeIf(window -> typingSearch(window.app))) shortVideoOnScreen = true;
             if (scanned.isEmpty()) {
                 recordInspection(InspectionHealth.Outcome.COMPLETE, PolicyReceipt.Kind.APP_DECISION);
                 // A static allowed screen must still be blocked when its daily window begins,
@@ -917,8 +941,9 @@ public final class TextGuardService extends AccessibilityService {
             for (int index = 0; index < roots.size(); index++) {
                 WindowScan window = roots.get(index);
                 Nodes nodes = new Nodes();
-                ScreenCheck check = new ScreenCheck(rules, adult,
-                        window.window != null && isBrowser(window.window.app));
+                String owner = window.window == null ? null : window.window.app;
+                ScreenCheck check = new ScreenCheck(rules, adult, owner != null && isBrowser(owner),
+                        app.hisn.core.SocialApps.publicFeed(owner));
                 // LabelScan.sample takes ownership of this root and recycles it whether it returns
                 // or throws. Record that before the call so the cleanup below cannot double-recycle.
                 unread = index + 1;
@@ -1116,7 +1141,7 @@ public final class TextGuardService extends AccessibilityService {
      * text, so containers wait until the worker has inspected their children.
      */
     private boolean quickTextMatch(PolicyStore.Snapshot rules, String name, AccessibilityEvent event) {
-        if (!scans(rules, name) || !rules.hasWordProtection() || event.isPassword()
+        if (!scans(rules, name) || !rules.hasWordProtection() || event.isPassword() || typingSearch(name)
                 || SystemClock.uptimeMillis() - event.getEventTime() > EVENT_TEXT_MAX_AGE_MILLIS) return false;
         String label;
         AccessibilityNodeInfo source = null;
@@ -1139,7 +1164,12 @@ public final class TextGuardService extends AccessibilityService {
         if (adult == null) return false;
         VisibleTextSample sample = new VisibleTextSample(true);
         sample.append(label);
-        return adult.screen().blocksDecisiveLine(sample);
+        if (!adult.screen().blocksDecisiveLine(sample)) return false;
+        // The words say block. One label is all that is known here, so act on it only when the
+        // meaning judge also reads it as an invitation; otherwise the tree walk reads the whole
+        // screen and decides ("watch porn" inside a recovery book's sentence is not one).
+        app.hisn.core.IntentModel intent = AdultPolicyAssets.intent();
+        return intent == null || intent.judge(label).lure >= 0.5;
     }
 
     /**
@@ -1151,13 +1181,22 @@ public final class TextGuardService extends AccessibilityService {
     private static final class ScreenCheck implements LabelScan.Check {
         private final PolicyStore.Snapshot rules;
         private final app.hisn.core.AdultTextPolicy.ScreenScan screen;
+        /** The meaning judge, or null: the word policy then decides alone. */
+        private final app.hisn.core.IntentModel intent;
+        private final boolean page;
+        /** Lure text alone blocks: a browser page, or a public feed (X, Reddit, Instagram). */
+        private final boolean lure;
         private int wordsFrom;
         private boolean literalMatch;
 
-        /** page: the window belongs to a web browser, whose screen is also judged as a whole page. */
-        ScreenCheck(PolicyStore.Snapshot rules, app.hisn.core.AdultTextPolicy adult, boolean page) {
+        /** page: the window belongs to a web browser, whose screen is also judged as a whole page.
+         * feed: a social platform's public posts, where lure text blocks as on a page. */
+        ScreenCheck(PolicyStore.Snapshot rules, app.hisn.core.AdultTextPolicy adult, boolean page, boolean feed) {
             this.rules = rules;
             this.screen = !rules.adultWordsEnabled || adult == null ? null : page ? adult.page() : adult.screen();
+            this.intent = screen == null ? null : AdultPolicyAssets.intent();
+            this.page = page;
+            this.lure = page || feed;
         }
 
         /** Stop only for a verdict that will hold when the full sample is checked. */
@@ -1167,7 +1206,11 @@ public final class TextGuardService extends AccessibilityService {
                 wordsFrom = sample.lastLineStart();
                 if (literalMatch) return true;
             }
-            return screen != null && screen.blocksDecisiveLine(sample);
+            if (screen == null) return false;
+            // With the meaning judge the whole screen is read first: one line that looks like a
+            // promotion may sit inside a page that only discusses the subject.
+            boolean decisive = screen.blocksDecisiveLine(sample);
+            return decisive && intent == null;
         }
 
         boolean matches(VisibleTextSample sample) {
@@ -1176,7 +1219,10 @@ public final class TextGuardService extends AccessibilityService {
             // Each label is judged alone, so a medical/news label elsewhere in the UI never
             // exempts an unrelated adult-promotion label; it only stops a bare term such as a
             // "Porn" tag chip from blocking by itself. Custom rules remain independent.
-            return screen != null && screen.blocksAnyLine(sample);
+            if (screen == null) return false;
+            // Words and meaning together (IntentScreen): lure text blocks, talk about the subject
+            // does not, and a browser page of lure text blocks with no listed word on it.
+            return app.hisn.core.IntentScreen.blocks(intent, sample.text(), screen.blocksAnyLine(sample), lure);
         }
     }
 
@@ -1200,6 +1246,10 @@ public final class TextGuardService extends AccessibilityService {
 
     /** True when the saved rule reads this app's text and images: chosen by name, or every app. */
     static boolean scans(PolicyStore.Snapshot rules, String name) {
+        // While adult blocking is on, every app is read, as with "every app" (the same exclusions:
+        // this app, system screens, launchers, dialers, keyboards). A chosen list left out apps
+        // installed later and apps that show adult pictures inside them (X, Reddit, Telegram).
+        if (rules.adultWordsEnabled && name != null && !scanSkipped.contains(name)) return true;
         if (!app.hisn.core.ScanScope.covers(rules.scannedApps, name)) return false;
         return rules.scannedApps.contains(name) || !scanSkipped.contains(name);
     }
@@ -1481,35 +1531,98 @@ public final class TextGuardService extends AccessibilityService {
                 String host = AddressBarHost.host(address);
                 if (AddressBarCheck.blocks(this, rules, host)) blocked = host;
                 else if (host != null && explicitSearch(address)) blocked = host;
+                else if (host != null && AddressBarQuery.query(address) == null
+                        && PageSearchBox.searchSite(host) && explicitPageSearch(root, bar)) blocked = host;
             }
             node.recycle();
         }
         return blocked;
     }
 
-    /** The open page is a search for adult content: results that are mostly pictures, with no
-     * text for the word check. A search about quitting or blocking it is never one. */
-    private boolean explicitSearch(CharSequence address) {
-        String query = app.hisn.core.AddressBarQuery.query(address);
-        if (query == null) return false;
-        AdultPolicyAssets.ensureLoaded(this);
-        app.hisn.core.AdultTextPolicy adult = AdultPolicyAssets.policy();
-        try { return adult != null && adult.blocksSearch(query); }
-        catch (IllegalArgumentException oversized) { return false; }
+    static volatile long typedSearchInterventions;
+    private static final int TYPED_NONE = 0, TYPED_PENDING = 1, TYPED_BLOCK = 2;
+    /** How long after an adult search was last seen typed a field that lost focus counts as that
+     * search being sent. */
+    private static final long TYPED_SENT_MILLIS = 4000;
+    /** The adult search last seen typed, in which app, since when unchanged, and when last seen. */
+    private String typedSearchApp, typedSearchSeen;
+    private long typedSearchSince, typedSearchLastAt;
+    /** The app whose search box or address bar is being typed in, and until when that holds. Its
+     * screen text is not judged meanwhile: suggestions echo the half-typed words ("porn" on the
+     * way to "porn addiction help"), and the typed phrase is judged here, by the search rule. */
+    private static volatile String searchTypingApp;
+    private static volatile long searchTypingUntil;
+    private static final long SEARCH_TYPING_MILLIS = 1500;
+
+    private static boolean typingSearch(String app) {
+        return app != null && app.equals(searchTypingApp) && SystemClock.elapsedRealtime() < searchTypingUntil;
     }
 
-    /** A visible Shorts or Reels player, found by its view ID, or a browser's address bar showing
-     * a short-video page. Only the address bar's text is read, and not while it is being typed in:
-     * the address counts once the page is open, not while it is being written. */
-    private static boolean showsShortVideo(AccessibilityNodeInfo root, String app) {
-                else if (host != null && AddressBarQuery.query(address) == null
-                        && PageSearchBox.searchSite(host) && explicitPageSearch(root, bar)) blocked = host;
-        String bar = ShortVideoSurfaces.urlBarViewId(app);
-        if (bar != null) {
-            java.util.List<AccessibilityNodeInfo> found = root.findAccessibilityNodeInfosByViewId(bar);
-            boolean link = false;
-            if (found != null) {
-                for (AccessibilityNodeInfo node : found) {
+    /**
+     * The focused field of this window, when it is a search box or the browser's address bar
+     * (core PageSearchBox.searchField) holding an adult search (the same rule as a results page's
+     * search, AdultTextPolicy.blocksSearch) or a blocked site's address. A phrase still being typed
+     * waits until it has stayed the same for PageSearchBox.SETTLE_MILLIS; one sent sooner (the
+     * field lost focus with it in) counts at once. On a block the field is emptied, so the search
+     * cannot be sent. A chat box, a form or a password is never read, and nothing read is kept
+     * beyond the one pending phrase.
+     */
+    private int typedSearch(AccessibilityNodeInfo root, String app, PolicyStore.Snapshot rules) {
+        long now = SystemClock.elapsedRealtime();
+        AccessibilityNodeInfo input = null;
+        try {
+            input = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            boolean field = input != null && input.isEditable() && !input.isPassword() && input.isVisibleToUser()
+                    && PageSearchBox.searchField(input.getViewIdResourceName(), input.getClassName(),
+                            Build.VERSION.SDK_INT >= 26 ? input.getHintText() : null,
+                            input.getContentDescription(), ShortVideoSurfaces.urlBarViewId(app));
+            if (field) {
+                searchTypingApp = app;
+                searchTypingUntil = now + SEARCH_TYPING_MILLIS;
+            } else if (app.equals(searchTypingApp)) {
+                searchTypingApp = null;
+            }
+            if (!field) {
+                // The search box lost focus while it held an adult search: the search was sent.
+                boolean sent = typedSearchSeen != null && app.equals(typedSearchApp)
+                        && now - typedSearchLastAt < TYPED_SENT_MILLIS;
+                typedSearchSeen = null;
+                return sent ? TYPED_BLOCK : TYPED_NONE;
+            }
+            String phrase = Build.VERSION.SDK_INT >= 26 && input.isShowingHintText() ? null
+                    : PageSearchBox.phrase(input.getText());
+            boolean blocks = false;
+            if (phrase != null) {
+                AdultPolicyAssets.ensureLoaded(this);
+                AdultTextPolicy adult = AdultPolicyAssets.policy();
+                try {
+                    blocks = (adult != null && adult.blocksSearch(phrase))
+                            || AddressBarCheck.blocks(this, rules, AddressBarHost.host(phrase));
+                } catch (IllegalArgumentException oversized) { blocks = false; }
+            }
+            if (!blocks) {
+                typedSearchSeen = null;
+                return TYPED_NONE;
+            }
+            if (!phrase.equals(typedSearchSeen) || !app.equals(typedSearchApp)) {
+                typedSearchApp = app;
+                typedSearchSeen = phrase;
+                typedSearchSince = now;
+            }
+            typedSearchLastAt = now;
+            if (now - typedSearchSince < PageSearchBox.SETTLE_MILLIS) return TYPED_PENDING;
+            typedSearchSeen = null;
+            android.os.Bundle empty = new android.os.Bundle();
+            empty.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "");
+            input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, empty);
+            return TYPED_BLOCK;
+        } catch (RuntimeException unavailable) {
+            return TYPED_NONE;
+        } finally {
+            if (input != null) input.recycle();
+        }
+    }
+
     /** Most fields a search page's tree is walked for; a results page holds far fewer. */
     private static final int PAGE_SEARCH_NODES = 1500;
 
@@ -1546,6 +1659,27 @@ public final class TextGuardService extends AccessibilityService {
         return found;
     }
 
+    /** The open page is a search for adult content: results that are mostly pictures, with no
+     * text for the word check. A search about quitting or blocking it is never one. */
+    private boolean explicitSearch(CharSequence address) {
+        String query = app.hisn.core.AddressBarQuery.query(address);
+        if (query == null) return false;
+        AdultPolicyAssets.ensureLoaded(this);
+        app.hisn.core.AdultTextPolicy adult = AdultPolicyAssets.policy();
+        try { return adult != null && adult.blocksSearch(query); }
+        catch (IllegalArgumentException oversized) { return false; }
+    }
+
+    /** A visible Shorts or Reels player, found by its view ID, or a browser's address bar showing
+     * a short-video page. Only the address bar's text is read, and not while it is being typed in:
+     * the address counts once the page is open, not while it is being written. */
+    private static boolean showsShortVideo(AccessibilityNodeInfo root, String app) {
+        String bar = ShortVideoSurfaces.urlBarViewId(app);
+        if (bar != null) {
+            java.util.List<AccessibilityNodeInfo> found = root.findAccessibilityNodeInfosByViewId(bar);
+            boolean link = false;
+            if (found != null) {
+                for (AccessibilityNodeInfo node : found) {
                     if (node.isVisibleToUser() && !node.isFocused()
                             && ShortVideoSurfaces.shortVideoLink(node.getText())) link = true;
                     node.recycle();
@@ -1870,6 +2004,8 @@ public final class TextGuardService extends AccessibilityService {
         inspectionOutcome = held ? "hold-intervention" : schedule ? "schedule-intervention"
                 : limit ? "time-limit-intervention"
                 : word ? "word-intervention" : visualReason ? "visual-intervention" : "app-intervention";
+        // Debug builds only: which layer acted, on which app; never what was on screen.
+        if (BuildConfig.DEBUG) android.util.Log.i("HisnGuard", "intervene " + inspectionOutcome + " " + app);
         if (word && !held) wordInterventions++;
         if (schedule) scheduleInterventions++;
         if (limit) timeLimitInterventions++;

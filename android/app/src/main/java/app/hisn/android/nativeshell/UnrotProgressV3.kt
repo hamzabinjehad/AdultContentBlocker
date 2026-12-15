@@ -72,7 +72,7 @@ private val GoldBot = Color(0xFFCFA558)
 
 /** Week, month or all time. The chosen one is gold. */
 @Composable
-internal fun ProgressRangeSwitch(range: Int, onPick: (Int) -> Unit) {
+internal fun ProgressRangeSwitch(range: Int, lockedFrom: Int = Int.MAX_VALUE, onPick: (Int) -> Unit) {
     val labels = listOf(stringResource(R.string.pr_week), stringResource(R.string.pr_month), stringResource(R.string.pr_all))
     val haptics = rememberHisnHaptics()
     Row(
@@ -81,16 +81,19 @@ internal fun ProgressRangeSwitch(range: Int, onPick: (Int) -> Unit) {
     ) {
         labels.forEachIndexed { index, label ->
             val on = index == range
-            Text(
-                label, textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                color = if (on) Color(0xFF1C1404) else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+            Row(
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                     .then(if (on) Modifier.background(Brush.verticalGradient(listOf(GoldTop, GoldBot))) else Modifier)
                     .clickable(role = Role.Tab) { if (!on) { haptics.tick(); onPick(index) } }
                     .semantics { selected = on }
-                    .padding(vertical = 8.dp)
-            )
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                    color = if (on) Color(0xFF1C1404) else MaterialTheme.colorScheme.onSurfaceVariant)
+                // Month and all time open with the key on Free (PlusGate.LONG_HISTORY).
+                if (index >= lockedFrom) PlusKeyBadge(Modifier.padding(start = 6.dp), 18.dp)
+            }
         }
     }
 }
@@ -182,7 +185,7 @@ internal fun ProgressGauge(less: Int?, title: String, body: String, beforeMs: Lo
                         brush = Brush.verticalGradient(listOf(Color(0xFFFFF6DC), Color(0xFFF8E8C0), Color(0xFFE7C684)))),
                         modifier = Modifier.padding(bottom = 2.dp).semantics { heading() })
                 }
-                Text(title.replaceFirstChar { it.lowercase() } + " " + stringResource(R.string.pr_than_before), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                Text(title.lowerFirstInSentence(java.util.Locale.getDefault()) + " " + stringResource(R.string.pr_than_before), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                     color = colors.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
             }
             // now and before on one line, the gold part is what is left of the old time

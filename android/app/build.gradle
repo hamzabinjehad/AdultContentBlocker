@@ -19,6 +19,20 @@ def verifySeed = tasks.register('verifyAndroidSeed', Exec) {
     workingDir repoRoot
     commandLine 'python3', 'blocklist/seed.py', 'verify'
 }
+// The meaning judge's model (extension/lib/intent.js, core IntentModel). One file for every
+// platform; its recorded hash is checked here and again when the app reads the asset.
+def intentInfo = new groovy.json.JsonSlurper().parse(new File(repoRoot, 'extension/intent/intent.json'))
+if (!(intentInfo.sha256 ==~ /[0-9a-f]{64}/)) throw new GradleException('Invalid intent model hash')
+def copyIntent = tasks.register('copyAndroidIntent', Sync) {
+    doFirst {
+        def model = new File(repoRoot, 'extension/intent/intent.bin')
+        def actual = java.security.MessageDigest.getInstance('SHA-256').digest(model.bytes).encodeHex().toString()
+        if (model.length() != intentInfo.bytes || actual != intentInfo.sha256)
+            throw new GradleException('Intent model integrity check failed')
+    }
+    from(new File(repoRoot, 'extension/intent')) { include 'intent.bin' }
+    into layout.buildDirectory.dir('generated/intentAssets')
+}
 def copySeed = tasks.register('copyVerifiedAndroidSeed', Sync) {
     dependsOn verifySeed
     from(new File(repoRoot, 'seed')) { include 'domains_core.txt', 'terms.json' }
@@ -64,6 +78,7 @@ def distribution = providers.gradleProperty('hisnDistribution').orNull ?: 'play'
 if (!(distribution in ['play', 'galaxy', 'direct']))
     throw new GradleException('hisnDistribution must be play, galaxy or direct, not ' + distribution)
 def galaxy = distribution == 'galaxy'
+def unlurePlayVersionCode = 46
 
 def editionStrings = tasks.register('generateEditionStrings') {
     def resRoot = file('src/main/res')
@@ -74,8 +89,18 @@ def editionStrings = tasks.register('generateEditionStrings') {
     inputs.property 'editions', editions.toString()
     inputs.property 'distribution', distribution
     outputs.dir outRoot
+    def germanRoot = file('src/generalDe/res')
+    def germanOut = layout.buildDirectory.dir('generated/editionStringsDe').get().asFile
+    inputs.dir germanRoot
+    outputs.dir germanOut
     doLast {
         project.delete outRoot
+        project.delete germanOut
+        if (galaxy) fileTree(germanRoot).files.each { source ->
+            def target = new File(germanOut, germanRoot.toPath().relativize(source.toPath()).toString())
+            target.parentFile.mkdirs()
+            target.setText(source.getText('UTF-8').replace('Google Play', 'Galaxy Store'), 'UTF-8')
+        }
         editions.findAll { it.key != 'hisn' || galaxy }.each { edition, names ->
             strings.files.each { source ->
                 // The name swap stays limited to strings.xml, as before the Galaxy build existed.
@@ -108,6 +133,8 @@ if (releaseSigningCount != 0 && releaseSigningCount != releaseSigning.size())
 android {
     namespace 'app.hisn.android'
     compileSdk 37
+    // The existing AGP 9.1 default, made explicit for reproducible local builds.
+    buildToolsVersion '36.0.0'
 
     defaultConfig {
         applicationId 'app.hisn.android'
@@ -119,13 +146,14 @@ android {
         // -PhisnUiTests=true runs the Compose shell tests (androidTest/.../nativeshell) instead
         // of the engine checks; both live in the same test APK.
         testInstrumentationRunner providers.gradleProperty('hisnUiTests').orNull == 'true'
-                ? 'androidx.test.runner.AndroidJUnitRunner'
+                ? 'app.hisn.android.UiTestRunner'
                 : 'app.hisn.android.CoreDeviceTestRunner'
         buildConfigField 'String', 'DOMAIN_SEED_SHA256', '"' + seedDigest + '"'
         buildConfigField 'int', 'DOMAIN_SEED_COUNT', seedManifest.core_domain_count.toString()
         buildConfigField 'int', 'DOMAIN_SEED_VERSION', seedManifest.version.toString()
         buildConfigField 'String', 'DOMAIN_SEED_BUILT', '"' + seedBuilt + '"'
         buildConfigField 'String', 'TERMS_SEED_SHA256', '"' + termsDigest + '"'
+        buildConfigField 'String', 'INTENT_SHA256', '"' + intentInfo.sha256 + '"'
         buildConfigField 'String', 'VISUAL_ASSET_REVISION', '"' + visualRevision + '"'
         // Every build covers the app's own uninstall, force-stop and disable screens with the
         // shield page while blocking is on (owner's call, 2026-12-05). Google Play's Accessibility
@@ -159,15 +187,20 @@ android {
     // in code through app.hisn.android.Edition.
     //  - hisn: the Islamic edition and its Islamic UI. Keeps the published package.
     //  - general: Unlure, the non-religious blocker with the normal UI. Its own package,
-    //    app.unlure.android (chosen 2026-11-29 before the first upload; Play never allows a change).
+    //    app.unlureAddiction.android (registered in Play Console 2026-12-08; app.unlure.android was taken. Play never allows a change).
     flavorDimensions = ['edition']
-    def packages = [general: 'app.unlure.android']
+    def packages = [general: 'app.unlureAddiction.android']
     productFlavors {
         editions.each { edition, names ->
             create(edition) {
                 dimension 'edition'
                 if (packages[edition]) applicationId packages[edition]
                 else if (edition != 'hisn') applicationIdSuffix '.' + edition
+                if (edition == 'general' && distribution == 'play') {
+                    // Google Play Automatic protection requires Android 7.0 or later.
+                    minSdk 24
+                    versionCode unlurePlayVersionCode
+                }
                 buildConfigField 'String', 'EDITION', '"' + edition + '"'
                 buildConfigField 'String', 'APP_NAME', '"' + names.en + '"'
                 buildConfigField 'String', 'APP_NAME_AR', '"' + names.ar + '"'
@@ -179,6 +212,10 @@ android {
         sourceSets.getByName(edition).res.srcDir layout.buildDirectory.dir('generated/editionStrings/' + edition).get().asFile
     }
 
+    // German is Unlure's second language (2026-12-08). Its words live in src/generalDe/res so the Islamic
+    // edition never carries them; the Galaxy build reads a copy that says "Galaxy Store".
+    sourceSets.general.res.srcDir(galaxy ? layout.buildDirectory.dir('generated/editionStringsDe').get().asFile : file('src/generalDe/res'))
+
     sourceSets.main.java.srcDir '../core/src/main/java'
     // The on-phone device-owner setup needs an ADB client. Only the direct build carries it;
     // the Play build compiles a stand-in that says "not available" and ships no ADB code.
@@ -187,6 +224,7 @@ android {
     sourceSets.general.kotlin.srcDir(galaxy ? 'src/generalGalaxy/java' : 'src/generalPlay/java')
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/verifiedSeed').get().asFile
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/visualAssets').get().asFile
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/intentAssets').get().asFile
     buildFeatures {
         buildConfig true
         compose true
@@ -279,4 +317,4 @@ dependencies {
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
 }
 
-tasks.named('preBuild').configure { dependsOn copySeed, copyVisual, editionStrings }
+tasks.named('preBuild').configure { dependsOn copySeed, copyVisual, copyIntent, editionStrings }

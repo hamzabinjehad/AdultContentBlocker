@@ -107,13 +107,12 @@ class UnrotSetupGuideTest {
         assertTrue(actions.calls.toString(), "requestDns" in actions.calls)
     }
 
-    @Test fun protectHoldsAdultContentFirstThenYourFeeds() {
+    @Test fun protectSwitchesBetweenAdultContentAndYourFeeds() {
         rule.showShell(tab = RulesTab)
-        // The hero: the count of the three switches and the verdict, then the two anchors.
+        // The live shield and a real two-area selector, not scroll anchors.
         rule.onNode(hasText("of 3 switches closed", substring = true)).assertIsDisplayed()
-        rule.onNode(hasText("Your feeds") and hasClickAction()).assertIsDisplayed()
-        scrollToHeading("Adult content")
-        heading("Adult content").assertIsDisplayed()
+        rule.onNode(hasText("Your feeds") and hasClickAction()).performClick()
+        rule.waitForIdle()
         scrollToHeading("Your feeds")
         heading("Your feeds").assertIsDisplayed()
         scrollToHeading("Quiet hours")

@@ -63,6 +63,8 @@ public final class OpenWaitStore {
     }
 
     public static boolean locked(Context context) {
+        // A Mac lock holds like a protection lock that only the Mac's answer ends.
+        if (MacLockStore.paired(context)) return true;
         try {
             return PolicyStore.get(context).remainingMillis() > 0;
         } catch (RuntimeException unavailable) {

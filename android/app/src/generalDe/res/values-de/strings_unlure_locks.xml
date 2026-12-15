@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Plus locks: key sheet, focus ring, weekly card (design/unlure-plus-unlimited-2026-12-08/BUILD.md). English only for now. -->
+    <string name="pk_see">Unlimited ansehen</string>
+    <string name="pk_not_now">Nicht jetzt</string>
+    <string name="pk_rules">Mehr Regeln mit Unlimited</string>
+    <string name="pk_rules_b">Deine erste Regel läuft weiter. Eine App zu sperren ist immer dabei.</string>
+    <string name="pk_focus_again">Noch mal Fokus mit Unlimited</string>
+    <string name="pk_focus_again_b">Dein Fokus für heute ist erledigt. Morgen gibt es einen neuen.</string>
+    <string name="pk_focus_length">Längerer Fokus mit Unlimited</string>
+    <string name="pk_focus_length_b">Bis zu einer Stunde ist frei. Mit Unlimited bis zu vier.</string>
+    <string name="pk_focus_open">Offener Fokus mit Unlimited</string>
+    <string name="pk_focus_open_b">Fokus ohne Ende oder in Runden.</string>
+    <string name="pk_focus_closes">Mehr sperren mit Unlimited</string>
+    <string name="pk_focus_closes_b">Feeds werden für alle gesperrt. Unlimited sperrt jede App, die du wählst.</string>
+    <string name="pk_focus_sound">Fokus-Klänge mit Unlimited</string>
+    <string name="pk_focus_sound_b">Regen, Wind und ein tiefes Summen.</string>
+    <string name="pk_focus_preset">Fokus speichern mit Unlimited</string>
+    <string name="pk_focus_preset_b">Starte deinen üblichen Fokus mit einem Tippen.</string>
+    <string name="pk_history">Dein ganzer Verlauf mit Unlimited</string>
+    <string name="pk_history_b">Diese Woche ist frei. Unlimited zeigt jeden Monat.</string>
+    <string name="pk_day">Dein Tag mit Unlimited</string>
+    <string name="pk_day_b">Heute, Stunde für Stunde.</string>
+    <string name="pk_library">Die ganze Bibliothek mit Unlimited</string>
+    <string name="pk_library_b">Der Satz von heute ist frei. Unlimited öffnet jedes Buch.</string>
+    <string name="pk_report">Der Sonntagsbericht mit Unlimited</string>
+    <string name="pk_report_b">Deine Woche auf einen Blick.</string>
+    <string name="pk_ring">Fokusdauer, %1$d Minuten</string>
+    <string name="pk_ring_min">Min.</string>
+    <string name="pk_card_title">Deine Gratiswoche</string>
+    <string name="pk_card_sub">Alles offen, 7 Tage</string>
+    <string name="pk_card_open">Öffnen</string>
+    <string name="pk_card_close">Eine Woche ausblenden</string>
+    <string name="pk_today_focus">Fokus von heute</string>
+    <string name="pw_feat_focus">Unbegrenzter Fokus</string>
+    <string name="pw_feat_focus_sub">Basis: einer pro Tag</string>
+    <string name="pw_feat_day">Dein Tag, Stunde für Stunde</string>
+    <string name="pw_feat_history">Dein ganzer Verlauf</string>
+    <string name="pw_feat_history_sub">Basis: diese Woche</string>
+    <string name="pw_feat_library">Die ganze Bibliothek</string>
+    <string name="pw_feat_report">Sonntagsbericht</string>
+</resources>

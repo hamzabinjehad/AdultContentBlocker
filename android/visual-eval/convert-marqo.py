@@ -12,6 +12,12 @@ graph conversion is involved. Input: one 384x384 RGB picture, values 0..255, sha
 Usage (TensorFlow 2.16.2, tensorflowjs, timm + torch for the parity check):
   convert-marqo.py <model.safetensors> <out dir> [photos dir for the parity check]
 Writes <out>/saved, <out>/tfjs (float16 graph model) and <out>/marqo_f16.tflite.
+
+Speed (7 Dec 2026, Helium, Mac under heavy load, so ratios matter): on the GPU about 0.1 s a
+picture against N017's 0.055 s; on WebAssembly 6.3 s against 0.17 s, because TF.js's WebAssembly
+matrix products are slow (rewriting them as 2-D MatMuls saved only 15%). So the engine asks Marqo
+only on the GPU, and the Safari build (WebAssembly) does not carry it. TFLite on the Mac's CPU:
+about 6 times N017.
 """
 import os, sys, glob, subprocess, numpy as np, tensorflow as tf
 from safetensors.numpy import load_file
@@ -59,32 +65,8 @@ def vit(pixels, exact_op):
     return tf.nn.softmax(logits, axis=-1)[:, :1]  # label_names: ["NSFW", "SFW"]
 
 
-def vit_flat(pixels):
-    """The same network with every product as a plain 2-D MatMul, for TF.js: its WebAssembly
-    BatchMatMul has no fast path (measured: 7 s a picture, 97% of the time), its MatMul has."""
-    def dense2(x, name):
-        return tf.matmul(x, w[name + '.weight'], transpose_b=True) + w[name + '.bias']
-    x = pixels / 127.5 - 1.0
-    x = tf.nn.conv2d(x, patch_kernel, 16, 'VALID') + w['patch_embed.proj.bias']
-    x = tf.reshape(x, [(EDGE // 16) ** 2, DIM])
-    x = tf.concat([w['cls_token'][0], x], axis=0) + w['pos_embed'][0]
-    for i in range(DEPTH):
-        b = f'blocks.{i}.'
-        qkv = dense2(norm(x, b + 'norm1'), b + 'attn.qkv')
-        heads = []
-        for h in range(HEADS):
-            q = qkv[:, h * HEAD_DIM:(h + 1) * HEAD_DIM] * (HEAD_DIM ** -0.5)
-            k = qkv[:, DIM + h * HEAD_DIM:DIM + (h + 1) * HEAD_DIM]
-            v = qkv[:, 2 * DIM + h * HEAD_DIM:2 * DIM + (h + 1) * HEAD_DIM]
-            heads.append(tf.matmul(tf.nn.softmax(tf.matmul(q, k, transpose_b=True), axis=-1), v))
-        x = x + dense2(tf.concat(heads, axis=1), b + 'attn.proj')
-        x = x + dense2(gelu(dense2(norm(x, b + 'norm2'), b + 'mlp.fc1'), False), b + 'mlp.fc2')
-    logits = dense2(norm(x, 'norm')[:1], 'head')
-    return tf.nn.softmax(logits, axis=-1)[:, :1]
-
-
 spec = tf.TensorSpec([1, EDGE, EDGE, 3], tf.float32, name='pixels')
-for_js = tf.function(lambda pixels: {'nsfw': vit_flat(pixels)}, input_signature=[spec])
+for_js = tf.function(lambda pixels: {'nsfw': vit(pixels, False)}, input_signature=[spec])
 for_lite = tf.function(lambda pixels: {'nsfw': vit(pixels, True)}, input_signature=[spec])
 
 saved = os.path.join(out, 'saved')

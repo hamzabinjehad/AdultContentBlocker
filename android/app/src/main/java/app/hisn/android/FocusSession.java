@@ -45,7 +45,7 @@ public final class FocusSession {
     }
 
     /** Reads the stored session once per process. */
-    public static void load(Context context) {
+    public static synchronized void load(Context context) {
         if (loaded) return;
         try {
             SharedPreferences p = prefs(context);
@@ -65,35 +65,30 @@ public final class FocusSession {
         loaded = true;
     }
 
-    /** Starts a plain timed session of {@code minutes} over {@code packages} (Instead, Ahead), or extends one. */
-    public static boolean start(Context context, int minutes, Set<String> packages) {
-        if (minutes <= 0 || packages == null || packages.isEmpty()) return false;
+    /** Quick actions must not replace a running plan or change its apps or strength. */
+    public static synchronized boolean start(Context context, int minutes, Set<String> packages) {
+        if (minutes <= 0 || packages == null || packages.isEmpty() || active(context)) return false;
+        if (endedUnlogged(context)) finish(context, false);
         long now = System.currentTimeMillis();
-        long end = now + Math.min(minutes * 60_000L, MAX_MILLIS);
-        // A later end for a session still running extends it ("+5 min"): its length grows by the
-        // same amount. Anything else is a new session as long as it runs from now.
-        long oldEnd = until(context);
-        long oldLength = length(context);
-        boolean extend = oldEnd > now && end >= oldEnd && oldLength > 0L;
-        long length = extend ? oldLength + (end - oldEnd) : end - now;
-        SharedPreferences.Editor edit = prefs(context).edit();
-        if (!extend) {
-            edit.clear().putLong(START, now).putString(KIND, FocusPlan.Kind.MINUTES.name()).putInt(MINUTES, minutes)
-                    .putString(STRENGTH, FocusPlan.Strength.GENTLE.name()).putString(CLOSES, FocusPlan.Closes.FEEDS.name());
-            passApp = null; passUntil = 0L;
-        }
-        edit.putLong(UNTIL, end).putLong(LENGTH, length).putStringSet(APPS, new HashSet<>(packages)).apply();
+        long length = Math.min(minutes * 60_000L, MAX_MILLIS);
+        long end = now + length;
+        prefs(context).edit().clear().putLong(START, now).putString(KIND, FocusPlan.Kind.MINUTES.name())
+                .putInt(MINUTES, (int) (length / FocusPlan.MINUTE))
+                .putString(STRENGTH, FocusPlan.Strength.GENTLE.name()).putString(CLOSES, FocusPlan.Closes.FEEDS.name())
+                .putLong(UNTIL, end).putLong(LENGTH, length).putStringSet(APPS, new HashSet<>(packages)).apply();
         apps = Collections.unmodifiableSet(new HashSet<>(packages));
+        passApp = null; passUntil = 0L;
         until = end;
         loaded = true;
         showNotice(context);
         return true;
     }
 
-    /** Starts a Focus from the Focus screen with every choice made; false when there is nothing to close. */
-    public static boolean startPlan(Context context, FocusPlan.Kind kind, int minutes, FocusPlan.Strength strength,
+    /** Starts a Focus from the Focus screen with every choice made; false when busy or there is nothing to close. */
+    public static synchronized boolean startPlan(Context context, FocusPlan.Kind kind, int minutes, FocusPlan.Strength strength,
                                     FocusPlan.Closes closes, String why, Set<String> packages) {
-        if (packages == null || packages.isEmpty()) return false;
+        if (packages == null || packages.isEmpty() || active(context)) return false;
+        if (endedUnlogged(context)) finish(context, false);
         long now = System.currentTimeMillis();
         long length = FocusPlan.firstLength(kind, minutes, strength);
         long end = now + length;
@@ -118,25 +113,26 @@ public final class FocusSession {
     }
 
     /** "Still here? Yes": an open session keeps going four more hours. */
-    public static void stillHere(Context context) {
-        if (!active(context)) return;
-        moveEnd(context, Math.min(FocusPlan.stillHere(until, System.currentTimeMillis()), System.currentTimeMillis() + MAX_MILLIS));
+    public static synchronized void stillHere(Context context) {
+        long now = System.currentTimeMillis();
+        if (!active(context) || !FocusPlan.asksStillHere(kind(context), strength(context), until, now)) return;
+        moveEnd(context, FocusPlan.stillHere(until, now));
     }
 
     /** "+5 m" on a timed session. */
-    public static void addFive(Context context) {
-        if (!active(context)) return;
+    public static synchronized void addFive(Context context) {
+        if (!active(context) || kind(context) != FocusPlan.Kind.MINUTES) return;
         moveEnd(context, FocusPlan.addFive(start(context), until));
     }
 
     /** A five-minute break in an open session: the feeds stay closed, the clock pauses. */
-    public static void takeBreak(Context context) {
-        if (!active(context) || onBreak(context)) return;
+    public static synchronized void takeBreak(Context context) {
+        if (!active(context) || kind(context) != FocusPlan.Kind.OPEN || onBreak(context)) return;
         long now = System.currentTimeMillis();
         prefs(context).edit().putLong(BREAK_START, now).putLong(BREAK_UNTIL, now + FocusPlan.BREAK).apply();
     }
 
-    public static void endBreak(Context context) {
+    public static synchronized void endBreak(Context context) {
         SharedPreferences p = prefs(context);
         long now = System.currentTimeMillis(), started = p.getLong(BREAK_START, 0L), ends = p.getLong(BREAK_UNTIL, 0L);
         if (started <= 0L) return;
@@ -145,7 +141,7 @@ public final class FocusSession {
     }
 
     /** Milliseconds left of the break the person took; 0 when none. Ends a finished break. */
-    public static long breakLeft(Context context) {
+    public static synchronized long breakLeft(Context context) {
         if (!active(context)) return 0L;
         long ends = prefs(context).getLong(BREAK_UNTIL, 0L), now = System.currentTimeMillis();
         if (ends <= 0L) return 0L;
@@ -155,8 +151,8 @@ public final class FocusSession {
 
     public static boolean onBreak(Context context) { return breakLeft(context) > 0L; }
 
-    /** Minutes actually focused so far. */
-    public static long focused(Context context) {
+    /** Milliseconds actually focused so far. */
+    public static synchronized long focused(Context context) {
         if (!active(context)) return 0L;
         SharedPreferences p = prefs(context);
         breakLeft(context);
@@ -165,7 +161,7 @@ public final class FocusSession {
     }
 
     /** "Back to focus" from the cover page: one more pull held. */
-    public static void pullHeld(Context context) {
+    public static synchronized void pullHeld(Context context) {
         if (!active(context)) return;
         SharedPreferences p = prefs(context);
         p.edit().putInt(PULLS, p.getInt(PULLS, 0) + 1).apply();
@@ -174,11 +170,11 @@ public final class FocusSession {
     public static int pulls(Context context) { return active(context) ? prefs(context).getInt(PULLS, 0) : 0; }
 
     /** The one 2-minute pass: this app opens for two minutes; the session keeps counting. */
-    public static boolean usePass(Context context, String app) {
-        if (!active(context) || app == null) return false;
+    public static synchronized boolean usePass(Context context, String app) {
+        if (!active(context) || app == null || !apps.contains(app)) return false;
         SharedPreferences p = prefs(context);
         if (!FocusPlan.passOffered(strength(context), p.getBoolean(PASS_USED, false))) return false;
-        long ends = System.currentTimeMillis() + FocusPlan.PASS;
+        long ends = Math.min(until, System.currentTimeMillis() + FocusPlan.PASS);
         p.edit().putBoolean(PASS_USED, true).putString(PASS_APP, app).putLong(PASS_UNTIL, ends).apply();
         passApp = app; passUntil = ends;
         return true;
@@ -189,8 +185,8 @@ public final class FocusSession {
     }
 
     public static long passLeft(Context context) {
-        long left = passUntil - System.currentTimeMillis();
-        return active(context) && left > 0L ? left : 0L;
+        load(context);
+        return Math.max(0L, Math.min(passUntil, until) - System.currentTimeMillis());
     }
 
     // ── what the running session is ──
@@ -223,10 +219,12 @@ public final class FocusSession {
     }
 
     /** Ends the session (by choice when {@code early}) and keeps it in the week list. */
-    public static FocusPlan.Entry finish(Context context, boolean early) {
+    public static synchronized FocusPlan.Entry finish(Context context, boolean early) {
         if (!loaded) load(context);
-        long focusedMs = focusedAtEnd(context);
-        String day = java.time.LocalDate.now().toString();
+        long now = System.currentTimeMillis();
+        long end = Math.min(now, prefs(context).getLong(UNTIL, now));
+        long focusedMs = focusedAtEnd(context, end);
+        String day = java.time.Instant.ofEpochMilli(end).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString();
         FocusPlan.Entry entry = new FocusPlan.Entry(day, focusedMs, kind(context), minutes(context), strength(context),
                 prefs(context).getString(WHY, ""), "", prefs(context).getInt(PULLS, 0), early);
         if (focusedMs >= 60_000L) {
@@ -239,11 +237,10 @@ public final class FocusSession {
     }
 
     /** Focused time at the end: up to now, or up to the stored end if the session already ran out. */
-    private static long focusedAtEnd(Context context) {
+    private static long focusedAtEnd(Context context, long end) {
         SharedPreferences p = prefs(context);
         long start = p.getLong(START, 0L);
         if (start <= 0L) return 0L;
-        long end = Math.min(System.currentTimeMillis(), p.getLong(UNTIL, System.currentTimeMillis()));
         return FocusPlan.focused(kind(context), start, end, p.getLong(BREAKS, 0L), p.getLong(BREAK_UNTIL, 0L), p.getLong(BREAK_START, 0L));
     }
 
@@ -258,7 +255,7 @@ public final class FocusSession {
     }
 
     /** Adds "What got done?" to the newest entry. */
-    public static void noteLast(Context context, String note) {
+    public static synchronized void noteLast(Context context, String note) {
         List<FocusPlan.Entry> log = log(context);
         if (log.isEmpty()) return;
         log.set(log.size() - 1, log.get(log.size() - 1).withNote(FocusPlan.clean(note)));
@@ -269,11 +266,11 @@ public final class FocusSession {
         return FocusPlan.decodePresets(logPrefs(context).getString(PRESETS, ""));
     }
 
-    public static void savePreset(Context context, FocusPlan.Preset preset) {
+    public static synchronized void savePreset(Context context, FocusPlan.Preset preset) {
         logPrefs(context).edit().putString(PRESETS, FocusPlan.encodePresets(FocusPlan.save(presets(context), preset))).apply();
     }
 
-    public static void removePreset(Context context, String name) {
+    public static synchronized void removePreset(Context context, String name) {
         java.util.ArrayList<FocusPlan.Preset> kept = new java.util.ArrayList<>();
         for (FocusPlan.Preset p : presets(context)) if (!p.name.equalsIgnoreCase(name)) kept.add(p);
         logPrefs(context).edit().putString(PRESETS, FocusPlan.encodePresets(kept)).apply();
@@ -304,9 +301,8 @@ public final class FocusSession {
                     launch, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
             String ends = java.time.Instant.ofEpochMilli(end).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
                     .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
-            String why = prefs(context).getString(WHY, "");
-            String title = why == null || why.isEmpty() ? context.getString(R.string.focus_notice_title)
-                    : context.getString(R.string.focus_notice_title) + " · " + why;
+            // Keep the personal intention inside the app, including on mirrored notifications.
+            String title = context.getString(R.string.focus_notice_title);
             String body = up ? context.getString(R.string.focus_running_title)
                     : context.getResources().getQuantityString(R.plurals.focus_notice_body, count, count, ends);
             android.app.Notification.Builder builder = Compat.builder(context, CHANNEL, android.app.NotificationManager.IMPORTANCE_LOW)
@@ -330,7 +326,7 @@ public final class FocusSession {
         } catch (RuntimeException ignored) { }
     }
 
-    public static void stop(Context context) {
+    public static synchronized void stop(Context context) {
         prefs(context).edit().clear().apply();
         clearNotice(context);
         until = 0L;

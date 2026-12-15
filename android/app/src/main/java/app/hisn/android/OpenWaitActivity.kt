@@ -33,7 +33,6 @@ class OpenWaitActivity : ComponentActivity() {
             finish()
             return
         }
-        if (savedInstanceState == null) ShieldMoments.mark(this)
         val label = runCatching {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(app, 0)).toString()
         }.getOrDefault(app)
@@ -51,7 +50,8 @@ class OpenWaitActivity : ComponentActivity() {
             override fun handleOnBackPressed() = close()
         })
         setContent {
-            val dark = when (theme) {
+            // Unlure is dark only (owner, 11 Dec); the Islamic edition keeps its own choice.
+            val dark = if (!Edition.islamic) true else when (theme) {
                 "dark" -> true
                 "light" -> false
                 else -> isSystemInDarkTheme()
@@ -71,6 +71,7 @@ class OpenWaitActivity : ComponentActivity() {
                 )
             }
         }
+        if (savedInstanceState == null) ShieldMoments.mark(app)
     }
 
     override fun onResume() {

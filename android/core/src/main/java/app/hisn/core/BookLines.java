@@ -2,8 +2,11 @@ package app.hisn.core;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Unlure's lines from books: short passages from public-domain books (Seneca, Marcus Aurelius,
@@ -50,6 +53,8 @@ public final class BookLines {
         public final String place;
         public final List<String> topics;
         public final String text;
+        /** Stays the same when lines are added or moved in the file: what "saved" and "not for me" remember. */
+        public final String id;
         final String folded;
 
         Line(int index, Book book, String place, List<String> topics, String text) {
@@ -58,6 +63,7 @@ public final class BookLines {
             this.place = place;
             this.topics = Collections.unmodifiableList(topics);
             this.text = text;
+            this.id = Integer.toHexString(text.hashCode());
             this.folded = fold(text + " " + book.title + " " + book.author);
         }
 
@@ -138,10 +144,16 @@ public final class BookLines {
      * query must appear in the line, its book title or its author, in any order.
      */
     public List<Line> filter(String topic, String query) {
+        return filter(topic, query, null);
+    }
+
+    /** The same, without the lines the person marked "not for me". */
+    public List<Line> filter(String topic, String query, Set<String> hidden) {
         String q = query == null ? "" : fold(query);
         String[] words = q.isEmpty() ? new String[0] : q.split(" ");
         List<Line> out = new ArrayList<>();
         for (Line l : all) {
+            if (hidden != null && hidden.contains(l.id)) continue;
             if (topic != null && !topic.isEmpty() && !l.has(topic)) continue;
             boolean ok = true;
             for (String w : words) if (!(" " + l.folded).contains(" " + w)) { ok = false; break; }
@@ -163,19 +175,98 @@ public final class BookLines {
      * file (often the same book) do not land on neighbouring days.
      */
     public Line daily(long epochDay, int skip) {
+        return daily(epochDay, skip, null);
+    }
+
+    /**
+     * The same, never a line marked "not for me": the day's own line when it is still wanted,
+     * else the next wanted one on the same walk, so hiding one line does not reshuffle other days.
+     */
+    public Line daily(long epochDay, int skip, Set<String> hidden) {
         List<Line> pool = dailyPool();
         if (pool.isEmpty()) return null;
         int step = 7;
         while (gcd(step, pool.size()) != 1) step++;
-        return pool.get((int) Math.floorMod((epochDay + skip) * step, (long) pool.size()));
+        for (int more = 0; more < pool.size(); more++) {
+            Line l = pool.get((int) Math.floorMod((epochDay + skip + more) * step, (long) pool.size()));
+            if (hidden == null || !hidden.contains(l.id)) return l;
+        }
+        return null;
     }
 
     /** A brief line for a moment (an urge, after a slip), different each call of {@code turn}. */
     public Line forMoment(String topic, long turn) {
+        return forMoment(topic, turn, null);
+    }
+
+    /** The same, never a line marked "not for me". */
+    public Line forMoment(String topic, long turn, Set<String> hidden) {
         List<Line> pool = new ArrayList<>();
-        for (Line l : all) if (l.brief() && l.has(topic)) pool.add(l);
+        for (Line l : all) if (l.brief() && l.has(topic) && (hidden == null || !hidden.contains(l.id))) pool.add(l);
         if (pool.isEmpty()) return null;
         return pool.get((int) Math.floorMod(turn, (long) pool.size()));
+    }
+
+    /** Words that would hint, on a home screen others can see, at what the person is working on. */
+    private static final String[] PRIVATE_WORDS = {"lust", "flesh", "pleasure", "tempt", "vice", "passion", "desire", "appetite", "sin", "chast"};
+
+    /** Fit for the home screen: about time, focus, habits or self-mastery, never about urges or a slip, and no private word in it. */
+    public boolean publicLine(Line l) {
+        if (l.has("urge") || l.has("fall")) return false;
+        for (String w : PRIVATE_WORDS) if ((" " + fold(l.text)).contains(" " + w)) return false;
+        return true;
+    }
+
+    /**
+     * The widget's line for the day: a public line (see {@link #publicLine}) of at most
+     * {@code maxLength} letters, never a hidden one; null when none fits.
+     */
+    public Line forWidget(long epochDay, int maxLength, Set<String> hidden) {
+        List<Line> pool = new ArrayList<>();
+        for (Line l : all) {
+            if (l.text.length() <= maxLength && publicLine(l) && (hidden == null || !hidden.contains(l.id))) pool.add(l);
+        }
+        if (pool.isEmpty()) return null;
+        int step = 7;
+        while (gcd(step, pool.size()) != 1) step++;
+        return pool.get((int) Math.floorMod(epochDay * step, (long) pool.size()));
+    }
+
+    /** The saved lines, newest save first when {@code ids} keeps that order, else file order. */
+    public List<Line> saved(Iterable<String> ids) {
+        List<Line> out = new ArrayList<>();
+        for (String id : ids) {
+            Line l = byId(id);
+            if (l != null && !out.contains(l)) out.add(l);
+        }
+        return out;
+    }
+
+    public Line byId(String id) {
+        for (Line l : all) if (l.id.equals(id)) return l;
+        return null;
+    }
+
+    /** Every line of one book, in the book's order. */
+    public List<Line> fromBook(String key) {
+        List<Line> out = new ArrayList<>();
+        for (Line l : all) if (l.book.key.equals(key)) out.add(l);
+        return out;
+    }
+
+    /**
+     * One sentence about each book (assets/lines/about.tsv: {@code key <tab> sentence}); these are
+     * Unlure's words, not the book's. A book without one simply shows none.
+     */
+    public static Map<String, String> parseAbout(String tsv) {
+        Map<String, String> out = new HashMap<>();
+        for (String row : tsv.split("\n")) {
+            int tab = row.indexOf('\t');
+            if (row.startsWith("#") || tab <= 0) continue;
+            String text = row.substring(tab + 1).trim();
+            if (!text.isEmpty()) out.put(row.substring(0, tab), text);
+        }
+        return out;
     }
 
     public Line byText(String text) {

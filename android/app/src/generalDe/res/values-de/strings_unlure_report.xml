@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rp_row">App melden</string>
+    <string name="rp_row_body">Erwachseneninhalte in einer App gesehen?</string>
+    <string name="rp_title">Welche App?</string>
+    <string name="rp_search">Apps durchsuchen</string>
+    <string name="rp_new">Neu auf diesem Handy</string>
+    <string name="rp_all">Alle Apps</string>
+    <string name="rp_none">Keine App gefunden</string>
+    <string name="rp_blocked_mark">Gesperrt</string>
+    <string name="rp_report">%1$s melden</string>
+    <string name="rp_done_title">Auf diesem Handy gesperrt</string>
+    <string name="rp_done_body">%1$s schließt sich ab jetzt.</string>
+    <string name="rp_seen">Was hast du gesehen?</string>
+    <string name="rp_seen_videos">Videos</string>
+    <string name="rp_seen_pictures">Bilder</string>
+    <string name="rp_seen_ads">Werbung</string>
+    <string name="rp_seen_links">Links</string>
+    <string name="rp_send">An Unlure senden</string>
+    <string name="rp_send_body">Nur der App-Name. Nie, was du gesehen hast.</string>
+    <string name="rp_done">Fertig</string>
+    <string name="rp_mail_subject">Erwachsenen-App: %1$s</string>
+    <string name="rp_no_mail">Keine E-Mail-App. Schreib an info@unlure.app</string>
+    <string name="la_button">Alles sperren</string>
+    <string name="la_locked">Gesperrt · noch %1$s</string>
+    <string name="la_body">Schalte ein, was aus ist. Dann lässt sich nichts ausschalten, bis die Zeit um ist.</string>
+    <string name="la_turn_on">Einschalten</string>
+</resources>

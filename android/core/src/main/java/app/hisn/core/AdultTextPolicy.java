@@ -106,7 +106,19 @@ public final class AdultTextPolicy {
             "blocker", "blockers", "blocking", "addiction", "addicted", "addict", "recovery", "recovering",
             "relapse", "detox", "nofap", "harms", "therapy", "research", "awareness", "accountability",
             "ضد", "ادمان", "علاج", "حجب", "حظر", "مكافحه", "تعافي", "اقلاع", "اضرار", "توعيه",
-            "edman", "idman", "2edman", "3ilaj", "3elaj", "3laj");
+            "edman", "idman", "2edman", "3ilaj", "3elaj", "3laj",
+            // 8 Dec 2026: searches for help that the words above missed and the rule blocked
+            // ("how to block porn on android", "why is porn so addictive", "كيف اترك الاباحية").
+            // The results page is still judged by meaning and pictures, so these only keep a
+            // search for help from being stopped before it is made.
+            "addictive", "block", "stop", "stopping", "effects", "affects", "effect", "affect",
+            "harm", "harmful", "dangers", "documentary", "exploitation", "trafficking", "haram",
+            "ترك", "اترك", "تركت", "التخلص", "توبه", "التوبه", "مخاطر", "حرام",
+            // 9 Dec 2026: German, now that the German terms are read (Unlure's second language).
+            // Folded as the tokens are: "höre auf" is "hore auf", "süchtig" is "suchtig".
+            "hilfe", "selbsthilfe", "sucht", "suchtig", "pornosucht", "pornografiesucht", "sexsucht",
+            "aufhoren", "aufhoeren", "hore", "horen", "blockieren", "sperren", "entzug", "loskommen",
+            "loswerden", "schadlich", "schaden", "gefahren", "therapie", "ruckfall", "abstinenz");
     // Canonical tokens that are also Nick, Borno (Nigeria), Bourne, couscous or taboon
     // bread; كسكس and كسكسي otherwise fold to the prefix ك plus سكس/سكسي. Two of these
     // never confirm each other ("Nick Bourne" is a name). Latin "nik" and "neek" (niek, neik)
@@ -325,16 +337,25 @@ public final class AdultTextPolicy {
             "نيك", "طيز", "كس", "زب", "بورنو", "سكسي");
     // These need a media or people word beside them: "جنسيه" alone is nationality, "adult" an age.
     private static final Set<String> SEARCH_EXPLICIT_WITH = immutableSet("adult", "erotic",
+            // German: "geile frauen", "erotik videos", "muschi bilder"; "geiles auto" and a cat
+            // called Muschi name no media or people.
+            "geil", "geile", "geilen", "erotik", "erotisch", "erotische", "muschi",
             "جنسيه", "جنسي", "ساخن", "ساخنه", "للكبار");
     private static final Set<String> SEARCH_MEDIA = immutableSet("video", "videos", "movie", "movies", "film",
             "films", "clip", "clips", "pic", "pics", "picture", "pictures", "photo", "photos", "image", "images",
             "gif", "gifs", "scene", "scenes", "story", "stories", "chat", "cam", "cams", "tube", "fotos",
+            "bilder", "bild", "filme", "geschichten",
             "افلام", "فيلم", "فلم", "مقاطع", "مقطع", "صور", "صوره", "فيديو", "فيديوهات", "قصص", "قصه", "رقص");
     private static final Set<String> SEARCH_PEOPLE = immutableSet("chicas", "mujeres", "femmes", "filles",
-            "frauen", "banat", "lesbian", "lesbians", "gay", "milf", "amateur");
+            "frauen", "banat", "lesbian", "lesbians", "gay", "milf", "amateur", "madchen", "maedchen", "weiber",
+            "girl", "girls");
     private static final Set<String> SEARCH_FILLER = immutableSet("free", "hd", "hot", "online", "best", "new",
             "watch", "download", "full", "live", "big", "huge", "homemade", "desi", "indian", "indo", "arab",
-            "arabic", "egyptian", "turkish", "celebrity", "celeb", "leaked", "leaks", "فقط", "عربي", "مصري", "سعودي", "خليجي", "مغربي", "لبناني",
+            "arabic", "egyptian", "turkish", "celebrity", "celeb", "leaked", "leaks",
+            "kostenlos", "gratis", "deutsch", "deutsche", "junge", "reife",
+            // Where it is asked for: "nsfw twitter", "nudes telegram", "sexy tiktok accounts".
+            "twitter", "reddit", "tumblr", "telegram", "discord", "tiktok", "instagram", "snapchat",
+            "subreddit", "subreddits", "account", "accounts", "site", "sites", "app", "apps", "فقط", "عربي", "مصري", "سعودي", "خليجي", "مغربي", "لبناني",
             "سوري", "عراقي", "تونسي", "جزائري", "تركي", "هندي", "اجنبي", "مترجم", "شرقي", "جديد", "مشاهده", "تحميل");
 
     /** A short search made only of explicit, media, people and filler words, with an explicit one:

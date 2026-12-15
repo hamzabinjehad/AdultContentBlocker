@@ -16,6 +16,9 @@ import java.util.Set;
  * app that opens web pages or plays video. A bank, a TAN app or an authenticator does neither and
  * is left usable without asking. The older rule below still applies to covered apps.</p>
  *
+ * <p>A browser's or a video player's private window is always covered, with no way to mark the
+ * app safe: that is a private tab or a player's locked vault.</p>
+ *
  * <p>Apps whose private windows are left uncovered even then: Password managers fill in
  * other apps' passwords, so Android lists them as autofill or credential services: they are never
  * media and never covered. Any other private app (a bank, an authenticator) is covered until the
@@ -35,8 +38,65 @@ final class SecureWindowApps {
 
     /** True when this app's private window is covered. */
     static boolean covered(Context context, String packageName, boolean chosenByName) {
-        if (packageName == null || exempt(context, packageName)) return false;
+        if (packageName == null) return false;
+        // A browser's private window is a private tab, the way adult pages are opened unseen
+        // (Samsung Internet's Secret mode, Chrome incognito). "This app is safe" never applies
+        // to it, including a tap saved before this rule.
+        if (media(context, packageName)) return true;
+        if (exempt(context, packageName)) return false;
         return chosenByName || showsWebOrVideo(context, packageName);
+    }
+
+    /** A browser or a video player (LPlayer, MX Player, a gallery). Their private windows are where
+     * adult pages and videos are hidden (a private tab, a player's locked vault), so the cover over
+     * them never offers "This app is safe", and a tap saved before this rule no longer counts. */
+    static boolean media(Context context, String packageName) {
+        return browser(context, packageName) || video(context, packageName);
+    }
+
+    private static final java.util.Map<String, Boolean> videoApps = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Opens video files. Unknown: false (the older rule applies). */
+    static boolean video(Context context, String packageName) {
+        if (packageName == null) return false;
+        Boolean known = videoApps.get(packageName);
+        if (known != null) return known;
+        boolean result;
+        try {
+            Intent video = new Intent(Intent.ACTION_VIEW).setDataAndType(
+                    android.net.Uri.parse("content://media/external/video/media/1"), "video/*").setPackage(packageName);
+            Intent file = new Intent(Intent.ACTION_VIEW).setDataAndType(
+                    android.net.Uri.parse("file:///sdcard/a.mp4"), "video/mp4").setPackage(packageName);
+            android.content.pm.PackageManager packages = context.getPackageManager();
+            result = !packages.queryIntentActivities(video, 0).isEmpty()
+                    || !packages.queryIntentActivities(file, 0).isEmpty();
+        } catch (RuntimeException unknown) {
+            return false;
+        }
+        videoApps.put(packageName, result);
+        return result;
+    }
+
+    private static final java.util.Map<String, Boolean> browsers = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Opens ordinary web links or calls itself a browser. Unknown: false (the older rule applies). */
+    static boolean browser(Context context, String packageName) {
+        if (packageName == null) return false;
+        Boolean known = browsers.get(packageName);
+        if (known != null) return known;
+        boolean result;
+        try {
+            android.content.pm.PackageManager packages = context.getPackageManager();
+            Intent web = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://example.com/"))
+                    .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(packageName);
+            Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER).setPackage(packageName);
+            result = !packages.queryIntentActivities(web, 0).isEmpty()
+                    || !packages.queryIntentActivities(main, 0).isEmpty();
+        } catch (RuntimeException unknown) {
+            return false;
+        }
+        browsers.put(packageName, result);
+        return result;
     }
 
     private static final java.util.Map<String, Boolean> webOrVideo = new java.util.concurrent.ConcurrentHashMap<>();
@@ -127,7 +187,7 @@ final class SecureWindowApps {
         return held;
     }
 
-    static void refresh() { passwordManagers = null; webOrVideo.clear(); }
+    static void refresh() { passwordManagers = null; webOrVideo.clear(); videoApps.clear(); }
 
     private static SharedPreferences prefs(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);

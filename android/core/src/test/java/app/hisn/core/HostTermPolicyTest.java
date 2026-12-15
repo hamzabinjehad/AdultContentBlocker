@@ -120,6 +120,21 @@ public final class HostTermPolicyTest {
         check(differentialBlocked > 5000 && compared - differentialBlocked > 5000,
                 "the generated hosts exercise both verdicts");
 
+        // The app's reviewed names: recovery sites and towns whose name holds the word.
+        // With the signed list alone they are refused by name; with the reviewed names the
+        // keyword layer steps aside for them and their subdomains, and for nothing else.
+        List<String> withReviewed = new ArrayList<>(exempt);
+        withReviewed.addAll(HostTermPolicy.reviewedExemptHosts());
+        HostTermPolicy reviewed = new HostTermPolicy(tokens, substrings, never, withReviewed);
+        for (String name : new String[] {"yourbrainonporn.com", "www.yourbrainonporn.com", "pornhelp.org",
+                "truthaboutporn.org", "pornaddictionhelp.com", "www.pornichet.fr"}) {
+            check(policy.matches(name), "the name rule alone refuses " + name);
+            check(!reviewed.matches(name), "a reviewed name stays reachable: " + name);
+        }
+        check(reviewed.matches("pornhub.com") && reviewed.matches("yourbrainonporn.com.adult-porn.example")
+                && reviewed.matches("free-porn-help.example") && reviewed.matches("yourbrainonporn.xxxsite.example"),
+                "the reviewed names exempt those sites only");
+
         // A malformed policy is refused, never silently emptied.
         try {
             new HostTermPolicy(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());

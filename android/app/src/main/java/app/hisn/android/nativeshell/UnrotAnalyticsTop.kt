@@ -82,8 +82,7 @@ internal fun UnrotAnalyticsTop(w: WinsSummary?, day: Int, steps: Map<String, Int
             Tile(stringResource(R.string.an_with_unrot), stringResource(R.string.an_day, day.coerceAtLeast(1)), Modifier.weight(1f))
             Tile(
                 stringResource(R.string.an_today_feel),
-                if (checkIn == null) "–" else listOf("😞", "😕", "😐", "🙂", "😄")[checkIn.first.coerceIn(0, 4)] + " " +
-                    stringResource(intArrayOf(R.string.checkin_mood_0, R.string.checkin_mood_1, R.string.checkin_mood_2,
+                if (checkIn == null) "–" else stringResource(intArrayOf(R.string.checkin_mood_0, R.string.checkin_mood_1, R.string.checkin_mood_2,
                         R.string.checkin_mood_3, R.string.checkin_mood_4)[checkIn.first.coerceIn(0, 4)]),
                 Modifier.weight(1f)
             )
@@ -153,7 +152,6 @@ private fun clock(minute: Int): String = LocalTime.of((minute / 60).coerceIn(0, 
 private val moodColors = listOf(
     Color(0xFFE58F7A), Color(0xFFE8A96A), Color(0xFFD9CBA8), Color(0xFFB5DA82), Color(0xFF8FE06A)
 )
-private val weekFaces = listOf("😞", "😕", "😐", "🙂", "😄")
 
 /**
  * This week, Monday to Sunday, one dot per day coloured by that day's check-in (CheckIns keeps
@@ -220,7 +218,7 @@ private fun WeekMoods() {
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (mood != null) Text(weekFaces[mood], fontSize = 13.sp)
+                        if (mood != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(moodArt[mood]), null, Modifier.matchParentSize())
                     }
                     Text(
                         date.dayOfWeek.getDisplayName(TextStyle.SHORT, appLocale()),

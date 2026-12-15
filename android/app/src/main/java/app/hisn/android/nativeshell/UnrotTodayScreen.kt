@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -184,7 +185,6 @@ internal fun UnrotTodayScreen(
     val panes = unrotShieldPanes(state, onOpen = onOpen).filter { !it.support }
     // A day the shield stays closed all day: written each time Today is looked at (UnrotRings).
     RecordRings(panes.isNotEmpty() && panes.all { it.on })
-    val sitesClosed = panes.firstOrNull { it.key == "sites" }?.on == true
     val closed = panes.count { it.on }
     val stepsLeft = setupStepsLeft(state)
     val cracked = glass.look == GlassState.Look.CRACKED
@@ -196,7 +196,9 @@ internal fun UnrotTodayScreen(
     val night = UnrotMood.quietNow.value && !cracked && !broken
     // Keeps the quiet-hours colour current while this is the only glass on screen.
     QuietWatch(state.appSchedule)
-    val protectedNow = closed == panes.size
+    val protectedNow = panes.isNotEmpty() && closed == panes.size
+    // Adult blocking has a gap: the glass says so in its title, before anything about the tree (fixes, 14 Dec).
+    val notProtected = !protectedNow && panes.isNotEmpty() && !cracked && !broken && !forest.todayDry
 
     // "Your first day": three small steps, each ticked from what the phone records, for the first three days.
     val breathedEver = remember(resumes) { state.personal.pauses > 0 || runCatching {
@@ -219,6 +221,7 @@ internal fun UnrotTodayScreen(
     var stagesOpen by rememberSaveable { mutableStateOf(false) }
     var seedSheet by rememberSaveable { mutableStateOf(false) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var headerHeight by remember { mutableIntStateOf(0) }
     // One dewdrop on the glass for each pause taken today.
     val pausesToday = remember(resumes, personToday) { StepIns.today(context)[StepIns.BREATHED] ?: 0 }
     var hard by rememberSaveable { mutableStateOf(false) }
@@ -261,7 +264,7 @@ internal fun UnrotTodayScreen(
     val fireDue = remember(fire, UnrotFire.version.intValue) { UnrotFire.due(context, fire) }
     var fireOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(fire.today, hardOpen, resumes, fireDue) {
-        if (hardOpen || fireOpen || morningOpen || !fireDue) return@LaunchedEffect
+        if (hardOpen || fireOpen || morningOpen || !fireDue || FireMotion.stillForTests) return@LaunchedEffect
         if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return@LaunchedEffect
         UnrotFire.markSeen(context, fire.today)
         fireOpen = true
@@ -288,26 +291,42 @@ internal fun UnrotTodayScreen(
     Box(Modifier.fillMaxSize().padding(innerPadding)) {
         LazyColumn(
             Modifier.fillMaxSize(), state = listState,
-            contentPadding = PaddingValues(start = Edge, end = Edge, top = 4.dp, bottom = 172.dp)
+            contentPadding = PaddingValues(start = Edge, end = Edge, top = 4.dp, bottom = 28.dp)
         ) {
             // The date, and one word for the protection: Protected, or what can open. It opens Protect.
             item(key = "top") { EnterRise(0) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        LocalDate.now(zone).format(DateTimeFormatter.ofPattern("EEE d MMM", locale)),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                        color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).semantics { heading() }
-                    )
-                    val word = when {
-                        cracked -> stringResource(R.string.ut_chip_cracked)
-                        protectedNow -> stringResource(R.string.ut2_protected)
-                        !sitesClosed -> stringResource(R.string.ut2_sites_open)
-                        else -> stringResource(R.string.ut2_almost)
-                    }
-                    FirePill(fire, Modifier.padding(end = 6.dp)) { haptics.tap(); fireLook = true }
-                    StatusWord(word, ok = protectedNow && !cracked, on = closed, of = panes.size, modifier = Modifier.tourTarget("shield")) {
-                        haptics.tap(); onSelectTab(UNROT_TAB_PROTECT)
+                val word = when {
+                    cracked -> stringResource(R.string.ut_chip_cracked)
+                    protectedNow -> stringResource(R.string.ut2_protected)
+                    else -> stringResource(R.string.lc_pill_on, closed, panes.size)
+                }
+                val reading = panes.map { it.on }
+                val sites = panes.firstOrNull { it.key == "sites" }
+                val spokenStatus = when {
+                    sites?.busy == true -> stringResource(sites.issue ?: R.string.health_running)
+                    sites?.on == false -> stringResource(R.string.us_open_sites)
+                    else -> word
+                }
+                androidx.compose.foundation.layout.BoxWithConstraints(
+                    Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }
+                ) {
+                    val stack = maxWidth < 350.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                LocalDate.now(zone).format(DateTimeFormatter.ofPattern(datePattern("EEE d MMM"), locale)),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                                color = muted, modifier = Modifier.weight(1f).semantics { heading() }
+                            )
+                            FirePill(fire, Modifier.padding(end = 6.dp)) { haptics.tap(); fireLook = true }
+                            if (!stack) StatusWord(word, spokenStatus, protectedNow && !cracked, reading, Modifier.tourTarget("shield")) {
+                                haptics.tap(); onSelectTab(UNROT_TAB_PROTECT)
+                            }
+                        }
+                        if (stack) StatusWord(word, spokenStatus, protectedNow && !cracked, reading,
+                            Modifier.fillMaxWidth().tourTarget("shield")) {
+                            haptics.tap(); onSelectTab(UNROT_TAB_PROTECT)
+                        }
                     }
                 }
             } }
@@ -397,7 +416,7 @@ internal fun UnrotTodayScreen(
                 val titleSpace = 92.dp
                 val jarTop = titleSpace - jarSize * .10f
                 val ledgeY = jarTop + jarSize * .885f
-                val headerPx = with(androidx.compose.ui.platform.LocalDensity.current) { 52.dp.toPx() }
+                val headerPx = headerHeight.toFloat()
                 val lampOn = remember { androidx.compose.animation.core.Animatable(if (reduceMotion) 1f else 0f) }
                 LaunchedEffect(Unit) { if (!reduceMotion) lampOn.animateTo(1f, tween(1500, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
                 // The glass always shows today's own tree at its stage (premium pass, 01); its state is
@@ -424,8 +443,10 @@ internal fun UnrotTodayScreen(
                                 val sc = if (reduceMotion) 0f else when (at) { 0 -> off.toFloat(); 1 -> headerPx + off; else -> 4000f }
                                 translationY = sc * .46f
                                 alpha = ((1f - sc / (520.dp.toPx())).coerceIn(.16f, 1f)) * lampOn.value
-                                val k = (1f - sc / (1700.dp.toPx())).coerceAtLeast(.8f); scaleX = k; scaleY = k
-                                transformOrigin = TransformOrigin(.5f, .9f)
+                                // the jar sits a little inside the day arc that wraps it (premium pass, 9 Dec)
+                                val k = (1f - sc / (1700.dp.toPx())).coerceAtLeast(.8f) * (if (cracked) 1f else ARC_JAR)
+                                scaleX = k; scaleY = k
+                                transformOrigin = TransformOrigin(.5f, .62f)
                             }
                             .roomLedge(((cfg.screenWidthDp.dp - jarSize) / 2).coerceAtLeast(0.dp), night)
                             .jarSway(jarPlay, enabled = !cracked)
@@ -437,11 +458,13 @@ internal fun UnrotTodayScreen(
                     ) {
                         LiveGlass(
                             art = art, inside = inside, insideSize = insideSize, still = cracked, night = night,
-                            air = when (glass.look) {
+                            air = when {
+                                notProtected -> AIR_DIM
+                                else -> when (glass.look) {
                                 GlassState.Look.GOLD -> AIR_GOLD
                                 GlassState.Look.BROKEN, GlassState.Look.CRACKED -> AIR_DIM
                                 else -> AIR_CLEAR
-                            },
+                            } },
                             modifier = Modifier.fillMaxSize(), burst = glassBurst.value, play = jarPlay, tilt = roomTilt,
                             crack = crack, leaves = leaves.value
                         )
@@ -465,13 +488,15 @@ internal fun UnrotTodayScreen(
                         } else {
                             // The title and the plaque line turn with the stage, cross-fading.
                             val title = stringResource(when {
+                                notProtected -> R.string.ut2_not_protected
                                 forest.todayDry -> R.string.tr_title_dry
                                 glassStage <= 0 -> R.string.tr_title_seed
                                 glassStage >= app.hisn.core.TreeRuns.LAST_STAGE -> R.string.tr_title_full
                                 else -> R.string.tr_title_growing
                             })
-                            androidx.compose.animation.Crossfade(title, animationSpec = tween(if (reduceMotion) 0 else 700), label = "title") { TreeDayCount(it) }
-                            val sub = todaySubline(context, forest, glassStage, treeMinute, dayEnd, night, broken, glass.look == GlassState.Look.GOLD)
+                            androidx.compose.animation.Crossfade(title, animationSpec = tween(if (reduceMotion) 0 else 700), label = "title") { TreeDayCount(it, warn = notProtected) }
+                            val sub = if (notProtected) stringResource(R.string.ut2_np_sub, closed, panes.size)
+                                else todaySubline(context, forest, glassStage, treeMinute, dayEnd, night, broken, glass.look == GlassState.Look.GOLD)
                             androidx.compose.animation.Crossfade(sub, animationSpec = tween(if (reduceMotion) 0 else 700), label = "plaque") {
                                 Text(
                                     it,
@@ -481,7 +506,15 @@ internal fun UnrotTodayScreen(
                             }
                         }
                     }
-                    if (!cracked) TreeDayLine(treeMinute, dayEnd, dry = forest.todayDry, modifier = Modifier.align(Alignment.TopCenter).offset(y = ledgeY - 5.dp))
+                    // The day as an arc around the jar: 6 am to the day's end, the light at now (premium pass, 9 Dec).
+                    if (!cracked) TreeDayArc(treeMinute, dayEnd, dry = forest.todayDry,
+                        modifier = Modifier.align(Alignment.TopCenter).offset(y = jarTop).requiredSize(jarSize)
+                            .graphicsLayer {
+                                val at = listState.firstVisibleItemIndex; val off = listState.firstVisibleItemScrollOffset
+                                val sc = if (reduceMotion) 0f else when (at) { 0 -> off.toFloat(); 1 -> headerPx + off; else -> 4000f }
+                                translationY = sc * .46f
+                                alpha = ((1f - sc / (520.dp.toPx())).coerceIn(.16f, 1f)) * lampOn.value
+                            })
                     // Cracked: the moment on a small plaque along the ledge, where the day line was.
                     else if (crackedClock.isNotEmpty()) CrackPlaque(stringResource(R.string.up3_cracked_at, crackedClock),
                         Modifier.align(Alignment.TopCenter).offset(y = ledgeY - 2.dp))
@@ -504,14 +537,6 @@ internal fun UnrotTodayScreen(
 
             // Morning: today's seed as one pill; Change opens the seed sheet.
             val canChange = !cracked && stage <= 0 && UnrotSeeds.canChangeToday(context, forest)
-            // Plus's gift after "Continue with Free", or the end of a gift month: one card until opened.
-            if (giftCard) item(key = "plus-gift") { EnterRise(2) {
-                PlusGiftCard(Modifier.padding(top = 10.dp)) { haptics.nav(); onOpen(PlusMoments.ROUTE_GIFT) }
-            } }
-            if (canChange) item(key = "seed") { EnterRise(2) {
-                SeedPill(forest.todayKind, Modifier.padding(top = 4.dp)) { haptics.tap(); seedSheet = true }
-            } }
-
             // "Your first day": three small steps until they are done, for the first three days.
             if (firstDays) item(key = "first-day") { EnterRise(2) {
                 FirstDayCard(
@@ -523,22 +548,25 @@ internal fun UnrotTodayScreen(
                 )
             } }
 
-            // A gap in protection: one slim amber line with Fix, never a large card.
+            // A gap in protection: one gold button that names how many doors are open (fixes, 14 Dec).
             if (gap) item(key = "gap") { EnterRise(2) {
-                // The website filter first: it is what lets adult sites open.
-                val off = panes.firstOrNull { it.key == "sites" && !it.on } ?: panes.firstOrNull { !it.on }
-                FixLine(
-                    title = stringResource(when (off?.key) {
-                        "sites" -> R.string.ut2_gap_t_sites
-                        "apps" -> R.string.ut2_gap_t_apps
-                        "words" -> R.string.ut2_gap_t_words
-                        else -> R.string.ut2_almost
-                    }),
-                    body = stringResource(if (!sitesClosed) R.string.ut2_gap_sites else R.string.ut2_gap_body),
-                    modifier = Modifier.padding(top = 10.dp)
-                ) { haptics.tap(); if (stepsLeft > 0) onOpen("closeglass") else onSelectTab(UNROT_TAB_PROTECT) }
+                val open = panes.size - closed
+                UnrotGoldButton(
+                    pluralStringResource(R.plurals.ut2_close_doors, open, open),
+                    Modifier.fillMaxWidth().padding(top = 10.dp), icon = R.drawable.unrot_3d_lock
+                ) { haptics.nav(); if (stepsLeft > 0) onOpen("closeglass") else onSelectTab(UNROT_TAB_PROTECT) }
             } }
 
+            if (canChange) item(key = "seed") { EnterRise(2) {
+                SeedPill(forest.todayKind, Modifier.padding(top = 4.dp)) { haptics.tap(); seedSheet = true }
+            } }
+
+            // Plus's gift after "Continue with Free", or the end of a gift month: one card until opened.
+            if (giftCard) item(key = "plus-gift") { EnterRise(2) {
+                PlusGiftCard(Modifier.padding(top = 10.dp)) { haptics.nav(); onOpen(PlusMoments.ROUTE_GIFT) }
+            } }
+            // On Free, the weekly card: at most once in seven days, never beside a crack or the gift (UnrotPlusKey.kt).
+            if (!giftCard && !cracked) item(key = "plus-week") { PlusWeekCard(Modifier.padding(top = 10.dp)) { onOpen("plus") } }
             if (hourCard) item(key = "hard-hour") { EnterRise(2) {
                 HardHourCard(hardPeak, app.hisn.core.HardHour.minutesTo(hardPeak, minuteOfDay), Modifier.padding(top = 10.dp)) { haptics.nav(); onOpen("hardhour") }
             } }
@@ -571,11 +599,12 @@ internal fun UnrotTodayScreen(
                 }
             } }
 
-            // Three painted tools: Breathe, Focus, Note. Everything else is on You.
+            // Four distinct jobs: a daily check-in, Focus, a note, and secondary tools.
+            // Breathe remains on Help now and on its real goal ring below.
             item(key = "tools") { EnterRise(3) {
                 val focusLeft = remember(now) { (FocusSession.until(context) - now).coerceAtLeast(0L) }
-                ToolShelf(Modifier.padding(top = 18.dp).tourTarget("pause").coachTarget("today-tools")) {
-                    ShelfTool(R.drawable.unrot_3d_pause, stringResource(R.string.ut_breathe)) { haptics.nav(); state.openPause() }
+                ToolShelf(Modifier.padding(top = 18.dp).coachTarget("today-tools")) {
+                    ShelfTool(R.drawable.unrot_3d_tick, stringResource(R.string.ut_more_checkin)) { haptics.tap(); checkIn = true }
                     ShelfTool(
                         R.drawable.unrot_3d_target,
                         if (focusLeft > 0L && app.hisn.core.FocusPlan.countsUp(FocusSession.kind(context), FocusSession.strength(context)))
@@ -635,25 +664,19 @@ internal fun UnrotTodayScreen(
                     }
                     // What today's time is for, once chosen; tapping it asks again.
                     if (purposeToday != null && purposeToday != Ahead.SKIP) TodaySlab(Ahead.purposeIcon(purposeToday),
-                        stringResource(R.string.ah_for_set, stringResource(UnrotAnswers.insteadTitle(purposeToday)).lowercase(locale)), stringResource(R.string.ah_for_set_body),
+                        stringResource(R.string.ah_for_set, stringResource(UnrotAnswers.insteadTitle(purposeToday)).lowerInSentence(locale)), stringResource(R.string.ah_for_set_body),
                         Modifier.padding(top = 10.dp)) { haptics.tap(); Ahead.setPurpose(context, null); aheadTick++ }
                 }
             } }
 
             // A line from a book, one a day: short, the book's own words, and who wrote them.
             if (!cracked) item(key = "book-line") { EnterRise(4) {
-                val line = remember(personToday) { UnrotLines.load(context)?.daily(personToday, 0) }
+                val line = remember(personToday, UnrotLines.version.intValue) { UnrotLines.load(context)?.daily(personToday, 0, UnrotLines.hidden(context)) }
                 if (line != null) TodayBookLine(line, Modifier.padding(top = 10.dp)) { haptics.nav(); onOpen("lines") }
             } }
         }
 
-        // Help, fixed under the thumb: the gold Help now and a quiet "Had a hard moment".
-        HelpBar(
-            sealing = cracked,
-            onHelp = { haptics.nav(); state.openPause() },
-            onHard = { haptics.tap(); hard = true },
-            modifier = Modifier.align(Alignment.BottomCenter).coachTarget("today-help")
-        )
+        // Help now lives in the dock's lifebuoy, as on every other tab; "Had a hard moment" is in More (fixes, 14 Dec).
     }
 }
 
@@ -665,7 +688,7 @@ internal fun UnrotTodayScreen(
 private fun todaySubline(context: Context, forest: app.hisn.core.TreeRuns.Forest, stage: Int, minute: Int, dayEnd: Int,
     night: Boolean, broken: Boolean, gold: Boolean): String {
     val locale = appLocale()
-    fun lower(s: String) = s.replaceFirstChar { it.lowercase(locale) }
+    fun lower(s: String) = s.lowerFirstInSentence(locale)
     val plaque = treePlaqueWords(stage, forest.todayKind, forest.todayDry)
     val last = app.hisn.core.TreeRuns.LAST_STAGE
     return when {
@@ -689,27 +712,31 @@ private fun todaySubline(context: Context, forest: app.hisn.core.TreeRuns.Forest
  * when fully protected, amber when not. Both open Protect.
  */
 @Composable
-private fun StatusWord(word: String, ok: Boolean, on: Int, of: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val dot = if (ok) Color(0xFFE7C684) else Amber
-    val desc = stringResource(R.string.ut2_status_desc, word + ", " + stringResource(R.string.bo_status_count, on, of))
+private fun StatusWord(word: String, spokenStatus: String, ok: Boolean, layers: List<Boolean>, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val dot = if (!LocalDarkTheme.current) { if (ok) Color(0xFF256247) else Color(0xFF884209) } else if (ok) Color(0xFF9AE0B6) else Amber
+    val of = layers.size
+    val count = stringResource(R.string.bo_status_count, layers.count { it }, of)
+    val desc = stringResource(R.string.ut2_status_desc, listOf(spokenStatus, count).distinct().joinToString(", "))
     Row(
         modifier.heightIn(min = 48.dp).clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = desc }
-            .padding(start = 8.dp, end = 2.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)
+            .background(dot.copy(alpha = .09f))
+            .border(1.dp, dot.copy(alpha = .24f), CircleShape)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally)
     ) {
         Box(Modifier.size(18.dp).drawBehind {
             val w = 2.4.dp.toPx(); val inset = w / 2
             val each = 360f / of.coerceAtLeast(1); val gap = 26f
-            for (i in 0 until of.coerceAtLeast(1)) {
-                drawArc(if (i < on) dot else Color.White.copy(alpha = .16f), -90f + i * each + gap / 2, each - gap, false,
+            for (i in layers.indices) {
+                drawArc(if (layers[i]) dot else dot.copy(alpha = .25f), -90f + i * each + gap / 2, each - gap, false,
                     androidx.compose.ui.geometry.Offset(inset, inset), androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
             }
         })
         Text(word, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
-            color = if (ok) Color(0xFFF7E6BB) else Color(0xFFFFC58A), maxLines = 1)
+            color = if (LocalDarkTheme.current) dot else MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -782,82 +809,61 @@ private fun UnrotSeedSheet(current: String, givenMinutes: Long, onDismiss: () ->
                 }
             }
             UnrotGoldButton(
-                stringResource(R.string.ut2_seed_plant, stringResource(treeKindName(picked)).lowercase(appLocale())),
+                stringResource(R.string.ut2_seed_plant, stringResource(treeKindName(picked)).lowerInSentence(appLocale())),
                 Modifier.fillMaxWidth().padding(top = 6.dp)
             ) { onPlant(picked) }
         }
     }
 }
 
-/** "Your first day": three small steps, each ticked from what the phone records. */
+/**
+ * "Your first day" as one card (premium pass, 9 Dec): a ring for how many of the three steps are
+ * done, "First day · 1 of 3", and the next step as the one line; a tap does that step.
+ */
 @Composable
 private fun FirstDayCard(protection: Boolean, breathed: Boolean, wrote: Boolean, modifier: Modifier = Modifier,
     onProtection: () -> Unit, onBreathe: () -> Unit, onWhy: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        modifier.fillMaxWidth().unrotFrame(shape).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(horizontal = 10.dp, vertical = 10.dp)
-    ) {
-        Text(stringResource(R.string.ut2_first_title), style = MaterialTheme.typography.titleMedium.storySerif().copy(fontSize = 18.sp),
-            modifier = Modifier.padding(start = 6.dp, top = 2.dp, bottom = 2.dp).semantics { heading() })
-        FirstDayStep(stringResource(R.string.ut2_first_protect), protection, onProtection)
-        FirstDayStep(stringResource(R.string.ut2_first_breathe), breathed, onBreathe)
-        FirstDayStep(stringResource(R.string.ut2_first_why), wrote, onWhy)
-    }
-}
-
-@Composable
-private fun FirstDayStep(text: String, done: Boolean, onClick: () -> Unit) {
+    val steps = listOf(
+        Triple(protection, R.string.ut2_first_protect, onProtection),
+        Triple(breathed, R.string.ut2_first_breathe, onBreathe),
+        Triple(wrote, R.string.ut2_first_why, onWhy)
+    )
+    val done = steps.count { it.first }
+    val next = steps.firstOrNull { !it.first } ?: return
     val gold = MaterialTheme.colorScheme.primary
-    val doneWords = stringResource(R.string.ut2_first_done)
+    val shape = RoundedCornerShape(24.dp)
+    val surface = MaterialTheme.colorScheme.surfaceContainer
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (done) stateDescription = doneWords }
-            .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+        modifier.fillMaxWidth().touchLift(interaction, .975f, shape).unrotFrame(shape, hero = true).clip(shape)
+            .background(surface)
+            .background(Brush.horizontalGradient(listOf(gold.copy(alpha = .105f), gold.copy(alpha = 0f))))
+            .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClick = next.third)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
-            Modifier.size(22.dp).then(if (done) Modifier.background(gold, CircleShape) else Modifier.border(1.5.dp, Color.White.copy(alpha = .35f), CircleShape)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (done) androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
-                val p = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(size.width * .08f, size.height * .55f); lineTo(size.width * .38f, size.height * .85f); lineTo(size.width * .94f, size.height * .18f)
+        Image(painterResource(when (next.second) {
+            R.string.ut2_first_protect -> R.drawable.unlure_obj_shield
+            R.string.ut2_first_breathe -> R.drawable.unlure_obj_lifebuoy
+            else -> R.drawable.unlure_obj_sprout
+        }), contentDescription = null, modifier = Modifier.size(44.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.lc_first_day, done, steps.size), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
+            Text(stringResource(next.second), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.padding(top = 3.dp, bottom = 10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                repeat(steps.size) { index ->
+                    Box(Modifier.weight(1f).height(4.dp).background(
+                        if (index < done) gold else MaterialTheme.colorScheme.onSurface.copy(alpha = .15f), CircleShape))
                 }
-                drawPath(p, Color(0xFF1C1404), style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
             }
         }
-        Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp),
-            color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f))
-        if (!done) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = gold)
     }
 }
 
 /** One slim amber line for a gap in protection, with its one Fix. */
-@Composable
-private fun FixLine(title: String, body: String, modifier: Modifier = Modifier, onFix: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, Brush.verticalGradient(listOf(Color(0xB3F2A65A), Color(0x33F2A65A))), shape)
-            .clickable(role = Role.Button, onClick = onFix)
-            .padding(start = 12.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Image(painterResource(R.drawable.unrot_3d_shield), contentDescription = null, colorFilter = OpenShieldFilter, modifier = Modifier.size(28.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFFFC58A),
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(body, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        Text(stringResource(R.string.up_fix), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = Color(0xFF2A1A06),
-            modifier = Modifier.background(Brush.verticalGradient(listOf(Color(0xFFF7C489), Amber)), CircleShape).padding(horizontal = 14.dp, vertical = 6.dp))
-    }
-}
-
 /** "19 trees · 7 days in a row · Great tree in 23 ›": the forest as one strip, opening Forest. */
 @Composable
 private fun ForestStrip(forest: app.hisn.core.TreeRuns.Forest, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -909,11 +915,11 @@ private fun LiveGlass(art: Int, still: Boolean, night: Boolean, air: Int, modifi
     val leaf = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.unrot_3d_leaf)
     // Moonlight at night: the same jar and tree, less colour, a touch of blue.
     val filter = if (night) NightJarFilter else null
-    val t = rememberInfiniteTransition(label = "glass")
-    val breath by t.animateFloat(0f, 1f, infiniteRepeatable(tween(if (night) 6000 else 3500, easing = LinearEasing), RepeatMode.Reverse), label = "jar")
-    val lamp by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2500, easing = LinearEasing), RepeatMode.Reverse), label = "lamp")
-    val b = if (reduce || still) 0f else breath
-    val l = if (reduce) .5f else lamp
+    val t = if (reduce) null else rememberInfiniteTransition(label = "glass")
+    val b = if (still || t == null) 0f else t.animateFloat(0f, 1f,
+        infiniteRepeatable(tween(if (night) 6000 else 3500, easing = LinearEasing), RepeatMode.Reverse), label = "jar").value
+    val l = t?.animateFloat(0f, 1f,
+        infiniteRepeatable(tween(2500, easing = LinearEasing), RepeatMode.Reverse), label = "lamp")?.value ?: .5f
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         // The jar mirrored in the polished ledge: the same painting, turned over at the ledge line and fading out.
         if (LocalDarkTheme.current) JarArt(
@@ -1054,65 +1060,87 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.lampAt(tilt: androi
 
 /** Today's tree in Fraunces, as the clean count was drawn: "Today's seed", "Growing", "Full tree", "Rest day". */
 @Composable
-private fun TreeDayCount(title: String) {
+private fun TreeDayCount(title: String, warn: Boolean = false) {
     Text(
         title,
         style = MaterialTheme.typography.displayLarge.storySerif().copy(fontSize = 40.sp, lineHeight = 48.sp,
             fontWeight = FontWeight.SemiBold, letterSpacing = (-.5).sp,
-            brush = Brush.verticalGradient(listOf(Color(0xFFFFFDF7), Color(0xFFEDE6D8)))),
+            brush = Brush.verticalGradient(if (warn) listOf(Color(0xFFFFD2A6), Color(0xFFF0A35A)) else listOf(Color(0xFFFFFDF7), Color(0xFFEDE6D8)))),
         textAlign = TextAlign.Center, maxLines = 1,
         modifier = Modifier.padding(top = 2.dp).semantics { heading() }
     )
 }
 
+/** How large the jar draws inside its day arc. */
+private const val ARC_JAR = .84f
+
 /**
- * The day itself along the jar's ledge: seed at the start, dots where it sprouts (9 am), grows young
- * (1 pm) and full (6 pm), and where the person's day ends; a bright mark for now.
+ * The day as an arc around the jar (premium pass, 9 Dec): open at the bottom, from 6 am at the left
+ * over the top to the person's day end at the right, by the real clock. Hour ticks, a larger one every
+ * six hours, gold dots where the tree sprouts, grows young and is full, and a soft pulsing light at now.
  */
 @Composable
-private fun TreeDayLine(minute: Int, dayEnd: Int, dry: Boolean, modifier: Modifier = Modifier) {
+private fun TreeDayArc(minute: Int, dayEnd: Int, dry: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val reduce = LocalReduceMotion.current
-    val full = app.hisn.core.TreeRuns.stageHour(app.hisn.core.TreeRuns.LAST_STAGE) * 60
-    val endAt = 24 * 60 + dayEnd * 60
-    // Seed to full tree takes the first four fifths of the line; full tree to the day's end the rest.
-    fun at(m: Int): Float = if (m <= full) m / full.toFloat() * .8f else .8f + .2f * ((m - full).toFloat() / (endAt - full)).coerceIn(0f, 1f)
-    val nowAt = at(if (minute < dayEnd * 60) minute + 24 * 60 else minute)
-    val marks = listOf(
-        at(app.hisn.core.TreeRuns.stageHour(1) * 60) to treeHourWords(context, app.hisn.core.TreeRuns.stageHour(1)),
-        at(app.hisn.core.TreeRuns.stageHour(3) * 60) to treeHourWords(context, app.hisn.core.TreeRuns.stageHour(3)),
-        .8f to treeHourWords(context, app.hisn.core.TreeRuns.stageHour(app.hisn.core.TreeRuns.LAST_STAGE)),
-        1f to treeHourWords(context, dayEnd)
-    )
-    val shown = grow(nowAt, 500)
-    val t = rememberInfiniteTransition(label = "dayline")
+    val startM = 6 * 60
+    val endM = 24 * 60 + dayEnd * 60
+    // after midnight but before the day ends, the clock still belongs to yesterday's day
+    val m = if (minute < dayEnd * 60) minute + 24 * 60 else minute
+    fun at(x: Int): Float = ((x - startM).toFloat() / (endM - startM)).coerceIn(0f, 1f)
+    val shown = grow(at(m), 500)
+    val stages = listOf(1, 3, app.hisn.core.TreeRuns.LAST_STAGE).map { at(app.hisn.core.TreeRuns.stageHour(it) * 60) }
+    val t = rememberInfiniteTransition(label = "dayarc")
     val beat by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2400), RepeatMode.Reverse), label = "b")
     val desc = stringResource(R.string.tr_dayline_desc, (app.hisn.core.TreeRuns.dayPart(minute, dayEnd) * 100).toInt())
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 22.dp).clearAndSetSemantics { contentDescription = desc }) {
-        val w = maxWidth
-        Box(Modifier.fillMaxWidth().height(12.dp).drawBehind {
-            val h = 3.dp.toPx(); val cy = size.height / 2f
-            drawRoundRect(Color.White.copy(alpha = .12f), androidx.compose.ui.geometry.Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(size.width, h), androidx.compose.ui.geometry.CornerRadius(h))
-            val x = (size.width * shown).coerceAtLeast(4.dp.toPx())
+    Box(modifier.clearAndSetSemantics { contentDescription = desc }) {
+        Box(Modifier.fillMaxSize().drawBehind {
+            val w = 2.2.dp.toPx()
+            // a little inside the jar's box and centred on the glass (which sits low), clear of the title
+            val r = size.minDimension / 2f - 24.dp.toPx()
+            val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * .55f)
+            val tl = androidx.compose.ui.geometry.Offset(c.x - r, c.y - r)
+            val box = androidx.compose.ui.geometry.Size(r * 2, r * 2)
+            val from = 135f; val sweep = 270f
+            fun pt(f: Float, rr: Float = r): androidx.compose.ui.geometry.Offset {
+                val a = Math.toRadians((from + sweep * f).toDouble())
+                return androidx.compose.ui.geometry.Offset(c.x + rr * kotlin.math.cos(a).toFloat(), c.y + rr * kotlin.math.sin(a).toFloat())
+            }
             val lo = if (dry) Color(0xFF6E6658) else Color(0xFFA57F3E); val hi = if (dry) Color(0xFFB9AE9A) else Color(0xFFF8E8C0)
-            drawRoundRect(Brush.horizontalGradient(listOf(lo, hi), endX = x), androidx.compose.ui.geometry.Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(x, h), androidx.compose.ui.geometry.CornerRadius(h))
-            marks.forEach { (f, _) ->
-                val c = androidx.compose.ui.geometry.Offset(size.width * f, cy)
-                val reached = f <= shown
-                drawCircle(Color(0xFF141415), 4.5.dp.toPx(), c)
-                drawCircle(if (reached) hi else Color.White.copy(alpha = .35f), 3.dp.toPx(), c)
+            drawArc(Color.White.copy(alpha = .12f), from, sweep, false, tl, box, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            // hour ticks outside the line, every sixth one longer
+            val hours = (endM - startM) / 60
+            for (h in 0..hours) {
+                val f = h / hours.toFloat()
+                val big = (6 + h) % 6 == 0
+                val len = (if (big) 7f else 3.5f).dp.toPx()
+                drawLine(Color.White.copy(alpha = if (big) .32f else .16f), pt(f, r + 5.dp.toPx()), pt(f, r + 5.dp.toPx() + len), strokeWidth = 1.2.dp.toPx(),
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            if (shown > 0f) drawArc(Brush.sweepGradient(listOf(lo, hi, lo), center = c), from, sweep * shown, false, tl, box,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(w + .6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            stages.forEach { f ->
+                val p = pt(f)
+                drawCircle(Color(0xFF141415), 4.5.dp.toPx(), p)
+                drawCircle(if (f <= shown) hi else Color.White.copy(alpha = .35f), 2.8.dp.toPx(), p)
             }
             val b = if (reduce) .5f else beat
-            val r = (8f + 5f * b).dp.toPx()
-            val c = androidx.compose.ui.geometry.Offset(x, cy)
-            drawCircle(Brush.radialGradient(listOf(hi.copy(alpha = .6f - .25f * b), Color.Transparent), center = c, radius = r), r, c)
-            drawCircle(Color.White, 4.5.dp.toPx(), c)
+            val now = pt(shown)
+            val glow = (9f + 6f * b).dp.toPx()
+            drawCircle(Brush.radialGradient(listOf(hi.copy(alpha = .65f - .3f * b), Color.Transparent), center = now, radius = glow), glow, now)
+            drawCircle(Color.White, 4.5.dp.toPx(), now)
         })
-        marks.forEach { (f, label) ->
-            Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp), color = muted, maxLines = 1,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(60.dp).offset(x = (w * f - 30.dp).coerceIn(-8.dp, w - 52.dp), y = 13.dp))
+        // the two ends' times, just under the ends of the arc
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val r = minOf(maxWidth, maxHeight) / 2 - 24.dp
+            val dx = r * .7071f
+            val y = maxHeight * .55f + r * .7071f + 6.dp
+            listOf(-1 to treeHourWords(context, 6), 1 to treeHourWords(context, dayEnd)).forEach { (side, label) ->
+                Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = muted, maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.width(64.dp).offset(x = maxWidth / 2 + dx * side - 32.dp, y = y))
+            }
         }
     }
 }
@@ -1145,27 +1173,14 @@ private fun NextCard(warn: Boolean, onClick: () -> Unit, content: @Composable an
     }
 }
 
-/** A well in the colour of the moment, lit gold from above, so the black-and-gold object stands out. */
+/**
+ * A brass object for a row or a tool, shown whole and free-standing with a soft gold floor light
+ * (owner, 29 Nov: no tiles or wells; objects never pressed into a shape). [shape] is kept for old callers.
+ */
 @Composable
+@Suppress("UNUSED_PARAMETER")
 internal fun ObjectWell(res: Int, size: Dp, art: Dp, shape: androidx.compose.ui.graphics.Shape = CircleShape) {
-    val scheme = MaterialTheme.colorScheme
-    val raised = scheme.surfaceContainerHigh
-    val gold = scheme.primary
-    Box(
-        Modifier.size(size).clip(shape)
-            .background(
-                // a plate lit from above: no outline, a faint warm light where the object stands
-                Brush.radialGradient(
-                    0f to gold.copy(alpha = .20f).compositeOver(raised),
-                    .7f to gold.copy(alpha = .05f).compositeOver(raised),
-                    1f to raised,
-                    center = androidx.compose.ui.geometry.Offset.Unspecified
-                )
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Image(painterResource(res), contentDescription = null, modifier = Modifier.size(art))
-    }
+    S3Obj(brass(res), size)
 }
 
 /** A row as on the Mac: an object, a bold line, a quiet line, and a chevron. */
@@ -1191,46 +1206,6 @@ internal fun UnrotRow(icon: Int, title: String, body: String, warn: Boolean = fa
     }
 }
 
-/** Help now under the thumb, and the hard moment beside it. While cracked it says Breathe to seal it. */
-@Composable
-private fun HelpBar(sealing: Boolean, onHelp: () -> Unit, onHard: () -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val gold = scheme.primary
-    // the page fades out under the bar, so nothing reads half-covered behind the two buttons
-    Column(modifier.fillMaxWidth()
-        .background(Brush.verticalGradient(0f to Color.Transparent, .16f to scheme.background.copy(alpha = .92f), .3f to scheme.background, 1f to scheme.background))
-        .padding(top = 44.dp).padding(horizontal = Edge), horizontalAlignment = Alignment.CenterHorizontally) {
-        val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 58.dp).coachTarget("today-helpnow").touchLift(interaction, 0.975f)
-                .drawBehind {
-                    // the button's own warm light on the page under it
-                    drawOval(Brush.radialGradient(listOf(gold.copy(alpha = .20f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height), radius = size.width * .46f),
-                        topLeft = androidx.compose.ui.geometry.Offset(size.width * .04f, size.height * .55f), size = androidx.compose.ui.geometry.Size(size.width * .92f, size.height * .9f))
-                }
-                .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color(0xFFF8E8C0), Color(0xFFE4C079), Color(0xFFC59A4F))))
-                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .7f), Color.Transparent)), CircleShape)
-                .goldSheen()
-                .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClick = onHelp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Image(painterResource(R.drawable.unrot_3d_lifebuoy), contentDescription = null, modifier = Modifier.size(28.dp))
-            Spacer(Modifier.width(10.dp))
-            Text(stringResource(if (sealing) R.string.ut_help_seal else R.string.ut_help_now),
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold), color = Color(0xFF1C1404))
-        }
-        Box(
-            Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onHard).padding(horizontal = 18.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(stringResource(R.string.ut_hard_title), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                color = scheme.onSurfaceVariant, maxLines = 1)
-        }
-    }
-}
-
 /**
  * "Had a hard moment": one honest question, "Did you watch adult content today?". Yes dries today's
  * tree only (what was planted stays); an urge goes to Help now, and the tree lives. Going looking
@@ -1240,7 +1215,7 @@ private fun HelpBar(sealing: Boolean, onHelp: () -> Unit, onHard: () -> Unit, mo
 internal fun UnrotHardMomentSheet(state: HisnState, forest: app.hisn.core.TreeRuns.Forest, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val haptics = rememberHisnHaptics()
-    val kind = stringResource(treeKindName(forest.todayKind)).lowercase(appLocale())
+    val kind = stringResource(treeKindName(forest.todayKind)).lowerInSentence(appLocale())
     // Help now from here is an urge ridden out: finishing it seals today's tree with gold (BreatheActivity).
     fun helpNow() { onDismiss(); context.startActivity(app.hisn.android.PauseEntry.intent(context).putExtra(app.hisn.android.BreatheActivity.EXTRA_URGE, true)) }
     GlassSheet(onDismiss = onDismiss) {
@@ -1298,8 +1273,8 @@ internal fun UnrotTodayMoreSheet(
         ) {
             Text(stringResource(R.string.ut_more_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                FirstTile(R.drawable.unrot_3d_wave, stringResource(R.string.ut_help_now), stringResource(R.string.ut_more_help_body), gold = true, then(onBreathe))
-                FirstTile(R.drawable.unrot_3d_bulb, stringResource(R.string.ut_more_hard), stringResource(R.string.ut_more_hard_body), gold = false, then(onHard))
+                FirstTile(R.drawable.unlure_obj_lifebuoy, stringResource(R.string.ut_help_now), stringResource(R.string.ut_more_help_body), gold = true, then(onBreathe))
+                FirstTile(R.drawable.unlure_obj_heart, stringResource(R.string.ut_more_hard), stringResource(R.string.ut_more_hard_body), gold = false, then(onHard))
             }
             MoreGroup(stringResource(R.string.ut_more_keep_out)) {
                 MoreItem(R.drawable.unrot_3d_shield, stringResource(R.string.tab_protect), then { onTab(UNROT_TAB_PROTECT) })
@@ -1328,19 +1303,19 @@ internal fun UnrotTodayMoreSheet(
 
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.FirstTile(icon: Int, title: String, body: String, gold: Boolean, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
+    // As the iPhone's More: a champagne-gold Help now and a lit stone Hard moment, each with its brass object whole.
+    val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
-            .background(if (gold) Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f).compositeOver(scheme.primary), scheme.primary))
-                else Brush.verticalGradient(listOf(scheme.surfaceContainer, scheme.surfaceContainer)))
-            .clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+        Modifier.weight(1f).heightIn(min = 64.dp)
+            .then(if (gold) Modifier.clip(shape).background(Brush.verticalGradient(listOf(Color(0xFFF3DFA8), Color(0xFFD9B46A)))) else Modifier.s3Lit(18.dp))
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(32.dp))
+        S3Obj(icon, 38.dp)
         Column {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = if (gold) scheme.onPrimary else scheme.onSurface)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = if (gold) scheme.onPrimary.copy(alpha = .75f) else scheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = if (gold) Color(0xFF2A2112) else S3Ink)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = if (gold) Color(0xFF2A2112).copy(alpha = .7f) else S3Ink3)
         }
     }
 }
@@ -1348,8 +1323,7 @@ private fun androidx.compose.foundation.layout.RowScope.FirstTile(icon: Int, tit
 @Composable
 private fun MoreGroup(title: String, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp, fontSize = 13.sp, fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp).semantics { heading() })
+        S3Label(title, Modifier.padding(top = 8.dp).semantics { heading() }, color = S3Ink3)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, content = content)
     }
 }
@@ -1361,7 +1335,7 @@ private fun MoreItem(icon: Int, label: String, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         ObjectWell(icon, 52.dp, 34.dp)
-        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurface,
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium), color = S3Ink,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
@@ -1386,22 +1360,22 @@ private fun TodaysThreeRow(checkedIn: Boolean, paused: Boolean, under: Boolean, 
                 color = if (done == 3) Color(0xFFE7C684) else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            SmallThreeRing(R.drawable.unrot_3d_tick, checkedIn, stringResource(R.string.bo_three_checkin), onCheckIn)
-            SmallThreeRing(R.drawable.unrot_3d_pause, paused, stringResource(R.string.bo_three_pause), onPause)
-            SmallThreeRing(R.drawable.unrot_3d_hourglass, under, stringResource(R.string.bo_three_under), onUnder)
+            SmallThreeRing(R.drawable.unrot_3d_tick, checkedIn, stringResource(R.string.bo_three_checkin), onClick = onCheckIn)
+            SmallThreeRing(R.drawable.unrot_3d_pause, paused, stringResource(R.string.bo_three_pause), Modifier.tourTarget("pause"), onClick = onPause)
+            SmallThreeRing(R.drawable.unrot_3d_hourglass, under, stringResource(R.string.bo_three_under), onClick = onUnder)
         }
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.SmallThreeRing(icon: Int, done: Boolean, label: String, onClick: () -> Unit) {
+private fun androidx.compose.foundation.layout.RowScope.SmallThreeRing(icon: Int, done: Boolean, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val brass = Color(0xFFE7C684)
     val part = grow(if (done) 1f else 0f, 200)
     val grey = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(.1f) }) }
     val doneState = stringResource(if (done) R.string.setup_done_label else R.string.bo_earned_not_yet)
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
+        modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
             .semantics { stateDescription = doneState }.padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {

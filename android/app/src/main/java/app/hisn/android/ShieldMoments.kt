@@ -1,23 +1,41 @@
 package app.hisn.android
 
-import android.content.Context
+import java.util.UUID
 
-/**
- * When a block or wait screen last appeared, so onboarding's "first real test" can say "It
- * worked" only when it really did. Only a time is kept, never the app.
- */
-object ShieldMoments {
-    private const val PREFS = "shield_moments"
-    private const val LAST = "last"
+/** A single setup trial. The selected package never goes to disk or into saved UI state. */
+internal class SetupTrial(private val nanos: () -> Long = System::nanoTime) {
+    private var token: String? = null
+    private var target: String? = null
+    private var started = 0L
+    private var matched = false
 
-    fun mark(context: Context) {
-        runCatching {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putLong(LAST, System.currentTimeMillis()).apply()
+    @Synchronized fun begin(app: String): String {
+        require(app.isNotBlank())
+        val id = UUID.randomUUID().toString()
+        token = id
+        target = app
+        started = nanos()
+        matched = false
+        return id
+    }
+
+    @Synchronized fun mark(app: String?) {
+        if (target == null) return
+        if (nanos() - started !in 0L..120_000_000_000L) {
+            target = null
+        } else if (target == app) {
+            matched = true
+            target = null
         }
     }
 
-    fun last(context: Context): Long = runCatching {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(LAST, 0L)
-    }.getOrDefault(0L)
+    /** Consume the result once. A stale screen must never cancel a newer trial. */
+    @Synchronized fun finish(id: String?): Boolean {
+        if (id == null || token != id) return false
+        token = null
+        target = null
+        return matched.also { matched = false }
+    }
 }
+
+internal val ShieldMoments = SetupTrial()

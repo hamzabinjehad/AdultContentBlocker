@@ -81,7 +81,7 @@ internal fun UnrotWeekCard(trees: List<WoodTree>) {
     val gold = colors.primary
     val art = rememberTreeArt()
     val locale = appLocale()
-    val dayFmt = remember(locale) { DateTimeFormatter.ofPattern("EEE d MMM", locale) }
+    val dayFmt = remember(locale) { DateTimeFormatter.ofPattern(datePattern("EEE d MMM"), locale) }
     val names = TreeKind.entries.associateWith { stringResource(it.label) }
     val top = (week.maxOfOrNull { it?.gainMs ?: 0L } ?: 0L).coerceAtLeast(20 * 60_000L)
     val total = week.sumOf { it?.gainMs ?: 0L }

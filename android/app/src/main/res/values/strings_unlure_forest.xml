@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The premium Forest tab, Seed box and Prizes (design/unlure-forest-ux-2026-12-13). Same words as iPhone. -->
+<resources>
+    <plurals name="fr4_clean_days">
+        <item quantity="one">clean day</item>
+        <item quantity="other">clean days</item>
+    </plurals>
+    <string name="fr4_today_kind">Today’s %1$s</string>
+    <plurals name="fr4_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="fr4_to_prize">to %1$s</string>
+    <string name="fr4_look_deeper">Look deeper</string>
+    <string name="fr4_prizes">Prizes</string>
+    <string name="fr4_count_of">%1$d of %2$d</string>
+    <string name="fr4_earned_on">Earned %1$s</string>
+    <plurals name="fr4_to_go">
+        <item quantity="one">%1$d day to go</item>
+        <item quantity="other">%1$d days to go</item>
+    </plurals>
+    <string name="fr4_check_ins">check-ins</string>
+    <string name="fr4_kept_out">kept out</string>
+    <string name="fr4_watch_grow">Watch it grow</string>
+    <string name="fr4_choose_seed">Choose seed</string>
+    <string name="fr4_willow_rule">Grows the day after a hard day</string>
+    <string name="fr4_from_hour">from %1$s</string>
+    <string name="fr4_hold">Hold</string>
+    <string name="fr4_keep_growing">Keep growing</string>
+    <string name="fr4_tab_apps">Apps</string>
+    <string name="fr4_tab_helps">Helps</string>
+    <string name="fr4_tab_hours">Hours</string>
+    <string name="fr4_tab_back">Got back</string>
+    <string name="fr4_tab_your_day">Your day</string>
+    <string name="fr4_close">Close</string>
+</resources>
